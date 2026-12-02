@@ -1,0 +1,85 @@
+{
+  "chromium": "158.0.8127.36",
+  "base": "http://localhost:4173/",
+  "runAt": "2026-12-02T13:08:13.170Z",
+  "results": [
+    {
+      "id": "T60",
+      "name": "60Hz real-time kept while fps >= 13 (step cap 5)",
+      "status": "PASS",
+      "evidence": [
+        {
+          "fps": 32.7,
+          "ratio": 0.999
+        },
+        {
+          "fps": 15.8,
+          "ratio": 0.998
+        },
+        {
+          "fps": 10.5,
+          "ratio": 0.876
+        },
+        {
+          "fps": 6.4,
+          "ratio": 0.535
+        }
+      ]
+    },
+    {
+      "id": "T61",
+      "name": "Frame drop: backlog discarded, no spiral of death",
+      "status": "PASS",
+      "evidence": [
+        {
+          "hz": 60,
+          "fps": 32.7,
+          "dropped": 0,
+          "cap": 0
+        },
+        {
+          "hz": 60,
+          "fps": 15.8,
+          "dropped": 4.2,
+          "cap": 2
+        },
+        {
+          "hz": 60,
+          "fps": 10.5,
+          "dropped": 123.6,
+          "cap": 59
+        },
+        {
+          "hz": 60,
+          "fps": 6.4,
+          "dropped": 506.6,
+          "cap": 52
+        },
+        {
+          "hz": 30,
+          "fps": 27.7,
+          "dropped": 0,
+          "cap": 0
+        },
+        {
+          "hz": 30,
+          "fps": 13.9,
+          "dropped": 0,
+          "cap": 0
+        },
+        {
+          "hz": 30,
+          "fps": 10.4,
+          "dropped": 16.6,
+          "cap": 4
+        },
+        {
+          "hz": 30,
+          "fps": 6.2,
+          "dropped": 428.3,
+          "cap": 50
+        }
+      ]
+    }
+  ]
+}

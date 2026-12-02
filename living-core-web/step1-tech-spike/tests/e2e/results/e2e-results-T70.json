@@ -1,0 +1,20 @@
+{
+  "chromium": "158.0.8127.36",
+  "base": "http://localhost:4173/",
+  "runAt": "2026-12-02T13:11:29.197Z",
+  "results": [
+    {
+      "id": "T70",
+      "name": "Perf metrics collected (fps, frame time, draw calls, triangles, heap, load marks)",
+      "status": "PASS",
+      "evidence": [
+        "PC 1280x720 DPR1",
+        "Emulated Pixel 7",
+        "PC 640x360 DPR1",
+        "cold load: no throttle (localhost)",
+        "cold load: 10 Mbps / 40 ms RTT",
+        "cold load: 4 Mbps / 100 ms RTT"
+      ]
+    }
+  ]
+}

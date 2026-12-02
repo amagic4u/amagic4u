@@ -1,0 +1,195 @@
+{
+  "chromium": "158.0.8127.36",
+  "base": "http://localhost:4173/",
+  "runAt": "2026-12-02T13:05:13.088Z",
+  "results": [
+    {
+      "id": "T01",
+      "name": "WebGL 2.0 boot (production build)",
+      "status": "PASS",
+      "evidence": {
+        "webGLVersion": 2,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "errors": [],
+        "wallBootMs": 762
+      }
+    },
+    {
+      "id": "T02",
+      "name": "GLB load: Fox (skinned, 3 clips) + Avocado (PBR textured)",
+      "status": "PASS",
+      "evidence": {
+        "animationGroups": [
+          "Survey",
+          "Walk",
+          "Run"
+        ],
+        "avocadoInstances": 6,
+        "marks": {
+          "bootStart": 157,
+          "engineReady": 214,
+          "playerLoaded": 434,
+          "firstFrame": 557,
+          "interactive": 557,
+          "propsLoaded": 2876
+        }
+      }
+    },
+    {
+      "id": "T03",
+      "name": "PBR materials",
+      "status": "PASS",
+      "evidence": {
+        "materials": [
+          "PBRMaterial:terrainMat",
+          "PBRMaterial:wallMat",
+          "PBRMaterial:platformMat",
+          "PBRMaterial:fox_material",
+          "PBRMaterial:2256_Avocado_d"
+        ]
+      }
+    },
+    {
+      "id": "T04",
+      "name": "Textures (GLB embedded PNG + runtime DynamicTexture)",
+      "status": "FAIL",
+      "evidence": {
+        "textures": [
+          "Texture:sun_shadowMap",
+          "Texture:data:EnvironmentBRDFTexture0",
+          "DynamicTexture:terrainGrid",
+          "Texture:(unnamed)",
+          "Texture:fox_material (Base Color)"
+        ]
+      }
+    },
+    {
+      "id": "T05",
+      "name": "Lights + shadow map",
+      "status": "PASS",
+      "evidence": {
+        "lights": [
+          "HemisphericLight",
+          "DirectionalLight"
+        ],
+        "shadowCasters": 16
+      }
+    },
+    {
+      "id": "T06",
+      "name": "Skeletal animation playing",
+      "status": "PASS",
+      "evidence": {
+        "playing": "Survey"
+      }
+    },
+    {
+      "id": "T10",
+      "name": "Keyboard move (W = camera forward)",
+      "status": "PASS",
+      "evidence": {
+        "dist": 8.933,
+        "dirDotCameraForward": 1
+      }
+    },
+    {
+      "id": "T11",
+      "name": "Facing follows movement (yaw)",
+      "status": "PASS",
+      "evidence": {
+        "yaw": 0.7854,
+        "expected": 0.7854,
+        "animWhileMovingEnd": "Survey"
+      }
+    },
+    {
+      "id": "T12",
+      "name": "Direction change (D = camera right, yaw 135 deg)",
+      "status": "PASS",
+      "evidence": {
+        "yaw": 2.3562,
+        "expected": 2.3562
+      }
+    },
+    {
+      "id": "T13",
+      "name": "Jump + gravity",
+      "status": "PASS",
+      "evidence": {
+        "rise": 1.542,
+        "theoreticalApex": 1.62,
+        "jumps": 1
+      }
+    },
+    {
+      "id": "T14",
+      "name": "Landing detection",
+      "status": "PASS",
+      "evidence": {
+        "landingsDelta": 1,
+        "grounded": true,
+        "yErr": 0
+      }
+    },
+    {
+      "id": "T15",
+      "name": "Wall collision (no penetration while pushing 2 s)",
+      "status": "PASS",
+      "evidence": {
+        "x": 12.8,
+        "wallFaceMinusRadius": 12.8,
+        "maxPenetration": 7.216449660063518e-16
+      }
+    },
+    {
+      "id": "T16",
+      "name": "Terrain following while walking over hills",
+      "status": "PASS",
+      "evidence": {
+        "samples": 25,
+        "groundedSamples": 25,
+        "maxHeightErr": 0
+      }
+    },
+    {
+      "id": "T17",
+      "name": "Quarter-view camera follows player",
+      "status": "PASS",
+      "evidence": {
+        "xzError": 0
+      }
+    },
+    {
+      "id": "T18",
+      "name": "No runtime errors during control tests",
+      "status": "PASS",
+      "evidence": {
+        "errors": []
+      }
+    },
+    {
+      "id": "T20",
+      "name": "Input not lost: tap shorter than a frame at ~13 fps",
+      "status": "PASS",
+      "evidence": {
+        "before": {
+          "j": 0,
+          "in": {
+            "jumpPresses": 0,
+            "jumpConsumed": 0,
+            "heldClears": 0
+          }
+        },
+        "after": {
+          "j": 1,
+          "in": {
+            "jumpPresses": 1,
+            "jumpConsumed": 1,
+            "heldClears": 0
+          },
+          "frames": 14
+        }
+      }
+    }
+  ]
+}

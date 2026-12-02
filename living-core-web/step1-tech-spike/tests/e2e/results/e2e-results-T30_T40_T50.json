@@ -1,0 +1,178 @@
+{
+  "chromium": "158.0.8127.36",
+  "base": "http://localhost:4173/",
+  "runAt": "2026-12-02T13:06:14.161Z",
+  "results": [
+    {
+      "id": "T30",
+      "name": "[Emulated Pixel 7] Touch joystick drag up = forward",
+      "status": "PASS",
+      "evidence": {
+        "controlsDisplay": "block",
+        "dist": 9.156,
+        "dot": 1
+      }
+    },
+    {
+      "id": "T31",
+      "name": "[Emulated] Multi-touch: jump while joystick held",
+      "status": "PASS",
+      "evidence": {
+        "jumps": 1,
+        "joystickStarts": 1,
+        "jumpTaps": 1,
+        "maxSimultaneousPointers": 2,
+        "scrollY": 0,
+        "vvScale": 1
+      }
+    },
+    {
+      "id": "T32",
+      "name": "[Emulated] No page scroll/zoom from gestures",
+      "status": "PASS",
+      "evidence": {
+        "scrollY": 0,
+        "visualViewportScale": 1,
+        "errors": []
+      }
+    },
+    {
+      "id": "T40",
+      "name": "Tab hidden: simulation paused, input cleared, autosave",
+      "status": "PASS (emulated event)",
+      "evidence": {
+        "realBackgroundTabVisibility": "visible",
+        "hiddenPaused": true,
+        "stepsWhileHidden": 0,
+        "autosaved": true
+      }
+    },
+    {
+      "id": "T41",
+      "name": "Tab visible: resume without catch-up burst",
+      "status": "PASS (emulated event)",
+      "evidence": {
+        "resumed": true,
+        "stepCapFramesDelta": 0,
+        "clampedFramesDelta": 0
+      }
+    },
+    {
+      "id": "T42",
+      "name": "WebGL context lost -> restored, rendering continues",
+      "status": "PASS",
+      "evidence": {
+        "extAvailable": true,
+        "framesAfter": 42,
+        "contextLostNow": false,
+        "errors": []
+      }
+    },
+    {
+      "id": "T50.0",
+      "name": "[IndexedDB] sha256 webcrypto == fallback",
+      "status": "PASS",
+      "evidence": "backend=webcrypto secureContext=true"
+    },
+    {
+      "id": "T50.1",
+      "name": "[IndexedDB] save and read",
+      "status": "PASS",
+      "evidence": "save={\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":91,\"backupWritten\":false,\"quarantined\":false,\"attempts\":1} load=ok"
+    },
+    {
+      "id": "T50.2",
+      "name": "[IndexedDB] last good backup written",
+      "status": "PASS",
+      "evidence": "backupWritten=true prevX=1"
+    },
+    {
+      "id": "T50.3",
+      "name": "[IndexedDB] schema version recorded",
+      "status": "PASS",
+      "evidence": "schemaVersion=2"
+    },
+    {
+      "id": "T50.4",
+      "name": "[IndexedDB] atomic: aborted transaction leaves slot and backup unchanged",
+      "status": "PASS",
+      "evidence": "saveOk=false err=transaction aborted: AbortError curSame=true prevSame=true"
+    },
+    {
+      "id": "T50.5",
+      "name": "[IndexedDB] atomic: write error rolls back",
+      "status": "PASS",
+      "evidence": "saveOk=false err=transaction aborted: AbortError"
+    },
+    {
+      "id": "T50.6",
+      "name": "[IndexedDB] save failure recovered by retry",
+      "status": "PASS",
+      "evidence": "attempts=2 loadX=3"
+    },
+    {
+      "id": "T50.7",
+      "name": "[IndexedDB] checksum mismatch -> recover from last good backup",
+      "status": "PASS",
+      "evidence": "status=recovered reason=checksum quarantine=0->1"
+    },
+    {
+      "id": "T50.8",
+      "name": "[IndexedDB] schema migration v1 -> v2",
+      "status": "PASS",
+      "evidence": "status=ok migratedFrom=1"
+    },
+    {
+      "id": "T50.9",
+      "name": "[IndexedDB] future schema refused, record untouched",
+      "status": "PASS",
+      "evidence": "status=error"
+    },
+    {
+      "id": "T50.10",
+      "name": "[IndexedDB] corrupt without backup -> error, record kept",
+      "status": "PASS",
+      "evidence": "status=error"
+    },
+    {
+      "id": "T51",
+      "name": "Save survives page reload",
+      "status": "PASS",
+      "evidence": {
+        "saved": {
+          "ok": true,
+          "checksumBackend": "webcrypto",
+          "bytes": 124,
+          "backupWritten": false,
+          "quarantined": false,
+          "attempts": 1
+        },
+        "loaded": "ok",
+        "pos": [
+          -6,
+          -14
+        ],
+        "pos2": [
+          -6,
+          -14
+        ]
+      }
+    },
+    {
+      "id": "T52",
+      "name": "Storage isolation (only spike DB names, no localStorage)",
+      "status": "PASS",
+      "evidence": {
+        "dbs": [
+          "livingcore-web-step1-spike"
+        ],
+        "ls": 0,
+        "persist": {
+          "persisted": false,
+          "quota": 10737491968,
+          "usage": 73728
+        }
+      }
+    }
+  ]
+}

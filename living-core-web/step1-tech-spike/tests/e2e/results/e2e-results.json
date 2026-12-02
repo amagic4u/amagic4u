@@ -1,0 +1,461 @@
+{
+  "chromium": "158.0.8127.36",
+  "base": "http://localhost:4173/",
+  "runAt": "2026-12-02T13:52:50.468Z",
+  "results": [
+    {
+      "id": "T01",
+      "name": "WebGL 2.0 boot (production build)",
+      "status": "PASS",
+      "evidence": {
+        "webGLVersion": 2,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "errors": [],
+        "wallBootMs": 666
+      }
+    },
+    {
+      "id": "T02",
+      "name": "GLB load: Fox (skinned, 3 clips) + Avocado (PBR textured)",
+      "status": "PASS",
+      "evidence": {
+        "animationGroups": [
+          "Survey",
+          "Walk",
+          "Run"
+        ],
+        "avocadoInstances": 6,
+        "marks": {
+          "bootStart": 143,
+          "engineReady": 186,
+          "playerLoaded": 339,
+          "firstFrame": 412,
+          "interactive": 412,
+          "propsLoaded": 2269
+        }
+      }
+    },
+    {
+      "id": "T03",
+      "name": "PBR materials",
+      "status": "PASS",
+      "evidence": {
+        "materials": [
+          "PBRMaterial:terrainMat",
+          "PBRMaterial:wallMat",
+          "PBRMaterial:platformMat",
+          "PBRMaterial:fox_material",
+          "PBRMaterial:2256_Avocado_d"
+        ]
+      }
+    },
+    {
+      "id": "T04",
+      "name": "Textures (GLB PNG: base color / metal-rough / normal; runtime DynamicTexture)",
+      "status": "PASS",
+      "evidence": {
+        "avocado": {
+          "albedoTexture": "2256_Avocado_d (Base Color)|ready=true",
+          "metallicTexture": "2256_Avocado_d (Metallic Roughness)|ready=true",
+          "bumpTexture": "2256_Avocado_d (Normal)|ready=true"
+        },
+        "fox": {
+          "albedoTexture": "fox_material (Base Color)|ready=true"
+        },
+        "terrain": {
+          "albedoTexture": "terrainGrid|ready=true"
+        }
+      }
+    },
+    {
+      "id": "T05",
+      "name": "Lights + shadow map",
+      "status": "PASS",
+      "evidence": {
+        "lights": [
+          "HemisphericLight",
+          "DirectionalLight"
+        ],
+        "shadowCasters": 16
+      }
+    },
+    {
+      "id": "T06",
+      "name": "Skeletal animation playing",
+      "status": "PASS",
+      "evidence": {
+        "playing": "Survey"
+      }
+    },
+    {
+      "id": "T10",
+      "name": "Keyboard move (W = camera forward)",
+      "status": "PASS",
+      "evidence": {
+        "dist": 9.033,
+        "dirDotCameraForward": 1
+      }
+    },
+    {
+      "id": "T11",
+      "name": "Facing follows movement (yaw)",
+      "status": "PASS",
+      "evidence": {
+        "yaw": 0.7854,
+        "expected": 0.7854,
+        "animWhileMovingEnd": "Survey"
+      }
+    },
+    {
+      "id": "T12",
+      "name": "Direction change (D = camera right, yaw 135 deg)",
+      "status": "PASS",
+      "evidence": {
+        "yaw": 2.3562,
+        "expected": 2.3562
+      }
+    },
+    {
+      "id": "T13",
+      "name": "Jump + gravity",
+      "status": "PASS",
+      "evidence": {
+        "rise": 1.531,
+        "theoreticalApex": 1.62,
+        "jumps": 1
+      }
+    },
+    {
+      "id": "T14",
+      "name": "Landing detection",
+      "status": "PASS",
+      "evidence": {
+        "landingsDelta": 1,
+        "grounded": true,
+        "yErr": 0
+      }
+    },
+    {
+      "id": "T15",
+      "name": "Wall collision (no penetration while pushing 2 s)",
+      "status": "PASS",
+      "evidence": {
+        "x": 12.8,
+        "wallFaceMinusRadius": 12.8,
+        "maxPenetration": 7.216449660063518e-16
+      }
+    },
+    {
+      "id": "T16",
+      "name": "Terrain following while walking over hills",
+      "status": "PASS",
+      "evidence": {
+        "samples": 25,
+        "groundedSamples": 25,
+        "maxHeightErr": 0
+      }
+    },
+    {
+      "id": "T17",
+      "name": "Quarter-view camera follows player",
+      "status": "PASS",
+      "evidence": {
+        "xzError": 0
+      }
+    },
+    {
+      "id": "T18",
+      "name": "No runtime errors during control tests",
+      "status": "PASS",
+      "evidence": {
+        "errors": []
+      }
+    },
+    {
+      "id": "T20",
+      "name": "Input not lost: tap shorter than a frame at ~13 fps",
+      "status": "PASS",
+      "evidence": {
+        "before": {
+          "j": 0,
+          "in": {
+            "jumpPresses": 0,
+            "jumpConsumed": 0,
+            "heldClears": 0
+          }
+        },
+        "after": {
+          "j": 1,
+          "in": {
+            "jumpPresses": 1,
+            "jumpConsumed": 1,
+            "heldClears": 0
+          },
+          "frames": 16
+        }
+      }
+    },
+    {
+      "id": "T30",
+      "name": "[Emulated Pixel 7] Touch joystick drag up = forward",
+      "status": "PASS",
+      "evidence": {
+        "controlsDisplay": "block",
+        "dist": 8.656,
+        "dot": 1
+      }
+    },
+    {
+      "id": "T31",
+      "name": "[Emulated] Multi-touch: jump while joystick held",
+      "status": "PASS",
+      "evidence": {
+        "jumps": 1,
+        "joystickStarts": 1,
+        "jumpTaps": 1,
+        "maxSimultaneousPointers": 2,
+        "scrollY": 0,
+        "vvScale": 1
+      }
+    },
+    {
+      "id": "T32",
+      "name": "[Emulated] No page scroll/zoom from gestures",
+      "status": "PASS",
+      "evidence": {
+        "scrollY": 0,
+        "visualViewportScale": 1,
+        "errors": []
+      }
+    },
+    {
+      "id": "T40",
+      "name": "Tab hidden: simulation paused, input cleared, autosave",
+      "status": "PASS (emulated event)",
+      "evidence": {
+        "realBackgroundTabVisibility": "visible",
+        "hiddenPaused": true,
+        "stepsWhileHidden": 0,
+        "autosaved": true
+      }
+    },
+    {
+      "id": "T41",
+      "name": "Tab visible: resume without catch-up burst",
+      "status": "FAIL",
+      "evidence": {
+        "resumed": true,
+        "stepCapFramesDelta": 1,
+        "clampedFramesDelta": 0
+      }
+    },
+    {
+      "id": "T42",
+      "name": "WebGL context lost -> restored, rendering continues",
+      "status": "PASS",
+      "evidence": {
+        "extAvailable": true,
+        "framesAfter": 42,
+        "contextLostNow": false,
+        "errors": []
+      }
+    },
+    {
+      "id": "T50.0",
+      "name": "[IndexedDB] sha256 webcrypto == fallback",
+      "status": "PASS",
+      "evidence": "backend=webcrypto secureContext=true"
+    },
+    {
+      "id": "T50.1",
+      "name": "[IndexedDB] save and read",
+      "status": "PASS",
+      "evidence": "save={\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":91,\"backupWritten\":false,\"quarantined\":false,\"attempts\":1} load=ok"
+    },
+    {
+      "id": "T50.2",
+      "name": "[IndexedDB] last good backup written",
+      "status": "PASS",
+      "evidence": "backupWritten=true prevX=1"
+    },
+    {
+      "id": "T50.3",
+      "name": "[IndexedDB] schema version recorded",
+      "status": "PASS",
+      "evidence": "schemaVersion=2"
+    },
+    {
+      "id": "T50.4",
+      "name": "[IndexedDB] atomic: aborted transaction leaves slot and backup unchanged",
+      "status": "PASS",
+      "evidence": "saveOk=false err=transaction aborted: AbortError curSame=true prevSame=true"
+    },
+    {
+      "id": "T50.5",
+      "name": "[IndexedDB] atomic: write error rolls back",
+      "status": "PASS",
+      "evidence": "saveOk=false err=transaction aborted: AbortError"
+    },
+    {
+      "id": "T50.6",
+      "name": "[IndexedDB] save failure recovered by retry",
+      "status": "PASS",
+      "evidence": "attempts=2 loadX=3"
+    },
+    {
+      "id": "T50.7",
+      "name": "[IndexedDB] checksum mismatch -> recover from last good backup",
+      "status": "PASS",
+      "evidence": "status=recovered reason=checksum quarantine=0->1"
+    },
+    {
+      "id": "T50.8",
+      "name": "[IndexedDB] schema migration v1 -> v2",
+      "status": "PASS",
+      "evidence": "status=ok migratedFrom=1"
+    },
+    {
+      "id": "T50.9",
+      "name": "[IndexedDB] future schema refused, record untouched",
+      "status": "PASS",
+      "evidence": "status=error"
+    },
+    {
+      "id": "T50.10",
+      "name": "[IndexedDB] corrupt without backup -> error, record kept",
+      "status": "PASS",
+      "evidence": "status=error"
+    },
+    {
+      "id": "T51",
+      "name": "Save survives page reload",
+      "status": "PASS",
+      "evidence": {
+        "saved": {
+          "ok": true,
+          "checksumBackend": "webcrypto",
+          "bytes": 123,
+          "backupWritten": false,
+          "quarantined": false,
+          "attempts": 1
+        },
+        "loaded": "ok",
+        "pos": [
+          -6,
+          -14
+        ],
+        "pos2": [
+          -6,
+          -14
+        ]
+      }
+    },
+    {
+      "id": "T52",
+      "name": "Storage isolation (only spike DB names, no localStorage)",
+      "status": "PASS",
+      "evidence": {
+        "dbs": [
+          "livingcore-web-step1-spike"
+        ],
+        "ls": 0,
+        "persist": {
+          "persisted": false,
+          "quota": 10737491968,
+          "usage": 73728
+        }
+      }
+    },
+    {
+      "id": "T60",
+      "name": "60Hz real-time kept while fps >= 13 (step cap 5)",
+      "status": "PASS",
+      "evidence": [
+        {
+          "fps": 33.5,
+          "ratio": 0.999
+        },
+        {
+          "fps": 15.9,
+          "ratio": 0.999
+        },
+        {
+          "fps": 10.7,
+          "ratio": 0.895
+        },
+        {
+          "fps": 6.4,
+          "ratio": 0.532
+        }
+      ]
+    },
+    {
+      "id": "T61",
+      "name": "Frame drop: backlog discarded, no spiral of death",
+      "status": "PASS",
+      "evidence": [
+        {
+          "hz": 60,
+          "fps": 33.5,
+          "dropped": 0,
+          "cap": 0
+        },
+        {
+          "hz": 60,
+          "fps": 15.9,
+          "dropped": 0,
+          "cap": 0
+        },
+        {
+          "hz": 60,
+          "fps": 10.7,
+          "dropped": 106.1,
+          "cap": 49
+        },
+        {
+          "hz": 60,
+          "fps": 6.4,
+          "dropped": 513.4,
+          "cap": 52
+        },
+        {
+          "hz": 30,
+          "fps": 33.3,
+          "dropped": 0,
+          "cap": 0
+        },
+        {
+          "hz": 30,
+          "fps": 15.9,
+          "dropped": 0,
+          "cap": 0
+        },
+        {
+          "hz": 30,
+          "fps": 10.8,
+          "dropped": 8.3,
+          "cap": 2
+        },
+        {
+          "hz": 30,
+          "fps": 6.4,
+          "dropped": 404,
+          "cap": 52
+        }
+      ]
+    },
+    {
+      "id": "T70",
+      "name": "Perf metrics collected (fps, frame time, draw calls, triangles, heap, load marks)",
+      "status": "PASS",
+      "evidence": [
+        "PC 1280x720 DPR1",
+        "Emulated Pixel 7",
+        "PC 640x360 DPR1",
+        "cold load: no throttle (localhost)",
+        "cold load: 10 Mbps / 40 ms RTT",
+        "cold load: 4 Mbps / 100 ms RTT"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "chromium": "158.0.8127.36",
+  "base": "http://localhost:4173/",
+  "runAt": "2026-12-02T13:54:15.721Z",
+  "results": [
+    {
+      "id": "T40",
+      "name": "Tab hidden: simulation paused, input cleared, autosave",
+      "status": "PASS (emulated event)",
+      "evidence": {
+        "realBackgroundTabVisibility": "visible",
+        "hiddenPaused": true,
+        "stepsWhileHidden": 0,
+        "autosaved": true
+      }
+    },
+    {
+      "id": "T41",
+      "name": "Tab visible: resume without catch-up burst",
+      "status": "PASS (emulated event)",
+      "evidence": {
+        "resumed": true,
+        "stepsFirst3Frames": 7,
+        "capFirst3Frames": 0,
+        "controlWindow4s": {
+          "frames": 59,
+          "naturalStepCapFrames": 0
+        },
+        "wholeTestStepCapFramesDelta": 0
+      }
+    },
+    {
+      "id": "T42",
+      "name": "WebGL context lost -> restored, rendering continues",
+      "status": "PASS",
+      "evidence": {
+        "extAvailable": true,
+        "framesAfter": 41,
+        "contextLostNow": false,
+        "errors": []
+      }
+    }
+  ]
+}

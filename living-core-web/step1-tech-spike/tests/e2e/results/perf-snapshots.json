@@ -6,68 +6,68 @@
       "profile": "PC 1280x720 DPR1",
       "renderSize": "1280x720",
       "fps": 5.17,
-      "frameTimeMs": 1.94,
+      "frameTimeMs": 2.03,
       "drawCalls": 14,
       "activeTriangles": 20186,
       "activeMeshes": 17,
       "jsHeapMB": 23.4,
       "marks": {
-        "bootStart": 169,
-        "engineReady": 240,
-        "playerLoaded": 444,
-        "firstFrame": 524,
-        "interactive": 524,
-        "propsLoaded": 3761
+        "bootStart": 147,
+        "engineReady": 207,
+        "playerLoaded": 364,
+        "firstFrame": 417,
+        "interactive": 417,
+        "propsLoaded": 3232
       },
-      "wallBootMs": 760
+      "wallBootMs": 601
     },
     {
       "profile": "Emulated Pixel 7",
       "renderSize": "618x1258",
-      "fps": 7.26,
-      "frameTimeMs": 1.61,
+      "fps": 7.66,
+      "frameTimeMs": 1.83,
       "drawCalls": 12,
       "activeTriangles": 18786,
       "activeMeshes": 10,
       "jsHeapMB": 23.4,
       "marks": {
-        "bootStart": 291,
-        "engineReady": 446,
-        "playerLoaded": 606,
-        "firstFrame": 642,
-        "interactive": 642,
-        "propsLoaded": 2940
+        "bootStart": 198,
+        "engineReady": 339,
+        "playerLoaded": 517,
+        "firstFrame": 561,
+        "interactive": 561,
+        "propsLoaded": 2719
       },
-      "wallBootMs": 775
+      "wallBootMs": 699
     },
     {
       "profile": "PC 640x360 DPR1",
       "renderSize": "640x360",
-      "fps": 13.47,
-      "frameTimeMs": 1.56,
+      "fps": 15.11,
+      "frameTimeMs": 1.29,
       "drawCalls": 14,
       "activeTriangles": 20186,
       "activeMeshes": 17,
-      "jsHeapMB": 31.6,
+      "jsHeapMB": 26.3,
       "marks": {
-        "bootStart": 209,
-        "engineReady": 253,
-        "playerLoaded": 429,
-        "firstFrame": 493,
-        "interactive": 493,
-        "propsLoaded": 2200
+        "bootStart": 202,
+        "engineReady": 247,
+        "playerLoaded": 376,
+        "firstFrame": 438,
+        "interactive": 438,
+        "propsLoaded": 1957
       },
-      "wallBootMs": 645
+      "wallBootMs": 581
     },
     {
       "profile": "cold load: no throttle (localhost)",
       "marks": {
-        "bootStart": 176,
-        "engineReady": 224,
-        "playerLoaded": 386,
-        "firstFrame": 461,
-        "interactive": 461,
-        "propsLoaded": 2177,
+        "bootStart": 153,
+        "engineReady": 190,
+        "playerLoaded": 345,
+        "firstFrame": 424,
+        "interactive": 424,
+        "propsLoaded": 1968,
         "navStart": 0
       },
       "transferredMB": 8.61,
@@ -76,12 +76,12 @@
     {
       "profile": "cold load: 10 Mbps / 40 ms RTT",
       "marks": {
-        "bootStart": 704,
-        "engineReady": 823,
-        "playerLoaded": 1216,
-        "firstFrame": 1295,
-        "interactive": 1295,
-        "propsLoaded": 8660,
+        "bootStart": 674,
+        "engineReady": 717,
+        "playerLoaded": 1105,
+        "firstFrame": 1167,
+        "interactive": 1167,
+        "propsLoaded": 8492,
         "navStart": 0
       },
       "transferredMB": 8.61,
@@ -90,12 +90,12 @@
     {
       "profile": "cold load: 4 Mbps / 100 ms RTT",
       "marks": {
-        "bootStart": 1522,
-        "engineReady": 1568,
-        "playerLoaded": 2464,
-        "firstFrame": 2521,
-        "interactive": 2521,
-        "propsLoaded": 19623,
+        "bootStart": 1524,
+        "engineReady": 1564,
+        "playerLoaded": 2451,
+        "firstFrame": 2505,
+        "interactive": 2505,
+        "propsLoaded": 19423,
         "navStart": 0
       },
       "transferredMB": 8.61,

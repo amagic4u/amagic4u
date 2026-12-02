@@ -242,15 +242,36 @@ async function main() {
     const hidden = await page.evaluate(() => ({ paused: window.__spike.loop.isPaused, steps: window.__spike.loop.stats.steps }));
     await sleep(500);
     const hidden2 = await page.evaluate(() => window.__spike.loop.stats.steps);
-    await page.evaluate(() => {
-      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
+    // Resume: measure steps executed in the first 3 rendered frames after the "visible" event.
+    const resume = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const s0 = window.__spike.loop.stats.steps;
+          const c0 = window.__spike.loop.stats.stepCapFrames;
+          Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+          document.dispatchEvent(new Event("visibilitychange"));
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => resolve({ stepsFirst3Frames: window.__spike.loop.stats.steps - s0, capFirst3Frames: window.__spike.loop.stats.stepCapFrames - c0 })),
+            ),
+          );
+        }),
+    );
     await sleep(1500);
     const post = await page.evaluate(() => ({ loop: { ...window.__spike.loop.stats }, paused: window.__spike.loop.isPaused, events: window.__spike.metrics.events.map((e) => e.type) }));
+    // Control window without any visibility change: how often does the step cap trigger naturally at this frame rate?
+    const ctl0 = await page.evaluate(() => ({ ...window.__spike.loop.stats }));
+    await sleep(4000);
+    const ctl1 = await page.evaluate(() => ({ ...window.__spike.loop.stats }));
     const autosaved = post.events.includes("save-ok");
     record("T40", "Tab hidden: simulation paused, input cleared, autosave", hidden.paused && hidden.steps === hidden2 && autosaved ? "PASS (emulated event)" : "FAIL", { realBackgroundTabVisibility: realHidden, hiddenPaused: hidden.paused, stepsWhileHidden: hidden2 - hidden.steps, autosaved });
-    record("T41", "Tab visible: resume without catch-up burst", !post.paused && post.loop.steps > hidden2 && post.loop.stepCapFrames === pre.stepCapFrames ? "PASS (emulated event)" : "FAIL", { resumed: !post.paused, stepCapFramesDelta: post.loop.stepCapFrames - pre.stepCapFrames, clampedFramesDelta: post.loop.clampedFrames - pre.clampedFrames });
+    // A catch-up burst after 3 s hidden would hit the per-frame cap (5) at once; normal frames stay below it.
+    record("T41", "Tab visible: resume without catch-up burst", !post.paused && resume.capFirst3Frames === 0 && resume.stepsFirst3Frames <= 15 && post.loop.steps > hidden2 ? "PASS (emulated event)" : "FAIL", {
+      resumed: !post.paused,
+      ...resume,
+      controlWindow4s: { frames: ctl1.frames - ctl0.frames, naturalStepCapFrames: ctl1.stepCapFrames - ctl0.stepCapFrames },
+      wholeTestStepCapFramesDelta: ctl1.stepCapFrames - pre.stepCapFrames,
+    });
 
     // WebGL context loss/restore
     const f0 = await page.evaluate(() => window.__spike.loop.stats.frames);

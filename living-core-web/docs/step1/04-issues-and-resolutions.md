@@ -15,4 +15,5 @@ STEP 1 수행 중 실제로 발생한 문제만 기록한다.
 | I9 | 헤드리스 탭 전환 재현 불가 | 다른 탭을 앞으로 가져와도 `visibilityState` 가 `visible` 유지 | 헤드리스 Chromium 특성 | `visibilityState` 재정의 + `visibilitychange` 이벤트 발송으로 처리 로직만 검증, 결과에 "(emulated event)" 명시 | 부분 해결 (실제 탭 전환은 NOT TESTED) |
 | I10 | 렌더링 FPS 측정 불가 | 1280x720에서 3.7-5.2 FPS | 컨테이너에 GPU 없음, SwiftShader 소프트웨어 렌더링. CPU 측 프레임 시간은 1.6-3.4ms | 실기기 측정 절차를 01 문서 3절에 정리 | **미해결** (실기기 필요) |
 | I11 | GPU 프레임 시간 미수집 | `caps.timerQuery = false` | SwiftShader가 `EXT_disjoint_timer_query_webgl2` 미지원 | 실기기에서 재확인 | 미해결 |
+| I13 | 라이선스 표기 추가 후 캔버스 클릭 차단 (회귀) | 최종 E2E에서 `page.click('#renderCanvas')` 30초 타임아웃, `.credits subtree intercepts pointer events`. 이후 브라우저 미종료로 테스트 프로세스 정지 | HUD 안에 표기를 넣어 640x360에서 HUD가 화면 중앙까지 확장 | 표기를 HUD 밖 하단 중앙 `pointer-events: none` 으로 이동, JUMP 버튼을 표기 위로 이동, 테스트 러너에 강제 종료 처리 추가 | 해결 |
 | I12 | 대용량 GLB | Avocado.glb 7.9MB가 전송량의 92% | 원본 텍스처가 PNG 무압축 | STEP 2에서 KTX2(Basis) 및 meshopt 압축 파이프라인 검증 필요 | 미해결 (STEP 2 과제) |

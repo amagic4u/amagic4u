@@ -80,7 +80,7 @@ async function main() {
   // ---------------------------------------------------------------- T10 keyboard movement etc.
   if (want("T10")) {
     const { context, page, errors } = await openPage(browser);
-    await page.click("#renderCanvas");
+    await page.click("#renderCanvas", { position: { x: 600, y: 330 } });
     await page.evaluate(() => window.__spike.teleport(-2, -14));
     await settle(page);
     const a = await st(page);
@@ -440,4 +440,7 @@ async function main() {
 main().catch((e) => {
   console.error(e);
   process.exitCode = 2;
+}).finally(() => {
+  // Never leave a hung browser behind (an unclosed browser keeps node alive).
+  setTimeout(() => process.exit(process.exitCode ?? 0), 2000).unref();
 });

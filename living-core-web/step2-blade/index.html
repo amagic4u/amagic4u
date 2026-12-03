@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1720" />
+    <title>Living Core BLADE</title>
+    <style>
+      :root {
+        --bg: #0f1720;
+        --fg: #e8eef5;
+        --panel: rgba(10, 16, 24, 0.72);
+        --accent: #f0a040;
+        --muted: #9fb0c2;
+        --panel-solid: rgba(12, 18, 26, 0.95);
+        --good: #2f8f4e;
+        --bad: #c0392b;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]) {
+          --bg: #dfe8f1;
+          --fg: #0f1720;
+          --panel: rgba(255, 255, 255, 0.78);
+          --muted: #3d4b5a;
+          --panel-solid: rgba(250, 252, 255, 0.96);
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0f1720;
+        --fg: #e8eef5;
+        --panel: rgba(10, 16, 24, 0.72);
+        --panel-solid: rgba(12, 18, 26, 0.95);
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--fg);
+        font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        overscroll-behavior: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #renderCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        outline: none;
+      }
+      #overlay {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      #hud {
+        position: absolute;
+        top: max(8px, env(safe-area-inset-top));
+        left: max(8px, env(safe-area-inset-left));
+        max-width: min(calc(100vw - 210px), 520px);
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: var(--panel);
+        pointer-events: auto;
+      }
+      #hudText {
+        margin: 0;
+        font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        white-space: pre-wrap;
+      }
+      #hudStatus {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 11px;
+        word-break: break-all;
+      }
+      .hud-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .hud-buttons button {
+        font: inherit;
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 1px solid var(--muted);
+        background: transparent;
+        color: var(--fg);
+      }
+      #hud.collapsed #hudText,
+      #hud.collapsed .help,
+      #hud.collapsed #hudStatus,
+      #hud.collapsed .hud-buttons button:not(#btnHudToggle):not(#btnVerify) {
+        display: none;
+      }
+      #hud.collapsed .hud-buttons {
+        margin-top: 0;
+      }
+      .help {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      #combatHud {
+        position: absolute;
+        top: max(8px, env(safe-area-inset-top));
+        right: max(8px, env(safe-area-inset-right));
+        width: 190px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        background: var(--panel);
+        pointer-events: none;
+      }
+      .c-hp {
+        position: relative;
+        height: 14px;
+        border-radius: 7px;
+        background: rgba(128, 128, 128, 0.35);
+        overflow: hidden;
+      }
+      #cHpFill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        background: linear-gradient(90deg, #22c3e6, #8ff0ff);
+      }
+      #cHpText {
+        position: absolute;
+        inset: 0;
+        text-align: center;
+        font-size: 10px;
+        line-height: 14px;
+        font-weight: 700;
+        color: #06212b;
+      }
+      .c-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        margin-top: 4px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      #cStorm {
+        color: var(--muted);
+      }
+      #cStorm.ready {
+        color: #22c3e6;
+      }
+      .c-result {
+        min-height: 18px;
+        margin-top: 2px;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+      .c-result.hit {
+        color: #22c3e6;
+      }
+      .c-result.miss {
+        color: var(--bad);
+      }
+      .c-asset {
+        margin-top: 2px;
+        font-size: 9px;
+        color: var(--muted);
+      }
+      .dmg-layer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .dmg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        font: 800 18px/1 system-ui, sans-serif;
+        color: #fff;
+        text-shadow: 0 0 3px #0aa6c8, 0 1px 2px rgba(0, 0, 0, 0.9);
+        will-change: transform;
+      }
+      .dmg.heavy {
+        font-size: 26px;
+        color: #8ff0ff;
+      }
+      .touch-root {
+        display: none;
+      }
+      .touch-root.visible {
+        display: block;
+      }
+      .joy-zone {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 45%;
+        height: 60%;
+        pointer-events: auto;
+        touch-action: none;
+      }
+      .joy-base {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        margin: -60px 0 0 -60px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.14);
+        border: 2px solid rgba(255, 255, 255, 0.45);
+        display: none;
+      }
+      .joy-knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.75);
+        transform: translate(-50%, -50%);
+      }
+      .touch-root {
+        --sr: max(16px, env(safe-area-inset-right));
+        --sb: max(12px, env(safe-area-inset-bottom));
+      }
+      .jump-btn,
+      .act-btn {
+        position: absolute;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.6);
+        color: #fff;
+        font: 700 13px/1 system-ui, sans-serif;
+        pointer-events: auto;
+        touch-action: none;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        padding: 0;
+      }
+      .jump-btn.down,
+      .act-btn.down {
+        transform: scale(0.92);
+        filter: brightness(1.3);
+      }
+      /* Right-hand cluster (non-overlapping rectangles; verified by E2E layout check). */
+      .act-attack {
+        right: var(--sr);
+        bottom: calc(var(--sb) + 12px);
+        width: 86px;
+        height: 86px;
+        background: rgba(34, 195, 230, 0.6);
+        font-size: 15px;
+      }
+      .act-heavy {
+        right: var(--sr);
+        bottom: calc(var(--sb) + 112px);
+        width: 64px;
+        height: 64px;
+        background: rgba(20, 120, 200, 0.6);
+      }
+      .act-skill {
+        right: calc(var(--sr) + 84px);
+        bottom: calc(var(--sb) + 158px);
+        width: 60px;
+        height: 60px;
+        background: rgba(120, 230, 255, 0.55);
+        font-size: 12px;
+      }
+      .act-skill.cooldown {
+        background: conic-gradient(rgba(40, 50, 60, 0.75) calc(var(--cd, 0) * 360deg), rgba(120, 230, 255, 0.55) 0);
+        opacity: 0.8;
+      }
+      .act-dash.cooldown {
+        opacity: 0.55;
+      }
+      .act-dash {
+        right: calc(var(--sr) + 104px);
+        bottom: calc(var(--sb) + 84px);
+        width: 60px;
+        height: 60px;
+        background: rgba(255, 255, 255, 0.28);
+      }
+      .jump-btn {
+        right: calc(var(--sr) + 100px);
+        bottom: calc(var(--sb) + 6px);
+        width: 64px;
+        height: 64px;
+        background: rgba(240, 160, 64, 0.55);
+      }
+      #verifyPanel {
+        display: none;
+      }
+      #verifyPanel.open {
+        display: block;
+        position: absolute;
+        top: max(8px, env(safe-area-inset-top));
+        right: max(8px, env(safe-area-inset-right));
+        width: min(96vw, 460px);
+        max-height: calc(100% - 24px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: var(--panel-solid);
+        color: var(--fg);
+        pointer-events: auto;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+        z-index: 5;
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      #verifyPanel button {
+        font: inherit;
+        font-size: 12px;
+        padding: 6px 10px;
+        min-height: 32px;
+        border-radius: 6px;
+        border: 1px solid var(--muted);
+        background: transparent;
+        color: var(--fg);
+      }
+      #verifyPanel button.mini {
+        float: right;
+        min-height: 26px;
+        padding: 2px 8px;
+        font-size: 11px;
+      }
+      .vp-head,
+      .vp-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .vp-sec {
+        margin-top: 8px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(128, 128, 128, 0.35);
+      }
+      .vp-item {
+        margin-top: 6px;
+      }
+      #verifyPanel .small {
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 3px;
+        word-break: break-word;
+      }
+      #verifyPanel .ng {
+        color: var(--bad);
+      }
+      .vb {
+        display: inline-block;
+        min-width: 74px;
+        text-align: center;
+        font-size: 10px;
+        font-weight: 700;
+        border-radius: 4px;
+        padding: 1px 4px;
+        color: #fff;
+      }
+      .vb.ok {
+        background: var(--good);
+      }
+      .vb.ng {
+        background: var(--bad);
+      }
+      .vb.nt {
+        background: #6b7785;
+      }
+      #verifyPanel textarea {
+        width: 100%;
+        height: 120px;
+        margin-top: 6px;
+        box-sizing: border-box;
+        font: 10px/1.3 ui-monospace, monospace;
+        background: transparent;
+        color: var(--fg);
+      }
+      #fatal {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+        background: var(--bg);
+        color: var(--fg);
+        font-size: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="renderCanvas" tabindex="0"></canvas>
+    <div id="overlay">
+      <div id="hud">
+        <pre id="hudText">loading...</pre>
+        <div class="hud-buttons">
+          <button id="btnSave" type="button">Save</button>
+          <button id="btnLoad" type="button">Load</button>
+          <button id="btnSelfTest" type="button">Storage test</button>
+          <button id="btnVerify" type="button">검증</button>
+          <button id="btnHz" type="button">60/30Hz</button>
+          <button id="btnHudToggle" type="button">HUD</button>
+        </div>
+        <div class="help">PC: WASD 이동 · Space 점프 · J/좌클릭 공격(4연타) · K/우클릭 누르고 떼기 강공격 · L/E Storm Breaker · Shift 대시<br />Android: 좌측 드래그 이동 · 우측 공격/강공격(홀드)/STORM/대시/JUMP 버튼</div>
+        <div id="hudStatus"></div>
+      </div>
+      <div id="combatHud" data-testid="combat-hud">
+        <div class="c-hp"><div id="cHpFill"></div><div id="cHpText">HP</div></div>
+        <div class="c-row"><span id="cStorm">STORM</span><span id="cCombo"></span></div>
+        <div id="cResult" class="c-result"></div>
+        <div class="c-asset">BLADE 임시 블록아웃 모델 (최종 아트 아님)</div>
+      </div>
+    </div>
+    <div id="fatal"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

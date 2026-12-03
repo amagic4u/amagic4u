@@ -117,17 +117,58 @@
 
 ## 4. Android 검증 결과
 
-**실기기에서 측정 도구로 실행한 결과가 아직 없으므로 아래 전 항목 NOT TESTED.**
+**2026-12-03 06:21 UTC 실기기 보고서 1건 수신** (Artifact 데이터베이스 `reports/kz6fcajtjz4cgihxiejy`, 이 세션에서 `ArtifactData list`로 조회).
+원본 보존: `step1-tech-spike/tests/device-results/android-2026-12-03-kz6fcajtjz4cgihxiejy.json` (가공 없음).
 
-| 구분 | 항목 | 판정 |
+| 구분 | 항목 | 판정 | 근거 (보고서 필드) |
+|---|---|---|---|
+| 시뮬레이션 | L01-L05 (7건), H01-H05 (5건) | **12 PASS** | `auto.results` |
+| 시뮬레이션 (실제 페이지) | R01 실행 중 30→60→30Hz 전환 | **PASS** | `auto.live`: sim 30 / 60.1 / 30 step/s, 렌더 119.9 / 119.9 / 119.8 fps, 순간이동 0, 최대 프레임 이동 0.142m |
+| 캐릭터·지형 | C01-C10 × 30/60Hz (20건) | **20 PASS** | `auto.results` (수치가 PC 결과와 소수 넷째 자리까지 동일) |
+| 조작 | M1 조이스틱 이동 | **PASS** | 이동 3.03m |
+| 조작 | M2 이동 중 점프 | **PASS** | 조이스틱 길이 0.19 상태에서 점프, 동시 포인터 2 |
+| 조작 | M3 점프 중 방향 전환 | **PASS** | 입력 81°, 속도 79° 회전 |
+| 조작 | M4 연속 터치 | **PASS** | 8탭 / 1434ms, 입력 8 = 처리 8, 유실 0 |
+| 조작 | M5 터치 영역 이탈·복귀 | **PASS** | 영역 밖 이동 45회 모두 입력 유지, 해제 후 축 0 |
+| 조작 | M6 브라우저 백그라운드 | **NOT TESTED** | 판정 기록 없음 (`at: null`) |
+| 조작 | M7a 화면 회전 | **NOT TESTED** | 판정 기록 없음 |
+| 조작 | M7b 재진입 | **NOT TESTED** | `reentry: null` |
+| 저장 | Save / Load | **PASS** | `storageLog`: Save 2회 ok (webcrypto, 백업 기록 1회), Load 3회 ok |
+| 저장 | Storage test 13건 | **PASS** | 4회 실행 모두 13/13 |
+| 입력 집계 | 점프 입력 117 = 처리 117 | 정상 | `app.inputStats` |
+| 루프 집계 | 19,504 프레임, 9,300 스텝, clamp 1, cap 2, 순간이동 0 | 정상 | `app.loopStats`, `app.teleport` |
+
+**합계: 자동 33 PASS + R01 PASS + 조작 5 PASS / 3 NOT TESTED + 저장 PASS. FAIL 0.**
+
+### 4-0. 실기기 측정 조건
+
+| 항목 | 값 | 출처 |
 |---|---|---|
-| 시뮬레이션 | L01-L05, H01-H05, R01 (기기 내 실행) | NOT TESTED |
-| 캐릭터·지형 | C01-C10 (기기 내 실행) | NOT TESTED |
-| 조작 | M1, M2, M3, M4, M5, M6, M7a, M7b | NOT TESTED |
-| 저장 | Save, Load, Storage test 13건 | NOT TESTED |
-| 성능 | FPS, 프레임 간격, CPU 루프, scene.render, GPU 타이머, 힙 | NOT TESTED (사용자 화면 관측값만 존재) |
+| 기기 모델 코드 | `SM-S936N` | UA Client Hints `uaModel`. 상용 명칭: **Information unavailable (정확한 명칭을 확인할 수 없음)** |
+| OS | Android, 플랫폼 버전 `17.0.0` | UA-CH `uaPlatformVersion` (UA 문자열의 `Android 10`은 축약값) |
+| 실행 환경 | **Claude Android 앱 내장 WebView** (`Android WebView 158.0.8127.46`, `ClaudeAndroid/1.261130.19`) | `uaFullVersionList`, `userAgent`. **Chrome 브라우저 단독 실행 결과가 아님** |
+| GPU | Qualcomm `Adreno (TM) 830`, WebGL 2.0 | `glRenderer`, `glVersion` |
+| 화면 / 뷰포트 / DPR | 412x892 / 411x731 / 2.625, 세로 | `env` |
+| 렌더 해상도 | 616x1096 (하드웨어 스케일 0.667 = DPR 상한 1.5) | `env.renderSize` |
+| CPU 코어 / 메모리 | 8 / 8GB (`deviceMemory`, 상한 8로 양자화) | `env` |
+| 텍스처 압축 | ASTC, ETC2, S3TC, BPTC 지원 | `env.caps` |
+| GPU 타이머 쿼리 | 미지원 (`timerQuery: false`) | `env.caps` |
+| 저장 할당량 | 약 10GB, 사용 4,282B, persist 미허가 | `app.storageInfo` |
 
-### 4-1. 사용자 화면 관측값 (2026-12-03, 이전 빌드 0.1.0, 미검증)
+### 4-0-1. 실기기 성능 (보고서 `frames`, `app.samples`)
+
+| 지표 | 값 |
+|---|---|
+| 렌더 FPS (최근 30초) | 119.7 |
+| 프레임 간격 p50 / p95 / p99 / max | 8.3 / 8.9 / 9.5 / 26ms (30초 중 긴 프레임 2개) |
+| CPU 루프 시간 평균 / p95 / max | 0.87 / 1.3 / 4.9ms |
+| scene.render CPU (1초 표본 60개) | 0.69-0.76ms |
+| 시뮬레이션 1스텝 비용 평균 | 0.012-0.030ms |
+| 드로우콜 / 삼각형 | 9-13 / 17,480-19,456 |
+| 힙 (근사) | 48.1MB |
+| GPU 프레임 시간 | 측정 불가 (확장 미지원) |
+
+### 4-1. 사용자 화면 관측값 (2026-12-03, 이전 빌드 0.1.0, 미검증, 기록 보존)
 
 | 항목 | 값 | 비고 |
 |---|---|---|
@@ -148,14 +189,14 @@
 6. **4. 결과 보고 → 결과 전송**. 실패 시 **JSON 복사** 후 대화창에 붙여넣기.
 7. 동작이 이상했던 항목은 **FAIL 표시**를 누르고 대화창에 증상을 적는다.
 
-전송된 보고서(Artifact 데이터베이스 `reports` 컬렉션, 소유자만 읽기)는 이 세션에서 읽어 이 문서 4절을 갱신한다. 2026-12-03 게시 직후 `reports` 컬렉션 조회 결과: 문서 0건.
+전송된 보고서(Artifact 데이터베이스 `reports` 컬렉션, 소유자만 읽기)는 이 세션에서 읽어 이 문서 4절을 갱신한다. 2026-12-03 게시 직후 `reports` 컬렉션 조회 결과: 문서 0건. 이후 재조회 결과: 문서 1건 (4절 상단 반영).
 
 ## 5. 성능 측정 조건
 
 | 항목 | PC (이번 결과) | Android |
 |---|---|---|
-| 기기 | 클라우드 컨테이너, Xeon 2.1GHz 4 vCPU, GPU 없음 | 사용자 기기 (Adreno 830). 모델명 미수신 |
-| 브라우저 | Headless Chromium 158.0.8127.36 | 미수신 |
+| 기기 | 클라우드 컨테이너, Xeon 2.1GHz 4 vCPU, GPU 없음 | `SM-S936N` (Adreno 830), 4-0 참조 |
+| 브라우저 | Headless Chromium 158.0.8127.36 | Claude Android 앱 WebView 158.0.8127.46 |
 | GPU | SwiftShader (소프트웨어) | 하드웨어 |
 | 렌더 해상도 | 480x270 (DPR 1), 에뮬레이션 Pixel 7은 `dpr=0.5` | 기본 DPR 상한 1.5 |
 | 빌드 | 프로덕션 `vite build`, `vite preview` 서빙 | Artifact 빌드 (`--mode artifact`) |
@@ -172,16 +213,19 @@
 | I17 | 60/30Hz 버튼이 페이지 새로고침 방식 | 해결 (실행 중 전환) |
 | I18 | 보완 E2E 첫 실행 4건 FAIL (테스트 설계 오류) | 해결 |
 | I19 | C10 기대값 계산 오류 (허용 오차가 오류를 가림) | 해결 |
+| I20 | 실기기에서 `TypeError: this.getGPUFrameTimeCounter is not a function` (GPU 타이머 초기화) | STEP 1 빌드 미수정, STEP 2에서 수정 (04 문서) |
+| I21 | 실기기 자유 플레이 중 벽 침투 최대 0.12m 기록 (`app.maxPenetration`) | STEP 1 빌드 미수정, STEP 2에서 수정 (04 문서) |
 
 ## 7. 미검증 항목
 
 | 항목 | 이유 |
 |---|---|
-| **Android 실기기 전 항목** (4절) | 실기기 결과 미수신 |
+| Android M6 백그라운드, M7a 회전, M7b 재진입 | 실기기 보고서에 판정 기록 없음 (NOT TESTED) |
+| Android Chrome 브라우저 단독 실행 | 수신 결과는 Claude 앱 WebView 1건뿐 |
+| Android 다른 기기 (중급 이하 GPU) | 1개 기기만 측정 |
 | 실제 Artifact 화면(claude.ai)의 검증 패널 동작, `db` 전송 | 제 점검 환경은 WebGL이 꺼져 있어 페이지가 기동 단계에서 멈춤. 로컬에서 `data:` 차단 CSP로만 확인 |
 | Artifact 샌드박스 안의 `location.reload()` (M7b 버튼) | 위와 같은 이유. 대체 절차(닫고 다시 열기) 안내 |
-| UA Client Hints 모델명이 교차 출처 프레임에서 제공되는지 | 실기기 필요 |
-| GPU 타이머 쿼리 (Android Chrome) | 실기기 필요 |
+| GPU 타이머 쿼리 (Android Chrome) | 측정 기기 WebView는 미지원으로 확인. Chrome 단독은 미확인 |
 | 실제 브라우저 탭 전환 (헤드리스는 가상 이벤트) | I9와 동일 |
 | 앱 강제 종료 중 저장, 실제 용량 초과 | 3-4 참조 |
 | 30분 이상 장시간 실행 | STEP 2 과제 (03 문서 4절) |
@@ -196,3 +240,12 @@
 | 저장 | **적합** (PC): 13건 PASS. Android IndexedDB는 미검증 |
 | Android 성능 | **판단 보류**: 화면 관측값(120fps 부근)은 긍정적이나 독립 검증 아님 |
 | **STEP 2 진입** | **조건부 가능**: 검증 패널로 Android 실기기 결과(자동 33 + R01 + 조작 8 + 저장 13)를 받아 FAIL 0을 확인한 뒤 착수 권고 |
+
+### 8-1. 실기기 결과 반영 후 판정 (2026-12-03)
+
+| 판단 항목 | 판정 |
+|---|---|
+| Android 조작 | **적합** (M1-M5 실기기 PASS). M6/M7a/M7b NOT TESTED |
+| 저장 | **적합** (실기기 Save/Load PASS, Storage test 13/13 × 4회) |
+| Android 성능 | **적합** (WebView, 119.7fps, 간격 p95 8.9ms, CPU 루프 평균 0.87ms) |
+| **STEP 2 진입** | **진행**: FAIL 0, 핵심 조작·저장 정상. NOT TESTED 3건과 I20/I21은 STEP 2 회귀 항목으로 이월 |

@@ -103,6 +103,21 @@ export async function runStorageSelfTest(): Promise<CaseResult[]> {
     const l10 = await store.load("slot_lone");
     const still10 = await store.readRaw("slot_lone");
     check("corrupt without backup -> error, record kept", l10.status === "error" && !!still10, `status=${l10.status}`);
+
+    // 11. Malformed data with a VALID checksum (bug in a writer, not disk corruption): unparsable JSON.
+    await store.save("slot_bad", sample(5));
+    await store.save("slot_bad", sample(6));
+    const { record: badJson } = await buildRecord("slot_bad", SAVE_SCHEMA_VERSION, '{"player":{"x":6,');
+    await store.writeRaw(badJson);
+    const l11 = await store.load("slot_bad");
+    check("malformed JSON (valid checksum) -> recover from backup", l11.status === "recovered" && l11.reason === "parse" && l11.data.player.x === 5, `status=${l11.status} reason=${l11.status === "recovered" ? l11.reason : ""}`);
+
+    // 12. Wrong field types with a valid checksum: shape validation rejects it.
+    await store.save("slot_bad", sample(7));
+    const { record: badShape } = await buildRecord("slot_bad", SAVE_SCHEMA_VERSION, JSON.stringify({ player: { x: "abc", y: 1, z: 0, yaw: 0 }, stats: { jumps: 1, landings: 1 }, playTimeSec: 1 }));
+    await store.writeRaw(badShape);
+    const l12 = await store.load("slot_bad");
+    check("wrong field types (valid checksum) -> rejected, recover from backup", l12.status === "recovered" && l12.reason === "shape" && l12.data.player.x === 5, `status=${l12.status} reason=${l12.status === "recovered" ? l12.reason : ""}`);
   } catch (e) {
     check("unexpected exception", false, e instanceof Error ? `${e.name}: ${e.message}` : String(e));
   } finally {

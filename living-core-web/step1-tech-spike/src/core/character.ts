@@ -6,6 +6,9 @@
 import type { InputSnapshot } from "./input";
 import { OBSTACLES, WORLD_HALF_SIZE, terrainHeight, type Obstacle } from "./world";
 
+/** Ground height field. Injectable so verification scenarios can use a flat test world. */
+export type TerrainFn = (x: number, z: number) => number;
+
 export interface CharacterParams {
   walkSpeed: number;
   accel: number;
@@ -50,10 +53,10 @@ export interface CharacterState {
   respawns: number;
 }
 
-export function createCharacter(x = 0, z = 0): CharacterState {
+export function createCharacter(x = 0, z = 0, terrain: TerrainFn = terrainHeight): CharacterState {
   return {
     x,
-    y: terrainHeight(x, z),
+    y: terrain(x, z),
     z,
     vx: 0,
     vy: 0,
@@ -69,8 +72,15 @@ export function createCharacter(x = 0, z = 0): CharacterState {
 }
 
 /** Highest walkable support under (x,z) for feet at height y. */
-export function groundHeightAt(x: number, z: number, y: number, params: CharacterParams, obstacles: readonly Obstacle[] = OBSTACLES): number {
-  let g = terrainHeight(x, z);
+export function groundHeightAt(
+  x: number,
+  z: number,
+  y: number,
+  params: CharacterParams,
+  obstacles: readonly Obstacle[] = OBSTACLES,
+  terrain: TerrainFn = terrainHeight,
+): number {
+  let g = terrain(x, z);
   const margin = params.radius * 0.5;
   for (const o of obstacles) {
     if (x >= o.minX - margin && x <= o.maxX + margin && z >= o.minZ - margin && z <= o.maxZ + margin) {
@@ -141,10 +151,15 @@ export function stepCharacter(
   dt: number,
   params: CharacterParams = DEFAULT_CHARACTER_PARAMS,
   obstacles: readonly Obstacle[] = OBSTACLES,
+  terrain: TerrainFn = terrainHeight,
 ): StepResult {
   const result: StepResult = { landed: false, jumped: false, wallHits: 0 };
 
   // Horizontal velocity toward target with bounded acceleration.
+  // Position uses the step-average velocity (trapezoid), which is exact for constant acceleration,
+  // so distance travelled does not depend on the simulation rate (30Hz vs 60Hz).
+  const vx0 = s.vx;
+  const vz0 = s.vz;
   const tx = input.worldX * params.walkSpeed;
   const tz = input.worldZ * params.walkSpeed;
   const ax = tx - s.vx;
@@ -180,12 +195,14 @@ export function stepCharacter(
     result.jumped = true;
   }
 
-  // Gravity.
+  // Gravity: exact constant-acceleration kinematics (y += v*dt + g*dt^2/2), so jump apex,
+  // air time and landing height are independent of the simulation rate.
+  const vy0 = s.vy;
   s.vy += params.gravity * dt;
 
   // Horizontal integrate + wall resolve.
-  let nx = s.x + s.vx * dt;
-  let nz = s.z + s.vz * dt;
+  let nx = s.x + 0.5 * (vx0 + s.vx) * dt;
+  let nz = s.z + 0.5 * (vz0 + s.vz) * dt;
   const [rx, rz, hits] = resolveWalls(nx, nz, s.y, params, obstacles);
   if (hits > 0) {
     // Remove velocity into the wall (approximate: project onto displacement correction).
@@ -210,8 +227,8 @@ export function stepCharacter(
 
   // Vertical integrate + ground.
   const wasGrounded = s.grounded;
-  let ny = s.y + s.vy * dt;
-  const ground = groundHeightAt(s.x, s.z, Math.max(s.y, ny), params, obstacles);
+  let ny = s.y + vy0 * dt + 0.5 * params.gravity * dt * dt;
+  const ground = groundHeightAt(s.x, s.z, Math.max(s.y, ny), params, obstacles, terrain);
   if (ny <= ground) {
     ny = ground;
     if (!wasGrounded) {
@@ -231,7 +248,7 @@ export function stepCharacter(
   s.timeSinceGrounded = s.grounded ? 0 : s.timeSinceGrounded + dt;
 
   if (s.y < -50) {
-    const fresh = createCharacter(0, 0);
+    const fresh = createCharacter(0, 0, terrain);
     Object.assign(s, { ...fresh, jumps: s.jumps, landings: s.landings, respawns: s.respawns + 1 });
   }
   return result;

@@ -26,6 +26,8 @@ export interface LoopStats {
   /** Largest single step cost observed, in ms. */
   maxStepCostMs: number;
   pauses: number;
+  /** Number of runtime simulation-rate changes (reconfigure). */
+  rateChanges: number;
 }
 
 export type StepFn = (dtSec: number, stepIndex: number) => void;
@@ -43,8 +45,8 @@ export function defaultLoopConfig(hz: number): LoopConfig {
 }
 
 export class FixedStepLoop {
-  readonly config: LoopConfig;
-  readonly dtMs: number;
+  private cfg: LoopConfig;
+  private dt: number;
   readonly stats: LoopStats = {
     frames: 0,
     steps: 0,
@@ -54,6 +56,7 @@ export class FixedStepLoop {
     stepCostMs: 0,
     maxStepCostMs: 0,
     pauses: 0,
+    rateChanges: 0,
   };
   private accumulatorMs = 0;
   private paused = false;
@@ -63,8 +66,31 @@ export class FixedStepLoop {
     if (!(config.hz > 0) || !(config.maxFrameDeltaMs > 0) || !(config.maxStepsPerFrame >= 1)) {
       throw new RangeError("Invalid loop configuration");
     }
-    this.config = config;
-    this.dtMs = 1000 / config.hz;
+    this.cfg = { ...config };
+    this.dt = 1000 / config.hz;
+  }
+
+  get config(): Readonly<LoopConfig> {
+    return this.cfg;
+  }
+
+  get dtMs(): number {
+    return this.dt;
+  }
+
+  /**
+   * Change the simulation rate at runtime without reloading. The pending fractional
+   * accumulator is discarded (at most one old step of wall time), so no burst of catch-up
+   * steps can happen across the switch. Simulation state is untouched by design.
+   */
+  reconfigure(config: LoopConfig): void {
+    if (!(config.hz > 0) || !(config.maxFrameDeltaMs > 0) || !(config.maxStepsPerFrame >= 1)) {
+      throw new RangeError("Invalid loop configuration");
+    }
+    this.cfg = { ...config };
+    this.dt = 1000 / config.hz;
+    this.accumulatorMs = 0;
+    this.stats.rateChanges++;
   }
 
   get isPaused(): boolean {
@@ -73,7 +99,7 @@ export class FixedStepLoop {
 
   /** Interpolation factor in [0,1) between previous and current simulation state. */
   get alpha(): number {
-    return this.accumulatorMs / this.dtMs;
+    return this.accumulatorMs / this.dt;
   }
 
   /**
@@ -84,28 +110,28 @@ export class FixedStepLoop {
     this.stats.frames++;
 
     let delta = Number.isFinite(frameDeltaMs) && frameDeltaMs > 0 ? frameDeltaMs : 0;
-    if (delta > this.config.maxFrameDeltaMs) {
+    if (delta > this.cfg.maxFrameDeltaMs) {
       this.stats.clampedFrames++;
-      this.stats.droppedMs += delta - this.config.maxFrameDeltaMs;
-      delta = this.config.maxFrameDeltaMs;
+      this.stats.droppedMs += delta - this.cfg.maxFrameDeltaMs;
+      delta = this.cfg.maxFrameDeltaMs;
     }
     this.accumulatorMs += delta;
 
     let executed = 0;
-    while (this.accumulatorMs >= this.dtMs && executed < this.config.maxStepsPerFrame) {
+    while (this.accumulatorMs >= this.dt && executed < this.cfg.maxStepsPerFrame) {
       const t0 = this.clock();
-      this.step(this.dtMs / 1000, this.totalSteps);
+      this.step(this.dt / 1000, this.totalSteps);
       const cost = this.clock() - t0;
       this.stats.stepCostMs += cost;
       if (cost > this.stats.maxStepCostMs) this.stats.maxStepCostMs = cost;
-      this.accumulatorMs -= this.dtMs;
+      this.accumulatorMs -= this.dt;
       executed++;
       this.totalSteps++;
     }
 
-    if (this.accumulatorMs >= this.dtMs) {
+    if (this.accumulatorMs >= this.dt) {
       // Backlog remains after hitting the step cap: discard whole steps, keep the fractional remainder.
-      const remainder = this.accumulatorMs % this.dtMs;
+      const remainder = this.accumulatorMs % this.dt;
       this.stats.stepCapFrames++;
       this.stats.droppedMs += this.accumulatorMs - remainder;
       this.accumulatorMs = remainder;

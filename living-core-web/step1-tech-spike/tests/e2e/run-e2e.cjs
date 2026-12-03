@@ -13,7 +13,8 @@ const path = require("path");
 const BASE = (process.argv.find((a) => a.startsWith("http")) || "http://localhost:4173/").replace(/\/?$/, "/");
 const ONLY = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const SOAK = Number((process.argv.find((a) => a.startsWith("--soak=")) || "--soak=0").slice(7));
-const OUT = path.join(__dirname, "results");
+// E2E_OUT lets a regression run write elsewhere so the original STEP 1 evidence files are preserved.
+const OUT = process.env.E2E_OUT ? path.resolve(process.env.E2E_OUT) : path.join(__dirname, "results");
 fs.mkdirSync(OUT, { recursive: true });
 
 const results = [];

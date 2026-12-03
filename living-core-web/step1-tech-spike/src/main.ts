@@ -23,8 +23,12 @@ import { createSpikeScene, type CharacterVisual } from "./render/scene";
 import { Metrics, collectEnvironment, jsHeapMB } from "./perf/metrics";
 import { SaveStore, requestPersistence, SAVE_DB_NAME, type SaveDataV2 } from "./save/saveStore";
 import { runStorageSelfTest } from "./save/selfTest";
+import { FrameStats } from "./perf/frameStats";
+import { VerifyPanel, type VerifyApp } from "./verify/panel";
+import { TELEPORT_STEP_M } from "./verify/scenarios";
+import { kvGet, kvDel, kvSet } from "./verify/kv";
 
-const BUILD_ID = "step1-spike-0.1.0";
+const BUILD_ID = "step1-spike-0.2.0";
 
 const params = new URLSearchParams(location.search);
 const num = (k: string, d: number, lo: number, hi: number) => {
@@ -32,7 +36,7 @@ const num = (k: string, d: number, lo: number, hi: number) => {
   return params.has(k) && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d;
 };
 const coarse = matchMedia("(pointer: coarse)").matches;
-const config = {
+const config: { hz: 30 | 60; stressMs: number; maxDpr: number; shadowMapSize: number; forceTouch: boolean; autopilot: string; hud: boolean } = {
   hz: num("hz", 60, 30, 60) === 30 ? 30 : 60,
   stressMs: num("stress", 0, 0, 300),
   maxDpr: num("dpr", 1.5, 0.5, 4),
@@ -89,7 +93,7 @@ async function boot(): Promise<void> {
     metrics.event("gpu-timer-unavailable", String(e));
   }
 
-  const env = collectEnvironment(engine.getGlInfo(), engine.webGLVersion, {
+  const env: Record<string, unknown> = collectEnvironment(engine.getGlInfo(), engine.webGLVersion, {
     build: BUILD_ID,
     babylonVersion: Engine.Version,
     hardwareScalingLevel: engine.getHardwareScalingLevel(),
@@ -105,16 +109,37 @@ async function boot(): Promise<void> {
     },
   });
 
+  // Device identity (User-Agent Client Hints; may be withheld inside a cross-origin frame).
+  try {
+    const uad = (navigator as Navigator & { userAgentData?: { getHighEntropyValues(h: string[]): Promise<Record<string, unknown>> } }).userAgentData;
+    if (uad) {
+      const hi = await uad.getHighEntropyValues(["model", "platformVersion", "fullVersionList", "architecture", "bitness"]);
+      env.uaModel = hi.model ?? null;
+      env.uaPlatformVersion = hi.platformVersion ?? null;
+      env.uaFullVersionList = hi.fullVersionList ?? null;
+      env.uaArchitecture = hi.architecture ?? null;
+    }
+  } catch (e) {
+    env.uaHighEntropyError = String(e);
+  }
+  env.screenOrientation = screen.orientation?.type ?? null;
+
   // ---- Simulation state
   const input = new InputBuffer();
   const character: CharacterState = createCharacter(0, 0);
   const prev = { x: character.x, y: character.y, z: character.z, yaw: character.yaw };
   const fwd = spike.cameraForwardXZ;
   const right = { x: fwd.z, z: -fwd.x };
+  let respawnsSeen = 0;
   let playTimeSec = 0;
   let maxPenetration = 0;
+  // Teleport monitor: per-step and per-rendered-frame displacement (explicit teleport/load excluded).
+  const tpThresholdFrame = () => loop.config.maxStepsPerFrame * TELEPORT_STEP_M;
+  const tp = { maxStepMoveM: 0, maxFrameMoveM: 0, teleportSteps: 0, skipNextFrame: false };
+  const tpWin = { maxStepMoveM: 0, maxFrameMoveM: 0, teleportSteps: 0 };
+  let lastRendered: { x: number; y: number; z: number } | null = null;
 
-  const loopCfg = defaultLoopConfig(config.hz);
+  let loopCfg = defaultLoopConfig(config.hz);
   const loop = new FixedStepLoop(loopCfg, (dt) => {
     prev.x = character.x;
     prev.y = character.y;
@@ -125,6 +150,17 @@ async function boot(): Promise<void> {
     const wz = right.z * snap.moveX + fwd.z * snap.moveY;
     stepCharacter(character, { ...snap, worldX: wx, worldZ: wz }, dt, DEFAULT_CHARACTER_PARAMS);
     playTimeSec += dt;
+    if (character.respawns === 0 || character.respawns === respawnsSeen) {
+      const d = Math.hypot(character.x - prev.x, character.y - prev.y, character.z - prev.z);
+      tp.maxStepMoveM = Math.max(tp.maxStepMoveM, d);
+      tpWin.maxStepMoveM = Math.max(tpWin.maxStepMoveM, d);
+      if (d > TELEPORT_STEP_M) {
+        tp.teleportSteps++;
+        tpWin.teleportSteps++;
+        metrics.event("teleport-step", `${d.toFixed(3)}m`);
+      }
+    }
+    respawnsSeen = character.respawns;
     // Verification probe: deepest wall penetration seen (should stay ~0).
     for (const o of OBSTACLES) {
       if (character.y >= o.topY - DEFAULT_CHARACTER_PARAMS.stepHeight) continue;
@@ -139,6 +175,95 @@ async function boot(): Promise<void> {
   const hudRoot = document.getElementById("overlay")!;
   const touch = createTouchControls(input, hudRoot);
   const showTouch = (on: boolean) => touch.root.classList.toggle("visible", on);
+  const frameStats = new FrameStats();
+  let autoWalk = false;
+  let autoWalkT = 0;
+  const setHz = (hz: 30 | 60) => {
+    if (hz === config.hz) return;
+    config.hz = hz;
+    loopCfg = defaultLoopConfig(hz);
+    loop.reconfigure(loopCfg);
+    // Render the current state from now on (no backward jump of the interpolated pose).
+    Object.assign(prev, { x: character.x, y: character.y, z: character.z, yaw: character.yaw });
+    metrics.event("sim-rate", `${hz}Hz`);
+  };
+  const verifyApp: VerifyApp = {
+    build: BUILD_ID,
+    env: () => env,
+    getHz: () => config.hz,
+    setHz,
+    maxStepsPerFrame: () => loop.config.maxStepsPerFrame,
+    frameStats,
+    setAutoWalk: (on) => {
+      autoWalk = on;
+      if (!on) input.setAxis("verify", 0, 0);
+    },
+    teleport: {
+      resetWindow: () => Object.assign(tpWin, { maxStepMoveM: 0, maxFrameMoveM: 0, teleportSteps: 0 }),
+      window: () => ({ maxFrameMoveM: Math.round(tpWin.maxFrameMoveM * 1e4) / 1e4, maxStepMoveM: Math.round(tpWin.maxStepMoveM * 1e4) / 1e4, teleportSteps: tpWin.teleportSteps, thresholdFrameM: tpThresholdFrame(), thresholdStepM: TELEPORT_STEP_M }),
+    },
+    save: async () => {
+      const r = await saveNow();
+      return { ok: r.ok, detail: JSON.stringify(r).slice(0, 200) };
+    },
+    load: async () => {
+      const r = await loadNow();
+      return { ok: r.status === "ok" || r.status === "recovered", detail: JSON.stringify(r).slice(0, 200) };
+    },
+    selfTest: () => runStorageSelfTest(),
+    reentrySave: async () => {
+      const snap = snapshot();
+      const r = await saveNow("reentry_probe");
+      if (r.ok) await kvSet("reentryProbe", { slot: "reentry_probe", player: snap.player, at: Date.now(), via: "button" });
+      return { ok: r.ok, detail: JSON.stringify(r).slice(0, 200) };
+    },
+    snapshot: () => ({
+      config: { ...config, loop: loop.config },
+      loopStats: { ...loop.stats },
+      inputStats: { ...input.stats },
+      touchStats: { ...touch.stats },
+      character: { ...character },
+      teleport: { ...tp, thresholdStepM: TELEPORT_STEP_M, thresholdFrameM: tpThresholdFrame() },
+      maxPenetration,
+      propsLoaded,
+      marks: metrics.marks,
+      storageInfo,
+      gpuTimer: gpuInfo(),
+      events: metrics.events.slice(-80),
+      samples: metrics.samples.slice(-60),
+    }),
+  };
+  const verify = new VerifyPanel(verifyApp, hudRoot);
+  touch.onEvent = (e) => verify.tracker.onTouch(e, frameInput);
+  verify.tracker.onResize(window.innerWidth, window.innerHeight, performance.now()); // orientation baseline
+  const frameInput = () => ({
+    now: performance.now(),
+    steps: 0,
+    maxStepsPerFrame: loop.config.maxStepsPerFrame,
+    x: character.x,
+    z: character.z,
+    vx: character.vx,
+    vz: character.vz,
+    grounded: character.grounded,
+    jumps: character.jumps,
+    inputPresses: input.stats.jumpPresses,
+    inputConsumed: input.stats.jumpConsumed,
+    touchAxis: touch.axis(),
+    renderW: engine.getRenderWidth(),
+    renderH: engine.getRenderHeight(),
+    canvasW: canvas.clientWidth,
+    canvasH: canvas.clientHeight,
+  });
+  const gpuInfo = () => {
+    const supported = !!engine.getCaps().timerQuery;
+    let lastSecAvgMs: number | null = null;
+    try {
+      if (supported) lastSecAvgMs = Math.round(engineInstr.gpuFrameTimeCounter.lastSecAverage * 1e-6 * 1000) / 1000;
+    } catch {
+      lastSecAvgMs = null;
+    }
+    return { timerQuerySupported: supported, gpuFrameMsLastSecAvg: lastSecAvgMs };
+  };
   showTouch(coarse || config.forceTouch);
   window.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "touch") showTouch(true);
@@ -152,6 +277,30 @@ async function boot(): Promise<void> {
     storageInfo = await requestPersistence();
   } catch (e) {
     metrics.event("storage-unavailable", String(e));
+  }
+  // Re-entry check (M7b): a probe left by the button or by going to background.
+  await verify.restore();
+  try {
+    const probe = await kvGet<{ slot: string; player: { x: number; y: number; z: number; yaw: number }; at: number; via: string }>("reentryProbe");
+    if (probe && store) {
+      const ageSec = (Date.now() - probe.at) / 1000;
+      await kvDel("reentryProbe");
+      if (ageSec >= 0 && ageSec < 1800) {
+        const r = await store.load(probe.slot);
+        if (r.status === "ok" || r.status === "recovered") {
+          Object.assign(character, { x: r.data.player.x, y: r.data.player.y, z: r.data.player.z, yaw: r.data.player.yaw, vx: 0, vy: 0, vz: 0, grounded: true });
+          Object.assign(prev, { x: character.x, y: character.y, z: character.z, yaw: character.yaw });
+          const err = Math.hypot(r.data.player.x - probe.player.x, r.data.player.y - probe.player.y, r.data.player.z - probe.player.z);
+          const info = { via: probe.via, slot: probe.slot, ageSec: Math.round(ageSec), loadStatus: r.status, restoreErrorM: Math.round(err * 1e6) / 1e6 };
+          verify.setReentry(info);
+          verify.tracker.set("M7b", err < 0.01 ? "PASS" : "FAIL", info);
+        } else {
+          verify.tracker.set("M7b", "FAIL", { via: probe.via, slot: probe.slot, loadStatus: r.status });
+        }
+      }
+    }
+  } catch (e) {
+    metrics.event("reentry-check-failed", String(e));
   }
   const snapshot = (): SaveDataV2 => ({
     player: { x: character.x, y: character.y, z: character.z, yaw: character.yaw },
@@ -170,6 +319,7 @@ async function boot(): Promise<void> {
     if (r.status === "ok" || r.status === "recovered") {
       Object.assign(character, { x: r.data.player.x, y: r.data.player.y, z: r.data.player.z, yaw: r.data.player.yaw, vx: 0, vy: 0, vz: 0 });
       Object.assign(prev, { x: character.x, y: character.y, z: character.z, yaw: character.yaw });
+      tp.skipNextFrame = true;
     }
     metrics.event("load", `${slot} ${r.status}`);
     return r;
@@ -183,10 +333,15 @@ async function boot(): Promise<void> {
       input.clearHeld();
       touch.reset();
       metrics.event("hidden");
-      void saveNow("autosave");
+      verify.tracker.onVisibility(true, performance.now(), 0);
+      // Autosave, then leave a re-entry probe pointing at it (M7b: closing and reopening the page).
+      const snap = snapshot();
+      void saveNow("autosave").then((r) => (r.ok ? kvSet("reentryProbe", { slot: "autosave", player: snap.player, at: Date.now(), via: "background" }) : undefined)).catch(() => undefined);
     } else {
       loop.resume();
       lastFrame = performance.now();
+      const ax = touch.axis();
+      verify.tracker.onVisibility(false, performance.now(), Math.hypot(ax.x, ax.y));
       metrics.event("visible");
     }
   });
@@ -195,7 +350,13 @@ async function boot(): Promise<void> {
     touch.reset();
   });
   window.addEventListener("pagehide", () => metrics.event("pagehide"));
-  window.addEventListener("resize", () => engine.resize());
+  const onResize = () => {
+    engine.resize();
+    verify.tracker.onResize(window.innerWidth, window.innerHeight, performance.now());
+    metrics.event("resize", `${window.innerWidth}x${window.innerHeight} ${screen.orientation?.type ?? ""}`);
+  };
+  window.addEventListener("resize", onResize);
+  screen.orientation?.addEventListener?.("change", onResize);
   engine.onContextLostObservable.add(() => {
     loop.pause();
     metrics.event("webgl-context-lost");
@@ -222,6 +383,7 @@ async function boot(): Promise<void> {
 
   // ---- HUD
   const hudText = document.getElementById("hudText")!;
+  const status = document.getElementById("hudStatus")!;
   if (!config.hud) document.getElementById("hud")!.style.display = "none";
 
   // ---- Sampling (1 Hz)
@@ -249,14 +411,21 @@ async function boot(): Promise<void> {
     };
     frameMax = 0;
     metrics.push(s);
+    const fw = frameStats.window(1000);
+    const g = gpuInfo();
     hudText.textContent =
-      `FPS ${s.fps}  frame ${s.frameTimeMs}ms  sim ${config.hz}Hz ${s.simSteps}/s\n` +
-      `draw ${s.drawCalls}  tri ${s.activeTriangles}  heap ${s.jsHeapMB ?? "n/a"}MB\n` +
-      `pos ${character.x.toFixed(1)},${character.y.toFixed(1)},${character.z.toFixed(1)} ${character.grounded ? "ground" : "air"}  jumps ${character.jumps}\n` +
+      `Render  ${fw.fps} FPS · 간격 p50 ${fw.intervalP50} p95 ${fw.intervalP95} max ${fw.intervalMax}ms\n` +
+      `Sim     ${config.hz}Hz 목표 · 실측 ${s.simSteps} step/s · cap ${st.stepCapFrames} clamp ${st.clampedFrames}\n` +
+      `CPU     루프 ${fw.cpuAvg}ms · scene.render ${s.frameTimeMs}ms · GPU ${g.gpuFrameMsLastSecAvg ?? "측정 불가"}\n` +
+      `Scene   draw ${s.drawCalls} · tri ${s.activeTriangles.toLocaleString()} · heap ${s.jsHeapMB ?? "n/a"}MB(근사)\n` +
+      `pos ${character.x.toFixed(1)},${character.y.toFixed(1)},${character.z.toFixed(1)} ${character.grounded ? "ground" : "air"} · jumps ${character.jumps} · 순간이동 ${tp.teleportSteps}\n` +
       `WebGL${engine.webGLVersion} ${String(env.glRenderer).slice(0, 48)}`;
+    status.dataset.summary = verify.summaryLine();
+    if (!status.dataset.busy) status.textContent = verify.summaryLine();
   }, 1000);
 
   // ---- Frame loop
+  const frameDtGuard = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
   scene.onAfterRenderObservable.addOnce(() => {
     metrics.mark("firstFrame");
     metrics.mark("interactive");
@@ -271,6 +440,10 @@ async function boot(): Promise<void> {
 
   engine.runRenderLoop(() => {
     const now = performance.now();
+    if (autoWalk) {
+      autoWalkT += Math.min(frameDtGuard(now - lastFrame), 100) / 1000;
+      input.setAxis("verify", Math.cos(autoWalkT * 0.8), Math.sin(autoWalkT * 0.8));
+    }
     const frameDt = now - lastFrame;
     lastFrame = now;
     if (frameDt > frameMax) frameMax = frameDt;
@@ -290,7 +463,7 @@ async function boot(): Promise<void> {
       }
     }
 
-    loop.advance(frameDt);
+    const steps = loop.advance(frameDt);
     const a = loop.alpha;
     const x = prev.x + (character.x - prev.x) * a;
     const y = prev.y + (character.y - prev.y) * a;
@@ -303,23 +476,35 @@ async function boot(): Promise<void> {
     player.setLocomotion(Math.hypot(character.vx, character.vz), character.grounded);
     spike.followTarget(x, y, z, frameDt / 1000);
     scene.render();
+    if (lastRendered && !tp.skipNextFrame) {
+      const d = Math.hypot(x - lastRendered.x, y - lastRendered.y, z - lastRendered.z);
+      tp.maxFrameMoveM = Math.max(tp.maxFrameMoveM, d);
+      tpWin.maxFrameMoveM = Math.max(tpWin.maxFrameMoveM, d);
+    }
+    tp.skipNextFrame = false;
+    lastRendered = { x, y, z };
+    const fi = frameInput();
+    fi.steps = steps;
+    verify.tracker.onFrame(fi);
+    frameStats.push({ t: now, intervalMs: frameDt, cpuFrameMs: performance.now() - now, steps });
   });
 
   // ---- Buttons
-  const status = document.getElementById("hudStatus")!;
   const bind = (id: string, fn: () => Promise<unknown>) =>
     document.getElementById(id)?.addEventListener("click", async () => {
+      status.dataset.busy = "1";
       status.textContent = "...";
       try {
         status.textContent = JSON.stringify(await fn()).slice(0, 300);
       } catch (e) {
         status.textContent = `error: ${String(e)}`;
       }
+      setTimeout(() => delete status.dataset.busy, 4000);
     });
   const report = () => ({
     env,
     storageInfo,
-    config: { ...config, loop: loopCfg },
+    config: { ...config, loop: loop.config },
     marks: metrics.marks,
     loopStats: { ...loop.stats },
     inputStats: { ...input.stats },
@@ -330,26 +515,27 @@ async function boot(): Promise<void> {
     events: metrics.events,
     samples: metrics.samples.slice(-900),
   });
-  bind("btnSave", () => saveNow());
-  bind("btnLoad", () => loadNow());
+  bind("btnSave", async () => {
+    const r = await verifyApp.save();
+    verify.logStorage({ at: new Date().toISOString(), action: "Save", ok: r.ok, detail: r.detail });
+    return r;
+  });
+  bind("btnLoad", async () => {
+    const r = await verifyApp.load();
+    verify.logStorage({ at: new Date().toISOString(), action: "Load", ok: r.ok, detail: r.detail });
+    return r;
+  });
   bind("btnSelfTest", async () => {
     const r = await runStorageSelfTest();
-    return `${r.filter((c) => c.pass).length}/${r.length} PASS` + r.filter((c) => !c.pass).map((c) => ` FAIL:${c.name}`).join("");
+    const ok = r.every((c) => c.pass);
+    const detail = `${r.filter((c) => c.pass).length}/${r.length} PASS` + r.filter((c) => !c.pass).map((c) => ` FAIL:${c.name}`).join("");
+    verify.logStorage({ at: new Date().toISOString(), action: "Storage test", ok, detail });
+    return detail;
   });
-  bind("btnReport", async () => {
-    const blob = new Blob([JSON.stringify(report(), null, 2)], { type: "application/json" });
-    const aEl = document.createElement("a");
-    aEl.href = URL.createObjectURL(blob);
-    aEl.download = `livingcore-step1-report-${Date.now()}.json`;
-    aEl.click();
-    setTimeout(() => URL.revokeObjectURL(aEl.href), 5000);
-    return "report downloaded";
-  });
+  document.getElementById("btnVerify")?.addEventListener("click", () => verify.open());
   bind("btnHz", async () => {
-    const u = new URL(location.href);
-    u.searchParams.set("hz", config.hz === 60 ? "30" : "60");
-    location.href = u.toString();
-    return "reloading";
+    setHz(config.hz === 60 ? 30 : 60);
+    return `sim ${config.hz}Hz (실행 중 전환, 새로고침 없음)`;
   });
 
   // ---- Test/automation surface
@@ -401,6 +587,11 @@ async function boot(): Promise<void> {
     saveNow,
     loadNow,
     runStorageSelfTest,
+    verify,
+    verifyApp,
+    frameStats,
+    setHz,
+    tp,
     dispose() {
       window.clearInterval(sampleTimer);
       engine.dispose();

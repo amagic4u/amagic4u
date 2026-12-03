@@ -1,0 +1,697 @@
+{
+  "chromium": "158.0.8127.36",
+  "base": "http://127.0.0.1:4173/",
+  "at": "2026-12-03T05:37:24.596Z",
+  "summary": {
+    "pass": 48,
+    "passEmulated": 8,
+    "fail": 0
+  },
+  "results": [
+    {
+      "id": "P01",
+      "name": "In-page scenario suite (SIM/CHR/HZ, same code as Android panel)",
+      "status": "PASS",
+      "evidence": {
+        "summary": {
+          "pass": 33,
+          "fail": 0,
+          "total": 33
+        },
+        "fails": []
+      }
+    },
+    {
+      "id": "P01.L01@30",
+      "name": "렌더 120fps에서 시뮬레이션 주기 분리",
+      "status": "PASS",
+      "evidence": {
+        "frames": 1200,
+        "steps": 300,
+        "stepsPerSec": 30,
+        "maxAlpha": 0.75
+      }
+    },
+    {
+      "id": "P01.L01@60",
+      "name": "렌더 120fps에서 시뮬레이션 주기 분리",
+      "status": "PASS",
+      "evidence": {
+        "frames": 1200,
+        "steps": 600,
+        "stepsPerSec": 60,
+        "maxAlpha": 0.5
+      }
+    },
+    {
+      "id": "P01.L02",
+      "name": "렌더 FPS와 무관한 결정성",
+      "status": "PASS",
+      "evidence": {
+        "fps60_steps": 180,
+        "fps60_x": -12.449999999999822,
+        "fps120_steps": 180,
+        "fps120_x": -12.449999999999822,
+        "fps144_steps": 180,
+        "fps144_x": -12.449999999999822,
+        "jitter_steps": 180,
+        "jitter_x": -12.449999999999822
+      }
+    },
+    {
+      "id": "P01.L03@30",
+      "name": "프레임 드롭 시 누적·순간이동 방지",
+      "status": "PASS",
+      "evidence": {
+        "maxStepsPerFrame": 3,
+        "cap": 3,
+        "maxFrameMove": 0.6,
+        "clampedFrames": 2,
+        "stepCapFrames": 3,
+        "droppedMs": 5900,
+        "conservationErrMs": 4.729372449219227e-11
+      }
+    },
+    {
+      "id": "P01.L03@60",
+      "name": "프레임 드롭 시 누적·순간이동 방지",
+      "status": "PASS",
+      "evidence": {
+        "maxStepsPerFrame": 5,
+        "cap": 5,
+        "maxFrameMove": 0.5,
+        "clampedFrames": 2,
+        "stepCapFrames": 4,
+        "droppedMs": 6016.6667,
+        "conservationErrMs": 4.729372449219227e-11
+      }
+    },
+    {
+      "id": "P01.L04@30",
+      "name": "탭 비활성화 후 복귀",
+      "status": "PASS",
+      "evidence": {
+        "hiddenSteps": 0,
+        "firstFrameSteps": 3,
+        "cap": 3,
+        "moveAfterResume": 0.6,
+        "droppedMs": 29883.3333
+      }
+    },
+    {
+      "id": "P01.L04@60",
+      "name": "탭 비활성화 후 복귀",
+      "status": "PASS",
+      "evidence": {
+        "hiddenSteps": 0,
+        "firstFrameSteps": 5,
+        "cap": 5,
+        "moveAfterResume": 0.5,
+        "droppedMs": 29916.6667
+      }
+    },
+    {
+      "id": "P01.L05",
+      "name": "실행 중 60↔30Hz 전환",
+      "status": "PASS",
+      "evidence": {
+        "steps60a": 120,
+        "steps30": 60,
+        "steps60b": 120,
+        "firstFrameAfterSwitch": 0,
+        "moveAtSwitch": 0,
+        "finalX": 5.55,
+        "rateChanges": 2
+      }
+    },
+    {
+      "id": "P01.C01@30",
+      "name": "직선 이동",
+      "status": "PASS",
+      "evidence": {
+        "distance": 11.5444,
+        "expected": 11.55,
+        "drift": 0,
+        "finalSpeed": 6,
+        "allGrounded": true,
+        "maxStepMove": 0.2
+      }
+    },
+    {
+      "id": "P01.C02@30",
+      "name": "대각선 이동",
+      "status": "PASS",
+      "evidence": {
+        "inputLen": 1,
+        "speed": 6,
+        "headingDeg": 45,
+        "yawDeg": 45
+      }
+    },
+    {
+      "id": "P01.C03@30",
+      "name": "방향 전환",
+      "status": "PASS",
+      "evidence": {
+        "yawSettleSec": 0.1333,
+        "yawRef": 0.1122,
+        "velSettleSec": 0.2333,
+        "velRef": 0.2121
+      }
+    },
+    {
+      "id": "P01.C04@30",
+      "name": "정지",
+      "status": "PASS",
+      "evidence": {
+        "stopSec": 0.1667,
+        "stopDistance": 0.4556,
+        "driftAfterStop": 0
+      }
+    },
+    {
+      "id": "P01.C05@30",
+      "name": "플랫폼 진입 및 이탈",
+      "status": "PASS",
+      "evidence": {
+        "stepsOnTop": 5,
+        "maxY": 0.3,
+        "finalY": 0,
+        "airborneSteps": 0,
+        "maxStepMove": 0.3606
+      }
+    },
+    {
+      "id": "P01.C06@30",
+      "name": "점프 상승 및 하강",
+      "status": "PASS",
+      "evidence": {
+        "apex": 1.6194,
+        "airtimeSec": 0.7333,
+        "riseSec": 0.3667,
+        "measuredGravity": -25,
+        "landY": 0,
+        "landings": 1
+      }
+    },
+    {
+      "id": "P01.C07@30",
+      "name": "플랫폼 위 착지",
+      "status": "PASS",
+      "evidence": {
+        "finalY": 1,
+        "finalX": 9.6,
+        "onPlatform": true,
+        "landings": 1
+      }
+    },
+    {
+      "id": "P01.C08@30",
+      "name": "플랫폼 가장자리 낙하",
+      "status": "PASS",
+      "evidence": {
+        "leftEdgeAtX": 12.3444,
+        "fallSec": 0.3,
+        "fallRef": 0.2828,
+        "airSteps": 8,
+        "landY": 0,
+        "maxStepMove": 0.2888
+      }
+    },
+    {
+      "id": "P01.C09@30",
+      "name": "장애물 충돌",
+      "status": "PASS",
+      "evidence": {
+        "stopX": 19.55,
+        "expectedX": 19.55,
+        "maxPenetration": 0,
+        "slideDistanceZ": 6.0418
+      }
+    },
+    {
+      "id": "P01.C10@30",
+      "name": "연속 점프",
+      "status": "PASS",
+      "evidence": {
+        "jumps": 3,
+        "landings": 3,
+        "airJumps": 0,
+        "spamJumps": 5,
+        "spamExpected": 5
+      }
+    },
+    {
+      "id": "P01.C01@60",
+      "name": "직선 이동",
+      "status": "PASS",
+      "evidence": {
+        "distance": 11.55,
+        "expected": 11.55,
+        "drift": 0,
+        "finalSpeed": 6,
+        "allGrounded": true,
+        "maxStepMove": 0.1
+      }
+    },
+    {
+      "id": "P01.C02@60",
+      "name": "대각선 이동",
+      "status": "PASS",
+      "evidence": {
+        "inputLen": 1,
+        "speed": 6,
+        "headingDeg": 45,
+        "yawDeg": 45
+      }
+    },
+    {
+      "id": "P01.C03@60",
+      "name": "방향 전환",
+      "status": "PASS",
+      "evidence": {
+        "yawSettleSec": 0.1167,
+        "yawRef": 0.1122,
+        "velSettleSec": 0.2167,
+        "velRef": 0.2121
+      }
+    },
+    {
+      "id": "P01.C04@60",
+      "name": "정지",
+      "status": "PASS",
+      "evidence": {
+        "stopSec": 0.1667,
+        "stopDistance": 0.45,
+        "driftAfterStop": 0
+      }
+    },
+    {
+      "id": "P01.C05@60",
+      "name": "플랫폼 진입 및 이탈",
+      "status": "PASS",
+      "evidence": {
+        "stepsOnTop": 10,
+        "maxY": 0.3,
+        "finalY": 0,
+        "airborneSteps": 0,
+        "maxStepMove": 0.3162
+      }
+    },
+    {
+      "id": "P01.C06@60",
+      "name": "점프 상승 및 하강",
+      "status": "PASS",
+      "evidence": {
+        "apex": 1.6194,
+        "airtimeSec": 0.7333,
+        "riseSec": 0.3667,
+        "measuredGravity": -25,
+        "landY": 0,
+        "landings": 1
+      }
+    },
+    {
+      "id": "P01.C07@60",
+      "name": "플랫폼 위 착지",
+      "status": "PASS",
+      "evidence": {
+        "finalY": 1,
+        "finalX": 9.5,
+        "onPlatform": true,
+        "landings": 1
+      }
+    },
+    {
+      "id": "P01.C08@60",
+      "name": "플랫폼 가장자리 낙하",
+      "status": "PASS",
+      "evidence": {
+        "leftEdgeAtX": 12.25,
+        "fallSec": 0.2833,
+        "fallRef": 0.2828,
+        "airSteps": 16,
+        "landY": 0,
+        "maxStepMove": 0.1495
+      }
+    },
+    {
+      "id": "P01.C09@60",
+      "name": "장애물 충돌",
+      "status": "PASS",
+      "evidence": {
+        "stopX": 19.55,
+        "expectedX": 19.55,
+        "maxPenetration": 0,
+        "slideDistanceZ": 6.0458
+      }
+    },
+    {
+      "id": "P01.C10@60",
+      "name": "연속 점프",
+      "status": "PASS",
+      "evidence": {
+        "jumps": 3,
+        "landings": 3,
+        "airJumps": 0,
+        "spamJumps": 5,
+        "spamExpected": 5
+      }
+    },
+    {
+      "id": "P01.H01",
+      "name": "이동 속도 (30Hz vs 60Hz)",
+      "status": "PASS",
+      "evidence": {
+        "dist60": 11.55,
+        "dist30": 11.5444,
+        "speed60": 6,
+        "speed30": 6
+      }
+    },
+    {
+      "id": "P01.H02",
+      "name": "점프 높이 (30Hz vs 60Hz)",
+      "status": "PASS",
+      "evidence": {
+        "apex60": 1.6194,
+        "apex30": 1.6194
+      }
+    },
+    {
+      "id": "P01.H03",
+      "name": "체공 시간 (30Hz vs 60Hz)",
+      "status": "PASS",
+      "evidence": {
+        "airtime60": 0.7333,
+        "airtime30": 0.7333
+      }
+    },
+    {
+      "id": "P01.H04",
+      "name": "중력 (30Hz vs 60Hz)",
+      "status": "PASS",
+      "evidence": {
+        "gravity60": -25,
+        "gravity30": -25
+      }
+    },
+    {
+      "id": "P01.H05",
+      "name": "착지 결과 (30Hz vs 60Hz)",
+      "status": "PASS",
+      "evidence": {
+        "flatLand60": 0,
+        "flatLand30": 0,
+        "platY60": 1,
+        "platY30": 1,
+        "platX60": 9.5,
+        "platX30": 9.6,
+        "wallX60": 19.55,
+        "wallX30": 19.55
+      }
+    },
+    {
+      "id": "P02",
+      "name": "Live runtime 60/30Hz switch (R01)",
+      "status": "PASS",
+      "evidence": {
+        "startHz": 60,
+        "before_hz": 60,
+        "before_renderFps": 38.5,
+        "before_simStepsPerSec": 59.9,
+        "before_maxStepsInFrame": 2,
+        "switched_hz": 30,
+        "switched_renderFps": 38.1,
+        "switched_simStepsPerSec": 30.1,
+        "switched_maxStepsInFrame": 2,
+        "restored_hz": 60,
+        "restored_renderFps": 43.6,
+        "restored_simStepsPerSec": 60,
+        "restored_maxStepsInFrame": 2,
+        "maxFrameMoveM": 0.23,
+        "maxStepMoveM": 0.2023,
+        "teleportSteps": 0,
+        "separationCheckApplied": true
+      }
+    },
+    {
+      "id": "P03",
+      "name": "Storage self-test in page (13 cases)",
+      "status": "PASS",
+      "evidence": {
+        "cases": [
+          "PASS sha256 webcrypto == fallback",
+          "PASS save and read",
+          "PASS last good backup written",
+          "PASS schema version recorded",
+          "PASS atomic: aborted transaction leaves slot and backup unchanged",
+          "PASS atomic: write error rolls back",
+          "PASS save failure recovered by retry",
+          "PASS checksum mismatch -> recover from last good backup",
+          "PASS schema migration v1 -> v2",
+          "PASS future schema refused, record untouched",
+          "PASS corrupt without backup -> error, record kept",
+          "PASS malformed JSON (valid checksum) -> recover from backup",
+          "PASS wrong field types (valid checksum) -> rejected, recover from backup"
+        ]
+      }
+    },
+    {
+      "id": "P04",
+      "name": "Report JSON valid and below db document limit (256 KiB)",
+      "status": "PASS",
+      "evidence": {
+        "bytes": 15483
+      }
+    },
+    {
+      "id": "P05",
+      "name": "Report send without Artifact viewer falls back (no crash)",
+      "status": "PASS",
+      "evidence": {
+        "message": "전송 기능 없음 (JSON 복사 사용)"
+      }
+    },
+    {
+      "id": "P06",
+      "name": "No page errors during P01-P05",
+      "status": "PASS",
+      "evidence": {
+        "errors": []
+      }
+    },
+    {
+      "id": "P10",
+      "name": "HUD shows render FPS and sim rate separately; 60/30Hz button switches without reload",
+      "status": "PASS",
+      "evidence": {
+        "hud60": [
+          "Render  34.1 FPS · 간격 p50 28.5 p95 36.1 max 38.5ms",
+          "Sim     60Hz 목표 · 실측 58 step/s · cap 5 clamp 1",
+          "CPU     루프 1.447ms · scene.render 1.43ms · GPU 측정 불가"
+        ],
+        "hud30": [
+          "Render  37.6 FPS · 간격 p50 26.1 p95 29.1 max 31.1ms",
+          "Sim     30Hz 목표 · 실측 30 step/s · cap 5 clamp 1",
+          "CPU     루프 0.997ms · scene.render 0.87ms · GPU 측정 불가"
+        ],
+        "stepsPerSec60": 60.2,
+        "renderFps60": 34.1,
+        "stepsPerSec30": 29.9,
+        "renderFps30": 36.5,
+        "reloaded": false,
+        "rateChanges": 1,
+        "errors": []
+      }
+    },
+    {
+      "id": "P20",
+      "name": "Save button: normal save",
+      "status": "PASS",
+      "evidence": {
+        "status": "{\"ok\":true,\"detail\":\"{\\\"ok\\\":true,\\\"checksumBackend\\\":\\\"webcrypto\\\",\\\"bytes\\\":124,\\\"backupWritten\\\":false,\\\"quarantined\\\":false,\\\"attempts\\\":1}\"}"
+      }
+    },
+    {
+      "id": "P21",
+      "name": "Load button: normal load restores saved position",
+      "status": "PASS",
+      "evidence": {
+        "saved": {
+          "x": -2,
+          "z": -14
+        },
+        "loaded": {
+          "x": -2,
+          "z": -14
+        },
+        "status": "{\"ok\":true,\"detail\":\"{\\\"status\\\":\\\"ok\\\",\\\"source\\\":\\\"current\\\",\\\"data\\\":{\\\"player\\\":{\\\"x\\\":-2,\\\"y\\\":0.6096105893880395,\\\"z\\\":-14,\\\"yaw\\\":0},\\\"stats\\\":{\\\"jumps\\\""
+      }
+    },
+    {
+      "id": "P22",
+      "name": "Storage test button: 13/13",
+      "status": "PASS",
+      "evidence": {
+        "status": "\"13/13 PASS\""
+      }
+    },
+    {
+      "id": "P23",
+      "name": "Button runs recorded in verification log",
+      "status": "PASS",
+      "evidence": {
+        "log": [
+          "Save:true",
+          "Load:true",
+          "Storage test:true"
+        ],
+        "errors": []
+      }
+    },
+    {
+      "id": "P30.M1",
+      "name": "[Emulated Pixel 7] M1",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "touchDistanceM": 3.01
+      }
+    },
+    {
+      "id": "P30.M2",
+      "name": "[Emulated Pixel 7] M2",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "pointersAtTap": 2,
+        "joystickLen": 1,
+        "jumpsTotal": 1
+      }
+    },
+    {
+      "id": "P30.M3",
+      "name": "[Emulated Pixel 7] M3",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "inputTurnDeg": 90,
+        "velocityTurnDeg": 90
+      }
+    },
+    {
+      "id": "P30.M4",
+      "name": "[Emulated Pixel 7] M4",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "taps": 10,
+        "durationMs": 694,
+        "presses": 10,
+        "consumed": 10,
+        "lost": 0,
+        "jumpsDuringBurst": 2,
+        "cdpTapLoopMs": 764
+      }
+    },
+    {
+      "id": "P30.M5",
+      "name": "[Emulated Pixel 7] M5",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "outsideMoves": 3,
+        "outsideMovesWithInput": 3,
+        "returnedInside": true,
+        "axisAfterRelease": 0
+      }
+    },
+    {
+      "id": "P30.M6",
+      "name": "[Emulated Pixel 7] M6",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "hiddenMs": 1504,
+        "stepsWhileHidden": 0,
+        "maxStepsFirst3Frames": 1,
+        "cap": 5,
+        "joystickAtResume": 0
+      }
+    },
+    {
+      "id": "P30.M7a",
+      "name": "[Emulated Pixel 7] M7a",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "from": "portrait",
+        "to": "landscape",
+        "render": "419x206",
+        "canvasCss": "839x412",
+        "aspectErrorPct": 0.12,
+        "framesAfter": 30
+      }
+    },
+    {
+      "id": "P30.M7b",
+      "name": "[Emulated Pixel 7] M7b re-entry (real reload)",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "via": "button",
+        "slot": "reentry_probe",
+        "ageSec": 0,
+        "loadStatus": "ok",
+        "restoreErrorM": 0
+      }
+    },
+    {
+      "id": "P31",
+      "name": "Checklist results persist across reload",
+      "status": "PASS",
+      "evidence": {
+        "afterReload": {
+          "M1": "PASS",
+          "M2": "PASS",
+          "M3": "PASS",
+          "M4": "PASS",
+          "M5": "PASS",
+          "M6": "PASS",
+          "M7a": "PASS",
+          "M7b": "PASS"
+        }
+      }
+    },
+    {
+      "id": "P32",
+      "name": "No page errors during emulated Android checklist",
+      "status": "PASS",
+      "evidence": {
+        "errors": [],
+        "touchStats": {
+          "joystickStarts": 0,
+          "jumpTaps": 0,
+          "maxSimultaneousPointers": 0,
+          "outsideZoneMoves": 0,
+          "cancels": 0
+        }
+      }
+    },
+    {
+      "id": "P33",
+      "name": "Tester FAIL mark and checklist reset",
+      "status": "PASS",
+      "evidence": {
+        "marked": "FAIL",
+        "cleared": true
+      }
+    },
+    {
+      "id": "P40",
+      "name": "Negative control: M4 reports FAIL when presses are lost",
+      "status": "PASS",
+      "evidence": {
+        "taps": 9,
+        "durationMs": 1926,
+        "presses": 10,
+        "consumed": 8,
+        "lost": 2,
+        "jumpsDuringBurst": 3
+      }
+    }
+  ]
+}

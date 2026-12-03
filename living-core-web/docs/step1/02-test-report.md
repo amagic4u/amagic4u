@@ -5,6 +5,8 @@
 - 환경: Ubuntu 24.04 컨테이너, Headless Chromium 158.0.8127.36, **SwiftShader 소프트웨어 GPU** (상세: 03 문서 0절)
 - 원본 근거: `step1-tech-spike/tests/e2e/results/` (`e2e-results.json` = 최종 통합 실행, 그 외 개별 실행 파일)
 
+> 2026-12-03 검증 보완 결과(빌드 0.2.0)는 [06-verification-supplement.md](06-verification-supplement.md)에 있다. 이 문서의 아래 내용은 STEP 1 최초 결과(빌드 0.1.0)로 보존한다. 단, 단위 테스트 집계는 I14 시점(36건) 기준이다.
+
 ## 판정 기준
 
 | 표기 | 의미 |

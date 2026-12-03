@@ -1,0 +1,105 @@
+{
+  "chromium": "158.0.8127.36",
+  "note": "SwiftShader software rendering; FPS not representative of real GPUs",
+  "perf": [
+    {
+      "profile": "PC 1280x720 DPR1",
+      "renderSize": "1280x720",
+      "fps": 8.61,
+      "frameTimeMs": 2,
+      "drawCalls": 14,
+      "activeTriangles": 20186,
+      "activeMeshes": 17,
+      "jsHeapMB": 31.6,
+      "marks": {
+        "bootStart": 130,
+        "engineReady": 182,
+        "playerLoaded": 342,
+        "firstFrame": 395,
+        "interactive": 395,
+        "propsLoaded": 2316
+      },
+      "wallBootMs": 494
+    },
+    {
+      "profile": "Emulated Pixel 7",
+      "renderSize": "618x1258",
+      "fps": 13.03,
+      "frameTimeMs": 1.18,
+      "drawCalls": 12,
+      "activeTriangles": 18786,
+      "activeMeshes": 10,
+      "jsHeapMB": 33.5,
+      "marks": {
+        "bootStart": 147,
+        "engineReady": 261,
+        "playerLoaded": 406,
+        "firstFrame": 441,
+        "interactive": 441,
+        "propsLoaded": 1841
+      },
+      "wallBootMs": 523
+    },
+    {
+      "profile": "PC 640x360 DPR1",
+      "renderSize": "640x360",
+      "fps": 25.89,
+      "frameTimeMs": 0.9,
+      "drawCalls": 14,
+      "activeTriangles": 20186,
+      "activeMeshes": 17,
+      "jsHeapMB": 33.5,
+      "marks": {
+        "bootStart": 114,
+        "engineReady": 146,
+        "playerLoaded": 263,
+        "firstFrame": 311,
+        "interactive": 311,
+        "propsLoaded": 1307
+      },
+      "wallBootMs": 401
+    },
+    {
+      "profile": "cold load: no throttle (localhost)",
+      "marks": {
+        "bootStart": 132,
+        "engineReady": 167,
+        "playerLoaded": 291,
+        "firstFrame": 361,
+        "interactive": 361,
+        "propsLoaded": 1473,
+        "navStart": 0
+      },
+      "transferredMB": 8.62,
+      "glbMB": 7.89
+    },
+    {
+      "profile": "cold load: 10 Mbps / 40 ms RTT",
+      "marks": {
+        "bootStart": 677,
+        "engineReady": 711,
+        "playerLoaded": 1093,
+        "firstFrame": 1152,
+        "interactive": 1152,
+        "propsLoaded": 8187,
+        "navStart": 0
+      },
+      "transferredMB": 8.62,
+      "glbMB": 7.89
+    },
+    {
+      "profile": "cold load: 4 Mbps / 100 ms RTT",
+      "marks": {
+        "bootStart": 1536,
+        "engineReady": 1566,
+        "playerLoaded": 2452,
+        "firstFrame": 2513,
+        "interactive": 2513,
+        "propsLoaded": 18911,
+        "navStart": 0
+      },
+      "transferredMB": 8.62,
+      "glbMB": 7.89
+    }
+  ]
+}

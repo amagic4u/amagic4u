@@ -1,0 +1,1070 @@
+{
+  "schema": "livingcore-step1-verify/1",
+  "build": "step1-spike-0.2.0",
+  "createdAt": "2026-12-03T05:36:46.391Z",
+  "env": {
+    "collectedAt": "2026-12-03T05:36:29.621Z",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36",
+    "uaBrands": [
+      {
+        "brand": "Chromium",
+        "version": "158"
+      },
+      {
+        "brand": "Not.A/Brand",
+        "version": "24"
+      },
+      {
+        "brand": "HeadlessChrome",
+        "version": "158"
+      }
+    ],
+    "uaMobile": false,
+    "uaPlatform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGB": 16,
+    "devicePixelRatio": 1,
+    "viewport": "480x270",
+    "screen": "480x270",
+    "pointerCoarse": false,
+    "secureContext": true,
+    "webGLVersion": 2,
+    "glVendor": "Google Inc. (Google)",
+    "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "glVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "build": "step1-spike-0.2.0",
+    "babylonVersion": "9.38.1",
+    "hardwareScalingLevel": 1,
+    "renderSize": "480x270",
+    "shadowMapSize": 2048,
+    "caps": {
+      "maxTextureSize": 8192,
+      "astc": true,
+      "etc2": true,
+      "s3tc": true,
+      "bptc": true,
+      "timerQuery": false
+    },
+    "uaModel": "",
+    "uaPlatformVersion": "",
+    "uaFullVersionList": [
+      {
+        "brand": "Chromium",
+        "version": "158.0.8127.36"
+      },
+      {
+        "brand": "Not.A/Brand",
+        "version": "24.0.0.0"
+      },
+      {
+        "brand": "HeadlessChrome",
+        "version": "158.0.8127.36"
+      }
+    ],
+    "uaArchitecture": "x86",
+    "screenOrientation": "landscape-primary"
+  },
+  "auto": {
+    "at": "2026-12-03T05:36:46.369Z",
+    "summary": {
+      "pass": 33,
+      "fail": 0,
+      "total": 33
+    },
+    "results": [
+      {
+        "id": "L01@30",
+        "group": "SIM",
+        "name": "렌더 120fps에서 시뮬레이션 주기 분리",
+        "status": "PASS",
+        "measured": {
+          "frames": 1200,
+          "steps": 300,
+          "stepsPerSec": 30,
+          "maxAlpha": 0.75
+        }
+      },
+      {
+        "id": "L01@60",
+        "group": "SIM",
+        "name": "렌더 120fps에서 시뮬레이션 주기 분리",
+        "status": "PASS",
+        "measured": {
+          "frames": 1200,
+          "steps": 600,
+          "stepsPerSec": 60,
+          "maxAlpha": 0.5
+        }
+      },
+      {
+        "id": "L02",
+        "group": "SIM",
+        "name": "렌더 FPS와 무관한 결정성",
+        "status": "PASS",
+        "measured": {
+          "fps60_steps": 180,
+          "fps60_x": -12.449999999999822,
+          "fps120_steps": 180,
+          "fps120_x": -12.449999999999822,
+          "fps144_steps": 180,
+          "fps144_x": -12.449999999999822,
+          "jitter_steps": 180,
+          "jitter_x": -12.449999999999822
+        }
+      },
+      {
+        "id": "L03@30",
+        "group": "SIM",
+        "name": "프레임 드롭 시 누적·순간이동 방지",
+        "status": "PASS",
+        "measured": {
+          "maxStepsPerFrame": 3,
+          "cap": 3,
+          "maxFrameMove": 0.6,
+          "clampedFrames": 2,
+          "stepCapFrames": 3,
+          "droppedMs": 5900,
+          "conservationErrMs": 4.729372449219227e-11
+        }
+      },
+      {
+        "id": "L03@60",
+        "group": "SIM",
+        "name": "프레임 드롭 시 누적·순간이동 방지",
+        "status": "PASS",
+        "measured": {
+          "maxStepsPerFrame": 5,
+          "cap": 5,
+          "maxFrameMove": 0.5,
+          "clampedFrames": 2,
+          "stepCapFrames": 4,
+          "droppedMs": 6016.6667,
+          "conservationErrMs": 4.729372449219227e-11
+        }
+      },
+      {
+        "id": "L04@30",
+        "group": "SIM",
+        "name": "탭 비활성화 후 복귀",
+        "status": "PASS",
+        "measured": {
+          "hiddenSteps": 0,
+          "firstFrameSteps": 3,
+          "cap": 3,
+          "moveAfterResume": 0.6,
+          "droppedMs": 29883.3333
+        }
+      },
+      {
+        "id": "L04@60",
+        "group": "SIM",
+        "name": "탭 비활성화 후 복귀",
+        "status": "PASS",
+        "measured": {
+          "hiddenSteps": 0,
+          "firstFrameSteps": 5,
+          "cap": 5,
+          "moveAfterResume": 0.5,
+          "droppedMs": 29916.6667
+        }
+      },
+      {
+        "id": "L05",
+        "group": "SIM",
+        "name": "실행 중 60↔30Hz 전환",
+        "status": "PASS",
+        "measured": {
+          "steps60a": 120,
+          "steps30": 60,
+          "steps60b": 120,
+          "firstFrameAfterSwitch": 0,
+          "moveAtSwitch": 0,
+          "finalX": 5.55,
+          "rateChanges": 2
+        }
+      },
+      {
+        "id": "C01@30",
+        "group": "CHR",
+        "name": "직선 이동",
+        "status": "PASS",
+        "measured": {
+          "distance": 11.5444,
+          "expected": 11.55,
+          "drift": 0,
+          "finalSpeed": 6,
+          "allGrounded": true,
+          "maxStepMove": 0.2
+        }
+      },
+      {
+        "id": "C02@30",
+        "group": "CHR",
+        "name": "대각선 이동",
+        "status": "PASS",
+        "measured": {
+          "inputLen": 1,
+          "speed": 6,
+          "headingDeg": 45,
+          "yawDeg": 45
+        }
+      },
+      {
+        "id": "C03@30",
+        "group": "CHR",
+        "name": "방향 전환",
+        "status": "PASS",
+        "measured": {
+          "yawSettleSec": 0.1333,
+          "yawRef": 0.1122,
+          "velSettleSec": 0.2333,
+          "velRef": 0.2121
+        }
+      },
+      {
+        "id": "C04@30",
+        "group": "CHR",
+        "name": "정지",
+        "status": "PASS",
+        "measured": {
+          "stopSec": 0.1667,
+          "stopDistance": 0.4556,
+          "driftAfterStop": 0
+        }
+      },
+      {
+        "id": "C05@30",
+        "group": "CHR",
+        "name": "플랫폼 진입 및 이탈",
+        "status": "PASS",
+        "measured": {
+          "stepsOnTop": 5,
+          "maxY": 0.3,
+          "finalY": 0,
+          "airborneSteps": 0,
+          "maxStepMove": 0.3606
+        }
+      },
+      {
+        "id": "C06@30",
+        "group": "CHR",
+        "name": "점프 상승 및 하강",
+        "status": "PASS",
+        "measured": {
+          "apex": 1.6194,
+          "airtimeSec": 0.7333,
+          "riseSec": 0.3667,
+          "measuredGravity": -25,
+          "landY": 0,
+          "landings": 1
+        }
+      },
+      {
+        "id": "C07@30",
+        "group": "CHR",
+        "name": "플랫폼 위 착지",
+        "status": "PASS",
+        "measured": {
+          "finalY": 1,
+          "finalX": 9.6,
+          "onPlatform": true,
+          "landings": 1
+        }
+      },
+      {
+        "id": "C08@30",
+        "group": "CHR",
+        "name": "플랫폼 가장자리 낙하",
+        "status": "PASS",
+        "measured": {
+          "leftEdgeAtX": 12.3444,
+          "fallSec": 0.3,
+          "fallRef": 0.2828,
+          "airSteps": 8,
+          "landY": 0,
+          "maxStepMove": 0.2888
+        }
+      },
+      {
+        "id": "C09@30",
+        "group": "CHR",
+        "name": "장애물 충돌",
+        "status": "PASS",
+        "measured": {
+          "stopX": 19.55,
+          "expectedX": 19.55,
+          "maxPenetration": 0,
+          "slideDistanceZ": 6.0418
+        }
+      },
+      {
+        "id": "C10@30",
+        "group": "CHR",
+        "name": "연속 점프",
+        "status": "PASS",
+        "measured": {
+          "jumps": 3,
+          "landings": 3,
+          "airJumps": 0,
+          "spamJumps": 5,
+          "spamExpected": 5
+        }
+      },
+      {
+        "id": "C01@60",
+        "group": "CHR",
+        "name": "직선 이동",
+        "status": "PASS",
+        "measured": {
+          "distance": 11.55,
+          "expected": 11.55,
+          "drift": 0,
+          "finalSpeed": 6,
+          "allGrounded": true,
+          "maxStepMove": 0.1
+        }
+      },
+      {
+        "id": "C02@60",
+        "group": "CHR",
+        "name": "대각선 이동",
+        "status": "PASS",
+        "measured": {
+          "inputLen": 1,
+          "speed": 6,
+          "headingDeg": 45,
+          "yawDeg": 45
+        }
+      },
+      {
+        "id": "C03@60",
+        "group": "CHR",
+        "name": "방향 전환",
+        "status": "PASS",
+        "measured": {
+          "yawSettleSec": 0.1167,
+          "yawRef": 0.1122,
+          "velSettleSec": 0.2167,
+          "velRef": 0.2121
+        }
+      },
+      {
+        "id": "C04@60",
+        "group": "CHR",
+        "name": "정지",
+        "status": "PASS",
+        "measured": {
+          "stopSec": 0.1667,
+          "stopDistance": 0.45,
+          "driftAfterStop": 0
+        }
+      },
+      {
+        "id": "C05@60",
+        "group": "CHR",
+        "name": "플랫폼 진입 및 이탈",
+        "status": "PASS",
+        "measured": {
+          "stepsOnTop": 10,
+          "maxY": 0.3,
+          "finalY": 0,
+          "airborneSteps": 0,
+          "maxStepMove": 0.3162
+        }
+      },
+      {
+        "id": "C06@60",
+        "group": "CHR",
+        "name": "점프 상승 및 하강",
+        "status": "PASS",
+        "measured": {
+          "apex": 1.6194,
+          "airtimeSec": 0.7333,
+          "riseSec": 0.3667,
+          "measuredGravity": -25,
+          "landY": 0,
+          "landings": 1
+        }
+      },
+      {
+        "id": "C07@60",
+        "group": "CHR",
+        "name": "플랫폼 위 착지",
+        "status": "PASS",
+        "measured": {
+          "finalY": 1,
+          "finalX": 9.5,
+          "onPlatform": true,
+          "landings": 1
+        }
+      },
+      {
+        "id": "C08@60",
+        "group": "CHR",
+        "name": "플랫폼 가장자리 낙하",
+        "status": "PASS",
+        "measured": {
+          "leftEdgeAtX": 12.25,
+          "fallSec": 0.2833,
+          "fallRef": 0.2828,
+          "airSteps": 16,
+          "landY": 0,
+          "maxStepMove": 0.1495
+        }
+      },
+      {
+        "id": "C09@60",
+        "group": "CHR",
+        "name": "장애물 충돌",
+        "status": "PASS",
+        "measured": {
+          "stopX": 19.55,
+          "expectedX": 19.55,
+          "maxPenetration": 0,
+          "slideDistanceZ": 6.0458
+        }
+      },
+      {
+        "id": "C10@60",
+        "group": "CHR",
+        "name": "연속 점프",
+        "status": "PASS",
+        "measured": {
+          "jumps": 3,
+          "landings": 3,
+          "airJumps": 0,
+          "spamJumps": 5,
+          "spamExpected": 5
+        }
+      },
+      {
+        "id": "H01",
+        "group": "HZ",
+        "name": "이동 속도 (30Hz vs 60Hz)",
+        "status": "PASS",
+        "measured": {
+          "dist60": 11.55,
+          "dist30": 11.5444,
+          "speed60": 6,
+          "speed30": 6
+        }
+      },
+      {
+        "id": "H02",
+        "group": "HZ",
+        "name": "점프 높이 (30Hz vs 60Hz)",
+        "status": "PASS",
+        "measured": {
+          "apex60": 1.6194,
+          "apex30": 1.6194
+        }
+      },
+      {
+        "id": "H03",
+        "group": "HZ",
+        "name": "체공 시간 (30Hz vs 60Hz)",
+        "status": "PASS",
+        "measured": {
+          "airtime60": 0.7333,
+          "airtime30": 0.7333
+        }
+      },
+      {
+        "id": "H04",
+        "group": "HZ",
+        "name": "중력 (30Hz vs 60Hz)",
+        "status": "PASS",
+        "measured": {
+          "gravity60": -25,
+          "gravity30": -25
+        }
+      },
+      {
+        "id": "H05",
+        "group": "HZ",
+        "name": "착지 결과 (30Hz vs 60Hz)",
+        "status": "PASS",
+        "measured": {
+          "flatLand60": 0,
+          "flatLand30": 0,
+          "platY60": 1,
+          "platY30": 1,
+          "platX60": 9.5,
+          "platX30": 9.6,
+          "wallX60": 19.55,
+          "wallX30": 19.55
+        }
+      }
+    ],
+    "live": {
+      "id": "R01",
+      "status": "PASS",
+      "criteria": "실행 중 전환 후 실측 sim step/s = 목표 Hz ±3% (실시간 구간), 30Hz에서도 렌더 FPS ≥ 60Hz 구간의 85% (렌더 ≥35fps 기기), 이동 중 전환 순간이동 0",
+      "measured": {
+        "startHz": 60,
+        "before_hz": 60,
+        "before_renderFps": 38.5,
+        "before_simStepsPerSec": 59.9,
+        "before_maxStepsInFrame": 2,
+        "switched_hz": 30,
+        "switched_renderFps": 38.1,
+        "switched_simStepsPerSec": 30.1,
+        "switched_maxStepsInFrame": 2,
+        "restored_hz": 60,
+        "restored_renderFps": 43.6,
+        "restored_simStepsPerSec": 60,
+        "restored_maxStepsInFrame": 2,
+        "maxFrameMoveM": 0.23,
+        "maxStepMoveM": 0.2023,
+        "teleportSteps": 0,
+        "separationCheckApplied": true
+      },
+      "windows": [
+        {
+          "label": "before",
+          "hz": 60,
+          "stats": {
+            "windowMs": 3000,
+            "frames": 115,
+            "fps": 38.5,
+            "intervalP50": 24.5,
+            "intervalP95": 33.3,
+            "intervalP99": 35,
+            "intervalMax": 35.7,
+            "longFrames": 0,
+            "cpuAvg": 1.008,
+            "cpuP95": 1.5,
+            "cpuMax": 2.1,
+            "simSteps": 179,
+            "simStepsPerSec": 59.9,
+            "maxStepsInFrame": 2
+          }
+        },
+        {
+          "label": "switched",
+          "hz": 30,
+          "stats": {
+            "windowMs": 3000,
+            "frames": 114,
+            "fps": 38.1,
+            "intervalP50": 24.6,
+            "intervalP95": 36.6,
+            "intervalP99": 46.5,
+            "intervalMax": 47.1,
+            "longFrames": 0,
+            "cpuAvg": 1.013,
+            "cpuP95": 1.6,
+            "cpuMax": 3,
+            "simSteps": 90,
+            "simStepsPerSec": 30.1,
+            "maxStepsInFrame": 2
+          }
+        },
+        {
+          "label": "restored",
+          "hz": 60,
+          "stats": {
+            "windowMs": 3000,
+            "frames": 130,
+            "fps": 43.6,
+            "intervalP50": 22,
+            "intervalP95": 29.5,
+            "intervalP99": 34.7,
+            "intervalMax": 36.9,
+            "longFrames": 0,
+            "cpuAvg": 0.719,
+            "cpuP95": 1.2,
+            "cpuMax": 1.9,
+            "simSteps": 179,
+            "simStepsPerSec": 60,
+            "maxStepsInFrame": 2
+          }
+        }
+      ]
+    },
+    "selfTest": [
+      {
+        "name": "sha256 webcrypto == fallback",
+        "pass": true,
+        "detail": "backend=webcrypto secureContext=true"
+      },
+      {
+        "name": "save and read",
+        "pass": true,
+        "detail": "save={\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":91,\"backupWritten\":false,\"quarantined\":false,\"attempts\":1} load=ok"
+      },
+      {
+        "name": "last good backup written",
+        "pass": true,
+        "detail": "backupWritten=true prevX=1"
+      },
+      {
+        "name": "schema version recorded",
+        "pass": true,
+        "detail": "schemaVersion=2"
+      },
+      {
+        "name": "atomic: aborted transaction leaves slot and backup unchanged",
+        "pass": true,
+        "detail": "saveOk=false err=transaction aborted: AbortError curSame=true prevSame=true"
+      },
+      {
+        "name": "atomic: write error rolls back",
+        "pass": true,
+        "detail": "saveOk=false err=transaction aborted: AbortError"
+      },
+      {
+        "name": "save failure recovered by retry",
+        "pass": true,
+        "detail": "attempts=2 loadX=3"
+      },
+      {
+        "name": "checksum mismatch -> recover from last good backup",
+        "pass": true,
+        "detail": "status=recovered reason=checksum quarantine=0->1"
+      },
+      {
+        "name": "schema migration v1 -> v2",
+        "pass": true,
+        "detail": "status=ok migratedFrom=1"
+      },
+      {
+        "name": "future schema refused, record untouched",
+        "pass": true,
+        "detail": "status=error"
+      },
+      {
+        "name": "corrupt without backup -> error, record kept",
+        "pass": true,
+        "detail": "status=error"
+      },
+      {
+        "name": "malformed JSON (valid checksum) -> recover from backup",
+        "pass": true,
+        "detail": "status=recovered reason=parse"
+      },
+      {
+        "name": "wrong field types (valid checksum) -> rejected, recover from backup",
+        "pass": true,
+        "detail": "status=recovered reason=shape"
+      }
+    ]
+  },
+  "manual": [
+    {
+      "id": "M1",
+      "name": "가상 조이스틱 이동",
+      "status": "NOT TESTED",
+      "manualFail": false,
+      "at": null,
+      "evidence": {}
+    },
+    {
+      "id": "M2",
+      "name": "이동 중 점프",
+      "status": "NOT TESTED",
+      "manualFail": false,
+      "at": null,
+      "evidence": {}
+    },
+    {
+      "id": "M3",
+      "name": "점프 중 방향 전환",
+      "status": "NOT TESTED",
+      "manualFail": false,
+      "at": null,
+      "evidence": {}
+    },
+    {
+      "id": "M4",
+      "name": "연속 터치",
+      "status": "NOT TESTED",
+      "manualFail": false,
+      "at": null,
+      "evidence": {}
+    },
+    {
+      "id": "M5",
+      "name": "터치 영역 이탈 및 복귀",
+      "status": "NOT TESTED",
+      "manualFail": false,
+      "at": null,
+      "evidence": {}
+    },
+    {
+      "id": "M6",
+      "name": "브라우저 백그라운드 전환",
+      "status": "NOT TESTED",
+      "manualFail": false,
+      "at": null,
+      "evidence": {}
+    },
+    {
+      "id": "M7a",
+      "name": "화면 회전",
+      "status": "NOT TESTED",
+      "manualFail": false,
+      "at": null,
+      "evidence": {}
+    },
+    {
+      "id": "M7b",
+      "name": "재진입",
+      "status": "NOT TESTED",
+      "manualFail": false,
+      "at": null,
+      "evidence": {}
+    }
+  ],
+  "reentry": null,
+  "storageLog": [
+    {
+      "at": "2026-12-03T05:36:36.182Z",
+      "action": "Storage test",
+      "ok": true,
+      "detail": "13/13 PASS (자동 테스트에서 실행)"
+    }
+  ],
+  "frames": {
+    "last5s": {
+      "windowMs": 5000,
+      "frames": 206,
+      "fps": 41.2,
+      "intervalP50": 23.1,
+      "intervalP95": 33.3,
+      "intervalP99": 46.5,
+      "intervalMax": 73.7,
+      "longFrames": 3,
+      "cpuAvg": 0.815,
+      "cpuP95": 1.3,
+      "cpuMax": 3,
+      "simSteps": 257,
+      "simStepsPerSec": 51.4,
+      "maxStepsInFrame": 5
+    },
+    "last30s": {
+      "windowMs": 30000,
+      "frames": 611,
+      "fps": 36.6,
+      "intervalP50": 24.7,
+      "intervalP95": 36.6,
+      "intervalP99": 73.7,
+      "intervalMax": 257.8,
+      "longFrames": 13,
+      "cpuAvg": 1.205,
+      "cpuP95": 1.9,
+      "cpuMax": 53.9,
+      "simSteps": 866,
+      "simStepsPerSec": 51.8,
+      "maxStepsInFrame": 5
+    }
+  },
+  "app": {
+    "config": {
+      "hz": 60,
+      "stressMs": 0,
+      "maxDpr": 1.5,
+      "shadowMapSize": 2048,
+      "forceTouch": false,
+      "autopilot": "",
+      "hud": true,
+      "loop": {
+        "hz": 60,
+        "maxFrameDeltaMs": 250,
+        "maxStepsPerFrame": 5
+      }
+    },
+    "loopStats": {
+      "frames": 611,
+      "steps": 866,
+      "clampedFrames": 1,
+      "stepCapFrames": 6,
+      "droppedMs": 457.80000000004657,
+      "stepCostMs": 13.100000001024455,
+      "maxStepCostMs": 0.30000000004656613,
+      "pauses": 0,
+      "rateChanges": 2
+    },
+    "inputStats": {
+      "jumpPresses": 0,
+      "jumpConsumed": 0,
+      "heldClears": 0
+    },
+    "touchStats": {
+      "joystickStarts": 0,
+      "jumpTaps": 0,
+      "maxSimultaneousPointers": 0,
+      "outsideZoneMoves": 0,
+      "cancels": 0
+    },
+    "character": {
+      "x": 11.686669855837078,
+      "y": -0.030061110689773463,
+      "z": 17.30918028194378,
+      "vx": 2.495780916103782,
+      "vy": 0,
+      "vz": 4.713334495159092,
+      "yaw": 0.486979797371933,
+      "grounded": true,
+      "timeSinceGrounded": 0,
+      "jumpBuffer": 0,
+      "jumps": 0,
+      "landings": 0,
+      "respawns": 0
+    },
+    "teleport": {
+      "maxStepMoveM": 0.20232267908891052,
+      "maxFrameMoveM": 0.23000578507676625,
+      "teleportSteps": 0,
+      "skipNextFrame": false,
+      "thresholdStepM": 0.6,
+      "thresholdFrameM": 3
+    },
+    "maxPenetration": 7.216449660063518e-16,
+    "propsLoaded": 6,
+    "marks": {
+      "bootStart": 120,
+      "engineReady": 149,
+      "playerLoaded": 276,
+      "firstFrame": 335,
+      "interactive": 335,
+      "propsLoaded": 1296
+    },
+    "storageInfo": {
+      "persisted": false,
+      "quota": 10737491968,
+      "usage": 73728
+    },
+    "gpuTimer": {
+      "timerQuerySupported": false,
+      "gpuFrameMsLastSecAvg": null
+    },
+    "events": [
+      {
+        "t": 192,
+        "type": "gpu-timer-unavailable",
+        "detail": "TypeError: this.getGPUFrameTimeCounter is not a function"
+      },
+      {
+        "t": 9789,
+        "type": "sim-rate",
+        "detail": "30Hz"
+      },
+      {
+        "t": 13372,
+        "type": "sim-rate",
+        "detail": "60Hz"
+      }
+    ],
+    "samples": [
+      {
+        "t": 1478,
+        "fps": 12.8,
+        "frameTimeMs": 6.43,
+        "frameTimeMaxMs": 257.8,
+        "drawCalls": 14,
+        "activeTriangles": 20186,
+        "activeMeshes": 17,
+        "jsHeapMB": 33.5,
+        "simSteps": 42,
+        "simStepCostMsAvg": 0.021,
+        "droppedMs": 358
+      },
+      {
+        "t": 2309,
+        "fps": 22.7,
+        "frameTimeMs": 4.03,
+        "frameTimeMaxMs": 189.8,
+        "drawCalls": 14,
+        "activeTriangles": 20186,
+        "activeMeshes": 17,
+        "jsHeapMB": 33.5,
+        "simSteps": 53,
+        "simStepCostMsAvg": 0.009,
+        "droppedMs": 458
+      },
+      {
+        "t": 3335,
+        "fps": 37.4,
+        "frameTimeMs": 1.22,
+        "frameTimeMaxMs": 36.2,
+        "drawCalls": 14,
+        "activeTriangles": 20186,
+        "activeMeshes": 17,
+        "jsHeapMB": 33.5,
+        "simSteps": 61,
+        "simStepCostMsAvg": 0.023,
+        "droppedMs": 458
+      },
+      {
+        "t": 4319,
+        "fps": 37.7,
+        "frameTimeMs": 1.21,
+        "frameTimeMaxMs": 34,
+        "drawCalls": 14,
+        "activeTriangles": 20186,
+        "activeMeshes": 17,
+        "jsHeapMB": 33.5,
+        "simSteps": 60,
+        "simStepCostMsAvg": 0.015,
+        "droppedMs": 458
+      },
+      {
+        "t": 5315,
+        "fps": 39.3,
+        "frameTimeMs": 0.81,
+        "frameTimeMaxMs": 29.9,
+        "drawCalls": 14,
+        "activeTriangles": 20186,
+        "activeMeshes": 17,
+        "jsHeapMB": 33.5,
+        "simSteps": 59,
+        "simStepCostMsAvg": 0.017,
+        "droppedMs": 458
+      },
+      {
+        "t": 6291,
+        "fps": 30.6,
+        "frameTimeMs": 1.2,
+        "frameTimeMaxMs": 51.3,
+        "drawCalls": 14,
+        "activeTriangles": 20186,
+        "activeMeshes": 17,
+        "jsHeapMB": 33.5,
+        "simSteps": 59,
+        "simStepCostMsAvg": 0.014,
+        "droppedMs": 458
+      },
+      {
+        "t": 7327,
+        "fps": 37.5,
+        "frameTimeMs": 0.68,
+        "frameTimeMaxMs": 35,
+        "drawCalls": 13,
+        "activeTriangles": 19492,
+        "activeMeshes": 14,
+        "jsHeapMB": 33.5,
+        "simSteps": 62,
+        "simStepCostMsAvg": 0.013,
+        "droppedMs": 458
+      },
+      {
+        "t": 8310,
+        "fps": 37.4,
+        "frameTimeMs": 0.89,
+        "frameTimeMaxMs": 35.7,
+        "drawCalls": 13,
+        "activeTriangles": 19492,
+        "activeMeshes": 14,
+        "jsHeapMB": 33.5,
+        "simSteps": 59,
+        "simStepCostMsAvg": 0.019,
+        "droppedMs": 458
+      },
+      {
+        "t": 9280,
+        "fps": 38,
+        "frameTimeMs": 1,
+        "frameTimeMaxMs": 33.9,
+        "drawCalls": 13,
+        "activeTriangles": 19480,
+        "activeMeshes": 13,
+        "jsHeapMB": 33.5,
+        "simSteps": 58,
+        "simStepCostMsAvg": 0.019,
+        "droppedMs": 458
+      },
+      {
+        "t": 10308,
+        "fps": 42.5,
+        "frameTimeMs": 0.72,
+        "frameTimeMaxMs": 37.4,
+        "drawCalls": 14,
+        "activeTriangles": 20162,
+        "activeMeshes": 15,
+        "jsHeapMB": 33.5,
+        "simSteps": 46,
+        "simStepCostMsAvg": 0.004,
+        "droppedMs": 458
+      },
+      {
+        "t": 11303,
+        "fps": 38,
+        "frameTimeMs": 0.9,
+        "frameTimeMaxMs": 37.9,
+        "drawCalls": 14,
+        "activeTriangles": 20174,
+        "activeMeshes": 16,
+        "jsHeapMB": 33.5,
+        "simSteps": 30,
+        "simStepCostMsAvg": 0.03,
+        "droppedMs": 458
+      },
+      {
+        "t": 12332,
+        "fps": 35.6,
+        "frameTimeMs": 0.96,
+        "frameTimeMaxMs": 37.2,
+        "drawCalls": 14,
+        "activeTriangles": 20162,
+        "activeMeshes": 15,
+        "jsHeapMB": 33.5,
+        "simSteps": 31,
+        "simStepCostMsAvg": 0.01,
+        "droppedMs": 458
+      },
+      {
+        "t": 13301,
+        "fps": 39.6,
+        "frameTimeMs": 0.73,
+        "frameTimeMaxMs": 47.1,
+        "drawCalls": 14,
+        "activeTriangles": 20186,
+        "activeMeshes": 17,
+        "jsHeapMB": 33.5,
+        "simSteps": 29,
+        "simStepCostMsAvg": 0.028,
+        "droppedMs": 458
+      },
+      {
+        "t": 14327,
+        "fps": 38.7,
+        "frameTimeMs": 0.9,
+        "frameTimeMaxMs": 73.7,
+        "drawCalls": 14,
+        "activeTriangles": 20186,
+        "activeMeshes": 17,
+        "jsHeapMB": 33.5,
+        "simSteps": 58,
+        "simStepCostMsAvg": 0.017,
+        "droppedMs": 458
+      },
+      {
+        "t": 15292,
+        "fps": 41.8,
+        "frameTimeMs": 0.84,
+        "frameTimeMaxMs": 36.9,
+        "drawCalls": 14,
+        "activeTriangles": 20174,
+        "activeMeshes": 16,
+        "jsHeapMB": 33.5,
+        "simSteps": 59,
+        "simStepCostMsAvg": 0.01,
+        "droppedMs": 458
+      },
+      {
+        "t": 16313,
+        "fps": 46.7,
+        "frameTimeMs": 0.46,
+        "frameTimeMaxMs": 30.9,
+        "drawCalls": 14,
+        "activeTriangles": 20162,
+        "activeMeshes": 15,
+        "jsHeapMB": 33.5,
+        "simSteps": 61,
+        "simStepCostMsAvg": 0.011,
+        "droppedMs": 458
+      }
+    ]
+  }
+}

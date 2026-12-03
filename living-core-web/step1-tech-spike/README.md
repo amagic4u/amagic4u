@@ -26,7 +26,17 @@ npm run preview             # dist/ 서빙, http://localhost:4173
 npm run test:unit           # vitest 단위 테스트
 node tests/e2e/run-e2e.cjs http://localhost:4173/            # 브라우저 검증 (preview 실행 중이어야 함)
 node tests/e2e/run-e2e.cjs http://localhost:4173/ --only=T80 --soak=600   # 10분 장시간 실행
+node tests/e2e/run-e2e-supplement.cjs http://localhost:4173/                 # 검증 보완 (패널, Hz 전환, 체크리스트 에뮬레이션)
+E2E_OUT=tests/e2e/results/regression-x node tests/e2e/run-e2e.cjs http://localhost:4173/   # 원본 결과 파일을 덮어쓰지 않는 회귀 실행
 ```
+
+## 검증 패널 (HUD `검증` 버튼, 빌드 0.2.0)
+
+- **자동 테스트**: 시뮬레이션/캐릭터/주기 비교 시나리오 33종(`src/verify/scenarios.ts`, vitest와 동일 코드) + 실행 중 60↔30Hz 전환 측정 + 저장 자체 검사 13건
+- **Android 조작 체크리스트** M1-M7b: 사용자가 동작하면 측정값으로 자동 판정, 미수행은 NOT TESTED, 수동 FAIL 표시 가능
+- **저장**: Save / Load / Storage test 실행 기록
+- **결과 보고**: Artifact `db` capability(`reports` 컬렉션)로 전송, 불가 시 JSON 복사
+- 지표 정의: `docs/step1/07-metric-definitions.md`
 
 Artifact 호스트용 단일 번들: `npx vite build --mode artifact && python3 scripts-make-artifact-page.py` -> `dist-artifact/`
 (GLB를 base64 `.txt`로 변환해 함께 배포. 해당 호스트가 `.glb` 를 서빙하지 않기 때문)
@@ -74,7 +84,7 @@ tests/e2e/     Playwright 스크립트 + results/ (측정 원본 JSON, 스크린
 
 ## 저장소 격리
 
-- IndexedDB DB 이름: `livingcore-web-step1-spike` (자체 검증용 `livingcore-web-step1-spike-selftest` 는 실행 후 삭제)
+- IndexedDB DB 이름: `livingcore-web-step1-spike` (자체 검증용 `livingcore-web-step1-spike-selftest` 는 실행 후 삭제), 검증 상태 `livingcore-web-step1-spike-verify`
 - `localStorage` 미사용. 다른 DB를 열거나 열거하지 않는다.
 
 에셋 출처: [public/assets/models/ATTRIBUTION.md](public/assets/models/ATTRIBUTION.md)

@@ -1,0 +1,98 @@
+[
+  {
+    "hz": 60,
+    "stressMsPerFrame": 0,
+    "fps": 59.1,
+    "simStepsPerSec": 60,
+    "realTimeRatio": 1,
+    "stepCostMsAvg": 0.0168,
+    "maxStepCostMs": 0.4,
+    "simCpuMsPerSec": 1.011,
+    "droppedMsPerSec": 0,
+    "stepCapFrames": 0
+  },
+  {
+    "hz": 60,
+    "stressMsPerFrame": 30,
+    "fps": 21.4,
+    "simStepsPerSec": 59.9,
+    "realTimeRatio": 0.999,
+    "stepCostMsAvg": 0.0033,
+    "maxStepCostMs": 0.4,
+    "simCpuMsPerSec": 0.199,
+    "droppedMsPerSec": 0,
+    "stepCapFrames": 0
+  },
+  {
+    "hz": 60,
+    "stressMsPerFrame": 60,
+    "fps": 12.8,
+    "simStepsPerSec": 59.9,
+    "realTimeRatio": 0.998,
+    "stepCostMsAvg": 0.0046,
+    "maxStepCostMs": 0.3,
+    "simCpuMsPerSec": 0.274,
+    "droppedMsPerSec": 2.1,
+    "stepCapFrames": 1
+  },
+  {
+    "hz": 60,
+    "stressMsPerFrame": 120,
+    "fps": 7.1,
+    "simStepsPerSec": 35.6,
+    "realTimeRatio": 0.593,
+    "stepCostMsAvg": 0.0066,
+    "maxStepCostMs": 0.5,
+    "simCpuMsPerSec": 0.233,
+    "droppedMsPerSec": 404.8,
+    "stepCapFrames": 58
+  },
+  {
+    "hz": 30,
+    "stressMsPerFrame": 0,
+    "fps": 59,
+    "simStepsPerSec": 29.9,
+    "realTimeRatio": 0.998,
+    "stepCostMsAvg": 0.0237,
+    "maxStepCostMs": 0.4,
+    "simCpuMsPerSec": 0.711,
+    "droppedMsPerSec": 0,
+    "stepCapFrames": 0
+  },
+  {
+    "hz": 30,
+    "stressMsPerFrame": 30,
+    "fps": 21.6,
+    "simStepsPerSec": 30.1,
+    "realTimeRatio": 1.002,
+    "stepCostMsAvg": 0.0083,
+    "maxStepCostMs": 0.3,
+    "simCpuMsPerSec": 0.25,
+    "droppedMsPerSec": 0,
+    "stepCapFrames": 0
+  },
+  {
+    "hz": 30,
+    "stressMsPerFrame": 60,
+    "fps": 12.6,
+    "simStepsPerSec": 30,
+    "realTimeRatio": 0.999,
+    "stepCostMsAvg": 0.0079,
+    "maxStepCostMs": 1,
+    "simCpuMsPerSec": 0.237,
+    "droppedMsPerSec": 0,
+    "stepCapFrames": 0
+  },
+  {
+    "hz": 30,
+    "stressMsPerFrame": 120,
+    "fps": 7.2,
+    "simStepsPerSec": 21.6,
+    "realTimeRatio": 0.719,
+    "stepCostMsAvg": 0.0075,
+    "maxStepCostMs": 1,
+    "simCpuMsPerSec": 0.161,
+    "droppedMsPerSec": 280.9,
+    "stepCapFrames": 58
+  }
+]

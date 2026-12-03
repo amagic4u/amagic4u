@@ -12,8 +12,9 @@
 | 3 | Android 브라우저 실행 링크 | https://claude.ai/artifact/KbXQbtf9zwLDafZMYMc5yx (비공개) + LAN 실행 방법 | 게시 완료 (Version 4, I14 수정 반영), **실기기 접속 NOT TESTED** |
 | 4 | 테스트 결과 보고서 | [02-test-report.md](02-test-report.md) | 완료 |
 | 5 | 성능 계측 결과 | [03-performance-results.md](03-performance-results.md) | 완료 (소프트웨어 GPU 기준) |
-| 6 | 기술적 문제 및 해결 내역 | [04-issues-and-resolutions.md](04-issues-and-resolutions.md) | 14건 (해결 10, 부분 해결 1, 미해결 3) |
+| 6 | 기술적 문제 및 해결 내역 | [04-issues-and-resolutions.md](04-issues-and-resolutions.md) | 19건 (해결 15, 부분 해결 1, 미해결 3) |
 | 7 | STEP 2 착수 가능 여부 | [05-step2-readiness.md](05-step2-readiness.md) | 조건부 가능 |
+| 8 | **검증 보완 (2026-12-03)** | [06-verification-supplement.md](06-verification-supplement.md), [07-metric-definitions.md](07-metric-definitions.md) | PC 보완 항목 PASS, Android 실기기 NOT TESTED (측정 도구 게시) |
 
 ## 보호 조치 확인
 

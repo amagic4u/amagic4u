@@ -57,11 +57,21 @@ export function attachKeyboard(input: InputBuffer, target: Window = window): () 
   };
 }
 
+export type TouchEventInfo =
+  | { type: "joy-start"; t: number }
+  | { type: "joy-move"; t: number; ax: number; ay: number; outsideZone: boolean }
+  | { type: "joy-end"; t: number; reason: string }
+  | { type: "jump-tap"; t: number; pointers: number };
+
 export interface TouchControls {
   root: HTMLElement;
+  /** Current joystick vector (after dead zone), 0,0 when released. */
+  axis(): { x: number; y: number; active: boolean };
+  /** Verification hook: every joystick / jump event. */
+  onEvent: ((e: TouchEventInfo) => void) | null;
   /** Clears the held joystick vector (call on blur / visibility hidden). */
   reset(): void;
-  stats: { joystickStarts: number; jumpTaps: number; maxSimultaneousPointers: number };
+  stats: { joystickStarts: number; jumpTaps: number; maxSimultaneousPointers: number; outsideZoneMoves: number; cancels: number };
 }
 
 /**
@@ -93,18 +103,32 @@ export function createTouchControls(input: InputBuffer, host: HTMLElement): Touc
   let owner: number | null = null;
   let ox = 0;
   let oy = 0;
-  const stats = { joystickStarts: 0, jumpTaps: 0, maxSimultaneousPointers: 0 };
+  const stats = { joystickStarts: 0, jumpTaps: 0, maxSimultaneousPointers: 0, outsideZoneMoves: 0, cancels: 0 };
+  let curX = 0;
+  let curY = 0;
+  const api: TouchControls = {
+    root,
+    axis: () => ({ x: curX, y: curY, active: owner !== null }),
+    onEvent: null,
+    reset: () => release("reset"),
+    stats,
+  };
+  const emit = (e: TouchEventInfo) => api.onEvent?.(e);
   const track = (id: number, on: boolean) => {
     if (on) active.add(id);
     else active.delete(id);
     stats.maxSimultaneousPointers = Math.max(stats.maxSimultaneousPointers, active.size);
   };
 
-  const release = () => {
+  const release = (reason = "release") => {
+    const wasOwned = owner !== null;
     owner = null;
+    curX = 0;
+    curY = 0;
     base.style.display = "none";
     knob.style.transform = "translate(-50%, -50%)";
     input.setAxis("touch", 0, 0);
+    if (wasOwned) emit({ type: "joy-end", t: performance.now(), reason });
   };
 
   zone.addEventListener("pointerdown", (e) => {
@@ -123,6 +147,7 @@ export function createTouchControls(input: InputBuffer, host: HTMLElement): Touc
     base.style.left = `${ox - r.left}px`;
     base.style.top = `${oy - r.top}px`;
     base.style.display = "block";
+    emit({ type: "joy-start", t: performance.now() });
     e.preventDefault();
   });
   zone.addEventListener("pointermove", (e) => {
@@ -143,11 +168,19 @@ export function createTouchControls(input: InputBuffer, host: HTMLElement): Touc
       ay = 0;
     }
     input.setAxis("touch", ax, ay);
+    curX = ax;
+    curY = ay;
+    // With pointer capture, moves keep arriving here after the finger leaves the zone.
+    const zr = zone.getBoundingClientRect();
+    const outsideZone = e.clientX < zr.left || e.clientX > zr.right || e.clientY < zr.top || e.clientY > zr.bottom;
+    if (outsideZone) stats.outsideZoneMoves++;
+    emit({ type: "joy-move", t: performance.now(), ax, ay, outsideZone });
     e.preventDefault();
   });
   const end = (e: PointerEvent) => {
     track(e.pointerId, false);
-    if (e.pointerId === owner) release();
+    if (e.type === "pointercancel") stats.cancels++;
+    if (e.pointerId === owner) release(e.type);
   };
   zone.addEventListener("pointerup", end);
   zone.addEventListener("pointercancel", end);
@@ -157,12 +190,19 @@ export function createTouchControls(input: InputBuffer, host: HTMLElement): Touc
     track(e.pointerId, true);
     stats.jumpTaps++;
     input.pressJump();
+    try {
+      jump.setPointerCapture(e.pointerId); // so the matching pointerup is seen even if the finger slides off
+    } catch {
+      /* synthetic pointers may not be capturable */
+    }
+    emit({ type: "jump-tap", t: performance.now(), pointers: active.size });
     e.preventDefault();
   });
   jump.addEventListener("pointerup", (e) => track(e.pointerId, false));
   jump.addEventListener("pointercancel", (e) => track(e.pointerId, false));
+  jump.addEventListener("lostpointercapture", (e) => track(e.pointerId, false));
   root.addEventListener("contextmenu", (e) => e.preventDefault());
 
   release();
-  return { root, reset: release, stats };
+  return api;
 }

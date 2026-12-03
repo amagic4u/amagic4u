@@ -12,6 +12,9 @@
         --panel: rgba(10, 16, 24, 0.72);
         --accent: #f0a040;
         --muted: #9fb0c2;
+        --panel-solid: rgba(12, 18, 26, 0.95);
+        --good: #2f8f4e;
+        --bad: #c0392b;
       }
       @media (prefers-color-scheme: light) {
         :root:not([data-theme="dark"]) {
@@ -19,12 +22,14 @@
           --fg: #0f1720;
           --panel: rgba(255, 255, 255, 0.78);
           --muted: #3d4b5a;
+          --panel-solid: rgba(250, 252, 255, 0.96);
         }
       }
       :root[data-theme="dark"] {
         --bg: #0f1720;
         --fg: #e8eef5;
         --panel: rgba(10, 16, 24, 0.72);
+        --panel-solid: rgba(12, 18, 26, 0.95);
       }
       html,
       body {
@@ -156,6 +161,98 @@
         pointer-events: auto;
         touch-action: none;
       }
+      #verifyPanel {
+        display: none;
+      }
+      #verifyPanel.open {
+        display: block;
+        position: absolute;
+        top: max(8px, env(safe-area-inset-top));
+        right: max(8px, env(safe-area-inset-right));
+        width: min(96vw, 460px);
+        max-height: calc(100% - 24px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: var(--panel-solid);
+        color: var(--fg);
+        pointer-events: auto;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+        z-index: 5;
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      #verifyPanel button {
+        font: inherit;
+        font-size: 12px;
+        padding: 6px 10px;
+        min-height: 32px;
+        border-radius: 6px;
+        border: 1px solid var(--muted);
+        background: transparent;
+        color: var(--fg);
+      }
+      #verifyPanel button.mini {
+        float: right;
+        min-height: 26px;
+        padding: 2px 8px;
+        font-size: 11px;
+      }
+      .vp-head,
+      .vp-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .vp-sec {
+        margin-top: 8px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(128, 128, 128, 0.35);
+      }
+      .vp-item {
+        margin-top: 6px;
+      }
+      #verifyPanel .small {
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 3px;
+        word-break: break-word;
+      }
+      #verifyPanel .ng {
+        color: var(--bad);
+      }
+      .vb {
+        display: inline-block;
+        min-width: 74px;
+        text-align: center;
+        font-size: 10px;
+        font-weight: 700;
+        border-radius: 4px;
+        padding: 1px 4px;
+        color: #fff;
+      }
+      .vb.ok {
+        background: var(--good);
+      }
+      .vb.ng {
+        background: var(--bad);
+      }
+      .vb.nt {
+        background: #6b7785;
+      }
+      #verifyPanel textarea {
+        width: 100%;
+        height: 120px;
+        margin-top: 6px;
+        box-sizing: border-box;
+        font: 10px/1.3 ui-monospace, monospace;
+        background: transparent;
+        color: var(--fg);
+      }
       #fatal {
         position: fixed;
         inset: 0;
@@ -179,7 +276,7 @@
           <button id="btnSave" type="button">Save</button>
           <button id="btnLoad" type="button">Load</button>
           <button id="btnSelfTest" type="button">Storage test</button>
-          <button id="btnReport" type="button">Report JSON</button>
+          <button id="btnVerify" type="button">검증</button>
           <button id="btnHz" type="button">60/30Hz</button>
         </div>
         <div class="help">PC: WASD/방향키 이동, Space 점프 · Android: 좌측 드래그 이동, JUMP 버튼</div>

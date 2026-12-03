@@ -9,10 +9,10 @@
 |---|---|---|---|
 | 1 | 실행 가능한 검증 웹 프로젝트 | `living-core-web/step1-tech-spike/` | 완료 |
 | 2 | PC 실행 방법 | [01-run-guide.md](01-run-guide.md) 2절 | 완료 |
-| 3 | Android 브라우저 실행 링크 | https://claude.ai/artifact/KbXQbtf9zwLDafZMYMc5yx (비공개) + LAN 실행 방법 | 게시 완료, **실기기 접속 NOT TESTED** |
+| 3 | Android 브라우저 실행 링크 | https://claude.ai/artifact/KbXQbtf9zwLDafZMYMc5yx (비공개) + LAN 실행 방법 | 게시 완료 (Version 4, I14 수정 반영), **실기기 접속 NOT TESTED** |
 | 4 | 테스트 결과 보고서 | [02-test-report.md](02-test-report.md) | 완료 |
 | 5 | 성능 계측 결과 | [03-performance-results.md](03-performance-results.md) | 완료 (소프트웨어 GPU 기준) |
-| 6 | 기술적 문제 및 해결 내역 | [04-issues-and-resolutions.md](04-issues-and-resolutions.md) | 13건 (해결 9, 부분 해결 1, 미해결 3) |
+| 6 | 기술적 문제 및 해결 내역 | [04-issues-and-resolutions.md](04-issues-and-resolutions.md) | 14건 (해결 10, 부분 해결 1, 미해결 3) |
 | 7 | STEP 2 착수 가능 여부 | [05-step2-readiness.md](05-step2-readiness.md) | 조건부 가능 |
 
 ## 보호 조치 확인

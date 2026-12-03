@@ -25,6 +25,7 @@ import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/loaders/glTF";
 import { OBSTACLES, WORLD_HALF_SIZE, terrainHeight } from "../core/world";
+import { decodeBase64 } from "../core/base64";
 
 export interface SceneOptions {
   shadowMapSize: number;
@@ -59,9 +60,8 @@ async function loadGlbContainer(scene: Scene, opts: SceneOptions, file: string) 
   if (opts.modelEncoding === "glb") return LoadAssetContainerAsync(`${opts.modelBaseUrl}${file}`, scene);
   const res = await fetch(`${opts.modelBaseUrl}${file}.b64.txt`);
   if (!res.ok) throw new Error(`model fetch failed: ${res.status} ${file}`);
-  const b64 = (await res.text()).trim();
-  // Native base64 decode through a data: URL (no large JS string loops).
-  const bytes = new Uint8Array(await (await fetch(`data:application/octet-stream;base64,${b64}`)).arrayBuffer());
+  // Decode in JS: the Artifact sandbox CSP blocks fetch() of data: URLs (issue I14).
+  const bytes = decodeBase64(await res.text());
   return LoadAssetContainerAsync(bytes, scene, { pluginExtension: ".glb" });
 }
 

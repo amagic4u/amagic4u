@@ -396,6 +396,15 @@
         color: var(--fg);
         font-size: 16px;
       }
+      /* STEP 2.5: low landscape screens (Android report: 640x317, 640x269). The default cluster is 230px tall
+         and reaches the combat HUD; this one is at most 170px tall and keeps every touch target >= 54px. */
+      @media (orientation: landscape) and (max-height: 420px) {
+        .act-attack { right: var(--sr); bottom: calc(var(--sb) + 6px); width: 76px; height: 76px; }
+        .act-heavy { right: calc(var(--sr) + 9px); bottom: calc(var(--sb) + 92px); width: 58px; height: 58px; }
+        .act-skill { right: calc(var(--sr) + 92px); bottom: calc(var(--sb) + 104px); width: 54px; height: 54px; }
+        .act-dash { right: calc(var(--sr) + 98px); bottom: calc(var(--sb) + 34px); width: 56px; height: 56px; }
+        .jump-btn { right: calc(var(--sr) + 178px); bottom: calc(var(--sb) + 6px); width: 60px; height: 60px; }
+      }
     </style>
   </head>
   <body>

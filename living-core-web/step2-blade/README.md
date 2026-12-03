@@ -3,6 +3,10 @@
 STEP 1 기술 검증(`../step1-tech-spike`, **무변경**)을 복사해 만든 **별도 버전**이다. 저장 DB 이름도 분리(`livingcore-web-step2-blade*`)해 STEP 1 저장 데이터와 섞이지 않는다.
 
 - 결과 보고: `../docs/step2/00-step2-report.md`
+- **STEP 2.5 (현재 빌드 `step2.5-blade-0.3.1`)**: `../docs/step2.5/00-step2.5-report.md`
+  - I24 수정 (내부 전투 틱 1/60s), 낮은 가로 화면 버튼 배치, 기기 자동 점검 D1-D3·B6, 모델 계약 검증기 `src/blade/contract.ts`
+  - 단위 144개: `npm run test:unit` / E2E: `node tests/e2e/run-e2e-step2_5.cjs http://localhost:4173/ [--soak]` → `tests/e2e/results/step2.5/`
+  - STEP 2 E2E 스크립트 `run-e2e-step2.cjs`는 보존(무변경). STEP 2.5 빌드에서는 S11의 CBT 행 수 기대값(18)이 K11 추가로 19가 되어 S11이 맞지 않을 것으로 예상 [추정, STEP 2.5 빌드로 미실행] → STEP 2.5는 `run-e2e-step2_5.cjs` 사용
 - BLADE 모델: `public/assets/models/BLADE_blockout_v0.glb` — **TEMPORARY_BLOCKOUT (최종 아트 아님)**, 저장소 자체 생성
 
 ## 고정 버전

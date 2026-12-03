@@ -6,6 +6,7 @@
 import type { TouchEventInfo } from "../input/devices";
 import type { CombatEvent } from "../game/combat";
 import type { ManualItem, ManualStatus } from "./manual";
+import { HEAVY } from "../game/moves";
 
 const DEFS: Omit<ManualItem, "status" | "manualFail" | "at" | "evidence">[] = [
   { id: "B1", name: "터치 4연타 콤보", how: "[공격] 버튼을 리듬 있게 4번 눌러 4단 콤보를 끝까지", criteria: "터치 공격 입력으로 4단(회전 베기) 도달, 4회 모두 터치 입력" },
@@ -13,6 +14,7 @@ const DEFS: Omit<ManualItem, "status" | "manualFail" | "at" | "evidence">[] = [
   { id: "B3", name: "터치 Storm Breaker", how: "[STORM] 버튼을 눌러 발동 (재사용 대기 8초)", criteria: "터치 입력 후 Storm Breaker 시작과 종료 기록 (적중 수 기록)" },
   { id: "B4", name: "이동 중 터치 대시", how: "조이스틱으로 이동하면서 [대시] 버튼", criteria: "조이스틱 활성 상태에서 터치 대시 발동" },
   { id: "B5", name: "이동 중 공격 (멀티터치)", how: "조이스틱을 유지한 채 [공격] 버튼", criteria: "조이스틱 활성 + 동시 포인터 ≥ 2 상태의 터치 공격이 휘두르기로 이어짐" },
+  { id: "B6", name: "터치 강공격 실제 홀드 충전 (STEP 2.5)", how: "[강공격] 버튼을 0.5초 이상 누르고 있다가 뗌", criteria: "홀드 ≥ 350ms 이고 충전 > 0.35s (최소 충전 초과, 피해 > 30)" },
 ];
 
 export class BladeTracker {
@@ -78,6 +80,11 @@ export class BladeTracker {
       } else if (e.type === "heavyRelease") {
         const l = this.lastTouch.heavy;
         if (l && now - l.t < 2500) this.set("B2", "PASS", { charge: Math.round(e.charge * 1000) / 1000, damage: e.damage, heldMs: Math.round(l.heldMs ?? -1) });
+        // B6: a real hold. Auto-release at max charge happens while the finger is still down (no release yet).
+        const held = l ? (l.heldMs ?? now - l.t) : 0;
+        if (l && now - l.t < 2500 && held >= 350 && e.charge > HEAVY.minCharge + 1e-3) {
+          this.set("B6", "PASS", { charge: Math.round(e.charge * 1000) / 1000, damage: e.damage, heldMs: Math.round(held), released: l.heldMs !== undefined });
+        }
       } else if (e.type === "stormEnd") {
         const l = this.lastTouch.skill;
         if (l && now - l.t < 3000) this.set("B3", "PASS", { hits: e.hits, result: e.hits > 0 ? "HIT" : "MISS" });

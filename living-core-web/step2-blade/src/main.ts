@@ -35,10 +35,13 @@ import { SaveStore, requestPersistence, SAVE_DB_NAME, type SaveDataV2 } from "./
 import { runStorageSelfTest } from "./save/selfTest";
 import { FrameStats } from "./perf/frameStats";
 import { VerifyPanel, type VerifyApp } from "./verify/panel";
+import { DeviceChecks } from "./verify/deviceChecks";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Matrix } from "@babylonjs/core/Maths/math.vector";
 import { TELEPORT_STEP_M } from "./verify/scenarios";
 import { kvGet, kvDel, kvSet } from "./verify/kv";
 
-const BUILD_ID = "step2-blade-0.3.0";
+const BUILD_ID = "step2.5-blade-0.3.1";
 
 const params = new URLSearchParams(location.search);
 const num = (k: string, d: number, lo: number, hi: number) => {
@@ -268,7 +271,32 @@ async function boot(): Promise<void> {
       samples: metrics.samples.slice(-60),
     }),
   };
-  const verify = new VerifyPanel(verifyApp, hudRoot);
+  // STEP 2.5 device-side checks (D1 layout, D2 visibility, D3 soak).
+  const projTmp = new Vector3();
+  const device = new DeviceChecks(
+    {
+      playerScreen: () => {
+        const cam = spike.camera;
+        const rw = engine.getRenderWidth();
+        const rh = engine.getRenderHeight();
+        const k = canvas.clientWidth > 0 ? canvas.clientWidth / rw : 1;
+        const vp = cam.viewport.toGlobal(rw, rh);
+        const tm = scene.getTransformMatrix();
+        return [1.45, 0.05].map((dy) => {
+          projTmp.set(blade.root.position.x, blade.root.position.y + dy, blade.root.position.z);
+          const v = Vector3.Project(projTmp, Matrix.IdentityReadOnly, tm, vp);
+          if (v.z < 0 || v.z > 1) return null;
+          return { x: v.x * k, y: v.y * k };
+        });
+      },
+    },
+    {
+      teleportSteps: () => tp.teleportSteps,
+      maxPenetration: () => maxPenetration,
+      fps: (ms) => frameStats.window(ms).fps,
+    },
+  );
+  const verify = new VerifyPanel(verifyApp, hudRoot, device);
   touch.onEvent = (e) => {
     verify.tracker.onTouch(e, frameInput);
     verify.blade.onTouch(e);
@@ -372,6 +400,7 @@ async function boot(): Promise<void> {
       touch.reset();
       metrics.event("hidden");
       verify.tracker.onVisibility(true, performance.now(), 0);
+      device.abortSoak("hidden (백그라운드 전환)");
       // Autosave, then leave a re-entry probe pointing at it (M7b: closing and reopening the page).
       const snap = snapshot();
       void saveNow("autosave").then((r) => (r.ok ? kvSet("reentryProbe", { slot: "autosave", player: snap.player, at: Date.now(), via: "background" }) : undefined)).catch(() => undefined);
@@ -391,6 +420,8 @@ async function boot(): Promise<void> {
   const onResize = () => {
     engine.resize();
     verify.tracker.onResize(window.innerWidth, window.innerHeight, performance.now());
+    // Re-measure the layout once the browser has applied the new size (D1).
+    window.setTimeout(() => device.measureLayout(), 300);
     metrics.event("resize", `${window.innerWidth}x${window.innerHeight} ${screen.orientation?.type ?? ""}`);
   };
   window.addEventListener("resize", onResize);
@@ -485,6 +516,12 @@ async function boot(): Promise<void> {
   let lastSteps = 0;
   let lastCost = 0;
   let frameMax = 0;
+  const deviceTimer = window.setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    device.sampleVisibility();
+    device.tickSoak(performance.now());
+  }, 500);
+  window.setTimeout(() => device.measureLayout(), 500);
   const sampleTimer = window.setInterval(() => {
     const st = loop.stats;
     const steps = st.steps - lastSteps;
@@ -746,11 +783,13 @@ async function boot(): Promise<void> {
     runStorageSelfTest,
     verify,
     verifyApp,
+    device,
     frameStats,
     setHz,
     tp,
     dispose() {
       window.clearInterval(sampleTimer);
+      window.clearInterval(deviceTimer);
       engine.dispose();
     },
   };

@@ -137,7 +137,39 @@ function crossRate(): VerifyResult[] {
   const dp = Math.hypot(res[0]!.x - res[1]!.x, res[0]!.z - res[1]!.z);
   return [
     row("K10", "30/60Hz 전투 일관성", undefined, res[0]!.hits === res[1]!.hits && res[0]!.dmg === res[1]!.dmg && dp < 0.05, "콤보+강공격+대시: 적중 목록·피해 동일, 위치 차 < 5cm", { damage30: res[0]!.dmg, damage60: res[1]!.dmg, posDiffM: r4(dp) }),
+    strictStorm(targets),
   ];
+}
+
+/** STEP 2.5 (I24): Storm 포함 장기 시퀀스, 1/30 격자 입력. 허용 오차 없음 (위치 1e-9 m). */
+function strictStorm(targets: Array<[string, "dummy", number, number]>): VerifyResult {
+  const G = 1 / 30;
+  const script = { attackAt: [0, 4 * G, 10 * G, 18 * G], heavyHold: [[48 * G, 57 * G]] as [number, number][], skillAt: [90 * G], dashAt: [144 * G] };
+  const res = [30, 60].map((hz) => {
+    const w = makeTestWorld(targets);
+    const r = runScript(w, hz, 6, script);
+    const hits = hitsOf(r.events);
+    return {
+      log: hits.map((h) => `${h.move}:${h.window}:${h.target}:${h.damage}@${Math.round(h.tickTime! * 1e6)}`).join("|"),
+      n: hits.length,
+      storm: hits.filter((h) => h.move === "STORM").length,
+      dmg: w.player.stats.damage,
+      pos: [w.player.ch.x, w.player.ch.z, ...w.targets.flatMap((t) => [t.x, t.z])],
+    };
+  });
+  const a = res[0]!;
+  const b = res[1]!;
+  const dp = Math.max(...a.pos.map((v, i) => Math.abs(v - b.pos[i]!)));
+  const pass = a.log === b.log && a.dmg === b.dmg && dp <= 1e-9;
+  return row("K11", "30/60Hz 엄격 일치 (Storm 포함, I24)", undefined, pass, "동일 입력: 적중 순서·대상·피해·틱 시간 동일, 위치 차 ≤ 1e-9m", {
+    hits30: a.n,
+    hits60: b.n,
+    storm30: a.storm,
+    storm60: b.storm,
+    damage30: a.dmg,
+    damage60: b.dmg,
+    maxPosDiffM: dp,
+  });
 }
 
 export function runCombatScenarios(): VerifyResult[] {

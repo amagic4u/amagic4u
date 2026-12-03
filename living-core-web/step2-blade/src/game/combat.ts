@@ -124,7 +124,13 @@ export interface Player {
   stats: PlayerStats;
 }
 
-export type CombatEvent =
+/**
+ * `time`: end of the loop step in which the event was produced (what the frame observes; STEP 2 contract).
+ * `tickTime`: exact internal combat tick time (STEP 2.5, I24). Equal to `time` at 60Hz; at 30Hz it can be
+ * one COMBAT_TICK earlier. Compare `tickTime` across loop rates.
+ */
+export type CombatEvent = CombatEventBody & { tickTime?: number };
+type CombatEventBody =
   | { type: "swing"; move: MoveId; serial: number; time: number }
   | { type: "hit"; move: MoveId; window: number; target: string; damage: number; x: number; y: number; z: number; heavy: boolean; time: number }
   | { type: "kill"; target: string; time: number }
@@ -375,8 +381,39 @@ function freeOrRecovering(p: Player): boolean {
   return false;
 }
 
-/** Advance the combat world by one fixed step. `input.worldX/Z` is the world-space move vector. */
-export function stepCombat(w: CombatWorld, input: InputSnapshot & { worldX: number; worldZ: number }, dt: number): void {
+/**
+ * Canonical internal combat tick (I24, STEP 2.5). The combat world always advances in ticks of this size:
+ * a 30Hz loop runs 2 ticks per step with the same input, so the 30Hz and 60Hz modes produce the same
+ * simulation for the same input (identical hit list, damage, target IDs and positions).
+ */
+export const COMBAT_TICK = 1 / 60;
+
+type CombatInput = InputSnapshot & { worldX: number; worldZ: number };
+
+/**
+ * Advance the combat world by one fixed loop step. `input.worldX/Z` is the world-space move vector.
+ * If `dt` is an integer multiple of COMBAT_TICK, it is split into that many ticks; press edges (attack,
+ * heavyPress, skill, dash, jump) are delivered on the first tick only, held state and axes on every tick.
+ * Any other `dt` runs as a single tick (STEP 2 behavior).
+ */
+export function stepCombat(w: CombatWorld, input: CombatInput, dt: number): void {
+  const first = w.events.length;
+  const n = Math.round(dt / COMBAT_TICK);
+  if (n <= 1 || Math.abs(n * COMBAT_TICK - dt) > 1e-9) {
+    stepCombatTick(w, input, dt);
+  } else {
+    stepCombatTick(w, input, COMBAT_TICK);
+    const held: CombatInput = { ...input, jump: false, attack: false, heavyPress: false, skill: false, dash: false };
+    for (let i = 1; i < n; i++) stepCombatTick(w, held, COMBAT_TICK);
+  }
+  for (let i = first; i < w.events.length; i++) {
+    const e = w.events[i]!;
+    e.tickTime ??= e.time;
+    e.time = w.time;
+  }
+}
+
+function stepCombatTick(w: CombatWorld, input: CombatInput, dt: number): void {
   w.time += dt;
   const p = w.player;
   const ch = p.ch;

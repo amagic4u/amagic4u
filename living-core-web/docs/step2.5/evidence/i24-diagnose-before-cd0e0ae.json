@@ -1,0 +1,38 @@
+{
+  "offGrid": {
+    "hits30": 15,
+    "hits60": 14,
+    "damage30": 222,
+    "damage60": 210,
+    "onlyAt30": [
+      "STORM:2:a:12"
+    ],
+    "onlyAt60": [],
+    "stormHits30": 6,
+    "stormHits60": 5,
+    "firstStateDivergence": {
+      "time": 0.1333,
+      "divergenceM": 0.03616666666666677
+    },
+    "maxStateDivergenceM": 0.110167,
+    "stormRangePlusRadius": 4
+  },
+  "onGrid": {
+    "hits30": 15,
+    "hits60": 14,
+    "damage30": 222,
+    "damage60": 210,
+    "onlyAt30": [
+      "STORM:2:a:12"
+    ],
+    "onlyAt60": [],
+    "stormHits30": 6,
+    "stormHits60": 5,
+    "firstStateDivergence": {
+      "time": 0.1333,
+      "divergenceM": 0.03616666666666677
+    },
+    "maxStateDivergenceM": 0.110167,
+    "stormRangePlusRadius": 4
+  }
+}

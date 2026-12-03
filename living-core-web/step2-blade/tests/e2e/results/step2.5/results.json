@@ -1,0 +1,1042 @@
+{
+  "base": "http://localhost:4174/",
+  "at": "2026-12-03T13:13:05.533Z",
+  "summary": {
+    "PASS": 70,
+    "INFO": 1,
+    "PASS (emulated)": 10,
+    "FAIL": 1
+  },
+  "results": [
+    {
+      "id": "S01",
+      "name": "BLADE GLB loaded: required parts, 18 clips, marked TEMPORARY_BLOCKOUT, no Fox/Avocado",
+      "status": "PASS",
+      "evidence": {
+        "asset": "BLADE_blockout_v0.glb",
+        "assetStatus": "TEMPORARY_BLOCKOUT",
+        "clips": 18,
+        "missing": [],
+        "foxLeft": [],
+        "animationGroups": 18
+      }
+    },
+    {
+      "id": "S02",
+      "name": "I20 fix: engine.getGPUFrameTimeCounter registered (no TypeError)",
+      "status": "PASS",
+      "evidence": {
+        "getGPUFrameTimeCounter": "function",
+        "lastSecAvgMs": null
+      }
+    },
+    {
+      "id": "S03",
+      "name": "Animation transitions: Idle>Start>Run>Stop>Idle, Jump>Fall>Land>Idle (rendered clip)",
+      "status": "PASS",
+      "evidence": {
+        "runSeq": [
+          "Idle",
+          "Start",
+          "Run",
+          "Stop",
+          "Idle"
+        ],
+        "jumpSeq": [
+          "Idle",
+          "Jump",
+          "Fall",
+          "Land",
+          "Idle",
+          "Hurt"
+        ]
+      }
+    },
+    {
+      "id": "S04",
+      "name": "Rendered blade tips equal rig FK in character space (glTF X-mirror verified)",
+      "status": "PASS",
+      "evidence": {
+        "samples": 19,
+        "maxErrM": 0,
+        "clipsSeen": [
+          "Attack1",
+          "Attack2",
+          "Attack3",
+          "Attack4"
+        ],
+        "l1FirstRightX": 1.17,
+        "l1LastRightX": -0.31
+      }
+    },
+    {
+      "id": "S05",
+      "name": "PC keyboard J x4: L1>L2>L3>L4 combo, every swing hits once",
+      "status": "PASS",
+      "evidence": {
+        "swings": "L1>L2>L3>L4",
+        "damage": "10,10,14,22"
+      }
+    },
+    {
+      "id": "S06",
+      "name": "PC keyboard K hold 0.7 s: charged heavy slash hits (30-50)",
+      "status": "PASS",
+      "evidence": {
+        "charge": 0.733,
+        "damage": [
+          39
+        ]
+      }
+    },
+    {
+      "id": "S07",
+      "name": "PC keyboard L: Storm Breaker multi-hit, then cooldown blocks re-cast, HUD shows cooldown",
+      "status": "PASS",
+      "evidence": {
+        "starts": 1,
+        "hits": 5,
+        "cooldownLeftS": 5.7,
+        "hud": "STORM 5.6s"
+      }
+    },
+    {
+      "id": "S08",
+      "name": "PC Shift: dash event, distance ~3.65 m",
+      "status": "PASS",
+      "evidence": {
+        "dashM": 3.65
+      }
+    },
+    {
+      "id": "S09",
+      "name": "PC mouse: left click = attack, right hold = heavy",
+      "status": "PASS",
+      "evidence": {
+        "types": [
+          "swing",
+          "hit",
+          "heavyCharge",
+          "heavyRelease"
+        ]
+      }
+    },
+    {
+      "id": "S10",
+      "name": "Runtime 30Hz: same combo result (L1>L2>L3>L4, 10,10,14,22)",
+      "status": "PASS",
+      "evidence": {
+        "swings": "L1>L2>L3>L4",
+        "damage": "10,10,14,22",
+        "simStepsLastSec": 27
+      }
+    },
+    {
+      "id": "S11",
+      "name": "In-page suite incl. CBT combat rows (same code as Android panel)",
+      "status": "PASS",
+      "evidence": {
+        "summary": {
+          "pass": 52,
+          "fail": 0,
+          "total": 52
+        },
+        "cbtRows": 19,
+        "fails": [],
+        "schema": "livingcore-step2.5-verify/1"
+      }
+    },
+    {
+      "id": "S11.L01@30",
+      "name": "렌더 120fps에서 시뮬레이션 주기 분리",
+      "status": "PASS",
+      "evidence": {
+        "frames": 1200,
+        "steps": 300,
+        "stepsPerSec": 30,
+        "maxAlpha": 0.75
+      }
+    },
+    {
+      "id": "S11.L01@60",
+      "name": "렌더 120fps에서 시뮬레이션 주기 분리",
+      "status": "PASS",
+      "evidence": {
+        "frames": 1200,
+        "steps": 600,
+        "stepsPerSec": 60,
+        "maxAlpha": 0.5
+      }
+    },
+    {
+      "id": "S11.L02",
+      "name": "렌더 FPS와 무관한 결정성",
+      "status": "PASS",
+      "evidence": {
+        "fps60_steps": 180,
+        "fps60_x": -12.449999999999822,
+        "fps120_steps": 180,
+        "fps120_x": -12.449999999999822,
+        "fps144_steps": 180,
+        "fps144_x": -12.449999999999822,
+        "jitter_steps": 180,
+        "jitter_x": -12.449999999999822
+      }
+    },
+    {
+      "id": "S11.L03@30",
+      "name": "프레임 드롭 시 누적·순간이동 방지",
+      "status": "PASS",
+      "evidence": {
+        "maxStepsPerFrame": 3,
+        "cap": 3,
+        "maxFrameMove": 0.6,
+        "clampedFrames": 2,
+        "stepCapFrames": 3,
+        "droppedMs": 5900,
+        "conservationErrMs": 4.729372449219227e-11
+      }
+    },
+    {
+      "id": "S11.L03@60",
+      "name": "프레임 드롭 시 누적·순간이동 방지",
+      "status": "PASS",
+      "evidence": {
+        "maxStepsPerFrame": 5,
+        "cap": 5,
+        "maxFrameMove": 0.5,
+        "clampedFrames": 2,
+        "stepCapFrames": 4,
+        "droppedMs": 6016.6667,
+        "conservationErrMs": 4.729372449219227e-11
+      }
+    },
+    {
+      "id": "S11.L04@30",
+      "name": "탭 비활성화 후 복귀",
+      "status": "PASS",
+      "evidence": {
+        "hiddenSteps": 0,
+        "firstFrameSteps": 3,
+        "cap": 3,
+        "moveAfterResume": 0.6,
+        "droppedMs": 29883.3333
+      }
+    },
+    {
+      "id": "S11.L04@60",
+      "name": "탭 비활성화 후 복귀",
+      "status": "PASS",
+      "evidence": {
+        "hiddenSteps": 0,
+        "firstFrameSteps": 5,
+        "cap": 5,
+        "moveAfterResume": 0.5,
+        "droppedMs": 29916.6667
+      }
+    },
+    {
+      "id": "S11.L05",
+      "name": "실행 중 60↔30Hz 전환",
+      "status": "PASS",
+      "evidence": {
+        "steps60a": 120,
+        "steps30": 60,
+        "steps60b": 120,
+        "firstFrameAfterSwitch": 0,
+        "moveAtSwitch": 0,
+        "finalX": 5.55,
+        "rateChanges": 2
+      }
+    },
+    {
+      "id": "S11.C01@30",
+      "name": "직선 이동",
+      "status": "PASS",
+      "evidence": {
+        "distance": 11.55,
+        "expected": 11.55,
+        "drift": 0,
+        "finalSpeed": 6,
+        "allGrounded": true,
+        "maxStepMove": 0.2
+      }
+    },
+    {
+      "id": "S11.C02@30",
+      "name": "대각선 이동",
+      "status": "PASS",
+      "evidence": {
+        "inputLen": 1,
+        "speed": 6,
+        "headingDeg": 45,
+        "yawDeg": 45
+      }
+    },
+    {
+      "id": "S11.C03@30",
+      "name": "방향 전환",
+      "status": "PASS",
+      "evidence": {
+        "yawSettleSec": 0.1333,
+        "yawRef": 0.1122,
+        "velSettleSec": 0.2333,
+        "velRef": 0.2121
+      }
+    },
+    {
+      "id": "S11.C04@30",
+      "name": "정지",
+      "status": "PASS",
+      "evidence": {
+        "stopSec": 0.1667,
+        "stopDistance": 0.45,
+        "driftAfterStop": 0
+      }
+    },
+    {
+      "id": "S11.C05@30",
+      "name": "플랫폼 진입 및 이탈",
+      "status": "PASS",
+      "evidence": {
+        "stepsOnTop": 5,
+        "maxY": 0.3,
+        "finalY": 0,
+        "airborneSteps": 0,
+        "maxStepMove": 0.3606
+      }
+    },
+    {
+      "id": "S11.C06@30",
+      "name": "점프 상승 및 하강",
+      "status": "PASS",
+      "evidence": {
+        "apex": 1.6194,
+        "airtimeSec": 0.7333,
+        "riseSec": 0.3667,
+        "measuredGravity": -25,
+        "landY": 0,
+        "landings": 1
+      }
+    },
+    {
+      "id": "S11.C07@30",
+      "name": "플랫폼 위 착지",
+      "status": "PASS",
+      "evidence": {
+        "finalY": 1,
+        "finalX": 9.6,
+        "onPlatform": true,
+        "landings": 1
+      }
+    },
+    {
+      "id": "S11.C08@30",
+      "name": "플랫폼 가장자리 낙하",
+      "status": "PASS",
+      "evidence": {
+        "leftEdgeAtX": 12.35,
+        "fallSec": 0.3,
+        "fallRef": 0.2828,
+        "airSteps": 8,
+        "landY": 0,
+        "maxStepMove": 0.2888
+      }
+    },
+    {
+      "id": "S11.C09@30",
+      "name": "장애물 충돌",
+      "status": "PASS",
+      "evidence": {
+        "stopX": 19.55,
+        "expectedX": 19.55,
+        "maxPenetration": 0,
+        "slideDistanceZ": 6.0458
+      }
+    },
+    {
+      "id": "S11.C10@30",
+      "name": "연속 점프",
+      "status": "PASS",
+      "evidence": {
+        "jumps": 3,
+        "landings": 3,
+        "airJumps": 0,
+        "spamJumps": 5,
+        "spamExpected": 5
+      }
+    },
+    {
+      "id": "S11.C01@60",
+      "name": "직선 이동",
+      "status": "PASS",
+      "evidence": {
+        "distance": 11.55,
+        "expected": 11.55,
+        "drift": 0,
+        "finalSpeed": 6,
+        "allGrounded": true,
+        "maxStepMove": 0.1
+      }
+    },
+    {
+      "id": "S11.C02@60",
+      "name": "대각선 이동",
+      "status": "PASS",
+      "evidence": {
+        "inputLen": 1,
+        "speed": 6,
+        "headingDeg": 45,
+        "yawDeg": 45
+      }
+    },
+    {
+      "id": "S11.C03@60",
+      "name": "방향 전환",
+      "status": "PASS",
+      "evidence": {
+        "yawSettleSec": 0.1167,
+        "yawRef": 0.1122,
+        "velSettleSec": 0.2167,
+        "velRef": 0.2121
+      }
+    },
+    {
+      "id": "S11.C04@60",
+      "name": "정지",
+      "status": "PASS",
+      "evidence": {
+        "stopSec": 0.1667,
+        "stopDistance": 0.45,
+        "driftAfterStop": 0
+      }
+    },
+    {
+      "id": "S11.C05@60",
+      "name": "플랫폼 진입 및 이탈",
+      "status": "PASS",
+      "evidence": {
+        "stepsOnTop": 10,
+        "maxY": 0.3,
+        "finalY": 0,
+        "airborneSteps": 0,
+        "maxStepMove": 0.3162
+      }
+    },
+    {
+      "id": "S11.C06@60",
+      "name": "점프 상승 및 하강",
+      "status": "PASS",
+      "evidence": {
+        "apex": 1.6194,
+        "airtimeSec": 0.7333,
+        "riseSec": 0.3667,
+        "measuredGravity": -25,
+        "landY": 0,
+        "landings": 1
+      }
+    },
+    {
+      "id": "S11.C07@60",
+      "name": "플랫폼 위 착지",
+      "status": "PASS",
+      "evidence": {
+        "finalY": 1,
+        "finalX": 9.5,
+        "onPlatform": true,
+        "landings": 1
+      }
+    },
+    {
+      "id": "S11.C08@60",
+      "name": "플랫폼 가장자리 낙하",
+      "status": "PASS",
+      "evidence": {
+        "leftEdgeAtX": 12.25,
+        "fallSec": 0.2833,
+        "fallRef": 0.2828,
+        "airSteps": 16,
+        "landY": 0,
+        "maxStepMove": 0.1495
+      }
+    },
+    {
+      "id": "S11.C09@60",
+      "name": "장애물 충돌",
+      "status": "PASS",
+      "evidence": {
+        "stopX": 19.55,
+        "expectedX": 19.55,
+        "maxPenetration": 0,
+        "slideDistanceZ": 6.0458
+      }
+    },
+    {
+      "id": "S11.C10@60",
+      "name": "연속 점프",
+      "status": "PASS",
+      "evidence": {
+        "jumps": 3,
+        "landings": 3,
+        "airJumps": 0,
+        "spamJumps": 5,
+        "spamExpected": 5
+      }
+    },
+    {
+      "id": "S11.H01",
+      "name": "이동 속도 (30Hz vs 60Hz)",
+      "status": "PASS",
+      "evidence": {
+        "dist60": 11.55,
+        "dist30": 11.55,
+        "speed60": 6,
+        "speed30": 6
+      }
+    },
+    {
+      "id": "S11.H02",
+      "name": "점프 높이 (30Hz vs 60Hz)",
+      "status": "PASS",
+      "evidence": {
+        "apex60": 1.6194,
+        "apex30": 1.6194
+      }
+    },
+    {
+      "id": "S11.H03",
+      "name": "체공 시간 (30Hz vs 60Hz)",
+      "status": "PASS",
+      "evidence": {
+        "airtime60": 0.7333,
+        "airtime30": 0.7333
+      }
+    },
+    {
+      "id": "S11.H04",
+      "name": "중력 (30Hz vs 60Hz)",
+      "status": "PASS",
+      "evidence": {
+        "gravity60": -25,
+        "gravity30": -25
+      }
+    },
+    {
+      "id": "S11.H05",
+      "name": "착지 결과 (30Hz vs 60Hz)",
+      "status": "PASS",
+      "evidence": {
+        "flatLand60": 0,
+        "flatLand30": 0,
+        "platY60": 1,
+        "platY30": 1,
+        "platX60": 9.5,
+        "platX30": 9.6,
+        "wallX60": 19.55,
+        "wallX30": 19.55
+      }
+    },
+    {
+      "id": "S11.K01@30",
+      "name": "4연타 콤보",
+      "status": "PASS",
+      "evidence": {
+        "sequence": "L1>L2>L3>L4",
+        "damage": "10,10,14,22",
+        "hp": 64
+      }
+    },
+    {
+      "id": "S11.K02@30",
+      "name": "적중 시점 = 공격 활성 구간",
+      "status": "PASS",
+      "evidence": {
+        "hits": 4,
+        "allInWindow": true
+      }
+    },
+    {
+      "id": "S11.K03@30",
+      "name": "중복 판정 방지",
+      "status": "PASS",
+      "evidence": {
+        "hits": 1
+      }
+    },
+    {
+      "id": "S11.K04@30",
+      "name": "강공격 충전 (최소/최대)",
+      "status": "PASS",
+      "evidence": {
+        "tapDamage": "30",
+        "holdDamage": "50"
+      }
+    },
+    {
+      "id": "S11.K05@30",
+      "name": "강공격 경직·넉백 차별화",
+      "status": "PASS",
+      "evidence": {
+        "knockLightM": 0.1736,
+        "knockHeavyM": 2.25,
+        "maxHitstun": 0.8
+      }
+    },
+    {
+      "id": "S11.K06@30",
+      "name": "Storm Breaker",
+      "status": "PASS",
+      "evidence": {
+        "starts": 1,
+        "hits": 15,
+        "damage": "68,68,68",
+        "missHits": 0
+      }
+    },
+    {
+      "id": "S11.K07@30",
+      "name": "대시 거리·무적 회피",
+      "status": "PASS",
+      "evidence": {
+        "dashM": 3.65,
+        "dodged": true
+      }
+    },
+    {
+      "id": "S11.K08@30",
+      "name": "입력 우선순위",
+      "status": "PASS",
+      "evidence": {
+        "all": "dash",
+        "noDash": "storm",
+        "noSkill": "heavyCharge"
+      }
+    },
+    {
+      "id": "S11.K01@60",
+      "name": "4연타 콤보",
+      "status": "PASS",
+      "evidence": {
+        "sequence": "L1>L2>L3>L4",
+        "damage": "10,10,14,22",
+        "hp": 64
+      }
+    },
+    {
+      "id": "S11.K02@60",
+      "name": "적중 시점 = 공격 활성 구간",
+      "status": "PASS",
+      "evidence": {
+        "hits": 4,
+        "allInWindow": true
+      }
+    },
+    {
+      "id": "S11.K03@60",
+      "name": "중복 판정 방지",
+      "status": "PASS",
+      "evidence": {
+        "hits": 1
+      }
+    },
+    {
+      "id": "S11.K04@60",
+      "name": "강공격 충전 (최소/최대)",
+      "status": "PASS",
+      "evidence": {
+        "tapDamage": "30",
+        "holdDamage": "50"
+      }
+    },
+    {
+      "id": "S11.K05@60",
+      "name": "강공격 경직·넉백 차별화",
+      "status": "PASS",
+      "evidence": {
+        "knockLightM": 0.1736,
+        "knockHeavyM": 2.25,
+        "maxHitstun": 0.8
+      }
+    },
+    {
+      "id": "S11.K06@60",
+      "name": "Storm Breaker",
+      "status": "PASS",
+      "evidence": {
+        "starts": 1,
+        "hits": 15,
+        "damage": "68,68,68",
+        "missHits": 0
+      }
+    },
+    {
+      "id": "S11.K07@60",
+      "name": "대시 거리·무적 회피",
+      "status": "PASS",
+      "evidence": {
+        "dashM": 3.65,
+        "dodged": true
+      }
+    },
+    {
+      "id": "S11.K08@60",
+      "name": "입력 우선순위",
+      "status": "PASS",
+      "evidence": {
+        "all": "dash",
+        "noDash": "storm",
+        "noSkill": "heavyCharge"
+      }
+    },
+    {
+      "id": "S11.K09",
+      "name": "애니메이션-판정 동기화 (리그 FK)",
+      "status": "PASS",
+      "evidence": {
+        "L1startYaw": 87,
+        "L1endYaw": -61
+      }
+    },
+    {
+      "id": "S11.K10",
+      "name": "30/60Hz 전투 일관성",
+      "status": "PASS",
+      "evidence": {
+        "damage30": 150,
+        "damage60": 150,
+        "posDiffM": 0
+      }
+    },
+    {
+      "id": "S11.K11",
+      "name": "30/60Hz 엄격 일치 (Storm 포함, I24)",
+      "status": "PASS",
+      "evidence": {
+        "hits30": 14,
+        "hits60": 14,
+        "storm30": 5,
+        "storm60": 5,
+        "damage30": 210,
+        "damage60": 210,
+        "maxPosDiffM": 0
+      }
+    },
+    {
+      "id": "S12",
+      "name": "Storage self-test 13 cases",
+      "status": "PASS",
+      "evidence": {
+        "pass": 13
+      }
+    },
+    {
+      "id": "S13",
+      "name": "Save then Load restores BLADE position",
+      "status": "PASS",
+      "evidence": {
+        "saved": {
+          "ok": true,
+          "x": -8,
+          "z": -4
+        },
+        "loaded": {
+          "status": "ok",
+          "x": -8,
+          "z": -4
+        },
+        "errM": 0
+      }
+    },
+    {
+      "id": "S14",
+      "name": "Performance sample (SwiftShader software GPU; not representative)",
+      "status": "INFO",
+      "evidence": {
+        "fps": 12.2,
+        "drawCalls": 75,
+        "activeTriangles": 23100,
+        "simStepCostMsAvg": 0.016
+      }
+    },
+    {
+      "id": "S15",
+      "name": "Monitors: wall penetration <= 1 mm, no teleport step during PC session",
+      "status": "PASS",
+      "evidence": {
+        "maxPenetrationM": 7.216449660063518e-16,
+        "teleportSteps": 0,
+        "maxStepMoveM": 0.267
+      }
+    },
+    {
+      "id": "S16",
+      "name": "No page errors during PC session",
+      "status": "PASS",
+      "evidence": {
+        "errors": []
+      }
+    },
+    {
+      "id": "A.B1",
+      "name": "[Emulated Pixel 7] B1",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "touchAttacksIn3s": 4,
+        "swings": "L1>L2>L3>L4"
+      }
+    },
+    {
+      "id": "A.B2",
+      "name": "[Emulated Pixel 7] B2",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "charge": 0.617,
+        "damage": 36,
+        "heldMs": 602
+      }
+    },
+    {
+      "id": "A.B3",
+      "name": "[Emulated Pixel 7] B3",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "hits": 5,
+        "result": "HIT"
+      }
+    },
+    {
+      "id": "A.B4",
+      "name": "[Emulated Pixel 7] B4",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "joystickActive": true,
+        "pointers": 2
+      }
+    },
+    {
+      "id": "A.B5",
+      "name": "[Emulated Pixel 7] B5",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "move": "L1",
+        "pointers": 3
+      }
+    },
+    {
+      "id": "A.B6",
+      "name": "[Emulated Pixel 7] B6",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "charge": 0.617,
+        "damage": 36,
+        "heldMs": 602,
+        "released": true
+      }
+    },
+    {
+      "id": "A.L1",
+      "name": "[Emulated Pixel 7] Touch buttons / HUD / joystick zone do not overlap and stay on screen (portrait + landscape)",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "portrait": {
+          "tag": "portrait",
+          "viewport": {
+            "width": 412,
+            "height": 839
+          },
+          "overlaps": [],
+          "offscreen": []
+        },
+        "landscape": {
+          "tag": "landscape",
+          "viewport": {
+            "width": 839,
+            "height": 412
+          },
+          "overlaps": [],
+          "offscreen": []
+        }
+      }
+    },
+    {
+      "id": "A.R1",
+      "name": "[Emulated Pixel 7] Re-entry after reload: position restored (M7b), B1-B6 results persisted",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "M7b": {
+          "via": "button",
+          "slot": "reentry_probe",
+          "ageSec": 0,
+          "loadStatus": "ok",
+          "restoreErrorM": 0
+        },
+        "B": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      }
+    },
+    {
+      "id": "A.E1",
+      "name": "[Emulated Pixel 7] No page errors",
+      "status": "PASS",
+      "evidence": {
+        "errors": [],
+        "touchStats": {
+          "joystickStarts": 1,
+          "jumpTaps": 0,
+          "maxSimultaneousPointers": 3,
+          "outsideZoneMoves": 0,
+          "cancels": 0,
+          "actionTaps": {
+            "attack": 5,
+            "heavy": 1,
+            "skill": 1,
+            "dash": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "X1",
+      "name": "[Emulated touch] D1 layout: no overlap / off-screen, touch >= 44 px at Android report viewports 640x317, 640x269 and 6 more",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "layouts": [
+          {
+            "viewport": "640x317",
+            "overlaps": [],
+            "offscreen": [],
+            "minTouchPx": 54
+          },
+          {
+            "viewport": "640x269",
+            "overlaps": [],
+            "offscreen": [],
+            "minTouchPx": 54
+          },
+          {
+            "viewport": "411x731",
+            "overlaps": [],
+            "offscreen": [],
+            "minTouchPx": 60
+          },
+          {
+            "viewport": "412x892",
+            "overlaps": [],
+            "offscreen": [],
+            "minTouchPx": 60
+          },
+          {
+            "viewport": "892x412",
+            "overlaps": [],
+            "offscreen": [],
+            "minTouchPx": 54
+          },
+          {
+            "viewport": "915x412",
+            "overlaps": [],
+            "offscreen": [],
+            "minTouchPx": 54
+          },
+          {
+            "viewport": "360x640",
+            "overlaps": [],
+            "offscreen": [],
+            "minTouchPx": 60
+          },
+          {
+            "viewport": "740x360",
+            "overlaps": [],
+            "offscreen": [],
+            "minTouchPx": 54
+          }
+        ],
+        "D1": "PASS"
+      }
+    },
+    {
+      "id": "X2",
+      "name": "[Emulated touch] D2 visibility: player head/feet on screen and not under UI (15 s walk + attacks, 2 viewports)",
+      "status": "PASS (emulated)",
+      "evidence": {
+        "vis": [
+          {
+            "viewport": "412x892",
+            "samples": 180,
+            "offscreen": 0,
+            "underUi": 0,
+            "behindCamera": 0,
+            "worst": null
+          },
+          {
+            "viewport": "640x269",
+            "samples": 180,
+            "offscreen": 0,
+            "underUi": 0,
+            "behindCamera": 0,
+            "worst": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "X3",
+      "name": "Report schema STEP 2.5 includes device section",
+      "status": "PASS",
+      "evidence": {
+        "schema": "livingcore-step2.5-verify/1",
+        "deviceKeys": [
+          "layouts",
+          "visibility",
+          "errors",
+          "lastError",
+          "soak",
+          "soakRunning"
+        ],
+        "manualIds": "M1,M2,M3,M4,M5,M6,M7a,M7b,B1,B2,B3,B4,B5,B6,D1,D2,D3"
+      }
+    },
+    {
+      "id": "X5",
+      "name": "[Emulated touch] No page errors",
+      "status": "PASS",
+      "evidence": {
+        "errors": []
+      }
+    },
+    {
+      "id": "X4",
+      "name": "D3 10 min soak on PC headless (SwiftShader; not Android)",
+      "status": "FAIL",
+      "evidence": {
+        "D3": {
+          "id": "D3",
+          "name": "장시간 안정성 10분 (자동 측정)",
+          "how": "[10분 시작] 후 화면을 켠 채로 10분 플레이 (백그라운드 전환 시 중단)",
+          "criteria": "10분 연속: 오류 0, 순간이동 0, 벽 관통 ≤ 0.01m, 마지막 30초 FPS ≥ 30, 힙 증가 ≤ 64MB(측정 가능 시)",
+          "status": "FAIL",
+          "manualFail": false,
+          "at": "2026-12-03T13:13:03.177Z",
+          "evidence": {
+            "durationSec": 600,
+            "errors": 0,
+            "lastError": "",
+            "teleportSteps": 0,
+            "maxPenetrationM": 0,
+            "fpsLast30s": 16.9,
+            "minFps30sWindow": 13.8,
+            "heapStartMB": 29.8,
+            "heapEndMB": 29.8,
+            "heapMeasured": true
+          }
+        },
+        "errors": []
+      }
+    }
+  ]
+}

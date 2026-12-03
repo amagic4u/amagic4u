@@ -10,6 +10,7 @@ import { ManualTracker, type ManualItem } from "./manual";
 import { BladeTracker } from "./bladeManual";
 import { runCombatScenarios } from "./combatScenarios";
 import { kvGet, kvSet } from "./kv";
+import { SOAK_MS, type DeviceChecks } from "./deviceChecks";
 import type { FrameStats, FrameWindowStats } from "../perf/frameStats";
 
 export interface StorageLogEntry {
@@ -110,7 +111,11 @@ export class VerifyPanel {
   private busy = false;
   private dbState = "확인 전";
 
-  constructor(private readonly app: VerifyApp, host: HTMLElement) {
+  constructor(
+    private readonly app: VerifyApp,
+    host: HTMLElement,
+    readonly device: DeviceChecks,
+  ) {
     this.el = document.createElement("div");
     this.el.id = "verifyPanel";
     this.el.dataset.testid = "verify-panel";
@@ -123,6 +128,10 @@ export class VerifyPanel {
       void kvSet("bladeManual", this.blade.items).catch(() => undefined);
       this.render();
     };
+    this.device.onChange = () => {
+      void kvSet("deviceChecks", this.device.persisted()).catch(() => undefined);
+      this.render();
+    };
     this.el.addEventListener("click", (e) => void this.onClick(e));
     this.render();
   }
@@ -131,6 +140,7 @@ export class VerifyPanel {
     try {
       this.tracker.restore(await kvGet<ManualItem[]>("manual"));
       this.blade.restore(await kvGet<ManualItem[]>("bladeManual"));
+      this.device.restore(await kvGet<ReturnType<DeviceChecks["persisted"]>>("deviceChecks"));
       this.auto = (await kvGet<VerifyPanel["auto"]>("auto")) ?? null;
       this.storageLog = (await kvGet<StorageLogEntry[]>("storageLog")) ?? [];
     } catch {
@@ -156,7 +166,7 @@ export class VerifyPanel {
   }
 
   summaryLine(): string {
-    const m = [...this.tracker.items, ...this.blade.items];
+    const m = [...this.tracker.items, ...this.blade.items, ...this.device.items];
     const mp = m.filter((i) => i.status === "PASS").length;
     const mf = m.filter((i) => i.status === "FAIL").length;
     const a = this.auto ? summarize(this.auto.results) : null;
@@ -180,7 +190,7 @@ export class VerifyPanel {
   buildReport(): Record<string, unknown> {
     const fs = this.app.frameStats;
     const report = {
-      schema: "livingcore-step2-verify/1",
+      schema: "livingcore-step2.5-verify/1",
       build: this.app.build,
       createdAt: new Date().toISOString(),
       env: this.app.env(),
@@ -193,8 +203,16 @@ export class VerifyPanel {
             selfTest: this.auto.selfTest,
           }
         : null,
-      manual: [...this.tracker.items, ...this.blade.items].map((i) => ({ id: i.id, name: i.name, status: i.status, manualFail: i.manualFail, at: i.at, evidence: i.evidence })),
+      manual: [...this.tracker.items, ...this.blade.items, ...this.device.items].map((i) => ({ id: i.id, name: i.name, status: i.status, manualFail: i.manualFail, at: i.at, evidence: i.evidence })),
       reentry: this.reentry,
+      device: {
+        layouts: [...this.device.layouts.values()],
+        visibility: this.device.vis,
+        errors: this.device.errors,
+        lastError: this.device.lastError,
+        soak: this.device.persisted().soak,
+        soakRunning: this.device.soakRunning,
+      },
       storageLog: this.storageLog,
       frames: { last5s: fs.window(5000), last30s: fs.window(30000) },
       app: this.app.snapshot(),
@@ -242,11 +260,17 @@ export class VerifyPanel {
         await this.runAuto(say);
       } else if (act === "fail") {
         const id = t.dataset.id!;
-        const tr = id.startsWith("B") ? this.blade : this.tracker;
+        const tr = id.startsWith("B") ? this.blade : id.startsWith("D") ? this.device : this.tracker;
         tr.markFail(id, !tr.get(id).manualFail);
       } else if (act === "reset") {
         this.tracker.reset();
         this.blade.reset();
+        this.device.reset();
+      } else if (act === "soak") {
+        if (this.device.soakRunning) this.device.abortSoak("사용자 중단");
+        else this.device.startSoak(performance.now());
+      } else if (act === "layout") {
+        this.device.measureLayout();
       }
       else if (act === "reentry") {
         say("저장 후 새로고침");
@@ -309,7 +333,7 @@ export class VerifyPanel {
     const badge = (s: string) => `<span class="vb ${s === "PASS" ? "ok" : s === "FAIL" ? "ng" : "nt"}">${esc(s)}</span>`;
     const env = this.app.env();
     this.el.innerHTML = `
-<div class="vp-head"><b>STEP 2 BLADE 검증</b><button type="button" data-act="close">닫기</button></div>
+<div class="vp-head"><b>STEP 2.5 BLADE 검증</b><button type="button" data-act="close">닫기</button></div>
 <div class="vp-sec small">${esc(env.glRenderer)} · ${esc(env.uaModel || env.uaPlatform || "")} · DPR ${esc(env.devicePixelRatio)} · ${esc(env.viewport)}</div>
 <div class="vp-sec">
   <div class="vp-row"><b>1. 자동 테스트</b><button type="button" data-act="auto">실행 (약 13초, 화면 터치 금지)</button></div>
@@ -325,6 +349,11 @@ export class VerifyPanel {
 <div class="vp-sec">
   <div class="vp-row"><b>2-B. BLADE 터치 전투 (직접 수행, 자동 판정)</b></div>
   ${this.blade.items.map((i) => `<div class="vp-item">${badge(i.status)} <b>${esc(i.id)}</b> ${esc(i.name)}<button type="button" class="mini" data-act="fail" data-id="${esc(i.id)}">${i.manualFail ? "FAIL 해제" : "FAIL 표시"}</button><div class="small">${esc(i.how)}</div></div>`).join("")}
+</div>
+<div class="vp-sec">
+  <div class="vp-row"><b>2-C. 기기 자동 점검</b><span><button type="button" data-act="layout">레이아웃 측정</button> <button type="button" data-act="soak">${this.device.soakRunning ? "10분 중단" : "10분 시작"}</button></span></div>
+  ${this.device.items.map((i) => `<div class="vp-item">${badge(i.status)} <b>${esc(i.id)}</b> ${esc(i.name)}<button type="button" class="mini" data-act="fail" data-id="${esc(i.id)}">${i.manualFail ? "FAIL 해제" : "FAIL 표시"}</button><div class="small">${esc(i.how)}</div><div class="small">${esc(JSON.stringify(i.evidence).slice(0, 220))}</div></div>`).join("")}
+  <div class="small">장시간: ${esc(this.device.soakStatus(performance.now()))} (기준 ${SOAK_MS / 60000}분)</div>
 </div>
 <div class="vp-sec">
   <div class="vp-row"><b>3. 저장</b><span><button type="button" data-act="save">Save</button> <button type="button" data-act="load">Load</button> <button type="button" data-act="selftest">Storage test</button></span></div>

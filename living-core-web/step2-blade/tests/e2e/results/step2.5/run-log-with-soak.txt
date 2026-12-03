@@ -1,0 +1,32 @@
+Chromium 158.0.8127.36 base http://localhost:4174/
+[PASS] S01 BLADE GLB loaded: required parts, 18 clips, marked TEMPORARY_BLOCKOUT, no Fox/Avocado :: {"asset":"BLADE_blockout_v0.glb","assetStatus":"TEMPORARY_BLOCKOUT","clips":18,"missing":[],"foxLeft":[],"animationGroups":18}
+[PASS] S02 I20 fix: engine.getGPUFrameTimeCounter registered (no TypeError) :: {"getGPUFrameTimeCounter":"function","lastSecAvgMs":null}
+[PASS] S03 Animation transitions: Idle>Start>Run>Stop>Idle, Jump>Fall>Land>Idle (rendered clip) :: {"runSeq":["Idle","Start","Run","Stop","Idle"],"jumpSeq":["Idle","Jump","Fall","Land","Idle","Hurt"]}
+[PASS] S04 Rendered blade tips equal rig FK in character space (glTF X-mirror verified) :: {"samples":19,"maxErrM":0,"clipsSeen":["Attack1","Attack2","Attack3","Attack4"],"l1FirstRightX":1.17,"l1LastRightX":-0.31}
+[PASS] S05 PC keyboard J x4: L1>L2>L3>L4 combo, every swing hits once :: {"swings":"L1>L2>L3>L4","damage":"10,10,14,22"}
+[PASS] S06 PC keyboard K hold 0.7 s: charged heavy slash hits (30-50) :: {"charge":0.733,"damage":[39]}
+[PASS] S07 PC keyboard L: Storm Breaker multi-hit, then cooldown blocks re-cast, HUD shows cooldown :: {"starts":1,"hits":5,"cooldownLeftS":5.7,"hud":"STORM 5.6s"}
+[PASS] S08 PC Shift: dash event, distance ~3.65 m :: {"dashM":3.65}
+[PASS] S09 PC mouse: left click = attack, right hold = heavy :: {"types":["swing","hit","heavyCharge","heavyRelease"]}
+[PASS] S10 Runtime 30Hz: same combo result (L1>L2>L3>L4, 10,10,14,22) :: {"swings":"L1>L2>L3>L4","damage":"10,10,14,22","simStepsLastSec":27}
+[PASS] S11 In-page suite incl. CBT combat rows (same code as Android panel) :: {"summary":{"pass":52,"fail":0,"total":52},"cbtRows":19,"fails":[],"schema":"livingcore-step2.5-verify/1"}
+[PASS] S12 Storage self-test 13 cases :: {"pass":13}
+[PASS] S13 Save then Load restores BLADE position :: {"saved":{"ok":true,"x":-8,"z":-4},"loaded":{"status":"ok","x":-8,"z":-4},"errM":0}
+[INFO] S14 Performance sample (SwiftShader software GPU; not representative) :: {"fps":12.2,"drawCalls":75,"activeTriangles":23100,"simStepCostMsAvg":0.016}
+[PASS] S15 Monitors: wall penetration <= 1 mm, no teleport step during PC session :: {"maxPenetrationM":7.216449660063518e-16,"teleportSteps":0,"maxStepMoveM":0.267}
+[PASS] S16 No page errors during PC session :: {"errors":[]}
+[PASS (emulated)] A.B1 [Emulated Pixel 7] B1 :: {"touchAttacksIn3s":4,"swings":"L1>L2>L3>L4"}
+[PASS (emulated)] A.B2 [Emulated Pixel 7] B2 :: {"charge":0.617,"damage":36,"heldMs":602}
+[PASS (emulated)] A.B3 [Emulated Pixel 7] B3 :: {"hits":5,"result":"HIT"}
+[PASS (emulated)] A.B4 [Emulated Pixel 7] B4 :: {"joystickActive":true,"pointers":2}
+[PASS (emulated)] A.B5 [Emulated Pixel 7] B5 :: {"move":"L1","pointers":3}
+[PASS (emulated)] A.B6 [Emulated Pixel 7] B6 :: {"charge":0.617,"damage":36,"heldMs":602,"released":true}
+[PASS (emulated)] A.L1 [Emulated Pixel 7] Touch buttons / HUD / joystick zone do not overlap and stay on screen (portrait + landscape) :: {"portrait":{"tag":"portrait","viewport":{"width":412,"height":839},"overlaps":[],"offscreen":[]},"landscape":{"tag":"landscape","viewport":{"width":839,"height":412},"overlaps":[],"offscreen":[]}}
+[PASS (emulated)] A.R1 [Emulated Pixel 7] Re-entry after reload: position restored (M7b), B1-B6 results persisted :: {"M7b":{"via":"button","slot":"reentry_probe","ageSec":0,"loadStatus":"ok","restoreErrorM":0},"B":["PASS","PASS","PASS","PASS","PASS","PASS"]}
+[PASS] A.E1 [Emulated Pixel 7] No page errors :: {"errors":[],"touchStats":{"joystickStarts":1,"jumpTaps":0,"maxSimultaneousPointers":3,"outsideZoneMoves":0,"cancels":0,"actionTaps":{"attack":5,"heavy":1,"skill":1,"dash":1}}}
+[PASS (emulated)] X1 [Emulated touch] D1 layout: no overlap / off-screen, touch >= 44 px at Android report viewports 640x317, 640x269 and 6 more :: {"layouts":[{"viewport":"640x317","overlaps":[],"offscreen":[],"minTouchPx":54},{"viewport":"640x269","overlaps":[],"offscreen":[],"minTouchPx":54},{"viewport":"411x731","overlaps":[],"offscreen":[],"minTouchPx":60},{"viewport":"412x892","overlaps":[],"offscreen":[],"minTouchPx":60},{"viewport":"892x412","overlaps":[],"offscreen":[],"minTouchPx":54},{"viewport":"915x412","overlaps":[],"offscreen":[],"minTouchPx":54},{"viewport":"360x640","overlaps":[],"offscreen":[],"minTouchPx":60},{"viewport":"740x360","overlaps":[],"offscreen":[],"minTouchPx":54}],"D1":"PASS"}
+[PASS (emulated)] X2 [Emulated touch] D2 visibility: player head/feet on screen and not under UI (15 s walk + attacks, 2 viewports) :: {"vis":[{"viewport":"412x892","samples":180,"offscreen":0,"underUi":0,"behindCamera":0,"worst":null},{"viewport":"640x269","samples":180,"offscreen":0,"underUi":0,"behindCamera":0,"worst":null}]}
+[PASS] X3 Report schema STEP 2.5 includes device section :: {"schema":"livingcore-step2.5-verify/1","deviceKeys":["layouts","visibility","errors","lastError","soak","soakRunning"],"manualIds":"M1,M2,M3,M4,M5,M6,M7a,M7b,B1,B2,B3,B4,B5,B6,D1,D2,D3"}
+[PASS] X5 [Emulated touch] No page errors :: {"errors":[]}
+[FAIL] X4 D3 10 min soak on PC headless (SwiftShader; not Android) :: {"D3":{"id":"D3","name":"장시간 안정성 10분 (자동 측정)","how":"[10분 시작] 후 화면을 켠 채로 10분 플레이 (백그라운드 전환 시 중단)","criteria":"10분 연속: 오류 0, 순간이동 0, 벽 관통 ≤ 0.01m, 마지막 30초 FPS ≥ 30, 힙 증가 ≤ 64MB(측정 가능 시)","status":"FAIL","manualFail":false,"at":"2026-12-03T13:13:03.177Z","evidence":{"durationSec":600,"errors":0,"lastError":"","teleportSteps":0,"maxPenetrationM":0,"fpsLast30s":16.9,"minFps30sWindow":13.8,"heapStartMB":29.8,"heapEndMB":29.8,"heapMeasured":true}},"errors":[]}
+SUMMARY {"PASS":70,"INFO":1,"PASS (emulated)":10,"FAIL":1}

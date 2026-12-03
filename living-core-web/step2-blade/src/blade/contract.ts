@@ -39,8 +39,12 @@ export const REST_TOL_M = 1e-3;
 /** Clip duration tolerance (s): clip length = move frame data. */
 export const CLIP_TOL_S = 1e-4;
 
-/** Nodes excluded from the body height (weapons). */
+/** Nodes excluded from the body height (weapons). For skinned meshes: vertices bound to these joints. */
 const BLADE_NODES = ["LeftBlade", "RightBlade"];
+/** STEP 2.6: extra weapon joints of the final model (energy blade, retracted by the runtime). */
+const BLADE_ENERGY_JOINTS = ["LeftBladeEnergy", "RightBladeEnergy"];
+/** Allowed asset states. FINAL_CANDIDATE (STEP 2.6) = final design candidate, not approved final art (finalArt false). */
+export const ASSET_STATUSES = ["TEMPORARY_BLOCKOUT", "FINAL_CANDIDATE", "FINAL"] as const;
 /** Body height in rest pose, blades excluded (m). */
 export const HEIGHT_RANGE_M: [number, number] = [1.3, 1.7];
 
@@ -64,7 +68,27 @@ type GltfJson = any;
 
 const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
 
-export function validateBladeGltf(json: GltfJson, opts: { imageSizes?: Array<[number, number]> } = {}): ContractReport {
+/**
+ * Read a float VEC3 / UNSIGNED_BYTE|SHORT VEC4 accessor from the GLB binary chunk (skinned-mesh height check).
+ */
+function readAccessor(json: GltfJson, bin: Uint8Array, ai: number): number[] {
+  const a = json.accessors[ai];
+  const bv = json.bufferViews[a.bufferView];
+  const comps = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[a.type as string] ?? 1;
+  const size = { 5126: 4, 5125: 4, 5123: 2, 5121: 1 }[a.componentType as number] ?? 4;
+  const stride = bv.byteStride ?? comps * size;
+  const dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+  const base = (bv.byteOffset ?? 0) + (a.byteOffset ?? 0);
+  const out: number[] = [];
+  for (let i = 0; i < a.count; i++)
+    for (let k = 0; k < comps; k++) {
+      const o = base + i * stride + k * size;
+      out.push(a.componentType === 5126 ? dv.getFloat32(o, true) : a.componentType === 5125 ? dv.getUint32(o, true) : a.componentType === 5123 ? dv.getUint16(o, true) : dv.getUint8(o));
+    }
+  return out;
+}
+
+export function validateBladeGltf(json: GltfJson, opts: { imageSizes?: Array<[number, number]>; bin?: Uint8Array } = {}): ContractReport {
   const v: string[] = [];
   const nodes: any[] = json.nodes ?? [];
   const names = nodes.map((n) => n.name as string);
@@ -132,7 +156,7 @@ export function validateBladeGltf(json: GltfJson, opts: { imageSizes?: Array<[nu
   // 7. Asset status
   const ex = json.asset?.extras ?? {};
   const status = String(ex.assetStatus ?? "");
-  if (!["TEMPORARY_BLOCKOUT", "FINAL"].includes(status)) v.push(`asset.extras.assetStatus must be TEMPORARY_BLOCKOUT or FINAL (got "${status}")`);
+  if (!(ASSET_STATUSES as readonly string[]).includes(status)) v.push(`asset.extras.assetStatus must be one of ${ASSET_STATUSES.join(", ")} (got "${status}")`);
   if ((status === "FINAL") !== (ex.finalArt === true)) v.push("asset.extras.finalArt must be true only when assetStatus is FINAL");
 
   // 8. Height (rest pose, translation-only chain; rest rotations are identity by rule 3)
@@ -152,10 +176,29 @@ export function validateBladeGltf(json: GltfJson, opts: { imageSizes?: Array<[nu
   nodes.forEach((n, i) => {
     if (n.mesh === undefined) return;
     const isBlade = BLADE_NODES.includes(names[i]!);
+    const skin = n.skin !== undefined ? json.skins?.[n.skin] : undefined;
     for (const p of json.meshes[n.mesh].primitives) {
       prims++;
       const pa = json.accessors[p.attributes.POSITION];
-      if (!isBlade) {
+      if (skin) {
+        // Skinned mesh (STEP 2.6): vertices are authored in bind (rest) pose, model space; the node transform is
+        // ignored by glTF. Weapon vertices = dominant joint is a blade or blade-energy joint.
+        if (!opts.bin) {
+          v.push(`height: skinned mesh ${names[i]} needs the GLB binary chunk (opts.bin) to measure`);
+          continue;
+        }
+        const pos = readAccessor(json, opts.bin, p.attributes.POSITION);
+        const jn = p.attributes.JOINTS_0 !== undefined ? readAccessor(json, opts.bin, p.attributes.JOINTS_0) : [];
+        const wt = p.attributes.WEIGHTS_0 !== undefined ? readAccessor(json, opts.bin, p.attributes.WEIGHTS_0) : [];
+        for (let k = 0; k < pos.length / 3; k++) {
+          let best = 0;
+          for (let c = 1; c < 4; c++) if ((wt[k * 4 + c] ?? 0) > (wt[k * 4 + best] ?? 0)) best = c;
+          const jname = names[skin.joints[jn[k * 4 + best] ?? 0]] ?? "";
+          if (BLADE_NODES.includes(jname) || BLADE_ENERGY_JOINTS.includes(jname)) continue;
+          minY = Math.min(minY, pos[k * 3 + 1]!);
+          maxY = Math.max(maxY, pos[k * 3 + 1]!);
+        }
+      } else if (!isBlade) {
         minY = Math.min(minY, wy(i) + pa.min[1]);
         maxY = Math.max(maxY, wy(i) + pa.max[1]);
       }

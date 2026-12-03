@@ -7,7 +7,13 @@ STEP 1 기술 검증(`../step1-tech-spike`, **무변경**)을 복사해 만든 *
   - I24 수정 (내부 전투 틱 1/60s), 낮은 가로 화면 버튼 배치, 기기 자동 점검 D1-D3·B6, 모델 계약 검증기 `src/blade/contract.ts`
   - 단위 144개: `npm run test:unit` / E2E: `node tests/e2e/run-e2e-step2_5.cjs http://localhost:4173/ [--soak]` → `tests/e2e/results/step2.5/`
   - STEP 2 E2E 스크립트 `run-e2e-step2.cjs`는 보존(무변경). STEP 2.5 빌드에서는 S11의 CBT 행 수 기대값(18)이 K11 추가로 19가 되어 S11이 맞지 않을 것으로 예상 [추정, STEP 2.5 빌드로 미실행] → STEP 2.5는 `run-e2e-step2_5.cjs` 사용
-- BLADE 모델: `public/assets/models/BLADE_blockout_v0.glb` — **TEMPORARY_BLOCKOUT (최종 아트 아님)**, 저장소 자체 생성
+- **STEP 2.6 (현재 빌드 `step2.6-blade-0.4.0`)**: `../docs/step2.6/00-step2.6-report.md`
+  - 최종 디자인 후보 `BLADE_final_v1.glb` (+ `_lod1`) — **FINAL_CANDIDATE (승인된 최종 아트 아님)**, 기본 모델
+  - 모델 선택 `?model=final|final-lod1|blockout`. 표정·블레이드 수납·Victory/Defeat 연출 (렌더 전용)
+  - 생성: `node --experimental-strip-types tools/make-blade-final-glb.ts` / 시트: `npx vite --port 5199` 후 `node tools/render-sheets.cjs`
+  - E2E: `node tests/e2e/run-e2e-step2_6.cjs http://localhost:4173/ --model=final` (또는 `--model=blockout`) → `tests/e2e/results/step2.6/<model>/`
+  - `run-e2e-step2_5.cjs`는 보존(무변경). 기본 모델이 바뀌어 STEP 2.6 빌드에서는 S01(블록아웃 기대)이 맞지 않음 → STEP 2.6은 `run-e2e-step2_6.cjs` 사용
+- BLADE 블록아웃: `public/assets/models/BLADE_blockout_v0.glb` — **TEMPORARY_BLOCKOUT (최종 아트 아님)**, 저장소 자체 생성, **무변경** (`?model=blockout`)
 
 ## 고정 버전
 STEP 1과 동일: `@babylonjs/core`·`@babylonjs/loaders` 9.38.1, `vite` 8.4.1, `typescript` 7.0.2, `vitest` 5.1.2. Node `^20.19.0 || >=22.12.0` (검증 22.23.5).

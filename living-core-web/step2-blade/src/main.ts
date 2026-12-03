@@ -28,7 +28,9 @@ import { occluders } from "./render/occlusion";
 import { createSfx } from "./audio/sfx";
 import { createDefaultWorld, stepCombat, type CombatEvent } from "./game/combat";
 import { MOVES, PLAYER_MAX_HP, STORM_COOLDOWN, HEAVY } from "./game/moves";
-import { BLADE_GLB } from "./blade/asset";
+import { resolveBladeModel } from "./blade/asset";
+import { createBladeExtras, type BladeExtras } from "./render/bladeExtras";
+import { createPresentation, type PresentationOutput } from "./render/bladePresentation";
 import { bladeTips } from "./blade/fk";
 import { Metrics, collectEnvironment, jsHeapMB } from "./perf/metrics";
 import { SaveStore, requestPersistence, SAVE_DB_NAME, type SaveDataV2 } from "./save/saveStore";
@@ -41,9 +43,11 @@ import { Matrix } from "@babylonjs/core/Maths/math.vector";
 import { TELEPORT_STEP_M } from "./verify/scenarios";
 import { kvGet, kvDel, kvSet } from "./verify/kv";
 
-const BUILD_ID = "step2.5-blade-0.3.1";
+const BUILD_ID = "step2.6-blade-0.4.0";
 
 const params = new URLSearchParams(location.search);
+/** STEP 2.6: `?model=final|final-lod1|blockout` (default final-design candidate). */
+const BLADE_MODEL = resolveBladeModel(params.get("model"));
 const num = (k: string, d: number, lo: number, hi: number) => {
   const v = Number(params.get(k));
   return params.has(k) && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d;
@@ -436,21 +440,36 @@ async function boot(): Promise<void> {
     metrics.event("webgl-context-restored");
   });
 
-  // ---- Assets: BLADE (temporary blockout GLB generated from repository data)
+  // ---- Assets: BLADE (GLB generated from repository data; model chosen by ?model=)
   let blade: BladeVisual;
+  let bladeExtras: BladeExtras;
   try {
-    const bytes = await fetchGlbBytes(sceneOpts, BLADE_GLB);
+    const bytes = await fetchGlbBytes(sceneOpts, BLADE_MODEL.file);
     const json = readGlbJson(bytes);
     const container = await loadGlbFromBytes(scene, bytes);
     blade = createBladeVisual(scene, container, spike.shadows, json);
+    bladeExtras = createBladeExtras(container, blade);
+    // Asset label follows the loaded model's status (index.html default = blockout text).
+    const assetEl = document.querySelector(".c-asset");
+    const ASSET_LABELS: Record<string, string> = {
+      TEMPORARY_BLOCKOUT: "BLADE 임시 블록아웃 모델 (최종 아트 아님)",
+      FINAL_CANDIDATE: "BLADE 디자인 후보 v1 (최종 아트 아님)", // not longer than the blockout text (D1 layout at 640x269)
+      FINAL: "BLADE 최종 모델",
+    };
+    if (assetEl) assetEl.textContent = ASSET_LABELS[blade.assetStatus] ?? `BLADE 모델 상태 미확인 (${blade.assetStatus})`;
   } catch (e) {
     fatal(`BLADE GLB load failed: ${String(e)}`);
   }
   metrics.mark("playerLoaded");
   const tipNodes = { right: scene.getTransformNodeByName("RightBladeTip")!, left: scene.getTransformNodeByName("LeftBladeTip")! };
   const fx: CombatFx = createCombatFx(scene, spike.shadows, world, tipNodes, hudRoot);
+  const presentation = createPresentation(blade.clipNames);
+  let pres: PresentationOutput | null = null;
   const bladeInfo = () => ({
-    asset: BLADE_GLB,
+    asset: BLADE_MODEL.file,
+    model: BLADE_MODEL.id,
+    extras: bladeExtras.info(),
+    presentation: pres ? { clip: pres.clip, override: pres.override, expression: pres.expression, drawn: Math.round(pres.drawn * 100) / 100 } : null,
     assetStatus: blade.assetStatus,
     clips: blade.clipNames.length,
     current: blade.current,
@@ -603,7 +622,23 @@ async function boot(): Promise<void> {
     const p = world.player;
     blade.root.position.set(x, y, z);
     blade.root.rotation.y = prev.yaw + dyaw * a;
-    blade.apply(p.anim.clip, p.anim.t, fdt);
+    // STEP 2.6 presentation: expression / blades / Victory-Defeat (render-only, never during attacks).
+    let nearest = Infinity;
+    for (const t of world.targets) if (t.alive) nearest = Math.min(nearest, Math.hypot(t.x - character.x, t.z - character.z));
+    pres = presentation.update({
+      dt: fdt,
+      events: pendingEvents,
+      action: p.action,
+      speed: Math.hypot(character.vx, character.vz),
+      grounded: character.grounded,
+      nearestTarget: nearest,
+      simClip: p.anim.clip,
+      simT: p.anim.t,
+    });
+    blade.apply(pres.clip, pres.t, fdt);
+    bladeExtras.setExpression(pres.weights);
+    bladeExtras.setBlink(pres.blink);
+    bladeExtras.setDrawn(pres.drawn);
     blade.setEnergy(p.action === "storm" ? 1 : p.action === "heavyCharge" ? Math.min(1, p.chargeT / HEAVY.maxCharge) : 0);
     fx.setTrails(p.action === "light" || p.action === "heavy" || p.action === "storm");
     fx.sync(world, a, prevTargets, fdt);

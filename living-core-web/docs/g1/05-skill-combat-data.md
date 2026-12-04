@@ -50,11 +50,11 @@
 | accel.minEffectiveCooldownTicks | 가속을 받아도 쿨다운이 이 값 밑으로 내려가지 않는 하한. 수치 `null` |
 | accel.diminishing | 같은 행동 반복 시 감쇠 규칙 (모델 키만 확정, 계수 `null`) |
 
-`accel.sources[]` 항목: `{ eventId, amountTicks, internalCooldownTicks, perTargetCapTicks, requiresDistinctTarget }` (수치 필드는 모두 `null`로 시작)
+`accel.sources[]` 항목: `{ eventId, amountTicks, internalCooldownTicks, perTargetCapTicks, requiresDistinctTarget, originFilter }` (`originFilter`: `"manual"` 또는 `"any"`. **`perfect_dodge`만 `"manual"`, 나머지 3개는 `"any"`로 고정**, 스키마 린트) (수치 필드는 모두 `null`로 시작)
 
 | 가속 대상 (설계 확정) | eventId (sim 이벤트) | 비고 |
 |---|---|---|
-| 완벽 회피 | `perfect_dodge` | 14번 퍼펙트 회피 창, **오토 모드는 수행하지 않음** (21번 충돌 F-2) |
+| 완벽 회피 | `perfect_dodge` | 14번 퍼펙트 회피 창. **수동 조작 (`origin=manual`)에만 가속 적용**, 오토 입력에는 적용하지 않고 보정도 없음 (F-2 확정, 의도된 설계 차이) |
 | 약점 공격 | `weakpoint_hit` | 04번 BossDef.weakpoints, 적 약점 정의 필요 |
 | 엘리트 처치 | `elite_kill` | 04번 엘리트 |
 | 보스 기믹 성공 | `boss_mechanic_success` | 04번 BossDef 패턴의 성공 조건 정의 필요 |

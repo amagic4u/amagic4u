@@ -11,7 +11,7 @@
 |---|---|
 | tick | 틱 번호 |
 | moveX, moveY | 카메라 상대 이동 축 -1..1 (**카메라 yaw를 스냅샷에 포함**, 리플레이 결정성) |
-| camYaw | 입력 시점 카메라 방향 |
+| camYaw | 입력 시점 카메라 방향. **대시 중 yaw 잠금, yaw 변화 속도 상한** (15번 5-5항), 값은 틱 경계에서만 확정 |
 | action | `{ pressEdge, releaseEdge, held }` |
 | jump, dash, skill, ult | `{ pressEdge, held }` |
 | interactConfirm | ACTION이 상황에 따라 상호작용으로 해석될 때의 의미 구분은 sim이 결정 (버튼은 하나) |

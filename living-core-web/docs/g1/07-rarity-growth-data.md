@@ -28,6 +28,7 @@
 | 규칙 | 갈래마다 **동작 해금 노드를 3-5노드마다 배치** (검증 린트, 숫자만 오르는 구간 방지) |
 | respec | 거점에서 무료 [제안, 승인 항목] |
 
+- ULT 충전 관련 노드 (G0 07 "궁극기 게이지 빠른 충전" 표현)는 05번 `UltChargeDef`의 `baseCooldownTicks`/`accel.*`에 대한 ModifierRef로만 구현하며, 하한·총 한도를 우회할 수 없다 (U4 확정).
 - 노드 `effects`는 ModifierRef / 해금 플래그 / 기술 변형 ID. 비용 단위는 재화 ID (10번 `stored`/`carried` 구분 영향 없음, 트리 비용은 stored만 사용 [설계]).
 
 ### EnhanceDef (장비 강화)

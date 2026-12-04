@@ -54,8 +54,8 @@
 | 필드 | 설명 |
 |---|---|
 | phases | PhaseDef[2-3]: 진입 조건(hpPctLt), 추가 패턴, 무대 변화 참조 |
-| patterns | Id<move>[], 모두 TELEGRAPH 필수 |
-| weakpoints | 캐릭터별 공략 경로 (BLADE 근접 / CANNON 원거리 부위 / ORACLE 제어 구간) |
+| patterns | Id<move>[], 모두 TELEGRAPH 필수. 각 패턴은 선택적으로 `successEvent: "boss_mechanic_success"` 조건 (Condition)을 가질 수 있음 (ULT 가속 대상, 05번 4-1항). 성공 조건이 없는 패턴은 가속을 주지 않는다 |
+| weakpoints | (`weakpoint_hit` 이벤트의 근거, 05번 4-1항) 캐릭터별 공략 경로 (BLADE 근접 / CANNON 원거리 부위 / ORACLE 제어 구간) |
 | stage | 무대 RoomDef 참조 (08번) |
 | liberation | 처치 후 해방 연출, 지역 의뢰, 거점 합류 3단계 (G0 17 4항) 연결 ID |
 | replay | "기억 재현" 고난도 파라미터 (10번) |

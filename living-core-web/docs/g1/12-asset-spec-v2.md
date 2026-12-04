@@ -16,6 +16,8 @@
 | license | 라이선스 식별자와 증빙 위치 |
 | budgetClass | 6항 예산 등급 |
 | budgetStats | 측정 결과 (삼각형, 재질, 텍스처 크기 등, 측정 도구 출력) |
+| finalGates | FINAL 5개 게이트 기록 `{ auto, license, humanReview, ingameReview, deviceCheck }`, 각 `{ result, by, date, evidence }` (13번 5항) |
+| sourceStrategy | `professional` / `licensed` / `original-design` (13번 5-2항 U9 전략 분류) |
 | bundle | 로딩 번들 ID (18번) |
 
 ## 3. 공통 리그 계약 (3캐릭터)
@@ -72,4 +74,4 @@
 - 기존 도구 계승 (`tools/validate-blade-glb.ts`, `meshkit.ts`)을 공통 계약으로 일반화. 자동 검증은 구조·예산·계약까지. **시각 품질과 애니메이션 품질은 사람 검수 필수** (자동으로 PASS 불가).
 
 ## 15. 미결정
-- U9 (제작 주체), U10 (목소리), 텍스처 압축 Android 호환, 확장 노드 목록, 비플레이어 관절 예산, 라이선스·생성형 도구 정책 (G0 15 8항).
+- 제작자·업체·예산 (U9 전략은 확정, 실행 미승인), 적용 라이선스 에셋의 리그 적응 규칙, U10 (목소리), 텍스처 압축 Android 호환, 확장 노드 목록, 비플레이어 관절 예산, 라이선스·생성형 도구 정책 (G0 15 8항).

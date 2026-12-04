@@ -70,7 +70,7 @@ content/*.json -> [1 스키마 검증] -> [2 참조 무결성] -> [3 밸런스 �
 | 원정 | 10 | ExpeditionDef, RewardTable, FailurePolicy |
 | 저장 | 11 | SaveEnvelope, 영역별 레코드 |
 | 에셋 | 12, 13 | AssetManifestEntry |
-| 입력 | 14 | InputSnapshot, BindingMap |
+| 입력 | 14 | InputSnapshot (원시 스틱), BindingMap, `movement.inputBasis` |
 | 카메라 | 15 | CameraProfileDef |
 
 ## 8. 입력·출력

@@ -15,6 +15,7 @@
 | ambience | 사운드·이펙트 프리셋 (17번) |
 | assetBundle | 지역 단위 로딩 번들 ID (18번) |
 | bossId | Id<boss> or null |
+| worldTransform | 지역 로컬 -> 월드 변환. **translation 전용, 회전·반전 금지** (14번 2-1항, 검증기가 강제). 값은 지역 배치 확정 시 `null`에서 채움 |
 | unlockCondition | Condition |
 
 ### RoomDef (`room:<region>.<name>`)

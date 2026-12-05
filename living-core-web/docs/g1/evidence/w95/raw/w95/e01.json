@@ -1,0 +1,239 @@
+{
+ "version": "w95-harness-1.0",
+ "E0a_natural_idle_960x540": {
+  "frames": 35,
+  "fps": 8.9,
+  "alpha": {
+   "n": 35,
+   "mean": -2.488,
+   "min": -2.488,
+   "max": -2.488,
+   "sd": 0,
+   "range": 0
+  },
+  "beta": {
+   "n": 35,
+   "mean": 0.964,
+   "min": 0.964,
+   "max": 0.964,
+   "sd": 0,
+   "range": 0
+  },
+  "radius": {
+   "n": 35,
+   "mean": 17.914,
+   "min": 16.667,
+   "max": 19.092,
+   "sd": 1.23,
+   "range": 2.425
+  }
+ },
+ "E0a_natural_idle_320x180": {
+  "frames": 116,
+  "fps": 29,
+  "alpha": {
+   "n": 116,
+   "mean": -2.488,
+   "min": -2.488,
+   "max": -2.488,
+   "sd": 0,
+   "range": 0
+  },
+  "beta": {
+   "n": 116,
+   "mean": 0.964,
+   "min": 0.964,
+   "max": 0.964,
+   "sd": 0,
+   "range": 0
+  },
+  "radius": {
+   "n": 116,
+   "mean": 18.361,
+   "min": 16.667,
+   "max": 19.092,
+   "sd": 1.118,
+   "range": 2.425
+  }
+ },
+ "E0b_frozen_asBooted_960x540": {
+  "frames": 42,
+  "fps": 9,
+  "alpha": {
+   "n": 42,
+   "mean": -2.488,
+   "min": -2.488,
+   "max": -2.488,
+   "sd": 0,
+   "range": 0
+  },
+  "beta": {
+   "n": 42,
+   "mean": 0.964,
+   "min": 0.964,
+   "max": 0.964,
+   "sd": 0,
+   "range": 0
+  },
+  "radius": {
+   "n": 42,
+   "mean": 16.667,
+   "min": 16.667,
+   "max": 16.667,
+   "sd": 0,
+   "range": 0
+  },
+  "targetX": {
+   "n": 42,
+   "mean": 1.662,
+   "min": 1.662,
+   "max": 1.662,
+   "sd": 0,
+   "range": 0
+  },
+  "targetZ": {
+   "n": 42,
+   "mean": -0.875,
+   "min": -0.875,
+   "max": -0.875,
+   "sd": 0,
+   "range": 0
+  },
+  "playerTravel": 5.66
+ },
+ "E0b_frozen_asBooted_320x180": {
+  "frames": 129,
+  "fps": 29.5,
+  "alpha": {
+   "n": 129,
+   "mean": -2.488,
+   "min": -2.488,
+   "max": -2.488,
+   "sd": 0,
+   "range": 0
+  },
+  "beta": {
+   "n": 129,
+   "mean": 0.964,
+   "min": 0.964,
+   "max": 0.964,
+   "sd": 0,
+   "range": 0
+  },
+  "radius": {
+   "n": 129,
+   "mean": 16.667,
+   "min": 16.667,
+   "max": 16.667,
+   "sd": 0,
+   "range": 0
+  },
+  "targetX": {
+   "n": 129,
+   "mean": 1.662,
+   "min": 1.662,
+   "max": 1.662,
+   "sd": 0,
+   "range": 0
+  },
+  "targetZ": {
+   "n": 129,
+   "mean": -0.875,
+   "min": -0.875,
+   "max": -0.875,
+   "sd": 0,
+   "range": 0
+  },
+  "playerTravel": 5.66
+ },
+ "E0b_frozen_design_960x540": {
+  "frames": 43,
+  "fps": 9.4,
+  "alpha": {
+   "n": 43,
+   "mean": -2.356,
+   "min": -2.356,
+   "max": -2.356,
+   "sd": 0,
+   "range": 0
+  },
+  "beta": {
+   "n": 43,
+   "mean": 0.95,
+   "min": 0.95,
+   "max": 0.95,
+   "sd": 0,
+   "range": 0
+  },
+  "radius": {
+   "n": 43,
+   "mean": 16,
+   "min": 16,
+   "max": 16,
+   "sd": 0,
+   "range": 0
+  },
+  "targetX": {
+   "n": 43,
+   "mean": 0,
+   "min": 0,
+   "max": 0,
+   "sd": 0,
+   "range": 0
+  },
+  "targetZ": {
+   "n": 43,
+   "mean": 0,
+   "min": 0,
+   "max": 0,
+   "sd": 0,
+   "range": 0
+  },
+  "playerTravel": 5.66
+ },
+ "E0b_frozen_design_320x180": {
+  "frames": 126,
+  "fps": 28.5,
+  "alpha": {
+   "n": 126,
+   "mean": -2.356,
+   "min": -2.356,
+   "max": -2.356,
+   "sd": 0,
+   "range": 0
+  },
+  "beta": {
+   "n": 126,
+   "mean": 0.95,
+   "min": 0.95,
+   "max": 0.95,
+   "sd": 0,
+   "range": 0
+  },
+  "radius": {
+   "n": 126,
+   "mean": 16,
+   "min": 16,
+   "max": 16,
+   "sd": 0,
+   "range": 0
+  },
+  "targetX": {
+   "n": 126,
+   "mean": 0,
+   "min": 0,
+   "max": 0,
+   "sd": 0,
+   "range": 0
+  },
+  "targetZ": {
+   "n": 126,
+   "mean": 0,
+   "min": 0,
+   "max": 0,
+   "sd": 0,
+   "range": 0
+  },
+  "playerTravel": 5.66
+ }
+}

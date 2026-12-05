@@ -1,0 +1,883 @@
+{
+ "version": "w95-harness-1.0",
+ "W": 960,
+ "H": 540,
+ "INPUT": "touch",
+ "N": 10,
+ "results": {
+  "left": {
+   "idealWorldDeg": 135,
+   "fails": 0,
+   "screenSteady": {
+    "n": 10,
+    "mean": -180,
+    "min": -180,
+    "max": -180,
+    "sd": 0,
+    "range": 0
+   },
+   "screenFirst": {
+    "n": 10,
+    "mean": -180,
+    "min": -180,
+    "max": -180,
+    "sd": 0,
+    "range": 0
+   },
+   "worldErrSteady": {
+    "n": 10,
+    "mean": 0,
+    "min": 0,
+    "max": 0,
+    "sd": 0,
+    "range": 0
+   },
+   "worldErrFirst": {
+    "n": 10,
+    "mean": 0,
+    "min": 0,
+    "max": 0,
+    "sd": 0,
+    "range": 0
+   },
+   "yawVsVel": {
+    "n": 10,
+    "mean": 0,
+    "min": 0,
+    "max": 0,
+    "sd": 0,
+    "range": 0
+   },
+   "fpsMean": 10.5,
+   "cameraRanges": {
+    "alphaMax": 0,
+    "betaMax": 0,
+    "radiusMax": 0
+   },
+   "cycles": [
+    {
+     "steadyAngs": [
+      -180,
+      -180,
+      -180,
+      -180,
+      -180,
+      -180
+     ],
+     "maxVelAngs": [
+      135,
+      135,
+      135,
+      135,
+      135,
+      135
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -8.83,
+      -9.17
+     ],
+     "frames": 39,
+     "fps": 10.3,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": -180,
+     "screenFirst": -180,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      -180,
+      -180,
+      -180,
+      -180,
+      -180,
+      180
+     ],
+     "maxVelAngs": [
+      135,
+      135,
+      135,
+      135,
+      135,
+      135
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -8.48,
+      -9.52
+     ],
+     "frames": 37,
+     "fps": 9.9,
+     "moveFrames": 21,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": -180,
+     "screenFirst": -180,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      -180,
+      -180,
+      -180,
+      -180,
+      -180,
+      180
+     ],
+     "maxVelAngs": [
+      135,
+      135,
+      135,
+      135,
+      135,
+      135
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -8.77,
+      -9.23
+     ],
+     "frames": 39,
+     "fps": 10.3,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": -180,
+     "screenFirst": -180,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      -180,
+      -180,
+      -180,
+      -180,
+      -180,
+      180
+     ],
+     "maxVelAngs": [
+      135,
+      135,
+      135,
+      135,
+      135,
+      135
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -8.77,
+      -9.23
+     ],
+     "frames": 38,
+     "fps": 10.6,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": -180,
+     "screenFirst": -180,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      -180,
+      -180,
+      -180,
+      -180,
+      -180,
+      180
+     ],
+     "maxVelAngs": [
+      135,
+      135,
+      135,
+      135,
+      135,
+      135
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -8.77,
+      -9.23
+     ],
+     "frames": 39,
+     "fps": 10.8,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": -180,
+     "screenFirst": -180,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      -180,
+      -180,
+      -180,
+      -180,
+      -180,
+      180
+     ],
+     "maxVelAngs": [
+      135,
+      135,
+      135,
+      135,
+      135,
+      135
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -8.77,
+      -9.23
+     ],
+     "frames": 39,
+     "fps": 10.6,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": -180,
+     "screenFirst": -180,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      -180,
+      -180,
+      -180,
+      -180,
+      -180,
+      180
+     ],
+     "maxVelAngs": [
+      135,
+      135,
+      135,
+      135,
+      135,
+      135
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -8.48,
+      -9.52
+     ],
+     "frames": 38,
+     "fps": 10.3,
+     "moveFrames": 21,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": -180,
+     "screenFirst": -180,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      -180,
+      -180,
+      -180,
+      -180,
+      -180,
+      180
+     ],
+     "maxVelAngs": [
+      135,
+      135,
+      135,
+      135,
+      135,
+      135
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -8.77,
+      -9.23
+     ],
+     "frames": 38,
+     "fps": 10.5,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": -180,
+     "screenFirst": -180,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      -180,
+      -180,
+      -180,
+      -180,
+      -180,
+      180
+     ],
+     "maxVelAngs": [
+      135,
+      135,
+      135,
+      135,
+      135,
+      135
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -8.48,
+      -9.52
+     ],
+     "frames": 38,
+     "fps": 10.6,
+     "moveFrames": 21,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": -180,
+     "screenFirst": -180,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      -180,
+      -180,
+      -180,
+      -180,
+      -180,
+      180
+     ],
+     "maxVelAngs": [
+      135,
+      135,
+      135,
+      135,
+      135,
+      135
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -8.77,
+      -9.23
+     ],
+     "frames": 39,
+     "fps": 10.9,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": -180,
+     "screenFirst": -180,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    }
+   ]
+  },
+  "up": {
+   "idealWorldDeg": 45,
+   "fails": 0,
+   "screenSteady": {
+    "n": 10,
+    "mean": 77.395,
+    "min": -36.05,
+    "max": 90,
+    "sd": 39.861,
+    "range": 126.05
+   },
+   "screenFirst": {
+    "n": 10,
+    "mean": 90,
+    "min": 90,
+    "max": 90,
+    "sd": 0,
+    "range": 0
+   },
+   "worldErrSteady": {
+    "n": 10,
+    "mean": -14.548,
+    "min": -145.483,
+    "max": 0,
+    "sd": 46.006,
+    "range": 145.483
+   },
+   "worldErrFirst": {
+    "n": 10,
+    "mean": 0,
+    "min": 0,
+    "max": 0,
+    "sd": 0,
+    "range": 0
+   },
+   "yawVsVel": {
+    "n": 10,
+    "mean": 14.548,
+    "min": 0,
+    "max": 145.48,
+    "sd": 46.005,
+    "range": 145.48
+   },
+   "fpsMean": 10.1,
+   "cameraRanges": {
+    "alphaMax": 0,
+    "betaMax": 0,
+    "radiusMax": 0
+   },
+   "cycles": [
+    {
+     "steadyAngs": [
+      90,
+      90,
+      90,
+      90,
+      90,
+      90
+     ],
+     "maxVelAngs": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      0.77,
+      -9.23
+     ],
+     "frames": 39,
+     "fps": 10.6,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": 90,
+     "screenFirst": 90,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      90,
+      90,
+      90,
+      90,
+      90,
+      90
+     ],
+     "maxVelAngs": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      0.77,
+      -9.23
+     ],
+     "frames": 37,
+     "fps": 9.6,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": 90,
+     "screenFirst": 90,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      90,
+      90,
+      90,
+      90,
+      90,
+      90
+     ],
+     "maxVelAngs": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      0.02,
+      -10.21
+     ],
+     "frames": 37,
+     "fps": 10.5,
+     "moveFrames": 21,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": 90,
+     "screenFirst": 90,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      90,
+      90,
+      90,
+      90,
+      90,
+      90
+     ],
+     "maxVelAngs": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      0.33,
+      -9.95
+     ],
+     "frames": 38,
+     "fps": 10.1,
+     "moveFrames": 23,
+     "maxSp": 5.33,
+     "steadyN": 6,
+     "screenSteady": 90,
+     "screenFirst": 90,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      -36.05
+     ],
+     "maxVelAngs": [
+      -100.48
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      0.77,
+      -9.23
+     ],
+     "frames": 39,
+     "fps": 10.9,
+     "moveFrames": 23,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": -36.05,
+     "screenFirst": 90,
+     "worldErrSteady": -145.483,
+     "worldErrFirst": 0,
+     "yawVsVel": 145.48,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      90,
+      90,
+      90,
+      90,
+      90,
+      90
+     ],
+     "maxVelAngs": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      0.77,
+      -9.23
+     ],
+     "frames": 36,
+     "fps": 8.9,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": 90,
+     "screenFirst": 90,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      90,
+      90,
+      90,
+      90,
+      90,
+      90
+     ],
+     "maxVelAngs": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      0.77,
+      -9.23
+     ],
+     "frames": 37,
+     "fps": 9.8,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": 90,
+     "screenFirst": 90,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      90,
+      90,
+      90,
+      90,
+      90,
+      90
+     ],
+     "maxVelAngs": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      -1.02,
+      -11.15
+     ],
+     "frames": 37,
+     "fps": 9.5,
+     "moveFrames": 19,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": 90,
+     "screenFirst": 90,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      90,
+      90,
+      90,
+      90,
+      90,
+      90
+     ],
+     "maxVelAngs": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      0.24,
+      -10.02
+     ],
+     "frames": 37,
+     "fps": 10.3,
+     "moveFrames": 22,
+     "maxSp": 5,
+     "steadyN": 6,
+     "screenSteady": 90,
+     "screenFirst": 90,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "steadyAngs": [
+      90,
+      90,
+      90,
+      90,
+      90,
+      90
+     ],
+     "maxVelAngs": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+     ],
+     "startPos": [
+      -4,
+      -14
+     ],
+     "endPos": [
+      0.69,
+      -9.67
+     ],
+     "frames": 39,
+     "fps": 10.6,
+     "moveFrames": 24,
+     "maxSp": 5.33,
+     "steadyN": 6,
+     "screenSteady": 90,
+     "screenFirst": 90,
+     "worldErrSteady": 0,
+     "worldErrFirst": 0,
+     "yawVsVel": 0,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    }
+   ]
+  }
+ }
+}

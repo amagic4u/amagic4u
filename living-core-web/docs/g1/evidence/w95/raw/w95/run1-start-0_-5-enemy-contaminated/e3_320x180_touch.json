@@ -1,0 +1,578 @@
+{
+ "version": "w95-harness-1.0",
+ "W": 320,
+ "H": 180,
+ "INPUT": "touch",
+ "N": 10,
+ "results": {
+  "up": {
+   "idealWorldDeg": 45,
+   "fails": 10,
+   "screenSteady": null,
+   "screenFirst": null,
+   "worldErrSteady": null,
+   "worldErrFirst": null,
+   "yawVsVel": null,
+   "fpsMean": null,
+   "cameraRanges": {
+    "alphaMax": null,
+    "betaMax": null,
+    "radiusMax": null
+   },
+   "cycles": [
+    {
+     "fail": "no motion"
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "fail": "no motion"
+    }
+   ]
+  },
+  "down": {
+   "idealWorldDeg": -135,
+   "fails": 3,
+   "screenSteady": {
+    "n": 7,
+    "mean": 162.911,
+    "min": 162.73,
+    "max": 163.95,
+    "sd": 0.458,
+    "range": 1.22
+   },
+   "screenFirst": {
+    "n": 7,
+    "mean": 162.911,
+    "min": 162.73,
+    "max": 163.95,
+    "sd": 0.458,
+    "range": 1.22
+   },
+   "worldErrSteady": {
+    "n": 7,
+    "mean": -116.565,
+    "min": -116.565,
+    "max": -116.565,
+    "sd": 0,
+    "range": 0
+   },
+   "worldErrFirst": {
+    "n": 7,
+    "mean": -116.565,
+    "min": -116.565,
+    "max": -116.565,
+    "sd": 0,
+    "range": 0
+   },
+   "yawVsVel": {
+    "n": 7,
+    "mean": -18.43,
+    "min": -18.43,
+    "max": -18.43,
+    "sd": 0,
+    "range": 0
+   },
+   "fpsMean": 33.3,
+   "cameraRanges": {
+    "alphaMax": 0,
+    "betaMax": 0,
+    "radiusMax": 0
+   },
+   "cycles": [
+    {
+     "fail": "no motion"
+    },
+    {
+     "frames": 90,
+     "fps": 33.2,
+     "moveFrames": 4,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": -116.565,
+     "worldErrFirst": -116.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 94,
+     "fps": 34.6,
+     "moveFrames": 5,
+     "maxSp": 5.33,
+     "steadyN": 1,
+     "screenSteady": 162.73,
+     "screenFirst": 162.73,
+     "worldErrSteady": -116.565,
+     "worldErrFirst": -116.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 87,
+     "fps": 32.1,
+     "moveFrames": 4,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": -116.565,
+     "worldErrFirst": -116.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "frames": 90,
+     "fps": 33.1,
+     "moveFrames": 5,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": -116.565,
+     "worldErrFirst": -116.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 97,
+     "fps": 35.7,
+     "moveFrames": 5,
+     "maxSp": 5.33,
+     "steadyN": 1,
+     "screenSteady": 163.95,
+     "screenFirst": 163.95,
+     "worldErrSteady": -116.565,
+     "worldErrFirst": -116.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 92,
+     "fps": 33.5,
+     "moveFrames": 5,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": -116.565,
+     "worldErrFirst": -116.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 82,
+     "fps": 30.6,
+     "moveFrames": 5,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": -116.565,
+     "worldErrFirst": -116.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "fail": "no motion"
+    }
+   ]
+  },
+  "left": {
+   "idealWorldDeg": 135,
+   "fails": 2,
+   "screenSteady": {
+    "n": 8,
+    "mean": 163.125,
+    "min": 162.73,
+    "max": 164.47,
+    "sd": 0.731,
+    "range": 1.74
+   },
+   "screenFirst": {
+    "n": 8,
+    "mean": 163.125,
+    "min": 162.73,
+    "max": 164.47,
+    "sd": 0.731,
+    "range": 1.74
+   },
+   "worldErrSteady": {
+    "n": 8,
+    "mean": -26.565,
+    "min": -26.565,
+    "max": -26.565,
+    "sd": 0,
+    "range": 0
+   },
+   "worldErrFirst": {
+    "n": 8,
+    "mean": -26.565,
+    "min": -26.565,
+    "max": -26.565,
+    "sd": 0,
+    "range": 0
+   },
+   "yawVsVel": {
+    "n": 8,
+    "mean": -18.43,
+    "min": -18.43,
+    "max": -18.43,
+    "sd": 0,
+    "range": 0
+   },
+   "fpsMean": 33.6,
+   "cameraRanges": {
+    "alphaMax": 0,
+    "betaMax": 0,
+    "radiusMax": 0
+   },
+   "cycles": [
+    {
+     "frames": 91,
+     "fps": 33.3,
+     "moveFrames": 5,
+     "maxSp": 5.33,
+     "steadyN": 1,
+     "screenSteady": 162.73,
+     "screenFirst": 162.73,
+     "worldErrSteady": -26.565,
+     "worldErrFirst": -26.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 93,
+     "fps": 34.7,
+     "moveFrames": 4,
+     "maxSp": 5.33,
+     "steadyN": 1,
+     "screenSteady": 164.47,
+     "screenFirst": 164.47,
+     "worldErrSteady": -26.565,
+     "worldErrFirst": -26.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 97,
+     "fps": 36.1,
+     "moveFrames": 6,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": -26.565,
+     "worldErrFirst": -26.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 94,
+     "fps": 34.4,
+     "moveFrames": 5,
+     "maxSp": 5.33,
+     "steadyN": 1,
+     "screenSteady": 162.73,
+     "screenFirst": 162.73,
+     "worldErrSteady": -26.565,
+     "worldErrFirst": -26.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "frames": 93,
+     "fps": 34,
+     "moveFrames": 3,
+     "maxSp": 5.33,
+     "steadyN": 1,
+     "screenSteady": 162.73,
+     "screenFirst": 162.73,
+     "worldErrSteady": -26.565,
+     "worldErrFirst": -26.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 95,
+     "fps": 34.5,
+     "moveFrames": 5,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 164.13,
+     "screenFirst": 164.13,
+     "worldErrSteady": -26.565,
+     "worldErrFirst": -26.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 88,
+     "fps": 32.6,
+     "moveFrames": 6,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": -26.565,
+     "worldErrFirst": -26.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 83,
+     "fps": 29,
+     "moveFrames": 4,
+     "maxSp": 5.33,
+     "steadyN": 1,
+     "screenSteady": 162.73,
+     "screenFirst": 162.73,
+     "worldErrSteady": -26.565,
+     "worldErrFirst": -26.565,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "fail": "no motion"
+    }
+   ]
+  },
+  "right": {
+   "idealWorldDeg": -45,
+   "fails": 2,
+   "screenSteady": {
+    "n": 8,
+    "mean": 162.891,
+    "min": 162.73,
+    "max": 163.97,
+    "sd": 0.436,
+    "range": 1.24
+   },
+   "screenFirst": {
+    "n": 8,
+    "mean": 162.891,
+    "min": 162.73,
+    "max": 163.97,
+    "sd": 0.436,
+    "range": 1.24
+   },
+   "worldErrSteady": {
+    "n": 8,
+    "mean": 153.435,
+    "min": 153.435,
+    "max": 153.435,
+    "sd": 0,
+    "range": 0
+   },
+   "worldErrFirst": {
+    "n": 8,
+    "mean": 153.435,
+    "min": 153.435,
+    "max": 153.435,
+    "sd": 0,
+    "range": 0
+   },
+   "yawVsVel": {
+    "n": 8,
+    "mean": -18.43,
+    "min": -18.43,
+    "max": -18.43,
+    "sd": 0,
+    "range": 0
+   },
+   "fpsMean": 34.8,
+   "cameraRanges": {
+    "alphaMax": 0,
+    "betaMax": 0,
+    "radiusMax": 0
+   },
+   "cycles": [
+    {
+     "frames": 93,
+     "fps": 34.2,
+     "moveFrames": 5,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": 153.435,
+     "worldErrFirst": 153.435,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 96,
+     "fps": 35.7,
+     "moveFrames": 5,
+     "maxSp": 5.33,
+     "steadyN": 1,
+     "screenSteady": 163.97,
+     "screenFirst": 163.97,
+     "worldErrSteady": 153.435,
+     "worldErrFirst": 153.435,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 93,
+     "fps": 33.3,
+     "moveFrames": 5,
+     "maxSp": 5.33,
+     "steadyN": 1,
+     "screenSteady": 162.73,
+     "screenFirst": 162.73,
+     "worldErrSteady": 153.435,
+     "worldErrFirst": 153.435,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 97,
+     "fps": 35.9,
+     "moveFrames": 1,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": 153.435,
+     "worldErrFirst": 153.435,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "frames": 96,
+     "fps": 36.1,
+     "moveFrames": 5,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": 153.435,
+     "worldErrFirst": 153.435,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 92,
+     "fps": 34.4,
+     "moveFrames": 5,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": 153.435,
+     "worldErrFirst": 153.435,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "frames": 94,
+     "fps": 34.6,
+     "moveFrames": 5,
+     "maxSp": 5.33,
+     "steadyN": 1,
+     "screenSteady": 162.73,
+     "screenFirst": 162.73,
+     "worldErrSteady": 153.435,
+     "worldErrFirst": 153.435,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    },
+    {
+     "fail": "no motion"
+    },
+    {
+     "frames": 92,
+     "fps": 34.2,
+     "moveFrames": 4,
+     "maxSp": 6,
+     "steadyN": 1,
+     "screenSteady": 162.74,
+     "screenFirst": 162.74,
+     "worldErrSteady": 153.435,
+     "worldErrFirst": 153.435,
+     "yawVsVel": -18.43,
+     "alphaRange": 0,
+     "betaRange": 0,
+     "radiusRange": 0
+    }
+   ]
+  }
+ }
+}

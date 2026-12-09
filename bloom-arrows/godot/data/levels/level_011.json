@@ -1,0 +1,384 @@
+{
+	"colors": 4,
+	"height": 6,
+	"intro": "score",
+	"meta": {
+		"bot_seeds": 12,
+		"bot_win_rate": 1.0,
+		"target_win": 0.83
+	},
+	"moves": 10,
+	"objective": {
+		"color": 2,
+		"count": 575,
+		"type": "score"
+	},
+	"spawn": {
+		"bomb": 25,
+		"rainbow": 15
+	},
+	"stage_id": 11,
+	"tiles": [
+		{
+			"color": 0,
+			"dir": "left",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 0,
+			"y": 0
+		},
+		{
+			"color": 1,
+			"dir": "left",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 1,
+			"y": 0
+		},
+		{
+			"color": 1,
+			"dir": "up",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 2,
+			"y": 0
+		},
+		{
+			"color": 0,
+			"dir": "down",
+			"durability": 1,
+			"obstacle": "ice",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 3,
+			"y": 0
+		},
+		{
+			"color": 3,
+			"dir": "left",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 4,
+			"y": 0
+		},
+		{
+			"color": 2,
+			"dir": "up",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 5,
+			"y": 0
+		},
+		{
+			"color": 3,
+			"dir": "right",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "rainbow",
+			"x": 0,
+			"y": 1
+		},
+		{
+			"color": 0,
+			"dir": "down",
+			"durability": 1,
+			"obstacle": "ice",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 1,
+			"y": 1
+		},
+		{
+			"color": 3,
+			"dir": "up",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 2,
+			"y": 1
+		},
+		{
+			"color": 1,
+			"dir": "left",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 3,
+			"y": 1
+		},
+		{
+			"color": 1,
+			"dir": "right",
+			"durability": 1,
+			"obstacle": "ice",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 4,
+			"y": 1
+		},
+		{
+			"color": 3,
+			"dir": "down",
+			"durability": 1,
+			"obstacle": "ice",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 5,
+			"y": 1
+		},
+		{
+			"color": 0,
+			"dir": "down",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 0,
+			"y": 2
+		},
+		{
+			"color": 2,
+			"dir": "up",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 1,
+			"y": 2
+		},
+		{
+			"color": 3,
+			"dir": "down",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 2,
+			"y": 2
+		},
+		{
+			"color": 3,
+			"dir": "up",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 3,
+			"y": 2
+		},
+		{
+			"color": 3,
+			"dir": "up",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 4,
+			"y": 2
+		},
+		{
+			"color": 1,
+			"dir": "right",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 5,
+			"y": 2
+		},
+		{
+			"color": 3,
+			"dir": "up",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "bomb",
+			"x": 0,
+			"y": 3
+		},
+		{
+			"color": 1,
+			"dir": "right",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "bomb",
+			"x": 1,
+			"y": 3
+		},
+		{
+			"color": 0,
+			"dir": "left",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 2,
+			"y": 3
+		},
+		{
+			"color": 1,
+			"dir": "down",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 3,
+			"y": 3
+		},
+		{
+			"color": 1,
+			"dir": "right",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 4,
+			"y": 3
+		},
+		{
+			"color": 2,
+			"dir": "down",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 5,
+			"y": 3
+		},
+		{
+			"color": 0,
+			"dir": "right",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 0,
+			"y": 4
+		},
+		{
+			"color": 1,
+			"dir": "right",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 1,
+			"y": 4
+		},
+		{
+			"color": 1,
+			"dir": "up",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 2,
+			"y": 4
+		},
+		{
+			"color": 1,
+			"dir": "up",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 3,
+			"y": 4
+		},
+		{
+			"color": 0,
+			"dir": "left",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 4,
+			"y": 4
+		},
+		{
+			"color": 3,
+			"dir": "up",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 5,
+			"y": 4
+		},
+		{
+			"color": 2,
+			"dir": "down",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 0,
+			"y": 5
+		},
+		{
+			"color": 1,
+			"dir": "left",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 1,
+			"y": 5
+		},
+		{
+			"color": 0,
+			"dir": "left",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 2,
+			"y": 5
+		},
+		{
+			"color": 0,
+			"dir": "left",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 3,
+			"y": 5
+		},
+		{
+			"color": 2,
+			"dir": "left",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 4,
+			"y": 5
+		},
+		{
+			"color": 0,
+			"dir": "down",
+			"durability": 0,
+			"obstacle": "none",
+			"portal_pair": 0,
+			"type": "arrow",
+			"x": 5,
+			"y": 5
+		}
+	],
+	"width": 6
+}

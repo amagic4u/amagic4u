@@ -1,0 +1,32 @@
+class_name LevelDef
+extends RefCounted
+## Validated, normalised level. Build a fresh Board/Session from it for every attempt.
+
+var stage_id: int = 0
+var width: int = 0
+var height: int = 0
+var moves: int = 0
+var colors: int = 4
+var intro: String = ""  # mechanic introduced by this level ("" = none)
+var spawn := SpawnConfig.new()
+var objective := PuzzleSession.Objective.new()
+var tiles: Array[Dictionary] = []  # normalised: {x,y,type,color,dir,obstacle,durability,portal_pair}
+var meta: Dictionary = {}
+
+
+func build_board() -> Board:
+	var b := Board.new(width, height)
+	for d in tiles:
+		var t := Tile.of(d["type"])
+		t.color_id = d["color"]
+		t.dir = d["dir"]
+		t.obstacle = d["obstacle"]
+		t.durability = d["durability"]
+		t.portal_pair = d["portal_pair"]
+		b.set_tile(Vector2i(d["x"], d["y"]), t)
+	return b
+
+
+func new_session(rng: RandomNumberGenerator) -> PuzzleSession:
+	var o := PuzzleSession.Objective.make(objective.type, objective.target_color, objective.target_count)
+	return PuzzleSession.new(build_board(), o, moves, spawn, rng)

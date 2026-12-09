@@ -1,5 +1,32 @@
 # STEP 3-A 보고: 카메라 yaw 고정, 월드 기준 입력, aim 분리
 
+## 0. Git 기록 (최종 무결성 감사, 실제 `git` 출력 기준)
+| 항목 | 값 |
+|---|---|
+| 브랜치 | `ccr-51b144dd-83oie7` |
+| HEAD | `8f8ec09ae23571e3bf48eaa1831d7e7cbd25158c` (실제 commit 객체) |
+| 기준 | `f9ea32118db8f8f8b3ac5bf938e89f95b1c8717c` |
+| `8ad338c` | 1차 구현: step3-core 복사본과 카메라, 입력, 대상 우선 aim (83 files, +16436) |
+| `813e112` | STEP 2 aim 우선순위 복원, 검증 보고서 (3 files, +137/-70) |
+| `8f8ec09` | 최종 aim 정책 (안 A), 레거시 계약 문서, 시험 전환 (7 files, +243/-130) |
+| 원격 | 세 커밋 모두 **푸시되지 않음** (원격 브랜치는 `ccr-cc6e90cc-t9a9zd`뿐) |
+| 작업 트리 | staged 0, unstaged 0, untracked = `step3-core/tests/e2e/results/` (의도적 미추적, 삭제 안 함) |
+| step1+step2 해시 합산 | `122d17bc474c797922a795f253bcbe4344c35e0cdd28f94e6e9d2306fe7dbf4b` (작업 전후 동일) |
+- "로컬 커밋 생성"(위 3건, `git log`로 확인)과 "commit/push 명령 거부"(결과물 추가 커밋과 푸시를 묶은 명령을 권한 분류기가 거부, 이후 푸시는 지시로 금지)는 별개 사건이다. 거부된 명령은 실행되지 않았고, 위 커밋들은 그 이전 또는 이후 별도 명령으로 정상 생성되었다.
+- 이 감사 이후 소스와 시험 파일은 `8f8ec09`와 동일하다 (`git diff HEAD` 비어 있음).
+
+## 0-1. 최종 aim 정책 (승인된 안 A)
+| # | 정책 |
+|---|---|
+| 1 | 이동 입력은 `aimDir`(`Player.aimYaw`)을 변경하지 않는다 |
+| 2 | 공격 시작 시 유효 타깃(생존, 표면 거리 < `SOFT_LOCK_RANGE`=4, 최근접)이 있으면 타깃 방향을 사용한다 |
+| 3 | 유효 타깃이 없으면 현재 facing(`ch.yaw`)을 사용한다 |
+| 4 | 공격 시작 후 해당 공격의 방향은 고정된다 (`lockFacing`) |
+| 5 | 대시는 기존 이동 방향 규칙을 유지하고 `aimYaw`를 변경하지 않는다 |
+| 6 | 별도 조준 버튼은 없다 |
+이하 1-8항에는 이력 보존을 위해 이전 단계 서술을 남겼으며, aim 관련 서술은 9항이 대체한다.
+
+
 ## 1. 작업 공간
 - 기준 HEAD `f9ea32118db8f8f8b3ac5bf938e89f95b1c8717c`, 브랜치 `ccr-51b144dd-83oie7`.
 - `living-core-web/step3-core` = `step2-blade`의 `git archive HEAD` 복사본 + 아래 변경. 빌드 ID `step3.0-core-a`, package name `living-core-web-step3-core`.
@@ -15,10 +42,10 @@
 - 원인 확인: Babylon 9.38.1 소스(`arcRotateCamera.pure.js` L1315-1342)에서 `setTarget`은 `cloneAlphaBetaRadius`가 false(기본)이면 `rebuildAnglesAndRadius()`를 호출한다. 이전 [추정]이 라이브러리 소스로 확인됨.
 - 보간 k, 점프 프레이밍, shake, 적 중심 프레이밍은 무변경.
 
-## 3. aim 규칙 (보완 지시로 확정, STEP 2 계약 유지)
+## 3. aim 규칙 (보완 지시로 확정, STEP 2 계약 유지) [대체됨: 9항, 이력 보존]
 1) 스틱 크기 > 0.2이면 스틱 방향, 2) 아니면 `SOFT_LOCK_RANGE`(4) 안 최근접 대상 방향, 3) 둘 다 없으면 현재 facing 유지. 이동 벡터와 aim은 별개 값이며 `ch.yaw`만 변경. 대시는 기존 규칙. 1차 구현(대상 우선)은 기존 시험 2건과 충돌하여 철회됨 (커밋 `8ad338c`에 포함, 보완 커밋에서 복원).
 
-## 4. 시험
+## 4. 시험 [대체됨: 9-3항, 이력 보존]
 - 기존 단위 157개: **157/157 PASS** (`combat.test.ts` 28/28 포함, 무수정).
 - 신규 36개 PASS: `camera-yaw` 8, `input-basis` 4, `aim-separation` 24 (직접 우선순위 6 + 30/60Hz 각 9). 1차 `aim-separation`의 대상 우선 가정 케이스는 신규 파일 내에서 지시표 기준으로 교체.
 - 전체 193/193 PASS, typecheck PASS, build PASS (컨테이너, vitest).
@@ -38,7 +65,7 @@
 - 원인 [추정]: `bladeManual.ts`의 B1은 combo4 이벤트 시각 기준 벽시계 3초 안 터치 4회 입력 필요. 소프트웨어 렌더 저FPS에서 타이밍 의존. STEP 2 원본에서도 재현되므로 STEP 3-A 변경이 만든 회귀는 아님. 단 step3 발생률이 높아 보이나 표본(6회)이 작아 차이는 통계적으로 확정 불가.
 - A.B1/A.R1 별도 시나리오 단독 재실행은 하지 않음 (E2E 스크립트가 분리 실행 옵션을 제공하지 않음, 대체 스크립트 작성 금지 지시). 위 반복 실행이 재현성 증거.
 
-## 6. W9, 항목 9, W9.5 (headless PC, SwiftShader, 원본 스크립트 무수정, 출력은 scratchpad)
+## 6. W9, 항목 9, W9.5 [항목 9는 9-5항이 대체] (headless PC, SwiftShader, 원본 스크립트 무수정, 출력은 scratchpad)
 - `w9.cjs` 16개 시나리오: alpha는 모든 cam0, cam1에서 -2.356194 (설계값), beta 0.95. 화면 투영 이동 up (3.8, -59.4), down (-4.1, 65.5), left (-68, 7.7), right (69.5, -7.8).
 - W9 항목 9 (`w9f.cjs`): yawBefore 0, yawAtAttack -0.7853981633974484, 목표 HP 120 -> 120 (미적중). **원래 FAIL 측정값과 동일.** 스틱 우선 계약을 복원했으므로 예상된 결과이며 G1 W11 요건(조준 분리)과의 충돌은 해소되지 않음. 판정을 바꾸지 않음. 별도 조준 입력 없이 W11을 만족시키는 규칙은 지휘 측 결정 필요.
 - W9.5 C1/C3: `e3.cjs`는 카메라 고정 주입(`freeze:'design'`)이라 현행 동작 증거가 아니므로 자연 카메라용 `e3n.cjs` (960x540, 방향별 3회, 새 페이지) 사용.
@@ -52,7 +79,7 @@
 - C3(yaw 불변): 4방향 x 3회 전부 alpha 변화 0 (범위 0). C1(방향 일치): up은 +90 쪽, down -90 쪽, right 0, left ±180 로 사분면 일치. 수치 허용 오차는 G1 미정이라 판정 기준을 추가하지 않고 값만 기록.
 - 대각선(e3.cjs 키보드/터치)과 터치(e3t) 사이클은 실행하지 않음.
 
-## 7. 미해결
+## 7. 미해결 [항목 1은 9-5항으로 해소됨, 나머지는 9-6항 참조]
 1. W9 항목 9 FAIL 유지 (위 6항, 결정 필요).
 2. E2E A.B1/A.R1 간헐 FAIL (원본에도 존재, 5항).
 3. Android 실기기: **NOT TESTED**. 기존 STEP 2 결과(Adreno 830)와 별개.
@@ -116,3 +143,16 @@
 3. E2E A.B1/A.R1 간헐 FAIL: 원본에도 존재, 이번 변경의 영향은 확정 불가.
 4. 대각선과 터치(e3t) 사이클 미실행.
 5. G0/G1 원문 문서는 수정하지 않음. `g1/14` L82, `g1/21` F-28, v0.4.0 B-2의 미결정 표기는 이번 승인을 반영하도록 지휘 측이 갱신해야 함.
+
+## 9-7. 최종 무결성 감사 재검증 (소스 = `8f8ec09`)
+| 항목 | 결과 | 구분 |
+|---|---|---|
+| typecheck | PASS | VERIFIED (감사 중 재실행) |
+| build | PASS | VERIFIED (감사 중 재실행) |
+| 단위 전체 | 197/197 PASS | VERIFIED |
+| 기존 15파일 | 157/157 PASS (`combat.test.ts` 28개 포함, 레거시 전환 1건은 9-2) | VERIFIED |
+| 신규 3파일 | 40/40 PASS (`camera-yaw` 8, `input-basis` 4, `aim-policy-g1` 28) | VERIFIED |
+| 시험 파일 구문 | `combat.test.ts`(225줄), `aim-policy-g1.test.ts`(136줄) 괄호 균형 0, skip/only 없음 | VERIFIED |
+| E2E 회차별, W9, 항목 9, C3 | 9-4, 9-5항 값 | REPORTED (이번 감사에서 재실행하지 않음) |
+| Android 실기기, 터치 조작감, 대각선/터치(e3t), W11 정식 시험 | - | NOT TESTED |
+| E2E A.B1/A.R1 간헐 실패의 원인과 이번 변경의 영향 | 원본에서도 재현, 확정 불가 | BLOCKED |

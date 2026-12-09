@@ -1,0 +1,54 @@
+class_name PlayerProfile
+extends RefCounted
+## Everything that is saved. from_dict sanitises every field, so a damaged or hand-edited save cannot crash the game.
+
+var coins: int = 0
+var seeds: int = 0
+var highest_cleared: int = 0
+var last_seen_unix: float = 0.0
+var sound_on: bool = true
+var music_on: bool = true
+var vibration_on: bool = true
+var garden := GardenState.new()
+var missions: Dictionary = {}
+var attendance: Dictionary = {"streak": 0, "last_day": ""}
+var ads_state: Dictionary = {"day_key": "", "counts": {}, "last_watched": {}}
+var ads_removed: bool = false
+var first_flower_planted: bool = false
+var stats: Dictionary = {"clears": 0, "blooms": 0, "total_score": 0}
+
+
+func to_dict() -> Dictionary:
+	return {
+		"coins": coins, "seeds": seeds, "highest_cleared": highest_cleared, "last_seen": last_seen_unix,
+		"sound_on": sound_on, "music_on": music_on, "vibration_on": vibration_on,
+		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
+		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats,
+	}
+
+
+static func from_dict(d: Dictionary) -> PlayerProfile:
+	var p := PlayerProfile.new()
+	p.coins = maxi(0, int(d.get("coins", 0)))
+	p.seeds = maxi(0, int(d.get("seeds", 0)))
+	p.highest_cleared = clampi(int(d.get("highest_cleared", 0)), 0, 100000)
+	p.last_seen_unix = maxf(0.0, float(d.get("last_seen", 0.0)))
+	p.sound_on = bool(d.get("sound_on", true))
+	p.music_on = bool(d.get("music_on", true))
+	p.vibration_on = bool(d.get("vibration_on", true))
+	p.garden = GardenState.from_dict(d.get("garden"))
+	if typeof(d.get("missions")) == TYPE_DICTIONARY:
+		p.missions = d["missions"]
+	var att: Variant = d.get("attendance")
+	if typeof(att) == TYPE_DICTIONARY:
+		p.attendance = {"streak": clampi(int(att.get("streak", 0)), 0, 7), "last_day": str(att.get("last_day", ""))}
+	var ads: Variant = d.get("ads_state")
+	if typeof(ads) == TYPE_DICTIONARY and typeof(ads.get("counts")) == TYPE_DICTIONARY and typeof(ads.get("last_watched")) == TYPE_DICTIONARY:
+		p.ads_state = {"day_key": str(ads.get("day_key", "")), "counts": ads["counts"], "last_watched": ads["last_watched"]}
+	p.ads_removed = bool(d.get("ads_removed", false))
+	p.first_flower_planted = bool(d.get("first_flower", false))
+	var st: Variant = d.get("stats")
+	if typeof(st) == TYPE_DICTIONARY:
+		for k in p.stats:
+			p.stats[k] = maxi(0, int(st.get(k, 0)))
+	return p

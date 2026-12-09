@@ -6,6 +6,8 @@ signal play_requested
 signal garden_requested
 
 var meta: MetaService
+var ads: AdGate
+var _box_btn: Button
 var audio: GameAudio
 var mascot: Mascot
 var _overlay: Control
@@ -84,6 +86,11 @@ func _build() -> void:
 	add_child(mascot)
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 
+	_box_btn = UIKit.button("선물 상자 (광고)", Vector2(250, 76), Palette.PAPER, Palette.INK, 26)
+	_box_btn.position = Vector2(445, 772 + _mid)
+	_box_btn.pressed.connect(_on_box)
+	add_child(_box_btn)
+
 	_play = UIKit.button("", Vector2(560, 132), Palette.ACCENT, Palette.INK, 48)
 	_play.position = Vector2(80, 880 + _mid)
 	_play.pressed.connect(func():
@@ -125,9 +132,41 @@ func _refresh() -> void:
 	for it in meta.profile.missions["items"]:
 		if DailyMissions.is_complete(it) and not it["claimed"]:
 			claimable = true
+	_box_btn.visible = ads != null and ads.can_offer(AdPolicy.Placement.DAILY_BOX)
 	_badges["missions"].visible = claimable
 	_badges["attendance"].visible = Attendance.can_claim(meta.profile.attendance, meta.today())
 	_badges["garden"].visible = meta.should_prompt_garden() or not meta.profile.garden.find_merge(meta.now()).is_empty()
+
+
+func _on_box() -> void:
+	if ads == null:
+		return
+	ads.request(AdPolicy.Placement.DAILY_BOX, "", func():
+		var r := meta.claim_daily_box()
+		audio.play("bloom")
+		mascot.react(Mascot.Mood.CHEER, "코인 +%d, 씨앗 +%d" % [r["coins"], r["seeds"]], 3.0)
+		_refresh())
+
+
+## Offered right after start-up when seeds were earned offline: one more copy for an ad.
+func offer_offline_double(seeds: int) -> void:
+	if ads == null or seeds <= 0 or not ads.can_offer(AdPolicy.Placement.OFFLINE_DOUBLE, "offline"):
+		return
+	var ov := _panel("자는 동안 모은 씨앗", 520)
+	var y: float = float(_lay["h"]) / 2.0 - 260.0
+	var l := UIKit.label("씨앗 %d개를 받았어요" % seeds, 38, Palette.INK)
+	l.position = Vector2(40, y + 190)
+	l.size = Vector2(640, 60)
+	ov.add_child(l)
+	var b := UIKit.button("광고 보고 2배 (+%d)" % seeds, Vector2(460, 96), Palette.ACCENT, Palette.INK, 32)
+	b.position = Vector2(130, y + 290)
+	b.pressed.connect(func():
+		ads.request(AdPolicy.Placement.OFFLINE_DOUBLE, "offline", func():
+			meta.grant_offline_double(seeds)
+			close_overlay()
+			mascot.react(Mascot.Mood.CHEER, "씨앗이 두 배가 됐어요!", 3.0)
+			_refresh()))
+	ov.add_child(b)
 
 
 func _on_tab(key: String) -> void:

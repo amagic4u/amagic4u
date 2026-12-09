@@ -1,0 +1,86 @@
+extends TestCase
+## Ad gate: opt-in rules, reward only when earned, no ad when the provider is not ready, reward grants.
+
+const T0 := 1_800_000_000.0
+const SAVE := "user://_test_ads.json"
+
+
+class FakeAds:
+	extends RewardedAds
+	var ready := true
+	var earn := true
+	var shown := 0
+
+	func is_ready(_p: int) -> bool:
+		return ready
+
+	func show_ad(_p: int, on_done: Callable) -> void:
+		shown += 1
+		on_done.call(earn)
+
+
+func _meta(level_cleared: int) -> MetaService:
+	for p in [SAVE, SAVE + ".bak", SAVE + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	var m := MetaService.new(SAVE, func() -> float: return T0)
+	m.load_or_new()
+	m.profile.highest_cleared = level_cleared
+	return m
+
+
+func test_base_provider_offers_nothing() -> void:
+	var g := AdGate.new(_meta(20), RewardedAds.new())
+	check(not g.can_offer(AdPolicy.Placement.DOUBLE_REWARD, "a"), "base provider has no ads")
+
+
+func test_no_offer_in_first_levels() -> void:
+	var g := AdGate.new(_meta(2), FakeAds.new())
+	check(not g.can_offer(AdPolicy.Placement.DOUBLE_REWARD, "a"), "tutorial levels get no ads")
+
+
+func test_reward_only_when_earned() -> void:
+	var m := _meta(20)
+	var p := FakeAds.new()
+	var g := AdGate.new(m, p)
+	var got := [0]
+	p.earn = false
+	g.request(AdPolicy.Placement.DOUBLE_REWARD, "a", func(): got[0] += 1)
+	eq(got[0], 0, "no reward when the ad was not completed")
+	check(g.can_offer(AdPolicy.Placement.DOUBLE_REWARD, "a"), "a skipped ad does not use the attempt")
+	p.earn = true
+	g.request(AdPolicy.Placement.DOUBLE_REWARD, "a", func(): got[0] += 1)
+	eq(got[0], 1)
+	check(not g.can_offer(AdPolicy.Placement.DOUBLE_REWARD, "a"), "once per attempt")
+	check(g.can_offer(AdPolicy.Placement.DOUBLE_REWARD, "b"), "new attempt may offer again")
+
+
+func test_request_ignored_when_not_allowed() -> void:
+	var p := FakeAds.new()
+	p.ready = false
+	var g := AdGate.new(_meta(20), p)
+	g.request(AdPolicy.Placement.DAILY_BOX, "", func(): check(false, "must not run"))
+	eq(p.shown, 0)
+
+
+func test_grants() -> void:
+	var m := _meta(20)
+	var c := m.profile.coins
+	var s := m.profile.seeds
+	m.grant_double({"coins": 30, "seeds": 2})
+	eq(m.profile.coins, c + 30)
+	eq(m.profile.seeds, s + 2)
+	m.claim_daily_box()
+	eq(m.profile.coins, c + 30 + MetaService.DAILY_BOX["coins"])
+	m.grant_offline_double(3)
+	eq(m.profile.seeds, s + 2 + MetaService.DAILY_BOX["seeds"] + 3)
+	m.grant_offline_double(-5)
+	eq(m.profile.seeds, s + 2 + MetaService.DAILY_BOX["seeds"] + 3, "negative values are ignored")
+
+
+func test_daily_box_cap() -> void:
+	var m := _meta(20)
+	var p := FakeAds.new()
+	var g := AdGate.new(m, p)
+	g.request(AdPolicy.Placement.DAILY_BOX, "", func(): pass)
+	check(not g.can_offer(AdPolicy.Placement.DAILY_BOX), "cooldown after one box")

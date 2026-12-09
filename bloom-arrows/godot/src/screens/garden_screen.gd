@@ -18,7 +18,8 @@ var _coins_label: Label
 var _seeds_label: Label
 var _merge_btn: Button
 var _boost_btn: Button
-var _on_boost_request: Callable   # () -> void, set by Main when the ad layer exists (step 6)
+var _on_boost_request: Callable   # () -> void, set by Main (shows the rewarded ad)
+var _boost_allowed: Callable      # () -> bool, true when the ad policy and provider allow an offer
 var _grid: Node2D
 var _lay: Dictionary = {}
 var _top := 0.0
@@ -73,17 +74,17 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_grid.owner_screen = self
 	add_child(_grid)
 
-	_merge_btn = UIKit.button("합치기 (같은 꽃 3개)", Vector2(440, 96), Palette.ACCENT, Palette.INK, 32)
+	_merge_btn = UIKit.button("합치기 (같은 꽃 3개)", Vector2(360, 96), Palette.ACCENT, Palette.INK, 32)
 	_merge_btn.position = Vector2(40, 1130 + _by)
 	_merge_btn.pressed.connect(_on_merge)
 	add_child(_merge_btn)
-	_boost_btn = UIKit.button("성장 가속", Vector2(200, 96), Palette.PAPER, Palette.INK, 30)
-	_boost_btn.position = Vector2(480, 1130 + _by)
+	_boost_btn = UIKit.button("성장 가속 (광고)", Vector2(224, 96), Palette.PAPER, Palette.INK, 26)
+	_boost_btn.position = Vector2(405, 1130 + _by)
 	_boost_btn.pressed.connect(_on_boost)
 	add_child(_boost_btn)
 	mascot = Mascot.new()
-	mascot.position = Vector2(610, 1165 + _by)
-	mascot.scale = Vector2(0.55, 0.55)
+	mascot.position = Vector2(655, 1200 + _by)
+	mascot.scale = Vector2(0.8, 0.8)
 	mascot.bubble_above = true
 	mascot.z_index = 5
 	add_child(mascot)
@@ -91,8 +92,16 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_refresh()
 
 
-func set_boost_handler(cb: Callable) -> void:
+func set_boost_handler(cb: Callable, allowed: Callable) -> void:
 	_on_boost_request = cb
+	_boost_allowed = allowed
+	_refresh()
+
+
+## Called by Main after the ad was watched and the slot was boosted.
+func on_boost_done() -> void:
+	audio.play("bloom")
+	mascot.react(Mascot.Mood.CHEER, "쑥쑥 자랐어요!", 2.0)
 	_refresh()
 
 
@@ -186,7 +195,7 @@ func _refresh() -> void:
 	_seeds_label.text = "씨앗 %d" % meta.profile.seeds
 	var can_merge := _selected.size() == 3 or not meta.profile.garden.find_merge(meta.now()).is_empty()
 	_merge_btn.disabled = not can_merge
-	_boost_btn.visible = _on_boost_request.is_valid() and growing_slot() >= 0
+	_boost_btn.visible = _on_boost_request.is_valid() and _boost_allowed.is_valid() and _boost_allowed.call() and growing_slot() >= 0
 	_grid.queue_redraw()
 
 

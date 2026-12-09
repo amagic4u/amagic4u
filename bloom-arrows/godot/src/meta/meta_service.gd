@@ -108,6 +108,27 @@ func boost_after_ad(slot: int) -> bool:
 	return true
 
 
+## Rewarded "double reward" after a clear: grants the same coins and seeds a second time. Call only after the ad.
+func grant_double(reward: Dictionary) -> void:
+	profile.coins += int(reward.get("coins", 0))
+	profile.seeds += int(reward.get("seeds", 0))
+
+
+const DAILY_BOX := {"coins": 40, "seeds": 2}   # [추정] tune with playtests
+
+
+## Rewarded gift box on the home screen. Call only after the ad.
+func claim_daily_box() -> Dictionary:
+	profile.coins += DAILY_BOX["coins"]
+	profile.seeds += DAILY_BOX["seeds"]
+	return DAILY_BOX
+
+
+## Rewarded "x2" for the seeds earned while away (the first copy was credited at start-up). Call only after the ad.
+func grant_offline_double(seeds: int) -> void:
+	profile.seeds += maxi(0, seeds)
+
+
 func claim_mission(index: int) -> Dictionary:
 	DailyMissions.ensure_today(profile.missions, today())
 	var r := DailyMissions.claim(profile.missions, index)

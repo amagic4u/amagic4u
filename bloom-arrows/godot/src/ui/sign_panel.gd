@@ -52,8 +52,9 @@ func _draw_art() -> bool:
 static func style_title(t: Label, y_centre: float) -> void:
 	if ArtLib.has("panel_popup"):
 		t.add_theme_font_size_override("font_size", 40)
-		t.add_theme_color_override("font_color", WOOD_DARK)
-		t.add_theme_constant_override("outline_size", 0)
+		t.add_theme_color_override("font_color", Color("FFF8E6"))
+		t.add_theme_color_override("font_outline_color", Color("5A3A1E"))
+		t.add_theme_constant_override("outline_size", 7)
 		t.position.y = y_centre - t.size.y * 0.5
 
 

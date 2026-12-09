@@ -6,6 +6,7 @@ const SAVE_PATH := "user://bloom_save.json"
 
 var audio := GameAudio.new()
 var meta: MetaService
+var ads: AdGate
 var _screen: Control
 
 
@@ -20,6 +21,7 @@ func _ready() -> void:
 	audio.music_volume = meta.profile.music_volume
 	audio.vibration_level = meta.profile.vibration_level
 	UIKit.press_hook = func(): audio.play("button")
+	ads = AdGate.new(meta, MockRewardedAds.new(self))   # development provider; swap for the SDK provider at release
 	var offline := meta.apply_offline_reward()
 	meta.save()
 	_show_home(offline)
@@ -59,17 +61,28 @@ func _show_home(offline: Dictionary = {}) -> void:
 	meta.save()
 	var h := HomeScreen.new()
 	_swap(h)
+	h.ads = ads
 	h.start(meta, audio)
 	h.play_requested.connect(func(): _start_game(meta.next_stage()))
 	h.garden_requested.connect(_show_garden)
 	if int(offline.get("seeds", 0)) > 0:
 		h.mascot.react(Mascot.Mood.CHEER, "자는 동안 씨앗 %d개를 모았어요!" % offline["seeds"], 5.0)
+		h.offer_offline_double(int(offline["seeds"]))
 
 
 func _show_garden() -> void:
 	var g := GardenScreen.new()
 	_swap(g)
 	g.start(meta, audio)
+	g.set_boost_handler(
+		func():
+			var slot := g.growing_slot()
+			if slot < 0:
+				return
+			ads.request(AdPolicy.Placement.GARDEN_BOOST, "", func():
+				meta.boost_after_ad(slot)
+				g.on_boost_done()),
+		func() -> bool: return ads.can_offer(AdPolicy.Placement.GARDEN_BOOST))
 	g.closed.connect(func(): _show_home())
 
 
@@ -82,6 +95,7 @@ func _start_game(stage_id: int) -> void:
 		return
 	var gs := GameScreen.new()
 	_swap(gs)
+	gs.ads = ads
 	gs.start(res["level"], audio, meta)
 	gs.finished.connect(func(cleared: bool, _id: int, _score: int, _collected: int):
 		_start_game(stage_id + 1 if cleared else stage_id))

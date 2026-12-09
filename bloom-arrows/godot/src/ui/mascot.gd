@@ -10,7 +10,7 @@ var _t := 0.0
 var _blink := 0.0
 var _hop := 0.0
 var _bubble: Label
-var _bubble_panel: Panel
+var _bubble_panel: _BubbleBox
 var _bubble_left := 0.0
 var bubble_above := false   # true: bubble sits above the head (home/garden), false: to the right
 var _pending_text := ""
@@ -18,13 +18,13 @@ var bloom := 0.0    # 0..1 flower on the head
 
 
 func _ready() -> void:
-	_bubble_panel = Panel.new()
-	_bubble_panel.add_theme_stylebox_override("panel", UIKit.box(Palette.PAPER, 26, Palette.INK, 3))
+	_bubble_panel = _BubbleBox.new()
+	_bubble_panel.above = bubble_above
 	_bubble_panel.size = Vector2(300, 64)
 	_bubble_panel.modulate.a = 0.0
 	_bubble_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bubble_panel)
-	_bubble = UIKit.label("", 28, Palette.INK)
+	_bubble = UIKit.label("", 28, Color("4A2F18"))
 	_bubble.size = _bubble_panel.size
 	_bubble_panel.add_child(_bubble)
 	if _pending_text != "":
@@ -51,6 +51,7 @@ func react(new_mood: int, text: String = "", seconds: float = 1.6) -> void:
 
 ## Sizes the bubble to its text (constant on-screen size even when the mascot is scaled) and keeps it on screen.
 func _place_bubble() -> void:
+	_bubble_panel.above = bubble_above
 	var w := clampf(UIKit.font().get_string_size(_bubble.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 56.0, 200.0, 640.0)
 	_bubble_panel.size = Vector2(w, 64)
 	_bubble.size = _bubble_panel.size
@@ -252,3 +253,40 @@ func _flower(c: Vector2, k: float) -> void:
 		var a := TAU * i / 6.0 + _t * 0.4
 		draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.8, r * 0.62, Color("F2A7C3"))
 	draw_circle(c, r * 0.5, Color("FFD35A"))
+
+
+## Parchment speech bubble with a wooden outline and a small tail towards the gardener.
+class _BubbleBox:
+	extends Control
+	var above := false
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var shadow := StyleBoxFlat.new()
+		shadow.bg_color = Color(0.25, 0.15, 0.06, 0.25)
+		shadow.set_corner_radius_all(26)
+		shadow.anti_aliasing = true
+		draw_style_box(shadow, Rect2(0, 5, w, h))
+		var tail := PackedVector2Array()
+		if above:   # tail points down at the head
+			tail = PackedVector2Array([Vector2(w * 0.5 - 14, h - 4), Vector2(w * 0.5 + 14, h - 4), Vector2(w * 0.5, h + 18)])
+		else:       # tail points left at the gardener
+			tail = PackedVector2Array([Vector2(4, h * 0.5 - 14), Vector2(4, h * 0.5 + 14), Vector2(-18, h * 0.5 + 8)])
+		var edge := StyleBoxFlat.new()
+		edge.bg_color = Color("FFF8E6")
+		edge.border_color = Color("8A5A32")
+		edge.set_border_width_all(4)
+		edge.set_corner_radius_all(26)
+		edge.anti_aliasing = true
+		var outline := PackedVector2Array(tail)
+		outline.append(tail[0])
+		draw_colored_polygon(tail, Color("8A5A32"))
+		draw_style_box(edge, Rect2(0, 0, w, h))
+		# paint over the part of the tail root that lies inside the box so the outline stays closed
+		var inner := PackedVector2Array()
+		if above:
+			inner = PackedVector2Array([Vector2(w * 0.5 - 9, h - 6), Vector2(w * 0.5 + 9, h - 6), Vector2(w * 0.5, h + 9)])
+		else:
+			inner = PackedVector2Array([Vector2(6, h * 0.5 - 9), Vector2(6, h * 0.5 + 9), Vector2(-9, h * 0.5 + 5)])
+		draw_colored_polygon(inner, Color("FFF8E6"))

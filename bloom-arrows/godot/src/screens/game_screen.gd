@@ -35,6 +35,11 @@ var _toast: Label
 var _overlay: Control
 var mascot: Mascot
 var meta: MetaService
+var ads: AdGate
+var _attempt_id := ""
+var _rec_bloom := 0     # progress already credited to missions by earlier failures of this attempt
+var _rec_score := 0
+const REVIVE_MOVES := 3
 var bloom_paths := 0
 var _reward: Dictionary = {}
 var fx: Fx
@@ -51,6 +56,7 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	audio = p_audio
 	meta = p_meta
 	rng.randomize()
+	_attempt_id = "%d-%d" % [level.stage_id, Time.get_ticks_msec()]
 	theme = UIKit.make_theme()
 	_lay = Layout.apply(self)
 	_top = _lay["top"]
@@ -362,7 +368,9 @@ func _end(cleared: bool) -> void:
 		if cleared:
 			_reward = meta.on_stage_cleared(level.stage_id, session.score, bloom_paths)
 		else:
-			meta.on_stage_failed(session.score, bloom_paths)
+			meta.on_stage_failed(maxi(0, session.score - _rec_score), maxi(0, bloom_paths - _rec_bloom))
+			_rec_score = session.score
+			_rec_bloom = bloom_paths
 	audio.play("win" if cleared else "lose")
 	mascot.react(Mascot.Mood.CHEER if cleared else Mascot.Mood.SAD, "해냈어요!" if cleared else "다시 해 봐요", 5.0)
 	audio.haptic(50 if cleared else 30)
@@ -386,8 +394,8 @@ func _overlay_base(title: String, _title_color: Color) -> Control:
 	content.size = Vector2(Layout.COLUMN_W, Layout.MIN_H)
 	_overlay.add_child(content)
 	var card := SignPanel.new()
-	card.position = Vector2(60, 330)
-	card.size = Vector2(600, 800)
+	card.position = Vector2(60, 310)
+	card.size = Vector2(600, 880)
 	card.ropes = true
 	card.ribbon_y = 40.0
 	card.ribbon_h = 100.0
@@ -420,23 +428,65 @@ func _show_result(cleared: bool) -> void:
 		rw.position = Vector2(60, 640)
 		rw.size = Vector2(600, 64)
 		ov.add_child(rw)
-	var y := 730.0
+	var y := 716.0
+	var rw_label: Label = ov.get_child(ov.get_child_count() - 1) if (cleared and not _reward.is_empty()) else null
+	var primary_used := false
+	var ad_btn: Button = null
+	if cleared and not _reward.is_empty() and ads != null and ads.can_offer(AdPolicy.Placement.DOUBLE_REWARD, _attempt_id):
+		ad_btn = UIKit.button("광고 보고 보상 2배", Vector2(480, 92), Palette.ACCENT, Palette.INK, 30)
+		primary_used = true
+	elif not cleared and session.moves_left <= 0 and ads != null and ads.can_offer(AdPolicy.Placement.REVIVE_MOVES, _attempt_id):
+		ad_btn = UIKit.button("광고 보고 이동 +%d 이어하기" % REVIVE_MOVES, Vector2(480, 92), Palette.ACCENT, Palette.INK, 30)
+		primary_used = true
+	if ad_btn != null:
+		ad_btn.position = Vector2(120, y)
+		ov.add_child(ad_btn)
+		y += 102.0
+		if cleared:
+			ad_btn.pressed.connect(func():
+				ads.request(AdPolicy.Placement.DOUBLE_REWARD, _attempt_id, func():
+					meta.grant_double(_reward)
+					_reward = {"coins": int(_reward["coins"]) * 2, "seeds": int(_reward["seeds"]) * 2}
+					if rw_label != null:
+						rw_label.text = "코인 +%d    씨앗 +%d" % [_reward["coins"], _reward["seeds"]]
+					audio.play("star")
+					ad_btn.queue_free()))
+		else:
+			ad_btn.pressed.connect(func():
+				ads.request(AdPolicy.Placement.REVIVE_MOVES, _attempt_id, func():
+					_revive()))
 	if cleared and meta != null and meta.should_prompt_garden():
-		var g := UIKit.button("정원에 심으러 가기", Vector2(480, 100), Palette.ACCENT)
+		var g := UIKit.button("정원에 심으러 가기", Vector2(480, 92), Palette.ACCENT if not primary_used else Palette.PAPER)
 		g.position = Vector2(120, y)
 		g.pressed.connect(func(): open_garden.emit())
 		ov.add_child(g)
 		mascot.react(Mascot.Mood.CHEER, "씨앗을 심어 꽃을 피워요!", 6.0)
-		y += 112.0
-	var main_btn := UIKit.button("다음 스테이지" if cleared else "다시 도전", Vector2(480, 100), Palette.ACCENT if y == 730.0 else Palette.PAPER)
+		y += 102.0
+		primary_used = true
+	var main_btn := UIKit.button("다음 스테이지" if cleared else "다시 도전", Vector2(480, 92), Palette.ACCENT if not primary_used else Palette.PAPER)
 	main_btn.position = Vector2(120, y)
 	main_btn.pressed.connect(func(): finished.emit(cleared, level.stage_id, session.score, session.collected))
 	ov.add_child(main_btn)
-	y += 112.0
-	var menu := UIKit.button("메뉴", Vector2(480, 90), Palette.PAPER, Palette.INK, 30)
+	y += 102.0
+	var menu := UIKit.button("메뉴", Vector2(480, 84), Palette.PAPER, Palette.INK, 30)
 	menu.position = Vector2(120, y)
 	menu.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(menu)
+
+
+## Rewarded revive: a few extra moves on the same board, then play continues.
+func _revive() -> void:
+	if not session.try_revive(REVIVE_MOVES):
+		return
+	_ended = false
+	_last_moves = -1
+	if _overlay != null:
+		_overlay.queue_free()
+		_overlay = null
+	audio.play_music("garden")
+	audio.play("bloom")
+	_refresh_hud()
+	mascot.react(Mascot.Mood.CHEER, "이동 +%d! 힘내요" % REVIVE_MOVES, 2.5)
 
 
 ## 1 star = clear, 2 = at least 25% of the moves left, 3 = at least 50% left. [추정] thresholds, tune with playtests.

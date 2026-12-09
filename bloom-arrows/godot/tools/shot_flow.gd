@@ -1,5 +1,5 @@
 extends SceneTree
-## godot -s tools/shot_flow.gd -- <screen> <out.png>   screen: home | garden | garden_full | missions | attendance | result
+## godot -s tools/shot_flow.gd -- <screen> <out.png>   screen: home | garden | garden_full | missions | attendance | result | fail
 ## Renders meta screens with a throw-away profile (fake clock), for visual review.
 
 func _init() -> void:
@@ -25,10 +25,12 @@ func _init() -> void:
 			meta.profile.garden.slots[2]["level"] = 4
 			meta.profile.garden.plant(8, now)
 			meta.profile.garden.plant(9, now - 100.0)
+	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:
 		"home", "missions", "attendance":
 			node = HomeScreen.new()
+			node.ads = ads
 			root.add_child(node)
 			node.start(meta, audio)
 			if what == "missions":
@@ -42,18 +44,23 @@ func _init() -> void:
 			node = GardenScreen.new()
 			root.add_child(node)
 			node.start(meta, audio)
+			node.set_boost_handler(func(): pass, func() -> bool: return ads.can_offer(AdPolicy.Placement.GARDEN_BOOST))
 			if what == "garden_full":
 				node._selected.assign([3, 4, 5])
 				node._refresh()
-		"result":
+		"result", "fail":
 			var gs := GameScreen.new()
+			gs.ads = ads
 			root.add_child(gs)
 			gs.start(LevelLoader.load_stage(1)["level"], audio, meta)
 			gs._reward = {"coins": 62, "seeds": 2}
 			meta.profile.seeds = 2
-			meta.profile.highest_cleared = 1
+			meta.profile.highest_cleared = 8
 			gs.session.score = 480
-			gs._show_result(true)
+			if what == "fail":
+				gs.session.moves_left = 0
+				gs.session.state = PuzzleSession.State.FAILED
+			gs._show_result(what == "result")
 	for i in 5:
 		await process_frame
 	root.get_texture().get_image().save_png(out)

@@ -163,6 +163,8 @@ static func _draw_arrow_tile(ci: CanvasItem, center: Vector2, s: float, t: Tile,
 
 static func _draw_arrow_glyphs(ci: CanvasItem, center: Vector2, s: float, t: Tile, base: Color, alpha: float) -> void:
 	var ink := Palette.glyph_color(base)
+	if ArtLib.has("tile_c0") and ink == Palette.INK:
+		ink = Color("2B1E16")   # warm dark brown instead of blue-black, matches the painted wood
 	ci.draw_set_transform(center + Vector2(0.05, 0.06) * s, t.dir * PI / 2.0, Vector2(s, s) * 0.62)
 	ci.draw_colored_polygon(_poly("arrow"), _a(ink, alpha * 0.93))
 	ci.draw_set_transform(center + Vector2(-0.285, -0.285) * s, 0.0, Vector2(s, s) * 0.23)

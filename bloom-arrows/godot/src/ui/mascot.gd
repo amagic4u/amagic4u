@@ -86,6 +86,12 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, 66), 0.0, Vector2(1.0, 0.28))
 	draw_circle(Vector2.ZERO, 58.0 * (1.0 + hop * 0.003), Color(0, 0, 0, 0.18))
 	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
+	var portrait := ArtLib.tex("hud_portrait")
+	if portrait != null:   # same painted gardener as the HUD until full-body poses exist
+		var k := 190.0 / maxf(portrait.get_width(), portrait.get_height())
+		var sz := Vector2(portrait.get_width(), portrait.get_height()) * k
+		draw_texture_rect(portrait, Rect2(Vector2(-sz.x * 0.5, -sz.y * 0.5 - 10.0), sz), false)
+		return
 	var skin := Color("F8D3B0")
 	var skin_edge := Color("E0AE85")
 	var overall := Color("4F86C6")

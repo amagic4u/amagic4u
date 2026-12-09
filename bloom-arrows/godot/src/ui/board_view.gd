@@ -92,7 +92,7 @@ func _draw() -> void:
 	var ps := panel_size()
 	_rounded(Rect2(origin + Vector2(-8, 6), ps + Vector2(16, 16)), 32.0, Color(0, 0, 0, 0.25))
 	_draw_wood_frame(ps)
-	_rounded(Rect2(origin, ps), 22.0, Palette.SOIL)
+	_rounded(Rect2(origin, ps), 22.0, Color("7A5A3C") if ArtLib.has("tile_c0") else Palette.SOIL)
 	_draw_frame(ps)
 	for y in board.height:
 		for x in board.width:

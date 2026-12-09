@@ -9,6 +9,10 @@ var meta: MetaService
 var audio: GameAudio
 var mascot: Mascot
 var _overlay: Control
+var _lay: Dictionary = {}
+var _top := 0.0
+var _mid := 0.0   # vertical shift of centre content
+var _by := 0.0    # vertical shift of bottom content
 var _badges := {}
 var _coins: Label
 var _seeds: Label
@@ -19,7 +23,11 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	meta = p_meta
 	audio = p_audio
 	theme = UIKit.make_theme()
-	size = Vector2(720, 1280)
+	_lay = Layout.apply(self)
+	_top = _lay["top"]
+	var extra: float = _lay["h"] - Layout.MIN_H
+	_mid = extra * 0.45
+	_by = extra - _lay["bottom"]
 	add_child(Backdrop.new())
 	_build()
 	audio.play_music("calm")
@@ -30,35 +38,35 @@ func _build() -> void:
 	var title := UIKit.label("Bloom Arrows", 76, Palette.INK)
 	title.add_theme_color_override("font_outline_color", Palette.PAPER)
 	title.add_theme_constant_override("outline_size", 16)
-	title.position = Vector2(30, 150)
+	title.position = Vector2(30, 150 + _top + _mid * 0.6)
 	title.size = Vector2(660, 110)
 	add_child(title)
 	var sub := UIKit.label("화살표를 이어 정원을 가꿔요", 30, Palette.INK)
-	sub.position = Vector2(30, 262)
+	sub.position = Vector2(30, 262 + _top + _mid * 0.6)
 	sub.size = Vector2(660, 44)
 	add_child(sub)
 
 	var top := Panel.new()
-	top.position = Vector2(14, 14)
+	top.position = Vector2(14, 14 + _top)
 	top.size = Vector2(692, 96)
 	top.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.8), 40))
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
 	_coins = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_coins.position = Vector2(44, 32)
+	_coins.position = Vector2(44, 32 + _top)
 	_coins.size = Vector2(200, 52)
 	add_child(_coins)
 	_seeds = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_seeds.position = Vector2(250, 32)
+	_seeds.position = Vector2(250, 32 + _top)
 	_seeds.size = Vector2(200, 52)
 	add_child(_seeds)
 	var gear := UIKit.button("설정", Vector2(150, 76), Palette.PAPER, Palette.INK, 28)
-	gear.position = Vector2(548, 24)
+	gear.position = Vector2(548, 24 + _top)
 	gear.pressed.connect(_show_settings)
 	add_child(gear)
 
 	mascot = Mascot.new()
-	mascot.position = Vector2(360, 640)
+	mascot.position = Vector2(360, 640 + _mid)
 	mascot.scale = Vector2(1.6, 1.6)
 	mascot.z_index = 3
 	mascot.bubble_above = true
@@ -66,13 +74,13 @@ func _build() -> void:
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 
 	_play = UIKit.button("", Vector2(560, 132), Palette.ACCENT, Palette.INK, 48)
-	_play.position = Vector2(80, 880)
+	_play.position = Vector2(80, 880 + _mid)
 	_play.pressed.connect(func():
 		audio.play("button")
 		play_requested.emit())
 	add_child(_play)
 
-	var defs := [["정원", "garden", Vector2(40, 1050)], ["미션", "missions", Vector2(260, 1050)], ["출석", "attendance", Vector2(480, 1050)]]
+	var defs := [["정원", "garden", Vector2(40, 1050 + _by)], ["미션", "missions", Vector2(260, 1050 + _by)], ["출석", "attendance", Vector2(480, 1050 + _by)]]
 	for d in defs:
 		var b := UIKit.button(d[0], Vector2(200, 110), Palette.PAPER, Palette.INK, 34)
 		b.position = d[2]
@@ -126,13 +134,14 @@ func _on_tab(key: String) -> void:
 func _panel(title: String, height: float) -> Control:
 	close_overlay()
 	_overlay = Control.new()
-	_overlay.size = Vector2(720, 1280)
+	_overlay.size = Vector2(Layout.COLUMN_W, _lay["h"])
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.55)
-	dim.size = Vector2(720, 1280)
+	dim.position = Vector2(-float(_lay["ox"]), 0)
+	dim.size = Vector2(_lay["w"], _lay["h"])
 	_overlay.add_child(dim)
 	var card := Panel.new()
-	card.position = Vector2(40, (1280 - height) / 2.0)
+	card.position = Vector2(40, (float(_lay["h"]) - height) / 2.0)
 	card.size = Vector2(640, height)
 	card.add_theme_stylebox_override("panel", UIKit.box(Palette.BG, 40, Palette.PAPER, 6))
 	_overlay.add_child(card)

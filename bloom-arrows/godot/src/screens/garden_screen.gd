@@ -20,36 +20,43 @@ var _merge_btn: Button
 var _boost_btn: Button
 var _on_boost_request: Callable   # () -> void, set by Main when the ad layer exists (step 6)
 var _grid: Node2D
+var _lay: Dictionary = {}
+var _top := 0.0
+var _by := 0.0
+var _dy := 0.0   # grid shift
 
 
 func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	meta = p_meta
 	audio = p_audio
 	theme = UIKit.make_theme()
-	size = Vector2(720, 1280)
+	_lay = Layout.apply(self)
+	_top = _lay["top"]
+	_by = float(_lay["h"]) - Layout.MIN_H - float(_lay["bottom"])
+	_dy = (float(_lay["h"]) - Layout.MIN_H) * 0.4 + _top
 	add_child(Backdrop.new())
 	var band := Panel.new()
-	band.position = Vector2(14, 14)
+	band.position = Vector2(14, 14 + _top)
 	band.size = Vector2(692, 190)
 	band.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.8), 36))
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(band)
 	var back := UIKit.button("‹", Vector2(88, 88), Palette.PAPER, Palette.INK, 44)
-	back.position = Vector2(30, 30)
+	back.position = Vector2(30, 30 + _top)
 	back.pressed.connect(func():
 		audio.play("button")
 		closed.emit())
 	add_child(back)
 	var title := UIKit.label("나의 정원", 44, Palette.INK)
-	title.position = Vector2(140, 30)
+	title.position = Vector2(140, 30 + _top)
 	title.size = Vector2(440, 70)
 	add_child(title)
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_coins_label.position = Vector2(46, 128)
+	_coins_label.position = Vector2(46, 128 + _top)
 	_coins_label.size = Vector2(300, 50)
 	add_child(_coins_label)
 	_seeds_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	_seeds_label.position = Vector2(380, 128)
+	_seeds_label.position = Vector2(380, 128 + _top)
 	_seeds_label.size = Vector2(300, 50)
 	add_child(_seeds_label)
 
@@ -58,15 +65,15 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	add_child(_grid)
 
 	_merge_btn = UIKit.button("합치기 (같은 꽃 3개)", Vector2(440, 96), Palette.ACCENT, Palette.INK, 32)
-	_merge_btn.position = Vector2(40, 1130)
+	_merge_btn.position = Vector2(40, 1130 + _by)
 	_merge_btn.pressed.connect(_on_merge)
 	add_child(_merge_btn)
 	_boost_btn = UIKit.button("성장 가속", Vector2(200, 96), Palette.PAPER, Palette.INK, 30)
-	_boost_btn.position = Vector2(480, 1130)
+	_boost_btn.position = Vector2(480, 1130 + _by)
 	_boost_btn.pressed.connect(_on_boost)
 	add_child(_boost_btn)
 	mascot = Mascot.new()
-	mascot.position = Vector2(620, 1060)
+	mascot.position = Vector2(620, 1060 + _by)
 	mascot.scale = Vector2(0.55, 0.55)
 	mascot.bubble_above = true
 	mascot.z_index = 5
@@ -87,13 +94,13 @@ func _process(delta: float) -> void:
 
 
 func slot_rect(i: int) -> Rect2:
-	return Rect2(ORIGIN + Vector2((i % COLS) * (BED + GAP), (i / COLS) * (BED + GAP)), Vector2(BED, BED))
+	return Rect2(ORIGIN + Vector2(0, _dy) + Vector2((i % COLS) * (BED + GAP), (i / COLS) * (BED + GAP)), Vector2(BED, BED))
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		for i in GardenState.SLOTS:
-			if slot_rect(i).has_point(event.position):
+			if slot_rect(i).has_point(event.position - position):
 				_tap(i)
 				return
 

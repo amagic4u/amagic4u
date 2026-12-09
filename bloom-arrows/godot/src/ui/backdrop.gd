@@ -1,28 +1,38 @@
 class_name Backdrop
 extends Node2D
-## Paper-cut garden scenery drawn in code: sky gradient, sun, clouds, layered hills, flower meadow and
-## drifting petals. A static layer is drawn once; only clouds/petals animate (cheap, ~30 primitives per frame).
+## Paper-cut garden scenery drawn in code, sized to the WHOLE viewport (any width/height).
+## Sky and sun are anchored to the top, hills and meadow to the bottom, so tall and wide screens stay filled.
+## Add it as a child of a column Control (see Layout.apply); it shifts itself back to viewport x = 0.
 
-const W := 720.0
-const H := 1280.0
+const COLUMN_W := 720.0
 const FLOWER_COLORS := [Color("F2A7C3"), Color("FFD166"), Color("FFFFFF"), Color("B79CED"), Color("FF8FA3")]
 
-var _petals: Array = []   # {p: Vector2, v: Vector2, rot: float, spin: float, c: Color, s: float}
-var _clouds: Array = []   # {x, y, s, v}
+var vw := 720.0
+var vh := 1280.0
+var ox := 0.0
+var _petals: Array = []
+var _clouds: Array = []
 var _time := 0.0
-var _flowers: Array = []  # static meadow flowers
+var _flowers: Array = []
 var _static_layer: Node2D
 
 
 func _ready() -> void:
+	var d := Layout.of(get_viewport())
+	vw = d["w"]
+	vh = d["h"]
+	ox = d["ox"]
+	position = Vector2(-ox, 0)   # parent column sits at x = ox; local x = 0 is the viewport's left edge
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for i in 14:
+	for i in 14 + int((vw - COLUMN_W) / 60.0):
 		_petals.append(_new_petal(rng, true))
-	for i in 4:
-		_clouds.append({"x": rng.randf_range(-100, W), "y": rng.randf_range(40, 230), "s": rng.randf_range(0.7, 1.3), "v": rng.randf_range(6, 14)})
-	for i in 46:
-		_flowers.append({"x": rng.randf_range(10, W - 10), "y": rng.randf_range(1000, 1270), "r": rng.randf_range(7, 13), "c": FLOWER_COLORS[rng.randi() % FLOWER_COLORS.size()]})
+	for i in 4 + int((vw - COLUMN_W) / 200.0):
+		_clouds.append({"x": rng.randf_range(-100, vw), "y": rng.randf_range(40, 230), "s": rng.randf_range(0.7, 1.3), "v": rng.randf_range(6, 14)})
+	var meadow_top := vh - 280.0
+	var count := int(46.0 * vw / COLUMN_W)
+	for i in count:
+		_flowers.append({"x": rng.randf_range(10, vw - 10), "y": rng.randf_range(meadow_top, vh - 10), "r": rng.randf_range(7, 13), "c": FLOWER_COLORS[rng.randi() % FLOWER_COLORS.size()]})
 	_flowers.sort_custom(func(a, b): return a["y"] < b["y"])
 	_static_layer = _StaticLayer.new()
 	_static_layer.owner_backdrop = self
@@ -32,7 +42,7 @@ func _ready() -> void:
 
 func _new_petal(rng: RandomNumberGenerator, anywhere: bool) -> Dictionary:
 	return {
-		"p": Vector2(rng.randf_range(0, W), rng.randf_range(-40, H) if anywhere else -30.0),
+		"p": Vector2(rng.randf_range(0, vw), rng.randf_range(-40, vh) if anywhere else -30.0),
 		"v": Vector2(rng.randf_range(-14, 20), rng.randf_range(24, 52)),
 		"rot": rng.randf() * TAU, "spin": rng.randf_range(-1.6, 1.6),
 		"c": FLOWER_COLORS[rng.randi() % 2 if rng.randf() < 0.7 else rng.randi() % FLOWER_COLORS.size()],
@@ -47,19 +57,18 @@ func _process(delta: float) -> void:
 	for pt in _petals:
 		pt["p"] += pt["v"] * delta + Vector2(sin(_time * 1.3 + pt["rot"]) * 14.0 * delta, 0)
 		pt["rot"] += pt["spin"] * delta
-		if pt["p"].y > H + 20:
+		if pt["p"].y > vh + 20:
 			var n := _new_petal(rng, false)
 			for k in n:
 				pt[k] = n[k]
 	for c in _clouds:
 		c["x"] += c["v"] * delta
-		if c["x"] > W + 160:
+		if c["x"] > vw + 160:
 			c["x"] = -200.0
 	queue_redraw()
 
 
 func _draw() -> void:
-	# Animated layer only: clouds (behind hills are in the static layer, so clouds draw over sky first).
 	for c in _clouds:
 		_cloud(Vector2(c["x"], c["y"]), c["s"])
 	for pt in _petals:
@@ -83,24 +92,29 @@ class _StaticLayer:
 
 	func _draw() -> void:
 		var bd := owner_backdrop
-		# Sky
-		_grad(Rect2(0, 0, W, 760), Color("9FD8EE"), Color("FBEFD2"))
-		_grad(Rect2(0, 760, W, 520), Color("FBEFD2"), Color("F3E3BF"))
-		# Sun with soft rings
+		var w := bd.vw
+		var h := bd.vh
+		var shift := h - 1280.0      # hills/meadow keep their distance from the bottom edge
+		var horizon := 760.0 + shift
+		_grad(Rect2(0, 0, w, horizon), Color("9FD8EE"), Color("FBEFD2"))
+		_grad(Rect2(0, horizon, w, h - horizon), Color("FBEFD2"), Color("F3E3BF"))
 		for i in 3:
-			draw_circle(Vector2(600, 130), 92 - i * 22, Color(1, 0.93, 0.6, 0.18 + i * 0.12))
-		draw_circle(Vector2(600, 130), 42, Color("FFD35A"))
-		# Far hills, near hills
-		_hill(760, 60.0, 0.006, 0.0, Color("A8D5A2"))
-		_hill(850, 48.0, 0.008, 1.7, Color("7DC08A"))
-		_hill(1010, 40.0, 0.007, 3.1, Color("4FA66E"))
-		_hill(1120, 34.0, 0.009, 4.6, Color("3E8F5E"))
-		# Trees on far hills (paper-cut lollipops)
+			draw_circle(Vector2(bd.ox + 600, 130), 92 - i * 22, Color(1, 0.93, 0.6, 0.18 + i * 0.12))
+		draw_circle(Vector2(bd.ox + 600, 130), 42, Color("FFD35A"))
+		_hill(w, h, 760 + shift, 60.0, 0.006, 0.0, Color("A8D5A2"))
+		_hill(w, h, 850 + shift, 48.0, 0.008, 1.7, Color("7DC08A"))
+		_hill(w, h, 1010 + shift, 40.0, 0.007, 3.1, Color("4FA66E"))
+		_hill(w, h, 1120 + shift, 34.0, 0.009, 4.6, Color("3E8F5E"))
 		for tr in [Vector3(80, 800, 1.0), Vector3(180, 790, 0.7), Vector3(640, 800, 0.9)]:
-			draw_rect(Rect2(tr.x - 4 * tr.z, tr.y - 8, 8 * tr.z, 40 * tr.z), Color("7A5C3E"))
-			draw_circle(Vector2(tr.x, tr.y - 22 * tr.z), 30 * tr.z, Color("5FAE6B"))
-			draw_circle(Vector2(tr.x - 14 * tr.z, tr.y - 10 * tr.z), 20 * tr.z, Color("6FBC78"))
-		# Meadow flowers
+			var x: float = tr.x + (bd.ox if tr.x > 360 else -0.0) * 1.0
+			if tr.x <= 360:
+				x = tr.x + bd.ox * 0.2
+			else:
+				x = tr.x + bd.ox * 1.8
+			var y: float = tr.y + shift
+			draw_rect(Rect2(x - 4 * tr.z, y - 8, 8 * tr.z, 40 * tr.z), Color("7A5C3E"))
+			draw_circle(Vector2(x, y - 22 * tr.z), 30 * tr.z, Color("5FAE6B"))
+			draw_circle(Vector2(x - 14 * tr.z, y - 10 * tr.z), 20 * tr.z, Color("6FBC78"))
 		for f in bd._flowers:
 			var p := Vector2(f["x"], f["y"])
 			draw_line(p, p + Vector2(0, f["r"] * 2.2), Color("2F7A4B"), 3.0)
@@ -113,10 +127,10 @@ class _StaticLayer:
 		draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]),
 			PackedColorArray([top, top, bottom, bottom]))
 
-	func _hill(base_y: float, amp: float, freq: float, phase: float, col: Color) -> void:
+	func _hill(w: float, h: float, base_y: float, amp: float, freq: float, phase: float, col: Color) -> void:
 		var pts := PackedVector2Array()
-		for x in range(0, int(W) + 21, 20):
+		for x in range(0, int(w) + 21, 20):
 			pts.append(Vector2(x, base_y + sin(x * freq * TAU / 6.0 + phase) * amp * 0.5 + sin(x * freq * 2.3 + phase) * amp * 0.3))
-		pts.append(Vector2(W, H))
-		pts.append(Vector2(0, H))
+		pts.append(Vector2(w, h))
+		pts.append(Vector2(0, h))
 		draw_colored_polygon(pts, col)

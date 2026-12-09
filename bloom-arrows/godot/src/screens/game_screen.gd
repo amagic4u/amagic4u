@@ -9,6 +9,11 @@ signal open_garden
 
 const BOARD_ORIGIN_Y := 300.0
 
+var _lay: Dictionary = {}
+var _top := 0.0      # notch inset
+var _by := 0.0       # bottom UI shift (extra height minus gesture inset)
+var _board_dy := 0.0 # board shift: notch plus 40% of extra height
+
 var level: LevelDef
 var session: PuzzleSession
 var audio: GameAudio
@@ -41,13 +46,16 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	meta = p_meta
 	rng.randomize()
 	theme = UIKit.make_theme()
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	size = Vector2(720, 1280)
+	_lay = Layout.apply(self)
+	_top = _lay["top"]
+	var extra: float = _lay["h"] - Layout.MIN_H
+	_by = extra - _lay["bottom"]
+	_board_dy = _top + extra * 0.4
 	session = level.new_session(rng)
 	_build_ui()
 	view = BoardView.new()
 	add_child(view)
-	view.setup(session.board, Vector2(24, BOARD_ORIGIN_Y), 672.0)
+	view.setup(session.board, Vector2(24, BOARD_ORIGIN_Y + _board_dy), 672.0)
 	_refresh_hud()
 	audio.play_music("garden")
 
@@ -55,44 +63,44 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 func _build_ui() -> void:
 	add_child(Backdrop.new())
 	var band := Panel.new()
-	band.position = Vector2(14, 14)
+	band.position = Vector2(14, 14 + _top)
 	band.size = Vector2(692, 246)
 	band.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.78), 36))
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(band)
 
 	_stage_label = UIKit.label("스테이지 %d" % level.stage_id, 34, Palette.INK)
-	_stage_label.position = Vector2(130, 36)
+	_stage_label.position = Vector2(130, 36 + _top)
 	_stage_label.size = Vector2(340, 56)
 	add_child(_stage_label)
 
 	var portrait := Gardener.new()
-	portrait.position = Vector2(70, 66)
+	portrait.position = Vector2(70, 66 + _top)
 	add_child(portrait)
 	var tools := ToolIcons.new()
-	tools.position = Vector2(300, 1168)
+	tools.position = Vector2(300, 1168 + _by)
 	add_child(tools)
 	var pause := UIKit.button("II", Vector2(84, 84), Palette.PAPER, Palette.INK, 34)
-	pause.position = Vector2(620, 1130)
+	pause.position = Vector2(620, 1130 + _by)
 	pause.pressed.connect(_on_pause)
 	add_child(pause)
 
 	var moves_title := UIKit.label("남은 이동", 24, Palette.INK)
-	moves_title.position = Vector2(480, 30)
+	moves_title.position = Vector2(480, 30 + _top)
 	moves_title.size = Vector2(216, 32)
 	add_child(moves_title)
 	_moves_label = UIKit.label("0", 72, Palette.INK)
-	_moves_label.position = Vector2(480, 56)
+	_moves_label.position = Vector2(480, 56 + _top)
 	_moves_label.size = Vector2(216, 90)
 	add_child(_moves_label)
 
 	_goal_label = UIKit.label("", 34, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_goal_label.position = Vector2(40, 124)
+	_goal_label.position = Vector2(40, 124 + _top)
 	_goal_label.size = Vector2(440, 50)
 	add_child(_goal_label)
 
 	_bar_bg = Panel.new()
-	_bar_bg.position = Vector2(40, 176)
+	_bar_bg.position = Vector2(40, 176 + _top)
 	_bar_bg.size = Vector2(640, 30)
 	_bar_bg.add_theme_stylebox_override("panel", UIKit.box(Palette.PANEL, 15))
 	_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,25 +113,25 @@ func _build_ui() -> void:
 	add_child(_bar_fill)
 
 	_score_label = UIKit.label("0", 30, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	_score_label.position = Vector2(440, 214)
+	_score_label.position = Vector2(440, 214 + _top)
 	_score_label.size = Vector2(240, 34)
 	add_child(_score_label)
 	_combo_label = UIKit.label("", 34, Palette.WARN, HORIZONTAL_ALIGNMENT_LEFT)
-	_combo_label.position = Vector2(40, 210)
+	_combo_label.position = Vector2(40, 210 + _top)
 	_combo_label.size = Vector2(300, 40)
 	add_child(_combo_label)
 
 	_toast = UIKit.label("", 64, Palette.PAPER)
 	_toast.add_theme_color_override("font_outline_color", Palette.INK)
 	_toast.add_theme_constant_override("outline_size", 14)
-	_toast.position = Vector2(60, 560)
+	_toast.position = Vector2(60, 560 + _board_dy)
 	_toast.z_index = 10
 	_toast.size = Vector2(600, 100)
 	_toast.modulate.a = 0.0
 	add_child(_toast)
 
 	mascot = Mascot.new()
-	mascot.position = Vector2(120, 1140)
+	mascot.position = Vector2(120, 1140 + _by)
 	mascot.z_index = 5
 	add_child(mascot)
 	mascot.react(Mascot.Mood.HAPPY, "이어 볼까요?", 2.4)
@@ -154,7 +162,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			var c := view.point_to_cell(event.position)
+			var c := view.point_to_cell(event.position - position)
 			if c.x >= 0 and session.board.get_tile(c).type != Tile.Type.EMPTY:
 				_dragging = true
 				_path = [c]
@@ -165,7 +173,7 @@ func _input(event: InputEvent) -> void:
 			_dragging = false
 			_commit()
 	elif event is InputEventMouseMotion and _dragging:
-		_drag_to(event.position)
+		_drag_to(event.position - position)
 
 
 func _drag_to(pt: Vector2) -> void:
@@ -270,22 +278,27 @@ func _overlay_base(title: String, title_color: Color) -> Control:
 	if _overlay != null:
 		_overlay.queue_free()
 	_overlay = Control.new()
-	_overlay.size = Vector2(720, 1280)
+	_overlay.position = Vector2(-float(_lay["ox"]), 0)
+	_overlay.size = Vector2(_lay["w"], _lay["h"])
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.55)
-	dim.size = Vector2(720, 1280)
+	dim.size = _overlay.size
 	_overlay.add_child(dim)
+	var content := Control.new()   # 720-wide column, vertically centred
+	content.position = Vector2(_lay["ox"], (float(_lay["h"]) - Layout.MIN_H) * 0.5)
+	content.size = Vector2(Layout.COLUMN_W, Layout.MIN_H)
+	_overlay.add_child(content)
 	var card := Panel.new()
 	card.position = Vector2(60, 330)
 	card.size = Vector2(600, 660)
 	card.add_theme_stylebox_override("panel", UIKit.box(Palette.BG, 40, Palette.PAPER, 6))
-	_overlay.add_child(card)
+	content.add_child(card)
 	var t := UIKit.label(title, 64, title_color)
 	t.position = Vector2(60, 370)
 	t.size = Vector2(600, 100)
-	_overlay.add_child(t)
+	content.add_child(t)
 	add_child(_overlay)
-	return _overlay
+	return content
 
 
 func _show_result(cleared: bool) -> void:

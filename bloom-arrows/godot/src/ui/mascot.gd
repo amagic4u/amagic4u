@@ -12,6 +12,7 @@ var _hop := 0.0
 var _bubble: Label
 var _bubble_panel: Panel
 var _bubble_left := 0.0
+var bubble_above := false   # true: bubble sits above the head (home/garden), false: to the right
 var _pending_text := ""
 var bloom := 0.0    # 0..1 flower on the head
 
@@ -20,7 +21,6 @@ func _ready() -> void:
 	_bubble_panel = Panel.new()
 	_bubble_panel.add_theme_stylebox_override("panel", UIKit.box(Palette.PAPER, 26, Palette.INK, 3))
 	_bubble_panel.size = Vector2(300, 64)
-	_bubble_panel.position = Vector2(100, -70)
 	_bubble_panel.modulate.a = 0.0
 	_bubble_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bubble_panel)
@@ -30,6 +30,7 @@ func _ready() -> void:
 	if _pending_text != "":
 		_bubble.text = _pending_text
 		_bubble_panel.modulate.a = 1.0
+		_place_bubble()
 
 
 func react(new_mood: int, text: String = "", seconds: float = 1.6) -> void:
@@ -44,7 +45,22 @@ func react(new_mood: int, text: String = "", seconds: float = 1.6) -> void:
 		if _bubble != null:
 			_bubble.text = text
 			_bubble_panel.modulate.a = 1.0
+			_place_bubble()
 		_bubble_left = maxf(seconds, 1.4)
+
+
+## Sizes the bubble to its text (constant on-screen size even when the mascot is scaled) and keeps it on screen.
+func _place_bubble() -> void:
+	var w := clampf(UIKit.font().get_string_size(_bubble.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 56.0, 200.0, 640.0)
+	_bubble_panel.size = Vector2(w, 64)
+	_bubble.size = _bubble_panel.size
+	_bubble_panel.scale = Vector2(1.0 / scale.x, 1.0 / scale.y)
+	var screen := global_position + (Vector2(0, -150.0 * scale.y) if bubble_above else Vector2(100.0 * scale.x, -70.0 * scale.y))
+	if bubble_above:
+		screen.x -= w * 0.5
+		screen.y -= 40.0
+	screen.x = clampf(screen.x, 12.0, 708.0 - w)
+	_bubble_panel.position = (screen - global_position) / scale
 
 
 func _process(delta: float) -> void:

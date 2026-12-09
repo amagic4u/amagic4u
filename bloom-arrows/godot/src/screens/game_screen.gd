@@ -5,6 +5,7 @@ extends Control
 
 signal finished(cleared: bool, stage_id: int, score: int, collected: int)
 signal quit_requested
+signal open_garden
 
 const BOARD_ORIGIN_Y := 300.0
 
@@ -29,11 +30,15 @@ var _bar_fill: Panel
 var _toast: Label
 var _overlay: Control
 var mascot: Mascot
+var meta: MetaService
+var bloom_paths := 0
+var _reward: Dictionary = {}
 
 
-func start(p_level: LevelDef, p_audio: GameAudio) -> void:
+func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) -> void:
 	level = p_level
 	audio = p_audio
+	meta = p_meta
 	rng.randomize()
 	theme = UIKit.make_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -193,6 +198,8 @@ func _commit() -> void:
 		mascot.react(Mascot.Mood.OOPS, "앗, 안 이어져요", 1.4)
 		return
 	view.play_removal(snap)
+	if r.tier != Combo.Tier.NONE:
+		bloom_paths += 1
 	match r.tier:
 		Combo.Tier.FULL_BLOOM:
 			audio.play("full_bloom")
@@ -241,6 +248,11 @@ func _show_toast(text: String, color: Color, size_px: int) -> void:
 
 func _end(cleared: bool) -> void:
 	_ended = true
+	if meta != null:
+		if cleared:
+			_reward = meta.on_stage_cleared(level.stage_id, session.score, bloom_paths)
+		else:
+			meta.on_stage_failed(session.score, bloom_paths)
 	audio.play("win" if cleared else "lose")
 	mascot.react(Mascot.Mood.CHEER if cleared else Mascot.Mood.SAD, "해냈어요!" if cleared else "다시 해 봐요", 5.0)
 	audio.haptic(50 if cleared else 30)
@@ -273,22 +285,30 @@ func _overlay_base(title: String, title_color: Color) -> Control:
 func _show_result(cleared: bool) -> void:
 	audio.play_music("calm")
 	var ov := _overlay_base("클리어!" if cleared else "아쉬워요", Palette.GOOD if cleared else Palette.INK)
-	var stat := UIKit.label("점수 %d\n남은 이동 %d" % [session.score, session.moves_left], 38)
-	stat.position = Vector2(60, 490)
-	stat.size = Vector2(600, 130)
+	var stat := UIKit.label("점수 %d   남은 이동 %d" % [session.score, session.moves_left], 34)
+	stat.position = Vector2(60, 470)
+	stat.size = Vector2(600, 60)
 	ov.add_child(stat)
-	if cleared:
-		var next := UIKit.button("다음 스테이지", Vector2(480, 110), Palette.ACCENT)
-		next.position = Vector2(120, 650)
-		next.pressed.connect(func(): finished.emit(true, level.stage_id, session.score, session.collected))
-		ov.add_child(next)
-	else:
-		var retry := UIKit.button("다시 도전", Vector2(480, 110), Palette.ACCENT)
-		retry.position = Vector2(120, 650)
-		retry.pressed.connect(func(): finished.emit(false, level.stage_id, session.score, session.collected))
-		ov.add_child(retry)
-	var menu := UIKit.button("메뉴", Vector2(480, 96), Palette.PAPER, Palette.INK, 32)
-	menu.position = Vector2(120, 780)
+	if cleared and not _reward.is_empty():
+		var rw := UIKit.label("코인 +%d    씨앗 +%d" % [_reward["coins"], _reward["seeds"]], 40, Palette.GOOD)
+		rw.position = Vector2(60, 540)
+		rw.size = Vector2(600, 64)
+		ov.add_child(rw)
+	var y := 640.0
+	if cleared and meta != null and meta.should_prompt_garden():
+		var g := UIKit.button("정원에 심으러 가기", Vector2(480, 100), Palette.ACCENT)
+		g.position = Vector2(120, y)
+		g.pressed.connect(func(): open_garden.emit())
+		ov.add_child(g)
+		mascot.react(Mascot.Mood.CHEER, "씨앗을 심어 꽃을 피워요!", 6.0)
+		y += 112.0
+	var main_btn := UIKit.button("다음 스테이지" if cleared else "다시 도전", Vector2(480, 100), Palette.ACCENT if y == 640.0 else Palette.PAPER)
+	main_btn.position = Vector2(120, y)
+	main_btn.pressed.connect(func(): finished.emit(cleared, level.stage_id, session.score, session.collected))
+	ov.add_child(main_btn)
+	y += 112.0
+	var menu := UIKit.button("메뉴", Vector2(480, 90), Palette.PAPER, Palette.INK, 30)
+	menu.position = Vector2(120, y)
 	menu.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(menu)
 

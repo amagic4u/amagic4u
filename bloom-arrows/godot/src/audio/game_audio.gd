@@ -13,6 +13,7 @@ var music_volume := 1.0
 var _music: AudioStreamPlayer
 var _music_name := ""
 var _ducked := false
+var _tasks: Array[int] = []
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _last_play := {}
@@ -36,10 +37,10 @@ func play_music(requested: String) -> void:
 		return
 	if not Music.is_ready(name):
 		# Render on a worker thread (takes seconds on phones); start playing once finished.
-		WorkerThreadPool.add_task(func():
+		_tasks.append(WorkerThreadPool.add_task(func():
 			Music.get_track(name)
 			if is_instance_valid(self):
-				_on_track_ready.call_deferred(name))
+				_on_track_ready.call_deferred(name)))
 		return
 	var stream := Music.get_stream(name)
 	if _music.stream != stream or not _music.playing:
@@ -47,6 +48,13 @@ func play_music(requested: String) -> void:
 		_music.stream = stream
 		_music.play()
 	_apply_music_volume()
+
+
+## Never let the engine shut down while a render thread is still running (caused heap corruption at exit).
+func _exit_tree() -> void:
+	for id in _tasks:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_tasks.clear()
 
 
 func _on_track_ready(name: String) -> void:

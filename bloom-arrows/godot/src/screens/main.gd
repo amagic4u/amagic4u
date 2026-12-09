@@ -1,33 +1,77 @@
 extends Control
-## Temporary shell: plays stages in order. Progress is saved by the meta layer (step 5).
+## App shell: home <-> game <-> garden. Owns MetaService, audio and saving.
 
 const LAST_STAGE := 40
+const SAVE_PATH := "user://bloom_save.json"
 
 var audio := GameAudio.new()
-var stage_id := 1
-var _screen: GameScreen
+var meta: MetaService
+var _screen: Control
 
 
 func _ready() -> void:
 	add_child(audio)
-	_load_stage(stage_id)
+	meta = MetaService.new(SAVE_PATH, func() -> float: return Time.get_unix_time_from_system())
+	meta.load_or_new()
+	audio.sound_on = meta.profile.sound_on
+	audio.vibration_on = meta.profile.vibration_on
+	audio.music_on = meta.profile.music_on
+	var offline := meta.apply_offline_reward()
+	meta.save()
+	_show_home(offline)
 
 
-func _load_stage(id: int) -> void:
+func _notification(what: int) -> void:
+	# Save when the app goes to the background or closes (Android may kill it without warning afterwards).
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if meta != null:
+			_sync_settings()
+			meta.save()
+
+
+func _sync_settings() -> void:
+	meta.profile.sound_on = audio.sound_on
+	meta.profile.music_on = audio.music_on
+	meta.profile.vibration_on = audio.vibration_on
+
+
+func _swap(node: Control) -> void:
 	if _screen != null:
 		_screen.queue_free()
-	var res := LevelLoader.load_stage(id)
+	_screen = node
+	add_child(node)
+
+
+func _show_home(offline: Dictionary = {}) -> void:
+	_sync_settings()
+	meta.save()
+	var h := HomeScreen.new()
+	_swap(h)
+	h.start(meta, audio)
+	h.play_requested.connect(func(): _start_game(meta.next_stage()))
+	h.garden_requested.connect(_show_garden)
+	if int(offline.get("seeds", 0)) > 0:
+		h.mascot.react(Mascot.Mood.CHEER, "자는 동안 씨앗 %d개를 모았어요!" % offline["seeds"], 5.0)
+
+
+func _show_garden() -> void:
+	var g := GardenScreen.new()
+	_swap(g)
+	g.start(meta, audio)
+	g.closed.connect(func(): _show_home())
+
+
+func _start_game(stage_id: int) -> void:
+	stage_id = clampi(stage_id, 1, LAST_STAGE)
+	var res := LevelLoader.load_stage(stage_id)
 	if not res["ok"]:
-		push_error("level %d: %s" % [id, res["error"]])
+		push_error("level %d: %s" % [stage_id, res["error"]])
+		_show_home()
 		return
-	_screen = GameScreen.new()
-	add_child(_screen)
-	_screen.start(res["level"], audio)
-	_screen.finished.connect(_on_finished)
-	_screen.quit_requested.connect(func(): _load_stage(stage_id))
-
-
-func _on_finished(cleared: bool, _id: int, _score: int, _collected: int) -> void:
-	if cleared:
-		stage_id = mini(stage_id + 1, LAST_STAGE)
-	_load_stage(stage_id)
+	var gs := GameScreen.new()
+	_swap(gs)
+	gs.start(res["level"], audio, meta)
+	gs.finished.connect(func(cleared: bool, _id: int, _score: int, _collected: int):
+		_start_game(stage_id + 1 if cleared else stage_id))
+	gs.quit_requested.connect(func(): _show_home())
+	gs.open_garden.connect(_show_garden)

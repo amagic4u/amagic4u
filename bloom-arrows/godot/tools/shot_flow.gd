@@ -1,0 +1,64 @@
+extends SceneTree
+## godot -s tools/shot_flow.gd -- <screen> <out.png>   screen: home | garden | garden_full | missions | attendance | result
+## Renders meta screens with a throw-away profile (fake clock), for visual review.
+
+func _init() -> void:
+	var a := OS.get_cmdline_user_args()
+	var what: String = a[0]
+	var out: String = a[1]
+	await create_timer(0.2).timeout
+	var audio := GameAudio.new()
+	root.add_child(audio)
+	var now := 1_800_000_000.0
+	var meta := MetaService.new("user://_shot_save.json", func() -> float: return now)
+	meta.load_or_new()
+	if what != "home":
+		meta.profile.seeds = 5
+		meta.profile.coins = 340
+		meta.profile.highest_cleared = 7
+	match what:
+		"garden_full":
+			for i in 7:
+				meta.profile.garden.plant(i, now, true)
+			meta.profile.garden.slots[0]["level"] = 3
+			meta.profile.garden.slots[1]["level"] = 2
+			meta.profile.garden.slots[2]["level"] = 4
+			meta.profile.garden.plant(8, now)
+			meta.profile.garden.plant(9, now - 100.0)
+	var node: Control
+	match what:
+		"home", "missions", "attendance":
+			node = HomeScreen.new()
+			root.add_child(node)
+			node.start(meta, audio)
+			if what == "missions":
+				var it: Dictionary = meta.profile.missions["items"][0]
+				it["progress"] = it["target"]
+				node._show_missions()
+			elif what == "attendance":
+				meta.profile.attendance = {"streak": 2, "last_day": "2027-01-14"}
+				node._show_attendance()
+		"garden", "garden_full":
+			node = GardenScreen.new()
+			root.add_child(node)
+			node.start(meta, audio)
+			if what == "garden_full":
+				node._selected.assign([3, 4, 5])
+				node._refresh()
+		"result":
+			var gs := GameScreen.new()
+			root.add_child(gs)
+			gs.start(LevelLoader.load_stage(1)["level"], audio, meta)
+			gs._reward = {"coins": 62, "seeds": 2}
+			meta.profile.seeds = 2
+			meta.profile.highest_cleared = 1
+			gs.session.score = 480
+			gs._show_result(true)
+	for i in 5:
+		await process_frame
+	root.get_texture().get_image().save_png(out)
+	print("saved ", out)
+	for p in ["user://_shot_save.json", "user://_shot_save.json.bak", "user://_shot_save.json.tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	quit(0)

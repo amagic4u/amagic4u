@@ -1,0 +1,211 @@
+class_name GardenScreen
+extends Control
+## 3x4 flower bed. Tap an empty bed to plant a seed, tap mature flowers to select three of the same level and merge.
+
+signal closed
+
+const COLS := 3
+const BED := 200.0
+const GAP := 20.0
+const ORIGIN := Vector2(40, 250)
+
+var meta: MetaService
+var audio: GameAudio
+var mascot: Mascot
+var _selected: Array[int] = []
+var _t := 0.0
+var _coins_label: Label
+var _seeds_label: Label
+var _merge_btn: Button
+var _boost_btn: Button
+var _on_boost_request: Callable   # () -> void, set by Main when the ad layer exists (step 6)
+var _grid: Node2D
+
+
+func start(p_meta: MetaService, p_audio: GameAudio) -> void:
+	meta = p_meta
+	audio = p_audio
+	theme = UIKit.make_theme()
+	size = Vector2(720, 1280)
+	add_child(Backdrop.new())
+	var band := Panel.new()
+	band.position = Vector2(14, 14)
+	band.size = Vector2(692, 190)
+	band.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.8), 36))
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(band)
+	var back := UIKit.button("‹", Vector2(88, 88), Palette.PAPER, Palette.INK, 44)
+	back.position = Vector2(30, 30)
+	back.pressed.connect(func():
+		audio.play("button")
+		closed.emit())
+	add_child(back)
+	var title := UIKit.label("나의 정원", 44, Palette.INK)
+	title.position = Vector2(140, 30)
+	title.size = Vector2(440, 70)
+	add_child(title)
+	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	_coins_label.position = Vector2(46, 128)
+	_coins_label.size = Vector2(300, 50)
+	add_child(_coins_label)
+	_seeds_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
+	_seeds_label.position = Vector2(380, 128)
+	_seeds_label.size = Vector2(300, 50)
+	add_child(_seeds_label)
+
+	_grid = _Grid.new()
+	_grid.owner_screen = self
+	add_child(_grid)
+
+	_merge_btn = UIKit.button("합치기 (같은 꽃 3개)", Vector2(440, 96), Palette.ACCENT, Palette.INK, 32)
+	_merge_btn.position = Vector2(40, 1130)
+	_merge_btn.pressed.connect(_on_merge)
+	add_child(_merge_btn)
+	_boost_btn = UIKit.button("성장 가속", Vector2(200, 96), Palette.PAPER, Palette.INK, 30)
+	_boost_btn.position = Vector2(480, 1130)
+	_boost_btn.pressed.connect(_on_boost)
+	add_child(_boost_btn)
+	mascot = Mascot.new()
+	mascot.position = Vector2(620, 1060)
+	mascot.scale = Vector2(0.55, 0.55)
+	mascot.bubble_above = true
+	mascot.z_index = 5
+	add_child(mascot)
+	_hint_for_state()
+	_refresh()
+
+
+func set_boost_handler(cb: Callable) -> void:
+	_on_boost_request = cb
+	_refresh()
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	_grid.queue_redraw()
+	_refresh_timers()
+
+
+func slot_rect(i: int) -> Rect2:
+	return Rect2(ORIGIN + Vector2((i % COLS) * (BED + GAP), (i / COLS) * (BED + GAP)), Vector2(BED, BED))
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		for i in GardenState.SLOTS:
+			if slot_rect(i).has_point(event.position):
+				_tap(i)
+				return
+
+
+func _tap(i: int) -> void:
+	var g := meta.profile.garden
+	var now := meta.now()
+	if g.is_empty_slot(i):
+		if meta.plant(i):
+			audio.play("pop")
+			audio.haptic(15)
+			mascot.react(Mascot.Mood.HAPPY, "무럭무럭 자라요!", 1.6)
+		else:
+			audio.play("reject")
+			mascot.react(Mascot.Mood.OOPS, "씨앗이 없어요. 퍼즐을 풀어 봐요!", 2.0)
+	elif g.is_mature(i, now):
+		if _selected.has(i):
+			_selected.erase(i)
+		else:
+			if _selected.size() >= 3 or (not _selected.is_empty() and g.slots[_selected[0]]["level"] != g.slots[i]["level"]):
+				_selected.clear()
+			_selected.append(i)
+		audio.play("button")
+	else:
+		mascot.react(Mascot.Mood.IDLE, "아직 자라는 중이에요", 1.4)
+	_refresh()
+
+
+func _on_merge() -> void:
+	if _selected.size() != 3:
+		var found := meta.profile.garden.find_merge(meta.now())
+		if found.is_empty():
+			mascot.react(Mascot.Mood.OOPS, "같은 꽃 3개가 필요해요", 1.8)
+			return
+		_selected.clear()
+		for i in found:
+			_selected.append(i)
+	if meta.merge(_selected.duplicate()):
+		audio.play("bloom")
+		audio.haptic(30)
+		mascot.react(Mascot.Mood.CHEER, "더 큰 꽃이 피었어요!", 2.0)
+	_selected.clear()
+	_refresh()
+
+
+func _on_boost() -> void:
+	if _on_boost_request.is_valid():
+		_on_boost_request.call()
+
+
+## Picks the first growing slot (used by the boost button).
+func growing_slot() -> int:
+	for i in GardenState.SLOTS:
+		var s: Variant = meta.profile.garden.slots[i]
+		if s != null and not meta.profile.garden.is_mature(i, meta.now()):
+			return i
+	return -1
+
+
+func _hint_for_state() -> void:
+	if meta.profile.seeds > 0 and meta.profile.garden.flower_count() == 0:
+		mascot.react(Mascot.Mood.HAPPY, "빈 화단을 눌러 씨앗을 심어요!", 5.0)
+	else:
+		mascot.react(Mascot.Mood.IDLE, "", 0.1)
+
+
+func _refresh() -> void:
+	_coins_label.text = "코인 %d" % meta.profile.coins
+	_seeds_label.text = "씨앗 %d" % meta.profile.seeds
+	var can_merge := _selected.size() == 3 or not meta.profile.garden.find_merge(meta.now()).is_empty()
+	_merge_btn.disabled = not can_merge
+	_boost_btn.visible = _on_boost_request.is_valid() and growing_slot() >= 0
+	_grid.queue_redraw()
+
+
+func _refresh_timers() -> void:
+	if Engine.get_process_frames() % 30 == 0:
+		_refresh()
+
+
+class _Grid:
+	extends Node2D
+	var owner_screen: GardenScreen
+
+	func _draw() -> void:
+		var s := owner_screen
+		var g := s.meta.profile.garden
+		var now := s.meta.now()
+		for i in GardenState.SLOTS:
+			var r := s.slot_rect(i)
+			var soil := UIKit.box(Color("7A5C3E"), 36, Color("5C432C"), 6)
+			draw_style_box(soil, r)
+			draw_style_box(UIKit.box(Color("8F6E4A"), 30), Rect2(r.position + Vector2(10, 10), r.size - Vector2(20, 26)))
+			var c := r.get_center()
+			var slot: Variant = g.slots[i]
+			if slot == null:
+				draw_circle(c + Vector2(0, 6), 16.0, Color(1, 1, 1, 0.18))
+				draw_line(c + Vector2(-12, 6), c + Vector2(12, 6), Color(1, 1, 1, 0.5), 5.0, true)
+				draw_line(c + Vector2(0, -6), c + Vector2(0, 18), Color(1, 1, 1, 0.5), 5.0, true)
+				continue
+			var mature := g.is_mature(i, now)
+			var growth := 1.0 if mature else clampf(1.0 - g.remaining(i, now) / GardenState.GROW_SECONDS, 0.0, 0.95)
+			FlowerArt.draw(self, c + Vector2(0, 14), BED * 0.6, int(slot["level"]), growth, s._t)
+			if mature:
+				var lvl := UIKit.font()
+				draw_string(lvl, r.position + Vector2(0, r.size.y - 16), "Lv%d" % int(slot["level"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, Color.WHITE)
+			else:
+				var secs := int(ceil(g.remaining(i, now)))
+				draw_string(UIKit.font(), r.position + Vector2(0, r.size.y - 14), "%d:%02d" % [secs / 60, secs % 60], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 28, Color.WHITE)
+			if s._selected.has(i):
+				var ring := PackedVector2Array()
+				for k in 25:
+					var a := TAU * k / 24.0
+					ring.append(c + Vector2(cos(a), sin(a)) * (BED * 0.47))
+				draw_polyline(ring, Color.WHITE, 5.0, true)

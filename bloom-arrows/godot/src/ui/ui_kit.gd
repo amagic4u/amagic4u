@@ -3,6 +3,8 @@ extends RefCounted
 ## Small helpers to build readable, touch-friendly UI in code.
 
 static var _font: SystemFont
+## Set by Main: called on every button press (plays the click sound). Null in tests.
+static var press_hook: Callable = Callable()
 
 
 static func font() -> SystemFont:
@@ -55,4 +57,16 @@ static func button(text: String, size: Vector2, fill: Color = Palette.ACCENT, te
 	b.add_theme_stylebox_override("hover", box(fill, 28))
 	b.add_theme_stylebox_override("pressed", box(Palette.darken(fill, 0.12), 28))
 	b.add_theme_stylebox_override("disabled", box(Palette.darken(fill, 0.35).lerp(Palette.BG, 0.5), 28))
+	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
+	b.pivot_offset = size * 0.5
+	b.button_down.connect(func():
+		if b.disabled:
+			return
+		if press_hook.is_valid():
+			press_hook.call()
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2(0.94, 0.94), 0.06))
+	b.button_up.connect(func():
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2(1.0, 1.0), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	return b

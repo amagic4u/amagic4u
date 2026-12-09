@@ -16,12 +16,21 @@ func _ready() -> void:
 	audio.sound_on = meta.profile.sound_on
 	audio.vibration_on = meta.profile.vibration_on
 	audio.music_on = meta.profile.music_on
+	audio.volume = meta.profile.sfx_volume
+	audio.music_volume = meta.profile.music_volume
+	audio.vibration_level = meta.profile.vibration_level
+	UIKit.press_hook = func(): audio.play("button")
 	var offline := meta.apply_offline_reward()
 	meta.save()
 	_show_home(offline)
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _screen != null and _screen.has_method("handle_back") and _screen.handle_back():
+			return
+		get_tree().quit()   # back on the home screen leaves the app
+		return
 	# Save when the app goes to the background or closes (Android may kill it without warning afterwards).
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if meta != null:
@@ -33,6 +42,9 @@ func _sync_settings() -> void:
 	meta.profile.sound_on = audio.sound_on
 	meta.profile.music_on = audio.music_on
 	meta.profile.vibration_on = audio.vibration_on
+	meta.profile.sfx_volume = audio.volume
+	meta.profile.music_volume = audio.music_volume
+	meta.profile.vibration_level = audio.vibration_level
 
 
 func _swap(node: Control) -> void:

@@ -1,0 +1,115 @@
+class_name SettingsPanel
+extends RefCounted
+## Shared settings controls (home settings + pause): SFX volume, music volume, vibration strength, reduced effects.
+## Changes apply immediately and are saved (volumes: on release, to avoid writing the file while dragging).
+
+static var _knob: ImageTexture
+
+
+static func _knob_tex() -> ImageTexture:
+	if _knob == null:
+		var n := 48
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var c := Vector2(n * 0.5, n * 0.5)
+		for y in n:
+			for x in n:
+				var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
+				var col := Color(0, 0, 0, 0)
+				if d <= n * 0.5 - 1.0:
+					col = Palette.INK if d > n * 0.5 - 6.0 else Palette.PAPER
+				img.set_pixel(x, y, col)
+		_knob = ImageTexture.create_from_image(img)
+	return _knob
+
+
+static func _slider(parent: Control, label: String, value: float, pos: Vector2, w: float, on_change: Callable, on_release: Callable) -> void:
+	var l := UIKit.label(label, 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	l.position = pos
+	l.size = Vector2(w, 40)
+	parent.add_child(l)
+	var s := HSlider.new()
+	s.min_value = 0.0
+	s.max_value = 1.0
+	s.step = 0.05
+	s.value = value
+	s.position = pos + Vector2(0, 46)
+	s.size = Vector2(w, 52)   # >= 48 dp touch height
+	s.focus_mode = Control.FOCUS_NONE
+	for k in ["slider", "grabber_area", "grabber_area_highlight"]:
+		var sb := UIKit.box(Palette.PANEL if k == "slider" else Palette.ACCENT, 12)
+		sb.content_margin_top = 12   # StyleBoxFlat has no height of its own: this makes the track 24 px thick
+		sb.content_margin_bottom = 12
+		s.add_theme_stylebox_override(k, sb)
+	s.add_theme_icon_override("grabber", _knob_tex())
+	s.add_theme_icon_override("grabber_highlight", _knob_tex())
+	s.add_theme_constant_override("center_grabber", 0)
+	s.value_changed.connect(func(v: float): on_change.call(v))
+	s.drag_ended.connect(func(_changed: bool): on_release.call())
+	parent.add_child(s)
+
+
+## Adds the controls into `parent` starting at `y`; returns the y just below them.
+static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float, y: float, w: float, with_effects_toggle: bool) -> float:
+	var save := func():
+		if meta != null:
+			meta.profile.sfx_volume = audio.volume
+			meta.profile.music_volume = audio.music_volume
+			meta.profile.vibration_level = audio.vibration_level
+			meta.profile.sound_on = audio.volume > 0.0
+			meta.profile.music_on = audio.music_on
+			meta.profile.vibration_on = audio.vibration_on
+			meta.save()
+	_slider(parent, "효과음", audio.volume if audio.sound_on else 0.0, Vector2(x, y), w,
+		func(v: float):
+			audio.set_sfx_volume(v)
+			audio.sound_on = v > 0.0,
+		func():
+			audio.play("pop")
+			save.call())
+	y += 110.0
+	_slider(parent, "음악", audio.music_volume if audio.music_on else 0.0, Vector2(x, y), w,
+		func(v: float):
+			audio.set_music_volume(v)
+			var want := v > 0.0
+			if want != audio.music_on:
+				audio.set_music_on(want),
+		func(): save.call())
+	y += 110.0
+	var vl := UIKit.label("진동", 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	vl.position = Vector2(x, y)
+	vl.size = Vector2(w, 40)
+	parent.add_child(vl)
+	var names := ["끔", "약", "보통", "강"]
+	var btns: Array[Button] = []
+	var seg_w := (w - 3 * 10.0) / 4.0
+	var refresh := func():
+		var cur := 0 if not audio.vibration_on else audio.vibration_level
+		for i in 4:
+			btns[i].add_theme_stylebox_override("normal", UIKit.box(Palette.ACCENT if i == cur else Palette.PAPER, 24))
+	for i in 4:
+		var b := UIKit.button(names[i], Vector2(seg_w, 80), Palette.PAPER, Palette.INK, 30)
+		b.position = Vector2(x + i * (seg_w + 10.0), y + 46)
+		var idx := i
+		b.pressed.connect(func():
+			audio.vibration_on = idx > 0
+			if idx > 0:
+				audio.vibration_level = idx
+				audio.haptic(40)   # feel the new strength immediately
+			refresh.call()
+			save.call())
+		parent.add_child(b)
+		btns.append(b)
+	refresh.call()
+	y += 150.0
+	if with_effects_toggle and meta != null:
+		var eb := UIKit.button("", Vector2(w, 90), Palette.PAPER, Palette.INK, 30)
+		eb.position = Vector2(x, y)
+		var upd := func(): eb.text = "화면 효과 줄이기: " + ("켜짐" if meta.profile.reduced_effects else "꺼짐")
+		upd.call()
+		eb.pressed.connect(func():
+			meta.profile.reduced_effects = not meta.profile.reduced_effects
+			meta.save()
+			upd.call())
+		parent.add_child(eb)
+		y += 110.0
+	return y

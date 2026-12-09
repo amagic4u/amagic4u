@@ -44,7 +44,6 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	var back := UIKit.button("‹", Vector2(88, 88), Palette.PAPER, Palette.INK, 44)
 	back.position = Vector2(30, 30 + _top)
 	back.pressed.connect(func():
-		audio.play("button")
 		closed.emit())
 	add_child(back)
 	var title := UIKit.label("나의 정원", 44, Palette.INK)
@@ -85,6 +84,11 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 func set_boost_handler(cb: Callable) -> void:
 	_on_boost_request = cb
 	_refresh()
+
+
+func handle_back() -> bool:
+	closed.emit()
+	return true
 
 
 func _process(delta: float) -> void:

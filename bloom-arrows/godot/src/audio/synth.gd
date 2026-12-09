@@ -76,6 +76,18 @@ static func step(i: int) -> AudioStreamWAV:
 	return _cache[key]
 
 
+## Combo chime: climbs the pentatonic scale one octave above the path steps, capped so it never gets shrill.
+static func combo_chime(level: int) -> AudioStreamWAV:
+	var k := clampi(level, 0, 9)
+	var key := "combo%d" % k
+	if not _cache.has(key):
+		var scale := [0, 2, 4, 7, 9]
+		var semis: int = scale[k % 5] + 12 * (k / 5) + 12
+		_cache[key] = _mix([[0.0, tone(440.0 * pow(2.0, semis / 12.0), 0.22, 0.4, "sine")],
+			[0.06, tone(440.0 * pow(2.0, (semis + 7) / 12.0), 0.25, 0.3, "sine")]])
+	return _cache[key]
+
+
 static func get_sfx(name: String) -> AudioStreamWAV:
 	if _cache.has(name):
 		return _cache[name]
@@ -93,6 +105,14 @@ static func get_sfx(name: String) -> AudioStreamWAV:
 			s = tone(660.0, 0.06, 0.35, "tri")
 		"win":
 			s = _mix([[0.0, tone(587.33, 0.25, 0.4)], [0.12, tone(739.99, 0.25, 0.4)], [0.24, tone(880.0, 0.25, 0.4)], [0.36, tone(1174.66, 0.6, 0.45)]])
+		"star":
+			s = _mix([[0.0, tone(880.0, 0.35, 0.4)], [0.05, tone(1318.51, 0.4, 0.35)], [0.1, tone(1760.0, 0.5, 0.3)]])
+		"tick":
+			s = tone(1046.5, 0.03, 0.3, "sine")
+		"whoosh":
+			s = tone(300.0, 0.18, 0.25, "sine", 1.2)
+		"warn":
+			s = _mix([[0.0, tone(329.63, 0.09, 0.35, "tri")], [0.12, tone(329.63, 0.09, 0.35, "tri")]])
 		"lose":
 			s = _mix([[0.0, tone(440.0, 0.3, 0.35, "tri")], [0.18, tone(369.99, 0.5, 0.35, "tri")]])
 		_:

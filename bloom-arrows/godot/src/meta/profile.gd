@@ -9,6 +9,10 @@ var last_seen_unix: float = 0.0
 var sound_on: bool = true
 var music_on: bool = true
 var vibration_on: bool = true
+var sfx_volume: float = 0.8
+var music_volume: float = 1.0
+var vibration_level: int = 2   # 1 weak, 2 normal, 3 strong
+var reduced_effects: bool = false
 var garden := GardenState.new()
 var missions: Dictionary = {}
 var attendance: Dictionary = {"streak": 0, "last_day": ""}
@@ -21,7 +25,8 @@ var stats: Dictionary = {"clears": 0, "blooms": 0, "total_score": 0}
 func to_dict() -> Dictionary:
 	return {
 		"coins": coins, "seeds": seeds, "highest_cleared": highest_cleared, "last_seen": last_seen_unix,
-		"sound_on": sound_on, "music_on": music_on, "vibration_on": vibration_on,
+		"sound_on": sound_on, "music_on": music_on, "vibration_on": vibration_on, "sfx_volume": sfx_volume, "music_volume": music_volume,
+		"vibration_level": vibration_level, "reduced_effects": reduced_effects,
 		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
 		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats,
 	}
@@ -36,6 +41,10 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 	p.sound_on = bool(d.get("sound_on", true))
 	p.music_on = bool(d.get("music_on", true))
 	p.vibration_on = bool(d.get("vibration_on", true))
+	p.sfx_volume = clampf(float(d.get("sfx_volume", 0.8)), 0.0, 1.0)
+	p.music_volume = clampf(float(d.get("music_volume", 1.0)), 0.0, 1.0)
+	p.vibration_level = clampi(int(d.get("vibration_level", 2)), 1, 3)
+	p.reduced_effects = bool(d.get("reduced_effects", false))
 	p.garden = GardenState.from_dict(d.get("garden"))
 	if typeof(d.get("missions")) == TYPE_DICTIONARY:
 		p.missions = d["missions"]

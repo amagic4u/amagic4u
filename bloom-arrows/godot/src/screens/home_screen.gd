@@ -76,7 +76,6 @@ func _build() -> void:
 	_play = UIKit.button("", Vector2(560, 132), Palette.ACCENT, Palette.INK, 48)
 	_play.position = Vector2(80, 880 + _mid)
 	_play.pressed.connect(func():
-		audio.play("button")
 		play_requested.emit())
 	add_child(_play)
 
@@ -121,7 +120,6 @@ func _refresh() -> void:
 
 
 func _on_tab(key: String) -> void:
-	audio.play("button")
 	match key:
 		"garden":
 			garden_requested.emit()
@@ -152,13 +150,20 @@ func _panel(title: String, height: float) -> Control:
 	var close := UIKit.button("닫기", Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
 	close.position = Vector2(210, card.position.y + height - 114)
 	close.pressed.connect(func():
-		audio.play("button")
 		close_overlay()
 		_refresh())
 	_overlay.add_child(close)
 	_overlay.z_index = 20
 	add_child(_overlay)
 	return _overlay
+
+
+func handle_back() -> bool:
+	if _overlay != null:
+		close_overlay()
+		_refresh()
+		return true
+	return false
 
 
 func close_overlay() -> void:
@@ -237,30 +242,6 @@ func _show_attendance() -> void:
 
 
 func _show_settings() -> void:
-	audio.play("button")
-	var ov := _panel("설정", 640)
-	var defs := [["소리", "sound"], ["음악", "music"], ["진동", "vibration"]]
-	var y := 400.0
-	for d in defs:
-		var key: String = d[1]
-		var b := UIKit.button("", Vector2(480, 96), Palette.PAPER, Palette.INK, 32)
-		b.position = Vector2(120, y)
-		var upd := func():
-			var on: bool = (audio.sound_on if key == "sound" else (audio.music_on if key == "music" else audio.vibration_on))
-			b.text = "%s: %s" % [d[0], "켜짐" if on else "꺼짐"]
-		upd.call()
-		b.pressed.connect(func():
-			match key:
-				"sound":
-					audio.sound_on = not audio.sound_on
-				"music":
-					audio.set_music_on(not audio.music_on)
-				_:
-					audio.vibration_on = not audio.vibration_on
-			meta.profile.sound_on = audio.sound_on
-			meta.profile.music_on = audio.music_on
-			meta.profile.vibration_on = audio.vibration_on
-			meta.save()
-			upd.call())
-		ov.add_child(b)
-		y += 116.0
+	var ov := _panel("설정", 900)
+	var card_y := (float(_lay["h"]) - 900.0) / 2.0
+	SettingsPanel.build(ov, audio, meta, 90.0, card_y + 130.0, 540.0, true)

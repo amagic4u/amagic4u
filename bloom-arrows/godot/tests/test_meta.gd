@@ -248,3 +248,13 @@ func test_profile_sanitises_bad_values() -> void:
 	check(p.highest_cleared <= 100000)
 	eq(p.attendance["streak"], 7)
 	eq(p.stats["clears"], 0)
+
+
+func test_profile_audio_settings_sanitised() -> void:
+	var p := PlayerProfile.from_dict({"sfx_volume": 9.0, "music_volume": -3, "vibration_level": 99, "reduced_effects": "x"})
+	eq(p.sfx_volume, 1.0)
+	eq(p.music_volume, 0.0)
+	eq(p.vibration_level, 3)
+	var q := PlayerProfile.from_dict(p.to_dict())
+	eq(q.vibration_level, 3)
+	eq(PlayerProfile.from_dict({}).vibration_level, 2)

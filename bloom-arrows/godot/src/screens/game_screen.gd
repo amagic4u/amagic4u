@@ -38,6 +38,13 @@ var mascot: Mascot
 var meta: MetaService
 var bloom_paths := 0
 var _reward: Dictionary = {}
+var fx: Fx
+var _flash: ColorRect
+var _shake := 0.0
+var _start_moves := 1
+var _shown_score := 0
+var _last_moves := -1
+var _bar_tw: Tween
 
 
 func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) -> void:
@@ -56,6 +63,18 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	view = BoardView.new()
 	add_child(view)
 	view.setup(session.board, Vector2(24, BOARD_ORIGIN_Y + _board_dy), 672.0)
+	fx = Fx.new()
+	fx.reduced = meta != null and meta.profile.reduced_effects
+	add_child(fx)
+	_flash = ColorRect.new()
+	_flash.color = Color(1, 1, 1, 0)
+	_flash.position = Vector2(-float(_lay["ox"]), 0)
+	_flash.size = Vector2(_lay["w"], _lay["h"])
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.z_index = 9
+	add_child(_flash)
+	_start_moves = maxi(1, session.moves_left)
+	DisplayServer.screen_set_keep_on(true)   # screen must not dim mid-puzzle
 	_refresh_hud()
 	audio.play_music("garden")
 
@@ -137,8 +156,44 @@ func _build_ui() -> void:
 	mascot.react(Mascot.Mood.HAPPY, "이어 볼까요?", 2.4)
 
 
+func _exit_tree() -> void:
+	DisplayServer.screen_set_keep_on(false)
+
+
+func _process(delta: float) -> void:
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - 70.0 * delta)
+		var o := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
+		view.position = o
+		fx.position = o * 0.5
+	elif view != null and view.position != Vector2.ZERO:
+		view.position = Vector2.ZERO
+		fx.position = Vector2.ZERO
+
+
+func _punch(c: Control, strength := 1.3) -> void:
+	c.pivot_offset = c.size * 0.5
+	c.scale = Vector2(strength, strength)
+	var tw := c.create_tween()
+	tw.tween_property(c, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _flash_screen(alpha: float) -> void:
+	if fx != null and fx.reduced:
+		return
+	_flash.color = Color(1, 1, 1, alpha)
+	var tw := create_tween()
+	tw.tween_property(_flash, "color:a", 0.0, 0.35)
+
+
 func _refresh_hud() -> void:
 	_moves_label.text = str(session.moves_left)
+	if _last_moves != -1 and session.moves_left != _last_moves:
+		_punch(_moves_label, 1.25)
+		if session.moves_left <= 3 and session.moves_left > 0:
+			audio.play("warn")
+			audio.haptic(20)
+	_last_moves = session.moves_left
 	_moves_label.add_theme_color_override("font_color", Palette.WARN if session.moves_left <= 3 else Palette.INK)
 	var o := session.objective
 	var cur := session.collected if o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR else session.score
@@ -148,9 +203,24 @@ func _refresh_hud() -> void:
 		_bar_fill.add_theme_stylebox_override("panel", UIKit.box(Palette.tile_color(o.target_color), 11))
 	else:
 		_goal_label.text = "점수 %d / %d" % [mini(cur, o.target_count), o.target_count]
-	_score_label.text = "점수 %d" % session.score if o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR else ""
-	_bar_fill.size.x = maxf(0.0, (_bar_bg.size.x - 8.0) * ratio)
-	_combo_label.text = "콤보 x%.1f" % Combo.multiplier_for(session.combo.combo) if session.combo.combo >= 2 else ""
+	var show_score := o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR
+	if show_score and session.score != _shown_score:
+		var from := _shown_score
+		_shown_score = session.score
+		var tw := create_tween()
+		tw.tween_method(func(v: float): _score_label.text = "점수 %d" % int(v), float(from), float(session.score), 0.4)
+		_punch(_score_label, 1.15)
+	elif not show_score:
+		_score_label.text = ""
+	var target_w := maxf(0.0, (_bar_bg.size.x - 8.0) * ratio)
+	if _bar_tw != null and _bar_tw.is_valid():
+		_bar_tw.kill()
+	_bar_tw = create_tween()
+	_bar_tw.tween_property(_bar_fill, "size:x", target_w, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var combo_text := "콤보 x%.1f" % Combo.multiplier_for(session.combo.combo) if session.combo.combo >= 2 else ""
+	if combo_text != _combo_label.text and combo_text != "":
+		_punch(_combo_label, 1.0 + minf(0.6, session.combo.combo * 0.12))
+	_combo_label.text = combo_text
 
 
 static func _glyph_word(color_id: int) -> String:
@@ -168,6 +238,7 @@ func _input(event: InputEvent) -> void:
 				_path = [c]
 				audio.play_step(0)
 				audio.haptic(10)
+				fx.ring(view.cell_center(c), Color.WHITE, 16, 52, 0.25)
 				view.set_path(_path)
 		elif _dragging:
 			_dragging = false
@@ -189,6 +260,7 @@ func _drag_to(pt: Vector2) -> void:
 			mascot.react(Mascot.Mood.HAPPY, "블룸 간다!", 1.0)
 		audio.play_step(_path.size() - 1)
 		audio.haptic(8)
+		fx.ring(view.cell_center(c), Color.WHITE, 16, 52, 0.25)
 	else:
 		return
 	view.set_path(_path)
@@ -212,23 +284,37 @@ func _commit() -> void:
 		mascot.react(Mascot.Mood.OOPS, "앗, 안 이어져요", 1.4)
 		return
 	view.play_removal(snap)
+	var per_tile := 3 if r.tier == Combo.Tier.NONE else (5 if r.tier == Combo.Tier.BLOOM else 7)
+	for g in snap:
+		fx.burst(view.cell_center(g["cell"]), Palette.tile_color(g["tile"].color_id), per_tile)
+	var end_pos := view.cell_center(path[-1])
+	fx.ring(end_pos, Palette.PAPER, 30, 150, 0.45)
 	if r.tier != Combo.Tier.NONE:
 		bloom_paths += 1
 	match r.tier:
 		Combo.Tier.FULL_BLOOM:
 			audio.play("full_bloom")
-			audio.haptic(40)
+			audio.play("whoosh")
+			audio.haptic(60)
+			_shake = 14.0
+			_flash_screen(0.5)
+			fx.confetti(float(_lay["w"]), 50)
 			_show_toast("풀 블룸! +%d" % r.score_gained, Palette.PAPER, 64)
 			mascot.react(Mascot.Mood.CHEER, "대단해요!", 1.8)
 		Combo.Tier.BLOOM:
 			audio.play("bloom")
-			audio.haptic(30)
+			audio.haptic(35)
+			_shake = 7.0
+			_flash_screen(0.25)
 			_show_toast("블룸! +%d" % r.score_gained, Palette.PAPER, 56)
 			mascot.react(Mascot.Mood.CHEER, "꽃이 피었어요!", 1.6)
 		_:
 			audio.play("pop")
-			_show_toast("+%d" % r.score_gained, Palette.PAPER, 48)
+			audio.haptic(18)
+			fx.float_text(end_pos - Vector2(0, 40), "+%d" % r.score_gained, Palette.PAPER, 44)
 			mascot.react(Mascot.Mood.HAPPY, "좋아요!", 1.0)
+	if r.combo >= 2:
+		audio.play_combo(r.combo - 2)
 	if r.soft_refreshed and r.state == PuzzleSession.State.IN_PROGRESS:
 		_show_toast("보드를 섞었어요", Palette.PAPER, 40)
 	_refresh_hud()
@@ -255,8 +341,10 @@ func _show_toast(text: String, color: Color, size_px: int) -> void:
 	_toast.add_theme_font_size_override("font_size", size_px)
 	_toast.add_theme_color_override("font_color", color)
 	_toast.modulate.a = 1.0
-	_toast.scale = Vector2.ONE
+	_toast.pivot_offset = _toast.size * 0.5
+	_toast.scale = Vector2(0.5, 0.5)
 	var tw := create_tween()
+	tw.tween_property(_toast, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_toast, "modulate:a", 0.0, 0.9).set_delay(0.35)
 
 
@@ -278,6 +366,7 @@ func _overlay_base(title: String, title_color: Color) -> Control:
 	if _overlay != null:
 		_overlay.queue_free()
 	_overlay = Control.new()
+	_overlay.z_index = 6   # above mascot (5) and HUD, below effects (8)
 	_overlay.position = Vector2(-float(_lay["ox"]), 0)
 	_overlay.size = Vector2(_lay["w"], _lay["h"])
 	var dim := ColorRect.new()
@@ -290,7 +379,7 @@ func _overlay_base(title: String, title_color: Color) -> Control:
 	_overlay.add_child(content)
 	var card := Panel.new()
 	card.position = Vector2(60, 330)
-	card.size = Vector2(600, 660)
+	card.size = Vector2(600, 800)
 	card.add_theme_stylebox_override("panel", UIKit.box(Palette.BG, 40, Palette.PAPER, 6))
 	content.add_child(card)
 	var t := UIKit.label(title, 64, title_color)
@@ -304,16 +393,21 @@ func _overlay_base(title: String, title_color: Color) -> Control:
 func _show_result(cleared: bool) -> void:
 	audio.play_music("calm")
 	var ov := _overlay_base("클리어!" if cleared else "아쉬워요", Palette.GOOD if cleared else Palette.INK)
-	var stat := UIKit.label("점수 %d   남은 이동 %d" % [session.score, session.moves_left], 34)
-	stat.position = Vector2(60, 470)
+	var stat := UIKit.label("점수 0", 34)
+	stat.position = Vector2(60, 580)
 	stat.size = Vector2(600, 60)
 	ov.add_child(stat)
+	var count := create_tween()
+	count.tween_interval(0.25)
+	count.tween_method(func(v: float): stat.text = "점수 %d   남은 이동 %d" % [int(v), session.moves_left], 0.0, float(session.score), 0.8)
+	if cleared:
+		_reveal_stars(ov, _star_count())
 	if cleared and not _reward.is_empty():
 		var rw := UIKit.label("코인 +%d    씨앗 +%d" % [_reward["coins"], _reward["seeds"]], 40, Palette.GOOD)
-		rw.position = Vector2(60, 540)
+		rw.position = Vector2(60, 640)
 		rw.size = Vector2(600, 64)
 		ov.add_child(rw)
-	var y := 640.0
+	var y := 730.0
 	if cleared and meta != null and meta.should_prompt_garden():
 		var g := UIKit.button("정원에 심으러 가기", Vector2(480, 100), Palette.ACCENT)
 		g.position = Vector2(120, y)
@@ -321,7 +415,7 @@ func _show_result(cleared: bool) -> void:
 		ov.add_child(g)
 		mascot.react(Mascot.Mood.CHEER, "씨앗을 심어 꽃을 피워요!", 6.0)
 		y += 112.0
-	var main_btn := UIKit.button("다음 스테이지" if cleared else "다시 도전", Vector2(480, 100), Palette.ACCENT if y == 640.0 else Palette.PAPER)
+	var main_btn := UIKit.button("다음 스테이지" if cleared else "다시 도전", Vector2(480, 100), Palette.ACCENT if y == 730.0 else Palette.PAPER)
 	main_btn.position = Vector2(120, y)
 	main_btn.pressed.connect(func(): finished.emit(cleared, level.stage_id, session.score, session.collected))
 	ov.add_child(main_btn)
@@ -332,10 +426,67 @@ func _show_result(cleared: bool) -> void:
 	ov.add_child(menu)
 
 
+## 1 star = clear, 2 = at least 25% of the moves left, 3 = at least 50% left. [추정] thresholds, tune with playtests.
+func _star_count() -> int:
+	var ratio := float(session.moves_left) / float(_start_moves)
+	return 3 if ratio >= 0.5 else (2 if ratio >= 0.25 else 1)
+
+
+func _reveal_stars(ov: Control, earned: int) -> void:
+	var stars: Array[Label] = []
+	for i in 3:
+		var s := UIKit.label("★", 96, Color("FFC94D") if i < earned else Color(0, 0, 0, 0.18))
+		s.position = Vector2(110 + i * 150, 466)
+		s.size = Vector2(130, 110)
+		s.pivot_offset = s.size * 0.5
+		s.scale = Vector2.ZERO
+		ov.add_child(s)
+		stars.append(s)
+	for i in 3:
+		await get_tree().create_timer(0.3 + i * 0.32).timeout
+		if not is_instance_valid(stars[i]) or _overlay == null:
+			return
+		var tw := stars[i].create_tween()
+		tw.tween_property(stars[i], "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if i < earned:
+			audio.play("star")
+			audio.play_combo(i * 2)
+			audio.haptic(30)
+			var c := stars[i].global_position - global_position + stars[i].size * 0.5 + Vector2(float(_lay["ox"]) * 0.0, 0)
+			fx.burst(c, Color("FFC94D"), 14, 320.0, 2)
+			fx.ring(c, Color("FFC94D"), 24, 110, 0.4)
+	if earned == 3:
+		fx.confetti(float(_lay["w"]), 60)
+
+
+func _resume() -> void:
+	_paused = false
+	audio.duck(false)
+	if _overlay != null:
+		_overlay.queue_free()
+		_overlay = null
+
+
+## Android back button: pause, or resume when already paused. Returns true when handled.
+func handle_back() -> bool:
+	if _ended:
+		return false
+	if _paused:
+		_resume()
+	else:
+		_on_pause()
+	return true
+
+
+func _notification(what: int) -> void:
+	# Leaving the app mid-puzzle pauses it, so a phone call or home press never costs a move.
+	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED) and view != null and not _paused and not _ended:
+		_on_pause()
+
+
 func _on_pause() -> void:
 	if _ended:
 		return
-	audio.play("button")
 	_paused = true
 	audio.duck(true)
 	_dragging = false
@@ -344,29 +495,10 @@ func _on_pause() -> void:
 	var ov := _overlay_base("일시정지", Palette.INK)
 	var resume := UIKit.button("계속하기", Vector2(480, 110), Palette.ACCENT)
 	resume.position = Vector2(120, 490)
-	resume.pressed.connect(func():
-		_paused = false
-		audio.duck(false)
-		_overlay.queue_free())
+	resume.pressed.connect(_resume)
 	ov.add_child(resume)
-	var snd := UIKit.button("", Vector2(480, 96), Palette.PAPER, Palette.INK, 32)
-	var vib := UIKit.button("", Vector2(480, 96), Palette.PAPER, Palette.INK, 32)
-	var refresh := func():
-		snd.text = "소리: " + ("켜짐" if audio.sound_on else "꺼짐")
-		vib.text = "진동: " + ("켜짐" if audio.vibration_on else "꺼짐")
-	refresh.call()
-	snd.position = Vector2(120, 620)
-	vib.position = Vector2(120, 730)
-	snd.pressed.connect(func():
-		audio.sound_on = not audio.sound_on
-		audio.set_music_on(audio.sound_on)
-		refresh.call())
-	vib.pressed.connect(func():
-		audio.vibration_on = not audio.vibration_on
-		refresh.call())
-	ov.add_child(snd)
-	ov.add_child(vib)
+	SettingsPanel.build(ov, audio, meta, 90.0, 625.0, 540.0, false)
 	var quit := UIKit.button("메뉴로", Vector2(480, 96), Palette.PAPER, Palette.INK, 32)
-	quit.position = Vector2(120, 810)
+	quit.position = Vector2(120, 1010)
 	quit.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(quit)

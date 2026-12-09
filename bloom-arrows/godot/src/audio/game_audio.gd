@@ -82,6 +82,10 @@ func play(name: String) -> void:
 	_play_stream(Synth.get_sfx(name), name)
 
 
+func play_combo(level: int) -> void:
+	_play_stream(Synth.combo_chime(level), "combo")
+
+
 func play_step(index: int) -> void:
 	_play_stream(Synth.step(index), "step")
 
@@ -97,9 +101,24 @@ func _play_stream(s: AudioStream, key: String) -> void:
 	_next = (_next + 1) % VOICES
 	p.stream = s
 	p.volume_db = linear_to_db(volume)
+	p.pitch_scale = 1.0 + randf_range(-0.03, 0.03) if key == "pop" else 1.0   # tiny variation avoids ear fatigue
 	p.play()
 
 
+## Vibration strength: 0 off, 1 weak, 2 normal, 3 strong. Scales the duration and amplitude of every haptic.
+var vibration_level := 2
+
 func haptic(ms: int = 15) -> void:
-	if vibration_on and OS.has_feature("mobile"):
-		Input.vibrate_handheld(ms)
+	if not vibration_on or vibration_level <= 0 or not OS.has_feature("mobile"):
+		return
+	var k: float = [0.0, 0.6, 1.0, 1.6][clampi(vibration_level, 0, 3)]
+	Input.vibrate_handheld(maxi(5, int(ms * k)), clampf(0.5 * k, 0.2, 1.0))
+
+
+func set_sfx_volume(v: float) -> void:
+	volume = clampf(v, 0.0, 1.0)
+
+
+func set_music_volume(v: float) -> void:
+	music_volume = clampf(v, 0.0, 1.0)
+	_apply_music_volume()

@@ -54,14 +54,16 @@ describe.each(RATES)("BLADE combat @%iHz", (hz) => {
     expect(hits(r.events)).toHaveLength(1);
   });
 
-  it("target behind the player: front slash misses, spin (L4) hits", () => {
-    // Stick held forward at the press: stick direction overrides the soft lock.
+  // LEGACY CONTRACT (STEP 2, stick direction overrode the soft lock) is superseded by the G1 W11 aim policy
+  // (approved STEP 3-A, plan A). Original scenario and expectations are preserved in
+  // docs/step3/01-legacy-step2-aim-contract.md. Same scenario, new expectation: the target decides the aim.
+  it("target behind the player [STEP 2 legacy scenario, G1 W11 policy]: front slash aims at the target and hits, spin (L4) hits", () => {
     const fwdAtStart = (t: number) => ({ attackAt: [0], move: (t < 1e-9 ? [0, 1] : [0, 0]) as [number, number] });
     const w = makeTestWorld([["d", "dummy", 0, -1.6]]);
     w.player.ch.yaw = 0;
     const r = runScript(w, hz, 0.6, fwdAtStart);
-    expect(hits(r.events)).toHaveLength(0);
-    expect(r.events.some((e) => e.type === "miss" && e.move === "L1")).toBe(true);
+    expect(hits(r.events)).toHaveLength(1);
+    expect(r.events.some((e) => e.type === "miss" && e.move === "L1")).toBe(false);
     const w2 = makeTestWorld([["d", "dummy", 0, -1.6]]);
     w2.player.ch.yaw = 0;
     w2.player.lastComboIndex = 2;

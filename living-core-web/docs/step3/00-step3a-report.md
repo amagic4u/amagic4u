@@ -61,3 +61,58 @@
 ## 8. 무결성
 - step1/step2 해시 합산: 작업 전후 `122d17bc474c797922a795f253bcbe4344c35e0cdd28f94e6e9d2306fe7dbf4b` 동일.
 - `tests/e2e/results/`(15MB 이상)는 Git 추적에서 제외, 삭제하지 않음.
+
+---
+
+# 9. 최종 정책 구현 (안 A, 지휘 측 승인) — 위 3항과 5항 이후의 aim 관련 서술을 대체
+
+## 9-1. 정책 변경
+| 구분 | 이전 (복원본, `813e112`) | 최종 |
+|---|---|---|
+| 스틱 입력 | 공격 aim을 결정 (스틱 > 소프트락 > 유지) | **aim에 영향 없음** |
+| 유효 대상 | 스틱이 없을 때만 사용 | 공격 시작 시 최근접 대상 방향 (SOFT_LOCK_RANGE=4 유지) |
+| 대상 없음 | 현재 facing 유지 | 현재 facing(`ch.yaw`)을 aim으로 사용 |
+| 상태 | `ch.yaw` 하나 | `Player.aimYaw` 추가. `ch.yaw`는 몸 방향(facing), 공격 시작 시 aim으로 합성하고 공격 중 `lockFacing`으로 고정 |
+| 대시 | 이동 방향 | 무변경, `aimYaw` 불변 |
+- 변경 파일: `src/game/combat.ts` (`aimYaw` 필드, `aimFacing(w)` 교체, `startLight` 인자 정리), `src/main.ts` (저장 로드 시 `aimYaw = yaw` 2곳). 저장 형식은 무변경.
+- 참조 일관성 확인 (코드 읽기): 판정 `inHitShape`, 돌진, 넉백 방향은 모두 `ch.yaw`를 읽고, 공격 중 `ch.yaw`는 `lockFacing`으로 변하지 않으므로 aim과 일치. 렌더는 `ch.yaw` 보간 그대로.
+
+## 9-2. 레거시 테스트 전환
+- `combat.test.ts`의 "target behind the player: front slash misses, spin (L4) hits" (30Hz, 60Hz 2건)을 STEP 2 레거시 계약으로 분류. 같은 시나리오에서 기대값만 새 정책으로 변경 (뒤쪽 대상, 스틱 전진 + 공격: 적중 1건, L1 miss 없음. 두 번째 부분 L4 회전 베기는 무변경). 이름에 `[STEP 2 legacy scenario, G1 W11 policy]` 표기와 주석 추가.
+- 원래 시나리오와 기대값은 `docs/step3/01-legacy-step2-aim-contract.md`에 보존. step2-blade 원본의 시험은 그대로 남아 있음.
+- 삭제, skip 없음. 다른 기존 시험 변경 없음.
+
+## 9-3. 시험 결과 (컨테이너, vitest)
+| 항목 | 결과 |
+|---|---|
+| typecheck, build | PASS |
+| 전체 | **197/197 PASS** |
+| 기존 157개 | 156개 무수정 + 1건(2 Hz 변형)은 위 레거시 전환 |
+| 신규 `aim-policy-g1.test.ts` | 28 PASS (직접 6, 30/60Hz 각 11) |
+| 유지 | 카메라 8, 입력 4 PASS |
+신규 시험 내용: 이동 입력만으로 aimYaw 불변, 스틱 반대편 대상 적중, W9 항목 9 시나리오, 대상 없음 시 facing 사용, 대상 소실 시 fallback, 공격 시작 후 방향 고정(대상이 이동해도 불변), 공격 후 facing/aim 독립, 4연타, Heavy, Storm, 대시 독립성과 대시 후 공격, 초기 aim = 초기 facing, 위치와 속도 불변.
+
+## 9-4. E2E (headless Chromium, SwiftShader, Pixel 7 에뮬레이션, 회차별)
+| 회차 | step3-core (최종 정책) | 비고 |
+|---|---|---|
+| 1 | FAIL 2 (A.B1, A.R1) | |
+| 2 | FAIL 2 (A.B1, A.R1) | |
+| 3 | FAIL 2 (A.B1, A.R1) | |
+| 4 | PASS (75 PASS, 10 PASS emulated) | |
+| 5 | FAIL 2 (A.B1, A.R1) | |
+| 6 | PASS | |
+- 같은 시점에 STEP 2 원본(별도 폴더 빌드)을 3회 실행: PASS, FAIL 2 (A.B1, A.R1), FAIL 3 (S05, A.B1, A.R1). 즉 현재 머신 상태에서는 원본도 같은 시나리오가 자주 실패함.
+- step3-core는 이번 6회 중 4회 FAIL로 이전(6회 중 2회)보다 높음. 원본 대조군도 이전 6회 중 1회에서 이번 3회 중 2회로 상승했으므로 환경 영향과 구분되지 않음. **이번 aim 변경이 B1 실패율을 올렸는지는 이 표본으로 확정할 수 없음.** B1 판정은 aim과 무관한 combo4 이벤트 시각과 벽시계 3초 창(`bladeManual.ts`)에 의존. 단독 재검증 수단이 없어(스크립트가 분리 옵션 미제공) 위 반복 실행이 증거의 전부.
+- A.B1이 아닌 항목은 step3-core 6회 모두 PASS (PC 키보드 S05 포함).
+
+## 9-5. W9, 항목 9, W11 구조 (headless PC, 원본 스크립트 무수정)
+- `w9.cjs` 16개 시나리오: alpha -2.356194 불변, beta 0.95.
+- **W9 항목 9 (`w9f.cjs`): yawBefore 0, yawAtAttack 1.9126708836946373, dirToTarget 1.912670883694637, 목표 HP 120 -> 110 (적중), 이동 속도 벡터 (-4.2426, 4.2426) 유지.** 이전 FAIL 값(-0.785, 미적중)과 달리 조준이 대상 방향이고 이동 벡터는 불변. W11 구조(이동과 aim 독립, 서로 덮어쓰지 않음) 관측은 PASS이나, 환경은 headless PC 한정이며 G1 W11의 정식 판정은 별도 시험 계획(22번 7항, 정책 확정 후 구체화)이 필요하므로 **W11 정식 PASS 선언은 하지 않음**.
+- W9.5 C3 (`e3n.cjs`, 960x540, 방향별 3회): alpha 변화 0, screenSteady up 82.892, down -97.29, left -180, right 0.
+
+## 9-6. 미검증 및 미해결
+1. Android 실기기: **NOT TESTED** (기존 STEP 2 결과와 별개). 터치 조작감 미확인.
+2. 대상이 없고 이동 중일 때 공격이 이동 방향이 아니라 직전 facing으로 나가는 조작감 위험은 플레이 시험 전까지 미확인 [가능성].
+3. E2E A.B1/A.R1 간헐 FAIL: 원본에도 존재, 이번 변경의 영향은 확정 불가.
+4. 대각선과 터치(e3t) 사이클 미실행.
+5. G0/G1 원문 문서는 수정하지 않음. `g1/14` L82, `g1/21` F-28, v0.4.0 B-2의 미결정 표기는 이번 승인을 반영하도록 지휘 측이 갱신해야 함.

@@ -357,6 +357,7 @@ async function boot(): Promise<void> {
         const r = await store.load(probe.slot);
         if (r.status === "ok" || r.status === "recovered") {
           Object.assign(character, { x: r.data.player.x, y: r.data.player.y, z: r.data.player.z, yaw: r.data.player.yaw, vx: 0, vy: 0, vz: 0, grounded: true });
+          world.player.aimYaw = r.data.player.yaw;
           Object.assign(prev, { x: character.x, y: character.y, z: character.z, yaw: character.yaw });
           const err = Math.hypot(r.data.player.x - probe.player.x, r.data.player.y - probe.player.y, r.data.player.z - probe.player.z);
           const info = { via: probe.via, slot: probe.slot, ageSec: Math.round(ageSec), loadStatus: r.status, restoreErrorM: Math.round(err * 1e6) / 1e6 };
@@ -386,6 +387,7 @@ async function boot(): Promise<void> {
     const r = await store.load(slot);
     if (r.status === "ok" || r.status === "recovered") {
       Object.assign(character, { x: r.data.player.x, y: r.data.player.y, z: r.data.player.z, yaw: r.data.player.yaw, vx: 0, vy: 0, vz: 0 });
+      world.player.aimYaw = r.data.player.yaw;
       Object.assign(prev, { x: character.x, y: character.y, z: character.z, yaw: character.yaw });
       tp.skipNextFrame = true;
     }

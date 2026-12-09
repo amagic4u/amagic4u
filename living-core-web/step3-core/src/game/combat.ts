@@ -86,6 +86,12 @@ export interface PlayerStats {
 
 export interface Player {
   ch: CharacterState;
+  /**
+   * Attack aim direction (rad, 0 = +Z, same convention as ch.yaw). Set only when an attack starts (aimFacing);
+   * movement input never writes it. ch.yaw is the body facing: locomotion owns it, and an attack start
+   * composes it to aimYaw (hit shape, lunge and knockback keep reading ch.yaw, which is locked during the attack).
+   */
+  aimYaw: number;
   hp: number;
   action: ActionKind;
   move: MoveId | null;
@@ -166,8 +172,10 @@ const EPS = 1e-7;
 export const DRONE = { range: 5, chargeSec: 2.6, warnSec: 0.9, radius: 3, damage: 12 } as const;
 
 export function createPlayer(x: number, z: number, terrain: TerrainFn = terrainHeight): Player {
+  const ch = createCharacter(x, z, terrain);
   return {
-    ch: createCharacter(x, z, terrain),
+    ch,
+    aimYaw: ch.yaw,
     hp: PLAYER_MAX_HP,
     action: "none",
     move: null,
@@ -285,18 +293,16 @@ function nearestTarget(w: CombatWorld, range: number): Target | null {
 }
 
 /**
- * Facing at action start (STEP 2 contract, kept in STEP 3-A). Priority:
- * 1. stick magnitude > 0.2 -> stick direction, 2. else nearest target inside SOFT_LOCK_RANGE, 3. else keep facing.
- * The aim is a separate value from the move vector: only ch.yaw is written, position and movement are untouched.
+ * Attack aim at action start (G1 W11 / F-26 policy, STEP 3-A). The move stick never decides the aim:
+ * 1. nearest living target inside SOFT_LOCK_RANGE -> its direction, 2. no target -> the current facing (ch.yaw).
+ * The result is stored in aimYaw and composed into ch.yaw, which stays locked for the whole attack
+ * (`lockFacing`). Position and velocity are untouched.
  */
-export function aimFacing(w: CombatWorld, ix: number, iz: number): void {
-  const ch = w.player.ch;
-  if (Math.hypot(ix, iz) > 0.2) {
-    ch.yaw = Math.atan2(ix, iz);
-    return;
-  }
+export function aimFacing(w: CombatWorld): void {
+  const p = w.player;
   const t = nearestTarget(w, SOFT_LOCK_RANGE);
-  if (t) ch.yaw = Math.atan2(t.x - ch.x, t.z - ch.z);
+  p.aimYaw = t ? Math.atan2(t.x - p.ch.x, t.z - p.ch.z) : p.ch.yaw;
+  p.ch.yaw = p.aimYaw;
 }
 
 /** Is a target inside a move's hit shape for the player's current pose? */
@@ -312,7 +318,7 @@ export function inHitShape(ch: CharacterState, move: MoveData, t: Target): boole
   return ang <= allow;
 }
 
-function startLight(w: CombatWorld, index: number, ix: number, iz: number, carry: number): void {
+function startLight(w: CombatWorld, index: number, carry: number): void {
   const p = w.player;
   p.action = "light";
   p.move = LIGHT_CHAIN[index]!;
@@ -322,7 +328,7 @@ function startLight(w: CombatWorld, index: number, ix: number, iz: number, carry
   p.chainQueued = false;
   p.swingHits = 0;
   p.hitKeys.clear();
-  aimFacing(w, ix, iz);
+  aimFacing(w);
   p.stats.swings++;
   w.events.push({ type: "swing", move: p.move, serial: p.moveSerial, time: w.time });
 }
@@ -477,7 +483,7 @@ function stepCombatTick(w: CombatWorld, input: CombatInput, dt: number): void {
       p.swingHits = 0;
       p.hitKeys.clear();
       p.stormCd = STORM_COOLDOWN;
-      aimFacing(w, ix, iz);
+      aimFacing(w);
       p.stats.storms++;
       w.events.push({ type: "stormStart", time: w.time });
     } else if (p.buf.heavy > 0 && freeOrRecovering(p)) {
@@ -501,7 +507,7 @@ function stepCombatTick(w: CombatWorld, input: CombatInput, dt: number): void {
           p.sinceLightEnd <= COMBO.linkWindow && p.lastComboIndex >= 0 && p.lastComboIndex < LIGHT_CHAIN.length - 1
             ? p.lastComboIndex + 1
             : 0;
-        startLight(w, next, ix, iz, 0);
+        startLight(w, next, 0);
       }
     }
 
@@ -608,7 +614,7 @@ function stepCombatTick(w: CombatWorld, input: CombatInput, dt: number): void {
         p.t = carry;
         p.swingHits = 0;
         p.hitKeys.clear();
-        aimFacing(w, ix, iz);
+        aimFacing(w);
         p.stats.heavies++;
         if (carry > 0) resolveHits(w, 0, carry);
         w.events.push({ type: "heavyRelease", charge, damage: p.heavyDamage, time: w.time });
@@ -622,7 +628,7 @@ function stepCombatTick(w: CombatWorld, input: CombatInput, dt: number): void {
           p.stats.misses++;
           w.events.push({ type: "miss", move: p.move, time: w.time });
         }
-        startLight(w, p.comboIndex + 1, ix, iz, Math.max(0, p.t - m.cancelAt));
+        startLight(w, p.comboIndex + 1, Math.max(0, p.t - m.cancelAt));
         if (p.comboIndex === LIGHT_CHAIN.length - 1) {
           p.stats.combos4++;
           w.events.push({ type: "combo4", time: w.time });

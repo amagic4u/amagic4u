@@ -7,6 +7,8 @@ func _init() -> void:
 	var stage := int(a[0])
 	var out: String = a[1]
 	var mode: String = a[2] if a.size() > 2 else ""
+	await process_frame   # let the window reach its real size before Layout is computed
+	await process_frame
 	var audio := GameAudio.new()
 	root.add_child(audio)
 	var gs := GameScreen.new()

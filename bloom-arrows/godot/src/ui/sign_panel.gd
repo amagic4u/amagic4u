@@ -30,9 +30,35 @@ func _box(r: Rect2, col: Color, rad: float) -> void:
 	draw_style_box(sb, r)
 
 
+## Illustrated frame: popups (ropes) use the parchment panel, other bands use the wooden sign.
+func _draw_art() -> bool:
+	var sb: StyleBoxTexture
+	if ropes:
+		sb = ArtLib.nine("panel_popup", 70, 90, 70, 70)
+	else:
+		sb = ArtLib.nine("hud_sign", 120, 90, 120, 90)
+	if sb == null:
+		return false
+	draw_style_box(sb, Rect2(Vector2.ZERO, size))
+	if not ropes:   # cream plate so dark HUD text stays readable on the wood
+		_box(Rect2(34, 40, size.x - 68, size.y - 78), Color(PAPER_IN, 0.93), 26.0)
+	return true
+
+
+## Title on the plaque of the illustrated popup (dark brown, no outline); code fallback keeps the ribbon look.
+static func style_title(t: Label, y_centre: float) -> void:
+	if ArtLib.has("panel_popup"):
+		t.add_theme_font_size_override("font_size", 40)
+		t.add_theme_color_override("font_color", WOOD_DARK)
+		t.add_theme_constant_override("outline_size", 0)
+		t.position.y = y_centre - t.size.y * 0.5
+
+
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
+	if _draw_art():
+		return
 	if ropes:
 		for x in [w * 0.22, w * 0.78]:
 			draw_line(Vector2(x, 8), Vector2(x, -46), Color("D9B77A"), 7.0, true)

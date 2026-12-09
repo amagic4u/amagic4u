@@ -69,8 +69,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	for c in _clouds:
-		_cloud(Vector2(c["x"], c["y"]), c["s"])
+	if not ArtLib.has("bg_full"):
+		for c in _clouds:
+			_cloud(Vector2(c["x"], c["y"]), c["s"])
 	for pt in _petals:
 		draw_set_transform(pt["p"], pt["rot"], Vector2(pt["s"], pt["s"] * 0.6))
 		draw_circle(Vector2.ZERO, 9.0, Color(pt["c"], 0.85))
@@ -94,6 +95,12 @@ class _StaticLayer:
 		var bd := owner_backdrop
 		var w := bd.vw
 		var h := bd.vh
+		var bg := ArtLib.tex("bg_full")
+		if bg != null:   # illustrated background: cover-fit, keep the centre of the picture
+			var k := maxf(w / bg.get_width(), h / bg.get_height())
+			var sz := Vector2(bg.get_width(), bg.get_height()) * k
+			draw_texture_rect(bg, Rect2((w - sz.x) * 0.5, (h - sz.y) * 0.5, sz.x, sz.y), false)
+			return
 		var shift := h - 1280.0      # hills/meadow keep their distance from the bottom edge
 		var horizon := 760.0 + shift
 		_grad(Rect2(0, 0, w, horizon), Color("9FD8EE"), Color("FBEFD2"))

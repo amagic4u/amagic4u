@@ -152,6 +152,7 @@ func _panel(title: String, height: float) -> Control:
 	t.position = Vector2(40, card.position.y + 24)   # centred on the ribbon
 	t.size = Vector2(640, 80)
 	_overlay.add_child(t)
+	SignPanel.style_title(t, card.position.y + 48.0)
 	var close := UIKit.button("닫기", Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
 	close.position = Vector2(210, card.position.y + height - 114)
 	close.pressed.connect(func():

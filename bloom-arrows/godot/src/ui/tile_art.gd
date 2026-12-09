@@ -73,6 +73,14 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 		return
 	var base := _base_color(t)
 	var s := cell * sc
+	var art: Texture2D = null
+	if t.type == Tile.Type.ARROW:
+		art = ArtLib.tex("tile_c%d" % posmod(t.color_id, 5))
+	elif t.type == Tile.Type.PORTAL:
+		art = ArtLib.tex("tile_portal")
+	if art != null:
+		_draw_art_tile(ci, center, cell, sc, t, art, alpha, opts)
+		return
 
 	if opts.get("shadow", true):
 		ci.draw_set_transform(center + Vector2(0, cell * 0.05 * sc), 0.0, Vector2(s, s))
@@ -100,6 +108,34 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## Illustrated tile: the picture is only the body. Arrow and colour-shape badge stay code-drawn on top,
+## so direction and the colour-blind-safe shape cue are exactly the same as in the code-drawn version.
+static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: float, t: Tile, art: Texture2D, alpha: float, opts: Dictionary) -> void:
+	var s := cell * sc
+	if opts.get("shadow", true):
+		ci.draw_set_transform(center + Vector2(0, cell * 0.05 * sc), 0.0, Vector2(s, s))
+		ci.draw_colored_polygon(_poly("tile"), Color(0, 0, 0, 0.28 * alpha))
+	var c := center + Vector2(0, -cell * 0.02 * sc)
+	ci.draw_set_transform(c, 0.0, Vector2(s, s))
+	ci.draw_texture_rect(art, Rect2(-0.49, -0.49, 0.98, 0.98), false, Color(1, 1, 1, alpha))
+	if t.type == Tile.Type.ARROW:
+		var base := Palette.tile_color(t.color_id)
+		_draw_arrow_glyphs(ci, c, s, t, base, alpha)
+	else:   # portal: the pair is told apart by a small tinted dot
+		var tint := Palette.PORTAL_TINTS[posmod(t.portal_pair - 1, Palette.PORTAL_TINTS.size())]
+		ci.draw_set_transform(c + Vector2(0.3, 0.3) * s, 0.0, Vector2(s, s))
+		ci.draw_colored_polygon(_circle(0.15, 18), _a(Color.WHITE, alpha))
+		ci.draw_colored_polygon(_circle(0.11, 18), _a(tint, alpha))
+	ci.draw_set_transform(c, 0.0, Vector2(s, s))
+	_draw_obstacle(ci, t, alpha)
+	if opts.get("selected", false):
+		ci.draw_set_transform(center, 0.0, Vector2(s * 1.04, s * 1.04))
+		var ring := _poly("tile").duplicate()
+		ring.append(ring[0])
+		ci.draw_polyline(ring, _a(Palette.PAPER, alpha), 0.035, false)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 static func _a(c: Color, alpha: float) -> Color:
 	return Color(c.r, c.g, c.b, c.a * alpha)
 
@@ -117,17 +153,21 @@ static func _base_color(t: Tile) -> Color:
 ## Direction arrow in the middle + a small white badge with the colour-shape in the corner.
 ## The shape badge is what makes colours distinguishable without colour vision; the arrow is the visual theme.
 static func _draw_arrow_tile(ci: CanvasItem, center: Vector2, s: float, t: Tile, base: Color, alpha: float) -> void:
+	_draw_arrow_glyphs(ci, center, s, t, base, alpha)
+	# little leaf sprig in the free bottom-right corner (garden touch, never overlaps arrow or badge)
+	ci.draw_set_transform(center + Vector2(0.31, 0.32) * s, 0.0, Vector2(s, s))
+	var leaf_col := Color(0.90, 0.97, 0.84, 0.92 * alpha)
+	ci.draw_colored_polygon(_translated(_scaled(_poly("leaf"), 1.0), Vector2(-0.02, 0.0)), leaf_col)
+	ci.draw_colored_polygon(_translated(_scaled(_poly("leaf"), 0.8), Vector2(0.05, -0.04)), Color(leaf_col, leaf_col.a * 0.75))
+
+
+static func _draw_arrow_glyphs(ci: CanvasItem, center: Vector2, s: float, t: Tile, base: Color, alpha: float) -> void:
 	var ink := Palette.glyph_color(base)
 	ci.draw_set_transform(center + Vector2(0.05, 0.06) * s, t.dir * PI / 2.0, Vector2(s, s) * 0.62)
 	ci.draw_colored_polygon(_poly("arrow"), _a(ink, alpha * 0.93))
 	ci.draw_set_transform(center + Vector2(-0.285, -0.285) * s, 0.0, Vector2(s, s) * 0.23)
 	ci.draw_colored_polygon(_circle(0.74, 22), _a(Color(1, 1, 1, 0.92), alpha))
 	_shape(ci, t.color_id, Palette.INK, alpha)
-	# little leaf sprig in the free bottom-right corner (garden touch, never overlaps arrow or badge)
-	ci.draw_set_transform(center + Vector2(0.31, 0.32) * s, 0.0, Vector2(s, s))
-	var leaf_col := Color(0.90, 0.97, 0.84, 0.92 * alpha)
-	ci.draw_colored_polygon(_translated(_scaled(_poly("leaf"), 1.0), Vector2(-0.02, 0.0)), leaf_col)
-	ci.draw_colored_polygon(_translated(_scaled(_poly("leaf"), 0.8), Vector2(0.05, -0.04)), Color(leaf_col, leaf_col.a * 0.75))
 
 
 static func _shape(ci: CanvasItem, color_id: int, ink: Color, alpha: float) -> void:

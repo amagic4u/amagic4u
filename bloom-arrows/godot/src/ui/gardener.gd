@@ -6,6 +6,12 @@ const R := 46.0
 
 
 func _draw() -> void:
+	var art := ArtLib.tex("hud_portrait")
+	if art != null:
+		var k := 2.0 * (R + 14.0) / maxf(art.get_width(), art.get_height())
+		var sz := Vector2(art.get_width(), art.get_height()) * k
+		draw_texture_rect(art, Rect2(-sz * 0.5, sz), false)
+		return
 	draw_circle(Vector2.ZERO, R + 5, Color(0, 0, 0, 0.2))
 	draw_circle(Vector2.ZERO, R + 3, Palette.PAPER)
 	draw_circle(Vector2.ZERO, R, Color("BFE3A8"))

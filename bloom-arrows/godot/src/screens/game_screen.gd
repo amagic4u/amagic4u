@@ -379,6 +379,7 @@ func _overlay_base(title: String, _title_color: Color) -> Control:
 	t.position = Vector2(60, 370)
 	t.size = Vector2(600, 100)
 	content.add_child(t)
+	SignPanel.style_title(t, 378.0)
 	add_child(_overlay)
 	return content
 

@@ -1,0 +1,25 @@
+class_name TestCase
+extends RefCounted
+## Minimal assertion base class (no external test framework dependency).
+
+var failures: Array[String] = []
+var current: String = ""
+
+
+func check(cond: bool, msg: String = "") -> void:
+	if not cond:
+		failures.append("%s: check failed %s" % [current, msg])
+
+
+func eq(actual: Variant, expected: Variant, msg: String = "") -> void:
+	if typeof(actual) != typeof(expected) or actual != expected:
+		failures.append("%s: expected <%s> got <%s> %s" % [current, str(expected), str(actual), msg])
+
+
+func near(actual: float, expected: float, eps: float = 1e-9, msg: String = "") -> void:
+	if absf(actual - expected) > eps:
+		failures.append("%s: expected ~%s got %s %s" % [current, str(expected), str(actual), msg])
+
+
+static func v(x: int, y: int) -> Vector2i:
+	return Vector2i(x, y)

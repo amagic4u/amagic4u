@@ -1,5 +1,3 @@
-dotnet/CoreTests/bin/
-dotnet/CoreTests/obj/
 build/
 godot/.godot/
 godot/android/

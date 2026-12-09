@@ -1,0 +1,135 @@
+class_name PuzzleSession
+extends RefCounted
+## Pure game-rule session: board + objective + moves + combo. The scene layer only renders it.
+
+enum ObjectiveType { COLLECT_COLOR, SCORE }
+enum State { IN_PROGRESS, CLEARED, FAILED }
+
+const SCORE_PER_TILE := 10
+
+signal move_resolved(result: MoveResult)
+
+
+class Objective:
+	extends RefCounted
+	var type: int = ObjectiveType.COLLECT_COLOR
+	var target_color: int = 0
+	var target_count: int = 0
+
+	static func make(p_type: int, p_color: int, p_count: int) -> Objective:
+		var o := Objective.new()
+		o.type = p_type
+		o.target_color = p_color
+		o.target_count = p_count
+		return o
+
+
+class MoveResult:
+	extends RefCounted
+	var applied: bool = false  # false => soft fail: no move consumed, combo untouched
+	var validation: int = PathRules.Result.EMPTY
+	var removed_count: int = 0
+	var score_gained: int = 0
+	var combo: int = 0
+	var tier: int = Combo.Tier.NONE
+	var ice_cracked: int = 0
+	var soft_refreshed: bool = false
+	var state: int = State.IN_PROGRESS
+	var removed_cells: Array[Vector2i] = []
+
+
+var board: Board
+var objective: Objective
+var moves_left: int
+var score: int = 0
+var collected: int = 0
+var state: int = State.IN_PROGRESS
+var combo := Combo.new()
+
+var _spawn: SpawnConfig
+var _rng: RandomNumberGenerator
+
+
+func _init(p_board: Board, p_objective: Objective, p_moves: int, p_spawn: SpawnConfig, p_rng: RandomNumberGenerator) -> void:
+	assert(p_moves > 0, "moves must be > 0")
+	board = p_board
+	objective = p_objective
+	moves_left = p_moves
+	_spawn = p_spawn
+	_rng = p_rng
+
+
+func try_apply_path(path: Array) -> MoveResult:
+	var result := MoveResult.new()
+	result.state = state
+	result.combo = combo.combo
+	if state != State.IN_PROGRESS:
+		return _emit(result)
+
+	result.validation = PathRules.validate_path(board, path)
+	if result.validation != PathRules.Result.VALID:
+		return _emit(result)  # soft fail: nothing changes
+
+	var fx := PathRules.resolve_effects(board, path)
+
+	var collected_now := 0
+	for p: Vector2i in fx.removed:
+		var t := board.get_tile(p)
+		if t.type == Tile.Type.ARROW and objective.type == ObjectiveType.COLLECT_COLOR and t.color_id == objective.target_color:
+			collected_now += 1
+		result.removed_cells.append(p)
+
+	for p in fx.ice_cracked:
+		var t := board.get_tile(p)
+		t.durability -= 1
+		if t.durability <= 0:
+			t.obstacle = Tile.Obstacle.NONE
+			t.durability = 0
+	for p in fx.rotate_targets:
+		var t := board.get_tile(p)
+		t.dir = (t.dir + 1) % 4
+	for p in fx.color_change_targets:
+		var t := board.get_tile(p)
+		t.color_id = (t.color_id + 1) % _spawn.color_count
+	for p: Vector2i in fx.removed:
+		board.set_tile(p, _spawn.spawn(_rng))  # in-place refill, never obstacles/portals
+
+	var mult := combo.register_success(path.size())
+	var gained := int(round(fx.removed.size() * SCORE_PER_TILE * mult))
+	score += gained
+	collected += collected_now
+	moves_left -= 1
+
+	result.applied = true
+	result.removed_count = fx.removed.size()
+	result.score_gained = gained
+	result.combo = combo.combo
+	result.tier = Combo.tier_for(path.size())
+	result.ice_cracked = fx.ice_cracked.size()
+
+	var met := collected >= objective.target_count if objective.type == ObjectiveType.COLLECT_COLOR else score >= objective.target_count
+	if met:
+		state = State.CLEARED
+	elif moves_left <= 0:
+		state = State.FAILED
+	else:
+		var outcome := Availability.check_and_soft_refresh(board, _rng)
+		result.soft_refreshed = outcome != Availability.Outcome.HAD_MOVE
+		if outcome == Availability.Outcome.REFRESHED_NO_MOVE:
+			state = State.FAILED  # deadlock after the single refresh
+	result.state = state
+	return _emit(result)
+
+
+## Rewarded-ad revive: only valid after FAILED caused by running out of moves.
+func try_revive(extra_moves: int) -> bool:
+	if state != State.FAILED or extra_moves <= 0 or moves_left > 0:
+		return false
+	moves_left = extra_moves
+	state = State.IN_PROGRESS
+	return true
+
+
+func _emit(r: MoveResult) -> MoveResult:
+	move_resolved.emit(r)
+	return r

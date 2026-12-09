@@ -1,0 +1,11 @@
+{
+  "name": "BloomArrows.Runtime",
+  "rootNamespace": "BloomArrows",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true,
+  "noEngineReferences": true
+}

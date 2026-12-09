@@ -10,8 +10,50 @@ static func petal_count(level: int) -> int:
 	return 4 + clampi(level, 1, 5) * 2 - 2  # 4, 6, 8, 10, 12
 
 
+## Painted flowers per level: [colour, stage, relative size]. Levels differ by shape (half bloom, daisy, cosmos, rose),
+## by colour and by size, so they stay readable without colour.
+const LEVEL_ART := [
+	["yellow", "half", 0.78], ["yellow", "full", 0.88], ["purple", "full", 0.96], ["pink", "full", 1.0], ["pink", "full", 1.1],
+]
+
+
+## Illustrated version. Returns false (nothing drawn) when the images are missing, so the caller falls back to code.
+static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float) -> bool:
+	var lv := clampi(level, 1, 5)
+	var spec: Array = LEVEL_ART[lv - 1]
+	var stage: String = spec[1]
+	var k := spec[2] as float
+	if growth < 0.2:
+		stage = "seed"
+		k = 0.8
+	elif growth < 0.6:
+		stage = "sprout"
+		k = 0.85
+	elif growth < 0.999:
+		stage = "bud"
+		k = 0.9
+	var tex := ArtLib.tex("flower_%s_%s" % [spec[0], stage])
+	if tex == null:
+		return false
+	var scale := size * 1.12 / 256.0 * k
+	var w := tex.get_width() * scale
+	var h := tex.get_height() * scale
+	var base := center + Vector2(0, size * 0.52)
+	var sway := sin(t * 1.6 + center.x * 0.01) * 0.04 if stage != "seed" else 0.0
+	ci.draw_set_transform(base, sway, Vector2.ONE)
+	ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if lv >= 5 and growth >= 0.999:
+		for i in 6:
+			var sa := TAU * i / 6.0 + t
+			ci.draw_circle(base + Vector2(0, -h * 0.72) + Vector2(cos(sa), sin(sa)) * size * 0.42, 3.5, Color(1, 1, 1, 0.85))
+	return true
+
+
 ## growth 0..1 (sprout -> flower). `t` is time in seconds for a gentle sway.
 static func draw(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float) -> void:
+	if draw_art(ci, center, size, level, growth, t):
+		return
 	var lv := clampi(level, 1, 5)
 	var sway := sin(t * 1.6 + center.x * 0.01) * 0.05
 	var stem_h := size * (0.18 + 0.2 * growth)

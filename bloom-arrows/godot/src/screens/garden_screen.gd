@@ -195,12 +195,22 @@ class _Grid:
 		var now := s.meta.now()
 		for i in GardenState.SLOTS:
 			var r := s.slot_rect(i)
-			var soil := UIKit.box(Color("7A5C3E"), 36, Color("5C432C"), 6)
-			draw_style_box(soil, r)
-			draw_style_box(UIKit.box(Color("8F6E4A"), 30), Rect2(r.position + Vector2(10, 10), r.size - Vector2(20, 26)))
 			var c := r.get_center()
 			var slot: Variant = g.slots[i]
+			var plot := ArtLib.tex("plot_empty")
+			if plot != null:   # painted planter; the green cross invites planting while seeds are in hand
+				if slot == null and s.meta.profile.seeds > 0 and ArtLib.has("plot_grow"):
+					plot = ArtLib.tex("plot_grow")
+				elif s._selected.has(i) and ArtLib.has("plot_ready"):
+					plot = ArtLib.tex("plot_ready")
+				draw_texture_rect(plot, r, false)
+			else:
+				var soil := UIKit.box(Color("7A5C3E"), 36, Color("5C432C"), 6)
+				draw_style_box(soil, r)
+				draw_style_box(UIKit.box(Color("8F6E4A"), 30), Rect2(r.position + Vector2(10, 10), r.size - Vector2(20, 26)))
 			if slot == null:
+				if plot != null:
+					continue
 				draw_circle(c + Vector2(0, 6), 16.0, Color(1, 1, 1, 0.18))
 				draw_line(c + Vector2(-12, 6), c + Vector2(12, 6), Color(1, 1, 1, 0.5), 5.0, true)
 				draw_line(c + Vector2(0, -6), c + Vector2(0, 18), Color(1, 1, 1, 0.5), 5.0, true)
@@ -210,10 +220,14 @@ class _Grid:
 			FlowerArt.draw(self, c + Vector2(0, 14), BED * 0.6, int(slot["level"]), growth, s._t)
 			if mature:
 				var lvl := UIKit.font()
-				draw_string(lvl, r.position + Vector2(0, r.size.y - 16), "Lv%d" % int(slot["level"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, Color.WHITE)
+				var pos := r.position + Vector2(0, r.size.y - 9)
+				draw_string_outline(lvl, pos, "Lv%d" % int(slot["level"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 24, 6, Color("3B2614"))
+				draw_string(lvl, pos, "Lv%d" % int(slot["level"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 24, Color.WHITE)
 			else:
 				var secs := int(ceil(g.remaining(i, now)))
-				draw_string(UIKit.font(), r.position + Vector2(0, r.size.y - 14), "%d:%02d" % [secs / 60, secs % 60], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 28, Color.WHITE)
+				var tpos := r.position + Vector2(0, r.size.y - 9)
+				draw_string_outline(UIKit.font(), tpos, "%d:%02d" % [secs / 60, secs % 60], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, 6, Color("3B2614"))
+				draw_string(UIKit.font(), tpos, "%d:%02d" % [secs / 60, secs % 60], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, Color.WHITE)
 			if s._selected.has(i):
 				var ring := PackedVector2Array()
 				for k in 25:

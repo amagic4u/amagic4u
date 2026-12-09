@@ -26,6 +26,8 @@ SPEC = {
     "panel_sign": (256, 256), "ribbon": (768, 160), "frame_bed": (256, 256),
     "button_green": (192, 120), "button_cream": (192, 120),
     "star_full": (128, 128), "star_empty": (128, 128), "coin": (128, 128), "seed": (128, 128),
+    "plot_empty": (320, 320), "plot_grow": (320, 320), "plot_ready": (320, 320),
+    **{f"flower_{c}_{s}": (256, 256) for c in ("pink", "yellow", "purple") for s in ("seed", "sprout", "bud", "half", "full")},
     "app_icon": (1024, 1024), "feature_graphic": (1024, 500),
 }
 PALETTE = {"tile_c0": "E69F00", "tile_c1": "56B4E9", "tile_c2": "009E73", "tile_c3": "CC79A7", "tile_c4": "D55E00"}

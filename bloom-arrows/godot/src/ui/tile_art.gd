@@ -78,6 +78,10 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 		art = ArtLib.tex("tile_c%d" % posmod(t.color_id, 5))
 	elif t.type == Tile.Type.PORTAL:
 		art = ArtLib.tex("tile_portal")
+	elif t.type == Tile.Type.BOMB:
+		art = ArtLib.tex("tile_bomb")
+	elif t.type == Tile.Type.RAINBOW:
+		art = ArtLib.tex("tile_rainbow")
 	if art != null:
 		_draw_art_tile(ci, center, cell, sc, t, art, alpha, opts)
 		return
@@ -121,7 +125,7 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 	if t.type == Tile.Type.ARROW:
 		var base := Palette.tile_color(t.color_id)
 		_draw_arrow_glyphs(ci, c, s, t, base, alpha)
-	else:   # portal: the pair is told apart by a small tinted dot
+	elif t.type == Tile.Type.PORTAL:   # portal: the pair is told apart by a small tinted dot
 		var tint := Palette.PORTAL_TINTS[posmod(t.portal_pair - 1, Palette.PORTAL_TINTS.size())]
 		ci.draw_set_transform(c + Vector2(0.3, 0.3) * s, 0.0, Vector2(s, s))
 		ci.draw_colored_polygon(_circle(0.15, 18), _a(Color.WHITE, alpha))

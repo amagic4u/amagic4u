@@ -52,11 +52,21 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	add_child(title)
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins_label.position = Vector2(70, 120 + _top)
+	var gci := UIKit.icon("coin", 40.0)
+	if gci != null:
+		gci.position = Vector2(66, 126 + _top)
+		add_child(gci)
+		_coins_label.position.x = 112
 	_coins_label.size = Vector2(300, 50)
 	add_child(_coins_label)
 	_seeds_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
 	_seeds_label.position = Vector2(350, 120 + _top)
 	_seeds_label.size = Vector2(300, 50)
+	var gsi := UIKit.icon("seed", 40.0)
+	if gsi != null:
+		gsi.position = Vector2(612, 126 + _top)
+		add_child(gsi)
+		_seeds_label.position.x = 306
 	add_child(_seeds_label)
 
 	_grid = _Grid.new()

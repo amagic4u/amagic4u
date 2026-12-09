@@ -96,6 +96,12 @@ func _build_ui() -> void:
 	portrait.position = Vector2(70, 66 + _top)
 	add_child(portrait)
 	var pause := UIKit.button("II", Vector2(84, 84), Palette.PAPER, Palette.INK, 34)
+	if ArtLib.has("btn_round"):
+		for st in ["normal", "hover", "pressed", "disabled"]:
+			var sb := ArtLib.nine("btn_round", 0, 0, 0, 0)
+			if st == "pressed":
+				sb.modulate_color = Color(0.86, 0.86, 0.86)
+			pause.add_theme_stylebox_override(st, sb)
 	pause.position = Vector2(620, 1130 + _by)
 	pause.pressed.connect(_on_pause)
 	add_child(pause)
@@ -440,9 +446,11 @@ func _star_count() -> int:
 
 
 func _reveal_stars(ov: Control, earned: int) -> void:
-	var stars: Array[Label] = []
+	var stars: Array[Control] = []
 	for i in 3:
-		var s := UIKit.label("★", 96, Color("FFC94D") if i < earned else Color(0, 0, 0, 0.18))
+		var s: Control = UIKit.icon("star_full" if i < earned else "star_empty", 130.0)
+		if s == null:
+			s = UIKit.label("★", 96, Color("FFC94D") if i < earned else Color(0, 0, 0, 0.18))
 		s.position = Vector2(110 + i * 150, 466)
 		s.size = Vector2(130, 110)
 		s.pivot_offset = s.size * 0.5

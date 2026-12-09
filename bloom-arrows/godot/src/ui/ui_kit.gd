@@ -58,6 +58,20 @@ static func _chunky(fill: Color, edge: Color, depth: int) -> StyleBoxFlat:
 	return sb
 
 
+## Small painted icon (coin, seed, ...) or null when the image is missing.
+static func icon(name: String, px: float) -> TextureRect:
+	var t := ArtLib.tex(name)
+	if t == null:
+		return null
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.size = Vector2(px, px)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
 static func label(text: String, size: int, color: Color = Palette.INK, align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -71,6 +85,7 @@ static func label(text: String, size: int, color: Color = Palette.INK, align: in
 
 ## Rounded button with >= 96px touch height by default.
 static func button(text: String, size: Vector2, fill: Color = Palette.ACCENT, text_color: Color = Palette.INK, font_size: int = 34) -> Button:
+	var art_name := "button_green" if fill == Palette.ACCENT else ("button_cream" if fill == Palette.PAPER else "")
 	var edge := Palette.darken(fill, 0.28)
 	if fill == Palette.ACCENT:        # every "primary" button becomes leaf green
 		fill = Palette.BUTTON
@@ -93,6 +108,17 @@ static func button(text: String, size: Vector2, fill: Color = Palette.ACCENT, te
 		b.add_theme_stylebox_override("disabled", _chunky(fill.lerp(Color("B9B29A"), 0.65), edge, 4))
 	else:
 		b.add_theme_stylebox_override("disabled", box(Palette.darken(fill, 0.35).lerp(Palette.BG, 0.5), 28))
+	var small := size.x <= 130.0 and size.y <= 130.0 and ArtLib.has("btn_round")
+	if small:
+		art_name = "btn_round"
+	if art_name != "" and ArtLib.has(art_name):   # painted wooden button (9-slice), tinted for pressed / disabled
+		for st in ["normal", "hover", "pressed", "disabled"]:
+			var sb := ArtLib.nine(art_name, 0, 0, 0, 0) if small else ArtLib.nine(art_name, 25, 24, 25, 36)
+			if st == "pressed":
+				sb.modulate_color = Color(0.86, 0.86, 0.86)
+			elif st == "disabled":
+				sb.modulate_color = Color(0.62, 0.62, 0.58, 0.9)
+			b.add_theme_stylebox_override(st, sb)
 	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
 	b.pivot_offset = size * 0.5
 	b.button_down.connect(func():

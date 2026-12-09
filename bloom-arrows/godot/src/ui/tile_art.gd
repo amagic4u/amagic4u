@@ -13,8 +13,14 @@ static func _poly(key: String) -> PackedVector2Array:
 	match key:
 		"tile":
 			pts = _rounded_rect(0.46, 0.46, 0.16)
+		"tile_in":
+			pts = _rounded_rect(0.41, 0.41, 0.12)
+			pts.append(pts[0])
 		"tile_top":
 			pts = _rounded_rect(0.46, 0.2, 0.16, Vector2(0, -0.26))
+		"leaf":
+			pts = PackedVector2Array([Vector2(-0.09, 0.05), Vector2(-0.03, -0.04), Vector2(0.07, -0.09), Vector2(0.04, 0.0),
+				Vector2(0.0, 0.06), Vector2(-0.05, 0.08)])
 		"circle":
 			pts = _circle(0.5, 28)
 		"diamond":
@@ -76,6 +82,7 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 	ci.draw_set_transform(center + Vector2(0, -cell * 0.025 * sc), 0.0, Vector2(s, s * 0.95))
 	ci.draw_colored_polygon(_poly("tile"), _a(base, alpha))
 	ci.draw_colored_polygon(_poly("tile_top"), _a(Palette.lighten(base, 0.22), alpha * 0.55))
+	ci.draw_polyline(_poly("tile_in"), _a(Palette.lighten(base, 0.38), alpha * 0.7), 0.014, true)   # stitched rim
 
 	ci.draw_set_transform(center + Vector2(0, -cell * 0.02 * sc), 0.0, Vector2(s, s))
 	if t.type == Tile.Type.ARROW:
@@ -116,6 +123,11 @@ static func _draw_arrow_tile(ci: CanvasItem, center: Vector2, s: float, t: Tile,
 	ci.draw_set_transform(center + Vector2(-0.285, -0.285) * s, 0.0, Vector2(s, s) * 0.23)
 	ci.draw_colored_polygon(_circle(0.74, 22), _a(Color(1, 1, 1, 0.92), alpha))
 	_shape(ci, t.color_id, Palette.INK, alpha)
+	# little leaf sprig in the free bottom-right corner (garden touch, never overlaps arrow or badge)
+	ci.draw_set_transform(center + Vector2(0.31, 0.32) * s, 0.0, Vector2(s, s))
+	var leaf_col := Color(0.90, 0.97, 0.84, 0.92 * alpha)
+	ci.draw_colored_polygon(_translated(_scaled(_poly("leaf"), 1.0), Vector2(-0.02, 0.0)), leaf_col)
+	ci.draw_colored_polygon(_translated(_scaled(_poly("leaf"), 0.8), Vector2(0.05, -0.04)), Color(leaf_col, leaf_col.a * 0.75))
 
 
 static func _shape(ci: CanvasItem, color_id: int, ink: Color, alpha: float) -> void:

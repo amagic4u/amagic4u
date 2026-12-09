@@ -104,6 +104,7 @@ class _StaticLayer:
 		_hill(w, h, 760 + shift, 60.0, 0.006, 0.0, Color("A8D5A2"))
 		_hill(w, h, 850 + shift, 48.0, 0.008, 1.7, Color("7DC08A"))
 		_hill(w, h, 1010 + shift, 40.0, 0.007, 3.1, Color("4FA66E"))
+		_fence(w, 1058.0 + shift)
 		_hill(w, h, 1120 + shift, 34.0, 0.009, 4.6, Color("3E8F5E"))
 		for tr in [Vector3(80, 800, 1.0), Vector3(180, 790, 0.7), Vector3(640, 800, 0.9)]:
 			var x: float = tr.x + (bd.ox if tr.x > 360 else -0.0) * 1.0
@@ -122,6 +123,20 @@ class _StaticLayer:
 				var a := TAU * k / 5.0
 				draw_circle(p + Vector2(cos(a), sin(a)) * f["r"] * 0.7, f["r"] * 0.55, f["c"])
 			draw_circle(p, f["r"] * 0.45, Color("FFC94D"))
+
+	func _fence(w: float, y: float) -> void:
+		var cream := Color("F5EBD6")
+		var edge := Color("BFA77A")
+		draw_rect(Rect2(0, y + 18, w, 9), edge)
+		draw_rect(Rect2(0, y + 20, w, 5), cream)
+		draw_rect(Rect2(0, y + 46, w, 9), edge)
+		draw_rect(Rect2(0, y + 48, w, 5), cream)
+		var x := 6.0
+		while x < w:
+			var pts := PackedVector2Array([Vector2(x, y + 70), Vector2(x, y + 12), Vector2(x + 13, y - 2), Vector2(x + 26, y + 12), Vector2(x + 26, y + 70)])
+			draw_colored_polygon(pts, edge)
+			draw_colored_polygon(PackedVector2Array([Vector2(x + 2, y + 70), Vector2(x + 2, y + 13), Vector2(x + 13, y + 1), Vector2(x + 24, y + 13), Vector2(x + 24, y + 70)]), cream)
+			x += 46.0
 
 	func _grad(r: Rect2, top: Color, bottom: Color) -> void:
 		draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]),

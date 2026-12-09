@@ -36,7 +36,7 @@ static func _slider(parent: Control, label: String, value: float, pos: Vector2, 
 	s.size = Vector2(w, 52)   # >= 48 dp touch height
 	s.focus_mode = Control.FOCUS_NONE
 	for k in ["slider", "grabber_area", "grabber_area_highlight"]:
-		var sb := UIKit.box(Palette.PANEL if k == "slider" else Palette.ACCENT, 12)
+		var sb := UIKit.box(Color("E3D3AE") if k == "slider" else Palette.BUTTON, 12)
 		sb.content_margin_top = 12   # StyleBoxFlat has no height of its own: this makes the track 24 px thick
 		sb.content_margin_bottom = 12
 		s.add_theme_stylebox_override(k, sb)
@@ -85,7 +85,7 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 	var refresh := func():
 		var cur := 0 if not audio.vibration_on else audio.vibration_level
 		for i in 4:
-			btns[i].add_theme_stylebox_override("normal", UIKit.box(Palette.ACCENT if i == cur else Palette.PAPER, 24))
+			btns[i].add_theme_stylebox_override("normal", UIKit._chunky(Palette.BUTTON, Palette.BUTTON_EDGE, 8) if i == cur else UIKit._chunky(Palette.BTN_CREAM, Palette.BTN_CREAM_EDGE, 8))
 	for i in 4:
 		var b := UIKit.button(names[i], Vector2(seg_w, 80), Palette.PAPER, Palette.INK, 30)
 		b.position = Vector2(x + i * (seg_w + 10.0), y + 46)

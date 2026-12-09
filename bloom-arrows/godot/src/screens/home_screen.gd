@@ -46,11 +46,12 @@ func _build() -> void:
 	sub.size = Vector2(660, 44)
 	add_child(sub)
 
-	var top := Panel.new()
-	top.position = Vector2(14, 14 + _top)
-	top.size = Vector2(692, 96)
-	top.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.8), 40))
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var top := SignPanel.new()
+	top.position = Vector2(14, 12 + _top)
+	top.size = Vector2(692, 100)
+	top.frame = 9.0
+	top.radius = 36.0
+	top.leaves = false
 	add_child(top)
 	_coins = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins.position = Vector2(44, 32 + _top)
@@ -138,13 +139,17 @@ func _panel(title: String, height: float) -> Control:
 	dim.position = Vector2(-float(_lay["ox"]), 0)
 	dim.size = Vector2(_lay["w"], _lay["h"])
 	_overlay.add_child(dim)
-	var card := Panel.new()
+	var card := SignPanel.new()
 	card.position = Vector2(40, (float(_lay["h"]) - height) / 2.0)
 	card.size = Vector2(640, height)
-	card.add_theme_stylebox_override("panel", UIKit.box(Palette.BG, 40, Palette.PAPER, 6))
+	card.ropes = true
+	card.ribbon_y = 14.0
+	card.ribbon_h = 100.0
 	_overlay.add_child(card)
-	var t := UIKit.label(title, 52, Palette.INK)
-	t.position = Vector2(40, card.position.y + 24)
+	var t := UIKit.label(title, 52, Palette.PAPER)
+	t.add_theme_color_override("font_outline_color", SignPanel.RIBBON_DARK)
+	t.add_theme_constant_override("outline_size", 8)
+	t.position = Vector2(40, card.position.y + 24)   # centred on the ribbon
 	t.size = Vector2(640, 80)
 	_overlay.add_child(t)
 	var close := UIKit.button("닫기", Vector2(300, 90), Palette.PAPER, Palette.INK, 32)

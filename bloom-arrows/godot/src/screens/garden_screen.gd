@@ -35,11 +35,11 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_by = float(_lay["h"]) - Layout.MIN_H - float(_lay["bottom"])
 	_dy = (float(_lay["h"]) - Layout.MIN_H) * 0.4 + _top
 	add_child(Backdrop.new())
-	var band := Panel.new()
-	band.position = Vector2(14, 14 + _top)
-	band.size = Vector2(692, 190)
-	band.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.8), 36))
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var band := SignPanel.new()
+	band.position = Vector2(14, 12 + _top)
+	band.size = Vector2(692, 194)
+	band.frame = 10.0
+	band.radius = 34.0
 	add_child(band)
 	var back := UIKit.button("‹", Vector2(88, 88), Palette.PAPER, Palette.INK, 44)
 	back.position = Vector2(30, 30 + _top)

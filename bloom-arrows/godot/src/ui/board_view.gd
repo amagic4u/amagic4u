@@ -91,7 +91,7 @@ func _draw() -> void:
 		return
 	var ps := panel_size()
 	_rounded(Rect2(origin + Vector2(-8, 6), ps + Vector2(16, 16)), 32.0, Color(0, 0, 0, 0.25))
-	_draw_stone_ring(ps)
+	_draw_wood_frame(ps)
 	_rounded(Rect2(origin, ps), 22.0, Palette.SOIL)
 	_draw_frame(ps)
 	for y in board.height:
@@ -206,3 +206,31 @@ func _draw_stone_ring(ps: Vector2) -> void:
 		var col := Palette.STONE_LIGHT if j % 2 == 0 else Palette.STONE
 		_rounded(Rect2(outer.position + Vector2(1, j * h + 2), Vector2(t - 2, h - 4)), 7.0, col)
 		_rounded(Rect2(outer.position + Vector2(outer.size.x - t + 1, j * h + 2), Vector2(t - 2, h - 4)), 7.0, Palette.STONE if j % 2 == 0 else Palette.STONE_LIGHT)
+
+
+## Raised wooden planter bed: plank segments with grain, corner posts with caps and nails.
+func _draw_wood_frame(ps: Vector2) -> void:
+	var t := 18.0
+	var outer := Rect2(origin - Vector2(t, t), ps + Vector2(t, t) * 2.0)
+	_rounded(outer, 30.0, SignPanel.WOOD_DARK)
+	var n_h := maxi(2, int(round(outer.size.x / 150.0)))
+	var n_v := maxi(2, int(round(outer.size.y / 150.0)))
+	var tones := [SignPanel.WOOD, SignPanel.WOOD_LIGHT]
+	for i in n_h:
+		var w := outer.size.x / n_h
+		var col: Color = tones[i % 2]
+		_rounded(Rect2(outer.position + Vector2(i * w + 2, 2), Vector2(w - 4, t - 4)), 6.0, col)
+		_rounded(Rect2(outer.position + Vector2(i * w + 2, outer.size.y - t + 2), Vector2(w - 4, t - 4)), 6.0, tones[(i + 1) % 2])
+		draw_line(outer.position + Vector2(i * w + 12, t * 0.5), outer.position + Vector2(i * w + w - 12, t * 0.5), Color(SignPanel.WOOD_DARK, 0.35), 2.0)
+		draw_line(outer.position + Vector2(i * w + 12, outer.size.y - t * 0.5), outer.position + Vector2(i * w + w - 12, outer.size.y - t * 0.5), Color(SignPanel.WOOD_DARK, 0.35), 2.0)
+	for j in n_v:
+		var h := outer.size.y / n_v
+		_rounded(Rect2(outer.position + Vector2(2, j * h + 2), Vector2(t - 4, h - 4)), 6.0, tones[(j + 1) % 2])
+		_rounded(Rect2(outer.position + Vector2(outer.size.x - t + 2, j * h + 2), Vector2(t - 4, h - 4)), 6.0, tones[j % 2])
+		draw_line(outer.position + Vector2(t * 0.5, j * h + 12), outer.position + Vector2(t * 0.5, j * h + h - 12), Color(SignPanel.WOOD_DARK, 0.35), 2.0)
+		draw_line(outer.position + Vector2(outer.size.x - t * 0.5, j * h + 12), outer.position + Vector2(outer.size.x - t * 0.5, j * h + h - 12), Color(SignPanel.WOOD_DARK, 0.35), 2.0)
+	for p in [outer.position, outer.position + Vector2(outer.size.x - 32, 0), outer.position + Vector2(0, outer.size.y - 32), outer.end - Vector2(32, 32)]:
+		_rounded(Rect2(p, Vector2(32, 32)), 9.0, SignPanel.WOOD_DARK)
+		_rounded(Rect2(p + Vector2(2, 2), Vector2(28, 26)), 8.0, Color("8A5A34"))
+		draw_circle(p + Vector2(16, 16), 4.0, SignPanel.WOOD_DARK)
+		draw_circle(p + Vector2(15, 15), 1.6, Color("E7C79B"))

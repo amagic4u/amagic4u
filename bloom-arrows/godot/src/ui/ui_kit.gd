@@ -32,6 +32,24 @@ static func box(color: Color, radius: int = 24, border: Color = Color(0, 0, 0, 0
 	return sb
 
 
+## Chunky "3D" button face: thick darker bottom edge, light top rim; pressed state sinks.
+static func _chunky(fill: Color, edge: Color, depth: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fill
+	sb.set_corner_radius_all(28)
+	sb.border_color = edge
+	sb.border_width_bottom = depth
+	sb.border_width_top = 2
+	sb.border_width_left = 2
+	sb.border_width_right = 2
+	sb.anti_aliasing = true
+	sb.content_margin_top = 8 - (8 - depth) if depth < 8 else 0
+	sb.shadow_color = Color(0, 0, 0, 0.18)
+	sb.shadow_size = 4
+	sb.shadow_offset = Vector2(0, 4)
+	return sb
+
+
 static func label(text: String, size: int, color: Color = Palette.INK, align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -45,6 +63,13 @@ static func label(text: String, size: int, color: Color = Palette.INK, align: in
 
 ## Rounded button with >= 96px touch height by default.
 static func button(text: String, size: Vector2, fill: Color = Palette.ACCENT, text_color: Color = Palette.INK, font_size: int = 34) -> Button:
+	var edge := Palette.darken(fill, 0.28)
+	if fill == Palette.ACCENT:        # every "primary" button becomes leaf green
+		fill = Palette.BUTTON
+		edge = Palette.BUTTON_EDGE
+	elif fill == Palette.PAPER:       # every "secondary" button becomes cream paper
+		fill = Palette.BTN_CREAM
+		edge = Palette.BTN_CREAM_EDGE
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = size
@@ -53,9 +78,9 @@ static func button(text: String, size: Vector2, fill: Color = Palette.ACCENT, te
 	b.add_theme_font_size_override("font_size", font_size)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 		b.add_theme_color_override(c, text_color)
-	b.add_theme_stylebox_override("normal", box(fill, 28, Palette.darken(fill, 0.25), 0))
-	b.add_theme_stylebox_override("hover", box(fill, 28))
-	b.add_theme_stylebox_override("pressed", box(Palette.darken(fill, 0.12), 28))
+	b.add_theme_stylebox_override("normal", _chunky(fill, edge, 8))
+	b.add_theme_stylebox_override("hover", _chunky(fill, edge, 8))
+	b.add_theme_stylebox_override("pressed", _chunky(Palette.darken(fill, 0.06), edge, 3))
 	b.add_theme_stylebox_override("disabled", box(Palette.darken(fill, 0.35).lerp(Palette.BG, 0.5), 28))
 	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
 	b.pivot_offset = size * 0.5

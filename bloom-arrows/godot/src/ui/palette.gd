@@ -15,6 +15,10 @@ const INK := Color("1F2433")          # dark text / glyph
 const PAPER := Color("FFFFFF")
 const CREAM_TILE := Color("F3EBD8")   # base of special tiles
 const ACCENT := Color("F2A7C3")       # petals / buttons
+const BUTTON := Color("8FD07A")       # leaf-green primary button
+const BUTTON_EDGE := Color("4E9A4A")
+const BTN_CREAM := Color("FFF6DE")     # secondary button (cream paper)
+const BTN_CREAM_EDGE := Color("C9A878")
 const GOOD := Color("2E9E6B")
 const WARN := Color("D55E00")
 

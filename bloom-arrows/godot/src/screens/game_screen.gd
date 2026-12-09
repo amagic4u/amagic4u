@@ -30,8 +30,7 @@ var _stage_label: Label
 var _goal_label: Label
 var _score_label: Label
 var _combo_label: Label
-var _bar_bg: Panel
-var _bar_fill: Panel
+var _vine: VineBar
 var _toast: Label
 var _overlay: Control
 var mascot: Mascot
@@ -81,11 +80,11 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 
 func _build_ui() -> void:
 	add_child(Backdrop.new())
-	var band := Panel.new()
-	band.position = Vector2(14, 14 + _top)
-	band.size = Vector2(692, 246)
-	band.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.78), 36))
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var band := SignPanel.new()
+	band.position = Vector2(14, 12 + _top)
+	band.size = Vector2(692, 262)
+	band.frame = 11.0
+	band.radius = 34.0
 	add_child(band)
 
 	_stage_label = UIKit.label("스테이지 %d" % level.stage_id, 34, Palette.INK)
@@ -96,9 +95,6 @@ func _build_ui() -> void:
 	var portrait := Gardener.new()
 	portrait.position = Vector2(70, 66 + _top)
 	add_child(portrait)
-	var tools := ToolIcons.new()
-	tools.position = Vector2(300, 1168 + _by)
-	add_child(tools)
 	var pause := UIKit.button("II", Vector2(84, 84), Palette.PAPER, Palette.INK, 34)
 	pause.position = Vector2(620, 1130 + _by)
 	pause.pressed.connect(_on_pause)
@@ -118,25 +114,17 @@ func _build_ui() -> void:
 	_goal_label.size = Vector2(440, 50)
 	add_child(_goal_label)
 
-	_bar_bg = Panel.new()
-	_bar_bg.position = Vector2(40, 176 + _top)
-	_bar_bg.size = Vector2(640, 30)
-	_bar_bg.add_theme_stylebox_override("panel", UIKit.box(Palette.PANEL, 15))
-	_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_bar_bg)
-	_bar_fill = Panel.new()
-	_bar_fill.position = _bar_bg.position + Vector2(4, 4)
-	_bar_fill.size = Vector2(0, 22)
-	_bar_fill.add_theme_stylebox_override("panel", UIKit.box(Palette.TILE_COLORS[0], 11))
-	_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_bar_fill)
+	_vine = VineBar.new()
+	_vine.position = Vector2(40, 164 + _top)
+	_vine.size = Vector2(640, 48)
+	add_child(_vine)
 
-	_score_label = UIKit.label("0", 30, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	_score_label.position = Vector2(440, 214 + _top)
+	_score_label = UIKit.label("점수 0", 30, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
+	_score_label.position = Vector2(440, 218 + _top)
 	_score_label.size = Vector2(240, 34)
 	add_child(_score_label)
 	_combo_label = UIKit.label("", 34, Palette.WARN, HORIZONTAL_ALIGNMENT_LEFT)
-	_combo_label.position = Vector2(40, 210 + _top)
+	_combo_label.position = Vector2(40, 216 + _top)
 	_combo_label.size = Vector2(300, 40)
 	add_child(_combo_label)
 
@@ -200,7 +188,7 @@ func _refresh_hud() -> void:
 	var ratio := clampf(float(cur) / maxf(1.0, o.target_count), 0.0, 1.0)
 	if o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR:
 		_goal_label.text = "%s %d / %d 모으기" % [_glyph_word(o.target_color), mini(cur, o.target_count), o.target_count]
-		_bar_fill.add_theme_stylebox_override("panel", UIKit.box(Palette.tile_color(o.target_color), 11))
+		_vine.flower_color = Palette.tile_color(o.target_color)
 	else:
 		_goal_label.text = "점수 %d / %d" % [mini(cur, o.target_count), o.target_count]
 	var show_score := o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR
@@ -212,11 +200,12 @@ func _refresh_hud() -> void:
 		_punch(_score_label, 1.15)
 	elif not show_score:
 		_score_label.text = ""
-	var target_w := maxf(0.0, (_bar_bg.size.x - 8.0) * ratio)
 	if _bar_tw != null and _bar_tw.is_valid():
 		_bar_tw.kill()
+	if ratio > _vine.ratio + 0.001:
+		_vine.pulse()
 	_bar_tw = create_tween()
-	_bar_tw.tween_property(_bar_fill, "size:x", target_w, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_bar_tw.tween_property(_vine, "ratio", ratio, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var combo_text := "콤보 x%.1f" % Combo.multiplier_for(session.combo.combo) if session.combo.combo >= 2 else ""
 	if combo_text != _combo_label.text and combo_text != "":
 		_punch(_combo_label, 1.0 + minf(0.6, session.combo.combo * 0.12))
@@ -362,7 +351,7 @@ func _end(cleared: bool) -> void:
 	_show_result(cleared)
 
 
-func _overlay_base(title: String, title_color: Color) -> Control:
+func _overlay_base(title: String, _title_color: Color) -> Control:
 	if _overlay != null:
 		_overlay.queue_free()
 	_overlay = Control.new()
@@ -377,12 +366,16 @@ func _overlay_base(title: String, title_color: Color) -> Control:
 	content.position = Vector2(_lay["ox"], (float(_lay["h"]) - Layout.MIN_H) * 0.5)
 	content.size = Vector2(Layout.COLUMN_W, Layout.MIN_H)
 	_overlay.add_child(content)
-	var card := Panel.new()
+	var card := SignPanel.new()
 	card.position = Vector2(60, 330)
 	card.size = Vector2(600, 800)
-	card.add_theme_stylebox_override("panel", UIKit.box(Palette.BG, 40, Palette.PAPER, 6))
+	card.ropes = true
+	card.ribbon_y = 40.0
+	card.ribbon_h = 100.0
 	content.add_child(card)
-	var t := UIKit.label(title, 64, title_color)
+	var t := UIKit.label(title, 60, Palette.PAPER)
+	t.add_theme_color_override("font_outline_color", SignPanel.RIBBON_DARK)
+	t.add_theme_constant_override("outline_size", 8)
 	t.position = Vector2(60, 370)
 	t.size = Vector2(600, 100)
 	content.add_child(t)

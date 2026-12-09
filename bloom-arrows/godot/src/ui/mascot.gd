@@ -82,34 +82,106 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var bob := sin(_t * 2.4) * 3.0
 	var hop := -absf(sin(_hop * PI)) * 46.0 * _hop
-	var squash := 1.0 + sin(_t * 2.4) * 0.015
 	# Ground shadow
-	draw_set_transform(Vector2(0, 62), 0.0, Vector2(1.0, 0.28))
+	draw_set_transform(Vector2(0, 66), 0.0, Vector2(1.0, 0.28))
 	draw_circle(Vector2.ZERO, 58.0 * (1.0 + hop * 0.003), Color(0, 0, 0, 0.18))
-	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2(1.0 / squash, squash))
-	var body := Color("F4F9D9")
-	var edge := Color("9CCB74")
-	# Leaves (sway)
-	var sway := sin(_t * 2.0) * 0.12 + (0.25 if mood == Mood.SAD else 0.0)
-	_leaf(Vector2(-6, -66), -0.95 + sway, 1.0, Color("57B86A"))
-	_leaf(Vector2(6, -66), 0.95 + sway, 1.0, Color("3FA05A"))
-	if bloom > 0.02:
-		_flower(Vector2(0, -92), bloom)
+	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
+	var skin := Color("F8D3B0")
+	var skin_edge := Color("E0AE85")
+	var overall := Color("4F86C6")
+	var overall_dark := Color("3A6AA6")
+	var shirt := Color("FFF3D6")
+	var hair := Color("6B4430")
+	var arms_up := mood in [Mood.CHEER, Mood.HAPPY]
+	# boots
+	for sx in [-1.0, 1.0]:
+		draw_circle(Vector2(26 * sx, 62), 15.0, Color("5E3B20"))
+		draw_rect(Rect2(26 * sx - 15, 52, 30, 10), Color("5E3B20"))
+	# trousers + bib
+	draw_rect(Rect2(-36, 28, 72, 30), overall)
+	draw_rect(Rect2(-2, 34, 4, 22), overall_dark)
+	_rr(Rect2(-38, -4, 76, 40), 16.0, overall)
+	_rr(Rect2(-24, -2, 48, 32), 10.0, overall_dark)
+	_rr(Rect2(-16, 8, 32, 20), 6.0, overall)             # pocket
+	draw_circle(Vector2(0, 14), 6.0, Color("F2A7C3"))     # flower in the pocket
+	draw_circle(Vector2(0, 14), 2.5, Color("FFD35A"))
+	for sx in [-1.0, 1.0]:                                # straps + buttons
+		draw_line(Vector2(20 * sx, -2), Vector2(28 * sx, -22), overall, 9.0, true)
+		draw_circle(Vector2(20 * sx, 2), 4.0, Color("FFD35A"))
+	# sleeves + arms
+	var a_l := Vector2(-58, -28 if arms_up else 18)
+	var a_r := Vector2(58, -28 if arms_up else 18)
+	draw_line(Vector2(-34, -6), a_l, shirt, 15.0, true)
+	draw_line(Vector2(34, -6), a_r, shirt, 15.0, true)
+	draw_circle(a_l, 9.5, skin)
+	draw_circle(a_r, 9.5, skin)
+	if not arms_up:
+		_watering_can(a_r)
 	else:
-		draw_line(Vector2(0, -60), Vector2(0, -88), Color("3FA05A"), 7.0, true)
-		draw_circle(Vector2(0, -92), 9.0, Color("57B86A"))
-	# Body
-	draw_circle(Vector2(0, 0), 66.0, edge)
-	draw_circle(Vector2(0, -2), 61.0, body)
-	draw_circle(Vector2(-28, -34), 14.0, Color(1, 1, 1, 0.55))
-	# Little feet and arms
-	draw_circle(Vector2(-26, 60), 15.0, edge)
-	draw_circle(Vector2(26, 60), 15.0, edge)
-	var arm_up := mood in [Mood.CHEER, Mood.HAPPY]
-	draw_line(Vector2(-60, 6), Vector2(-86, -26 if arm_up else 14), edge, 9.0, true)
-	draw_line(Vector2(60, 6), Vector2(86, -26 if arm_up else 14), edge, 9.0, true)
+		_trowel(a_l)
+	# head
+	var hc := Vector2(0, -38)
+	draw_circle(hc + Vector2(-46, 10), 13.0, hair)          # braids
+	draw_circle(hc + Vector2(46, 10), 13.0, hair)
+	draw_circle(hc + Vector2(-46, 10), 5.0, Color("F2A7C3"))
+	draw_circle(hc + Vector2(46, 10), 5.0, Color("F2A7C3"))
+	draw_circle(hc, 52.0, skin_edge)
+	draw_circle(hc, 49.5, skin)
+	draw_arc(hc + Vector2(0, -6), 50.0, PI * 1.05, PI * 1.95, 20, hair, 12.0, true)   # fringe
+	# face (reuses the mood faces; scaled to fit the head)
+	draw_set_transform(Vector2(0, bob + hop) + hc + Vector2(0, 6), 0.0, Vector2(0.8, 0.8))
 	_face()
+	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
+	# straw hat
+	var brim := PackedVector2Array()
+	for i in 29:
+		var a := TAU * i / 28.0
+		brim.append(hc + Vector2(0, -34) + Vector2(cos(a) * 70, sin(a) * 17))
+	draw_colored_polygon(brim, Color("C9A24E"))
+	var brim_top := PackedVector2Array()
+	for i in 29:
+		var a := TAU * i / 28.0
+		brim_top.append(hc + Vector2(0, -37) + Vector2(cos(a) * 66, sin(a) * 14))
+	draw_colored_polygon(brim_top, Color("E8C97A"))
+	var dome := PackedVector2Array()
+	for i in 17:
+		var a := PI + PI * i / 16.0
+		dome.append(hc + Vector2(0, -38) + Vector2(cos(a) * 36, sin(a) * 34))
+	draw_colored_polygon(dome, Color("F0D88E"))
+	draw_rect(Rect2(hc.x - 36, hc.y - 50, 72, 11), Color("B5524A"))   # hat band
+	for i in 5:   # straw texture
+		draw_line(hc + Vector2(-60 + i * 30, -38), hc + Vector2(-56 + i * 30, -32), Color("C9A24E", 0.7), 2.0)
+	_flower(hc + Vector2(30, -58), maxf(bloom, 0.25))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _rr(r: Rect2, radius: float, col: Color) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.set_corner_radius_all(int(radius))
+	sb.anti_aliasing = true
+	draw_style_box(sb, r)
+
+
+func _watering_can(hand: Vector2) -> void:
+	var tilt := 0.35 if mood == Mood.HAPPY else 0.0
+	draw_set_transform(Vector2(0, sin(_t * 2.4) * 3.0 - absf(sin(_hop * PI)) * 46.0 * _hop) + hand, tilt, Vector2.ONE)
+	_rr(Rect2(-4, -14, 34, 26), 7.0, Color("6FA8DC"))
+	_rr(Rect2(-4, -14, 34, 9), 6.0, Color("9CC8EE"))
+	draw_line(Vector2(0, -12), Vector2(-14, -26), Color("4F86C6"), 4.0, true)      # handle
+	draw_line(Vector2(-14, -26), Vector2(-2, -22), Color("4F86C6"), 4.0, true)
+	draw_line(Vector2(28, 0), Vector2(46, -12), Color("4F86C6"), 6.0, true)        # spout
+	draw_circle(Vector2(48, -13), 5.0, Color("9CC8EE"))
+	if mood == Mood.HAPPY:
+		for i in 3:
+			var p := Vector2(52 + i * 3, -4 + fmod(_t * 70.0 + i * 17.0, 40.0))
+			draw_circle(p, 2.6, Color("BFE3F8", 0.9))
+	draw_set_transform(Vector2(0, sin(_t * 2.4) * 3.0 - absf(sin(_hop * PI)) * 46.0 * _hop), 0.0, Vector2.ONE)
+
+
+func _trowel(hand: Vector2) -> void:
+	draw_line(hand, hand + Vector2(-6, -26), Color("8A5A34"), 7.0, true)
+	draw_colored_polygon(PackedVector2Array([hand + Vector2(-14, -26), hand + Vector2(2, -26), hand + Vector2(-6, -48)]), Color("C9CED6"))
 
 
 func _face() -> void:

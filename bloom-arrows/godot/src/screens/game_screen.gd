@@ -110,21 +110,29 @@ func _build_ui() -> void:
 	add_child(_moves_label)
 
 	_goal_label = UIKit.label("", 34, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_goal_label.position = Vector2(40, 124 + _top)
-	_goal_label.size = Vector2(440, 50)
+	_goal_label.position = Vector2(40, 112 + _top)
+	_goal_label.size = Vector2(400, 50)
 	add_child(_goal_label)
 
 	_vine = VineBar.new()
-	_vine.position = Vector2(40, 164 + _top)
-	_vine.size = Vector2(640, 48)
+	if ArtLib.has("hud_bar"):
+		_vine.position = Vector2(30, 118 + _top)   # picture is 470x190; frame is ~80 px tall at this width
+		_vine.size = Vector2(340, 160)
+	else:
+		_vine.position = Vector2(40, 164 + _top)
+		_vine.size = Vector2(640, 48)
 	add_child(_vine)
 
 	_score_label = UIKit.label("점수 0", 30, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
 	_score_label.position = Vector2(440, 212 + _top)
+	if ArtLib.has("hud_bar"):
+		_score_label.position = Vector2(440, 196 + _top)
 	_score_label.size = Vector2(240, 34)
 	add_child(_score_label)
 	_combo_label = UIKit.label("", 34, Palette.WARN, HORIZONTAL_ALIGNMENT_LEFT)
 	_combo_label.position = Vector2(40, 212 + _top)
+	if ArtLib.has("hud_bar"):
+		_combo_label.position = Vector2(440, 150 + _top)
 	_combo_label.size = Vector2(300, 40)
 	add_child(_combo_label)
 

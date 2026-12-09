@@ -36,7 +36,33 @@ func _box(r: Rect2, col: Color, rad: float) -> void:
 	draw_style_box(sb, r)
 
 
+## Illustrated frame (flowers and wood from the art); the gauge inside is redrawn so it can show progress.
+func _draw_art(art: Texture2D) -> void:
+	var s := size.x / art.get_width()
+	var cy := size.y * 0.5
+	var top := cy - 91.0 * s          # capsule centre sits at y = 91 in the picture
+	draw_texture_rect(art, Rect2(0, top, art.get_width() * s, art.get_height() * s), false)
+	var cap := Rect2(55.0 * s, top + 67.0 * s, 358.0 * s, 48.0 * s)
+	_box(cap, Color("F3EBC8"), cap.size.y * 0.5)
+	var run := cap.size.x * ratio
+	if run > 2.0:
+		var fill := Rect2(cap.position, Vector2(maxf(run, cap.size.y), cap.size.y))
+		_box(fill, Color("6CB85A"), cap.size.y * 0.5)
+		_box(Rect2(fill.position + Vector2(4, 4), Vector2(fill.size.x - 8, fill.size.y * 0.38)), Color("A5DB7C"), cap.size.y * 0.2)
+	var c := Vector2(cap.position.x + maxf(run, cap.size.y * 0.5), cap.get_center().y)
+	if ratio > 0.02:
+		var r := (cap.size.y * 0.42) * (1.0 + 0.25 * sin(_pulse * PI))
+		for i in 6:
+			var a := TAU * i / 6.0 + 0.3
+			draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.62, r * 0.46, flower_color)
+		draw_circle(c, r * 0.42, Color("FFD35A"))
+
+
 func _draw() -> void:
+	var art := ArtLib.tex("hud_bar")
+	if art != null:
+		_draw_art(art)
+		return
 	var w := size.x
 	var cy := size.y * 0.5
 	var th := 26.0

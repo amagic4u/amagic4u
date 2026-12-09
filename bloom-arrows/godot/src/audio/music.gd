@@ -33,15 +33,18 @@ const TRACKS := {
 # Imported/licensed-by-user music files. Loop points come from tools/prepare_music.py.
 const FILE_TRACKS := {
 	"marbles": {"path": "res://assets/audio/bgm_marbles.ogg", "loop_offset": 10.385},
+	"sunbeams": {"path": "res://assets/audio/bgm_sunbeams.ogg", "loop_offset": 2.5},   # 96 BPM, 16-bar loop
 }
 # Per-track playback gain (linear) so every track sits at about -21 LUFS in game; SFX stay on top.
-const TRACK_GAIN := {"marbles": 0.71, "garden": 0.51, "calm": 0.40}
+const TRACK_GAIN := {"marbles": 0.71, "sunbeams": 0.71, "garden": 0.51, "calm": 0.40}
 
 
 ## "garden" (in-game) prefers the imported file when it is present, otherwise falls back to the synth track.
 static func resolve(name: String) -> String:
 	if name == "garden" and ResourceLoader.exists(FILE_TRACKS["marbles"]["path"]):
 		return "marbles"
+	if name == "calm" and ResourceLoader.exists(FILE_TRACKS["sunbeams"]["path"]):
+		return "sunbeams"   # home, garden and result screens
 	return name
 
 

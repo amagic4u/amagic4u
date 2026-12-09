@@ -72,6 +72,17 @@ static func icon(name: String, px: float) -> TextureRect:
 	return r
 
 
+## Rewarded-ad button: TV badge (with "광고" caption) on the left, short reward text centred.
+static func ad_button(text: String, sz: Vector2, color: Color, font_px: int = 30) -> Button:
+	var b := button(text, sz, color, Palette.INK, font_px)
+	var badge := AdBadge.new()
+	var px := minf(sz.y - 34.0, 56.0)
+	badge.size = Vector2(px, px)
+	badge.position = Vector2(26.0, (sz.y - px) * 0.5 - 1.0)
+	b.add_child(badge)
+	return b
+
+
 static func label(text: String, size: int, color: Color = Palette.INK, align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := Label.new()
 	l.text = text

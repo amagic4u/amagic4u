@@ -86,7 +86,7 @@ func _build() -> void:
 	add_child(mascot)
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 
-	_box_btn = UIKit.button("선물 상자 (광고)", Vector2(250, 76), Palette.PAPER, Palette.INK, 26)
+	_box_btn = UIKit.ad_button("선물 상자", Vector2(250, 84), Palette.PAPER, 28)
 	_box_btn.position = Vector2(445, 772 + _mid)
 	_box_btn.pressed.connect(_on_box)
 	add_child(_box_btn)
@@ -158,7 +158,7 @@ func offer_offline_double(seeds: int) -> void:
 	l.position = Vector2(40, y + 190)
 	l.size = Vector2(640, 60)
 	ov.add_child(l)
-	var b := UIKit.button("광고 보고 2배 (+%d)" % seeds, Vector2(460, 96), Palette.ACCENT, Palette.INK, 32)
+	var b := UIKit.ad_button("×2  (+%d)" % seeds, Vector2(460, 96), Palette.ACCENT, 36)
 	b.position = Vector2(130, y + 290)
 	b.pressed.connect(func():
 		ads.request(AdPolicy.Placement.OFFLINE_DOUBLE, "offline", func():

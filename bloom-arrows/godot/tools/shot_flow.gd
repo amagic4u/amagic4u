@@ -25,6 +25,12 @@ func _init() -> void:
 			meta.profile.garden.slots[2]["level"] = 4
 			meta.profile.garden.plant(8, now)
 			meta.profile.garden.plant(9, now - 100.0)
+	if what == "card":
+		var img := await ShareCard.render(root, 12, 3, 4820)
+		img.save_png(out)
+		print("saved ", out)
+		quit()
+		return
 	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:

@@ -163,7 +163,8 @@ func _build_ui() -> void:
 	add_child(_toast)
 
 	mascot = Mascot.new()
-	mascot.position = Vector2(120, 1140 + _by)
+	mascot.position = Vector2(112, 1168 + _by)
+	mascot.scale = Vector2(1.12, 1.12)
 	mascot.z_index = 5
 	add_child(mascot)
 	mascot.react(Mascot.Mood.HAPPY, "이어 볼까요?", 2.4)
@@ -433,10 +434,10 @@ func _show_result(cleared: bool) -> void:
 	var primary_used := false
 	var ad_btn: Button = null
 	if cleared and not _reward.is_empty() and ads != null and ads.can_offer(AdPolicy.Placement.DOUBLE_REWARD, _attempt_id):
-		ad_btn = UIKit.button("광고 보고 보상 2배", Vector2(480, 92), Palette.ACCENT, Palette.INK, 30)
+		ad_btn = UIKit.ad_button("×2 보상", Vector2(480, 92), Palette.ACCENT, 34)
 		primary_used = true
 	elif not cleared and session.moves_left <= 0 and ads != null and ads.can_offer(AdPolicy.Placement.REVIVE_MOVES, _attempt_id):
-		ad_btn = UIKit.button("광고 보고 이동 +%d 이어하기" % REVIVE_MOVES, Vector2(480, 92), Palette.ACCENT, Palette.INK, 30)
+		ad_btn = UIKit.ad_button("이동 +%d 이어하기" % REVIVE_MOVES, Vector2(480, 92), Palette.ACCENT, 32)
 		primary_used = true
 	if ad_btn != null:
 		ad_btn.position = Vector2(120, y)
@@ -468,10 +469,31 @@ func _show_result(cleared: bool) -> void:
 	main_btn.pressed.connect(func(): finished.emit(cleared, level.stage_id, session.score, session.collected))
 	ov.add_child(main_btn)
 	y += 102.0
-	var menu := UIKit.button("메뉴", Vector2(480, 84), Palette.PAPER, Palette.INK, 30)
+	var menu := UIKit.button("메뉴", Vector2(480 if not cleared else 290, 84), Palette.PAPER, Palette.INK, 30)
 	menu.position = Vector2(120, y)
 	menu.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(menu)
+	if cleared:
+		var share := UIKit.button("카드 저장", Vector2(180, 84), Palette.PAPER, Palette.INK, 26)
+		share.position = Vector2(420, y)
+		share.pressed.connect(func(): _save_share_card(share))
+		ov.add_child(share)
+
+
+## Renders the result card and writes it to Pictures (or the app folder). The Android share sheet needs a plugin.
+func _save_share_card(btn: Button) -> void:
+	btn.disabled = true
+	var img := await ShareCard.render(self, level.stage_id, _star_count(), session.score)
+	var path := ""
+	if img != null:
+		path = ShareCard.save(img, level.stage_id)
+	btn.disabled = false
+	if path == "":
+		mascot.react(Mascot.Mood.OOPS, "카드를 저장하지 못했어요", 2.5)
+	else:
+		btn.text = "저장됨"
+		mascot.react(Mascot.Mood.HAPPY, "카드를 저장했어요!", 2.5)
+		print("share card saved: ", path)
 
 
 ## Rewarded revive: a few extra moves on the same board, then play continues.

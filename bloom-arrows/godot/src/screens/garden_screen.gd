@@ -78,7 +78,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_merge_btn.position = Vector2(40, 1130 + _by)
 	_merge_btn.pressed.connect(_on_merge)
 	add_child(_merge_btn)
-	_boost_btn = UIKit.button("성장 가속 (광고)", Vector2(224, 96), Palette.PAPER, Palette.INK, 26)
+	_boost_btn = UIKit.ad_button("성장 가속", Vector2(224, 96), Palette.PAPER, 26)
 	_boost_btn.position = Vector2(405, 1130 + _by)
 	_boost_btn.pressed.connect(_on_boost)
 	add_child(_boost_btn)

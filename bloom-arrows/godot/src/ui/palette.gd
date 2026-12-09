@@ -6,7 +6,11 @@ extends RefCounted
 const BG := Color("F7EDD9")           # warm cream
 const BG_DEEP := Color("EBDDBF")
 const PANEL := Color("26324A")        # night-garden board
-const PANEL_WELL := Color("1D2638")   # empty cell wells
+const PANEL_WELL := Color("2E2218")   # soil wells under the tiles (dark enough for 3:1 against every tile colour)
+const SOIL := Color("4A3A2A")
+const STONE := Color("A9A598")
+const STONE_LIGHT := Color("CBC7BA")
+const STONE_DARK := Color("7F7B6F")
 const INK := Color("1F2433")          # dark text / glyph
 const PAPER := Color("FFFFFF")
 const CREAM_TILE := Color("F3EBD8")   # base of special tiles

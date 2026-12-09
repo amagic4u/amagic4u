@@ -90,8 +90,9 @@ func _draw() -> void:
 	if board == null:
 		return
 	var ps := panel_size()
-	_rounded(Rect2(origin + Vector2(0, 8), ps), 28.0, Color(0, 0, 0, 0.22))
-	_rounded(Rect2(origin, ps), 28.0, Palette.PANEL)
+	_rounded(Rect2(origin + Vector2(-8, 6), ps + Vector2(16, 16)), 32.0, Color(0, 0, 0, 0.25))
+	_draw_stone_ring(ps)
+	_rounded(Rect2(origin, ps), 22.0, Palette.SOIL)
 	_draw_frame(ps)
 	for y in board.height:
 		for x in board.width:
@@ -169,8 +170,6 @@ func _leaf_at(pos: Vector2, angle: float, len: float, col: Color) -> void:
 ## Vines, leaves and little blossoms around the board, so it reads as a garden bed.
 func _draw_frame(ps: Vector2) -> void:
 	var greens := [Color("3FA05A"), Color("57B86A"), Color("2F7A4B")]
-	var rim := Color("5B6C8C")
-	draw_rect(Rect2(origin + Vector2(10, 10), ps - Vector2(20, 20)), Color(0, 0, 0, 0), false)
 	var corners := [[origin, 1.0, 1.0], [origin + Vector2(ps.x, 0), -1.0, 1.0], [origin + Vector2(0, ps.y), 1.0, -1.0], [origin + ps, -1.0, -1.0]]
 	var k := 0
 	for c in corners:
@@ -188,4 +187,22 @@ func _draw_frame(ps: Vector2) -> void:
 			var a := TAU * i / 5.0
 			draw_circle(p + Vector2(cos(a), sin(a)) * 9.0, 7.0, Palette.ACCENT)
 		draw_circle(p, 5.0, Color("FFD35A"))
-	draw_rect(Rect2(origin + Vector2(30, ps.y - 4), Vector2(ps.x - 60, 8)), rim.darkened(0.4), true)
+
+
+## Dry-stone border like the concept art: alternating light/dark blocks with seams.
+func _draw_stone_ring(ps: Vector2) -> void:
+	var t := 16.0   # ring thickness
+	var outer := Rect2(origin - Vector2(t, t), ps + Vector2(t, t) * 2.0)
+	_rounded(outer, 34.0, Palette.STONE_DARK)
+	var n_h := maxi(2, int(round(outer.size.x / 74.0)))
+	var n_v := maxi(2, int(round(outer.size.y / 74.0)))
+	for i in n_h:
+		var w := outer.size.x / n_h
+		var col := Palette.STONE if i % 2 == 0 else Palette.STONE_LIGHT
+		_rounded(Rect2(outer.position + Vector2(i * w + 2, 1), Vector2(w - 4, t - 2)), 7.0, col)
+		_rounded(Rect2(outer.position + Vector2(i * w + 2, outer.size.y - t + 1), Vector2(w - 4, t - 2)), 7.0, Palette.STONE_LIGHT if i % 2 == 0 else Palette.STONE)
+	for j in n_v:
+		var h := outer.size.y / n_v
+		var col := Palette.STONE_LIGHT if j % 2 == 0 else Palette.STONE
+		_rounded(Rect2(outer.position + Vector2(1, j * h + 2), Vector2(t - 2, h - 4)), 7.0, col)
+		_rounded(Rect2(outer.position + Vector2(outer.size.x - t + 1, j * h + 2), Vector2(t - 2, h - 4)), 7.0, Palette.STONE if j % 2 == 0 else Palette.STONE_LIGHT)

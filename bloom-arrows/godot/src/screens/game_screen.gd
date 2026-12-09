@@ -62,12 +62,18 @@ func _build_ui() -> void:
 	add_child(band)
 
 	_stage_label = UIKit.label("스테이지 %d" % level.stage_id, 34, Palette.INK)
-	_stage_label.position = Vector2(110, 36)
-	_stage_label.size = Vector2(500, 56)
+	_stage_label.position = Vector2(130, 36)
+	_stage_label.size = Vector2(340, 56)
 	add_child(_stage_label)
 
-	var pause := UIKit.button("II", Vector2(88, 88), Palette.PAPER, Palette.INK, 36)
-	pause.position = Vector2(24, 24)
+	var portrait := Gardener.new()
+	portrait.position = Vector2(70, 66)
+	add_child(portrait)
+	var tools := ToolIcons.new()
+	tools.position = Vector2(300, 1168)
+	add_child(tools)
+	var pause := UIKit.button("II", Vector2(84, 84), Palette.PAPER, Palette.INK, 34)
+	pause.position = Vector2(620, 1130)
 	pause.pressed.connect(_on_pause)
 	add_child(pause)
 
@@ -81,7 +87,7 @@ func _build_ui() -> void:
 	add_child(_moves_label)
 
 	_goal_label = UIKit.label("", 34, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_goal_label.position = Vector2(40, 118)
+	_goal_label.position = Vector2(40, 124)
 	_goal_label.size = Vector2(440, 50)
 	add_child(_goal_label)
 

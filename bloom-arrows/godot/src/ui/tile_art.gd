@@ -26,6 +26,9 @@ static func _poly(key: String) -> PackedVector2Array:
 				var a := -PI / 2.0 + i * PI / 5.0
 				var r := 0.62 if i % 2 == 0 else 0.27
 				pts.append(Vector2(cos(a), sin(a)) * r)
+		"arrow":
+			pts = PackedVector2Array([Vector2(0, -0.52), Vector2(0.38, -0.08), Vector2(0.14, -0.08), Vector2(0.14, 0.46),
+				Vector2(-0.14, 0.46), Vector2(-0.14, -0.08), Vector2(-0.38, -0.08)])
 		"spark":
 			for i in 8:
 				var a := i * PI / 4.0
@@ -76,8 +79,9 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 
 	ci.draw_set_transform(center + Vector2(0, -cell * 0.02 * sc), 0.0, Vector2(s, s))
 	if t.type == Tile.Type.ARROW:
-		ci.draw_set_transform(center + Vector2(0, -cell * 0.02 * sc), 0.0, Vector2(s, s) * 0.56)
-	_draw_symbol(ci, t, base, alpha)
+		_draw_arrow_tile(ci, center + Vector2(0, -cell * 0.02 * sc), s, t, base, alpha)
+	else:
+		_draw_symbol(ci, t, base, alpha)
 	ci.draw_set_transform(center + Vector2(0, -cell * 0.02 * sc), 0.0, Vector2(s, s))
 	_draw_obstacle(ci, t, alpha)
 
@@ -103,23 +107,38 @@ static func _base_color(t: Tile) -> Color:
 			return Palette.CREAM_TILE
 
 
+## Direction arrow in the middle + a small white badge with the colour-shape in the corner.
+## The shape badge is what makes colours distinguishable without colour vision; the arrow is the visual theme.
+static func _draw_arrow_tile(ci: CanvasItem, center: Vector2, s: float, t: Tile, base: Color, alpha: float) -> void:
+	var ink := Palette.glyph_color(base)
+	ci.draw_set_transform(center + Vector2(0.05, 0.06) * s, t.dir * PI / 2.0, Vector2(s, s) * 0.62)
+	ci.draw_colored_polygon(_poly("arrow"), _a(ink, alpha * 0.93))
+	ci.draw_set_transform(center + Vector2(-0.285, -0.285) * s, 0.0, Vector2(s, s) * 0.23)
+	ci.draw_colored_polygon(_circle(0.74, 22), _a(Color(1, 1, 1, 0.92), alpha))
+	_shape(ci, t.color_id, Palette.INK, alpha)
+
+
+static func _shape(ci: CanvasItem, color_id: int, ink: Color, alpha: float) -> void:
+	match posmod(color_id, 5):
+		0:
+			ci.draw_colored_polygon(_poly("circle"), _a(ink, alpha * 0.95))
+		1:
+			ci.draw_colored_polygon(_poly("diamond"), _a(ink, alpha * 0.95))
+		2:
+			ci.draw_colored_polygon(_poly("triangle"), _a(ink, alpha * 0.95))
+		3:
+			ci.draw_colored_polygon(_poly("star"), _a(ink, alpha * 0.95))
+		4:
+			for p in [Vector2(0, -0.2), Vector2(0.2, 0), Vector2(0, 0.2), Vector2(-0.2, 0)]:
+				ci.draw_colored_polygon(_circle(0.17, 14, p), _a(ink, alpha * 0.95))
+			ci.draw_colored_polygon(_circle(0.1, 10), _a(Color(1, 1, 1, 0.92), alpha))
+
+
 static func _draw_symbol(ci: CanvasItem, t: Tile, base: Color, alpha: float) -> void:
 	var ink := Palette.glyph_color(base)
 	match t.type:
 		Tile.Type.ARROW:
-			match posmod(t.color_id, 5):
-				0:
-					ci.draw_colored_polygon(_poly("circle"), _a(ink, alpha * 0.92))
-				1:
-					ci.draw_colored_polygon(_poly("diamond"), _a(ink, alpha * 0.92))
-				2:
-					ci.draw_colored_polygon(_poly("triangle"), _a(ink, alpha * 0.92))
-				3:
-					ci.draw_colored_polygon(_poly("star"), _a(ink, alpha * 0.92))
-				4:
-					for p in [Vector2(0, -0.2), Vector2(0.2, 0), Vector2(0, 0.2), Vector2(-0.2, 0)]:
-						ci.draw_colored_polygon(_circle(0.17, 14, p), _a(ink, alpha * 0.92))
-					ci.draw_colored_polygon(_circle(0.12, 10), _a(base, alpha))
+			_shape(ci, t.color_id, ink, alpha)
 		Tile.Type.BOMB:
 			ci.draw_colored_polygon(_circle(0.3, 24, Vector2(0, 0.06)), _a(Palette.INK, alpha))
 			ci.draw_colored_polygon(_circle(0.07, 10, Vector2(-0.1, -0.04)), _a(Color.WHITE, alpha * 0.6))
@@ -130,9 +149,11 @@ static func _draw_symbol(ci: CanvasItem, t: Tile, base: Color, alpha: float) -> 
 				var col := Palette.TILE_COLORS[i]
 				ci.draw_arc(Vector2(0, 0.14), 0.4 - i * 0.07, PI, TAU, 20, _a(col, alpha), 0.075, true)
 		Tile.Type.JUMP:
-			var zig := PackedVector2Array([Vector2(-0.18, 0.32), Vector2(0.18, 0.2), Vector2(-0.18, 0.08), Vector2(0.18, -0.04)])
-			ci.draw_polyline(zig, _a(Palette.INK, alpha), 0.05, true)
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(0, -0.36), Vector2(0.22, -0.12), Vector2(-0.22, -0.12)]), _a(Palette.INK, alpha))
+			# Stack of filled chevrons (a spring pointing up). Filled shapes stay crisp at small sizes.
+			for i in 3:
+				var y := -0.16 + i * 0.2
+				ci.draw_colored_polygon(PackedVector2Array([Vector2(-0.3, y + 0.14), Vector2(0, y - 0.12), Vector2(0.3, y + 0.14),
+					Vector2(0.3, y + 0.28), Vector2(0, y + 0.02), Vector2(-0.3, y + 0.28)]), _a(Palette.INK, alpha))
 		Tile.Type.PORTAL:
 			var tint := Palette.PORTAL_TINTS[posmod(t.portal_pair - 1, Palette.PORTAL_TINTS.size())]
 			for i in 3:

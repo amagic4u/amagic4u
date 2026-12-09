@@ -88,7 +88,7 @@ func _build_ui() -> void:
 	add_child(band)
 
 	_stage_label = UIKit.label("스테이지 %d" % level.stage_id, 34, Palette.INK)
-	_stage_label.position = Vector2(130, 56 + _top)
+	_stage_label.position = Vector2(130, 40 + _top)
 	_stage_label.size = Vector2(340, 56)
 	add_child(_stage_label)
 
@@ -111,13 +111,15 @@ func _build_ui() -> void:
 
 	_goal_label = UIKit.label("", 34, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	_goal_label.position = Vector2(40, 112 + _top)
+	if ArtLib.has("hud_bar"):
+		_goal_label.size = Vector2(400, 50)
 	_goal_label.size = Vector2(400, 50)
 	add_child(_goal_label)
 
 	_vine = VineBar.new()
 	if ArtLib.has("hud_bar"):
-		_vine.position = Vector2(30, 118 + _top)   # picture is 470x190; frame is ~80 px tall at this width
-		_vine.size = Vector2(340, 160)
+		_vine.position = Vector2(28, 160 + _top)   # full-width bar; height 80 = frame height
+		_vine.size = Vector2(664, 80)
 	else:
 		_vine.position = Vector2(40, 164 + _top)
 		_vine.size = Vector2(640, 48)
@@ -126,13 +128,16 @@ func _build_ui() -> void:
 	_score_label = UIKit.label("점수 0", 30, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
 	_score_label.position = Vector2(440, 212 + _top)
 	if ArtLib.has("hud_bar"):
-		_score_label.position = Vector2(440, 196 + _top)
+		_score_label.position = Vector2(130, 82 + _top)
+		_score_label.size = Vector2(340, 34)
+		_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_score_label.size = Vector2(240, 34)
 	add_child(_score_label)
 	_combo_label = UIKit.label("", 34, Palette.WARN, HORIZONTAL_ALIGNMENT_LEFT)
 	_combo_label.position = Vector2(40, 212 + _top)
 	if ArtLib.has("hud_bar"):
-		_combo_label.position = Vector2(440, 150 + _top)
+		_combo_label.position = Vector2(290, 118 + _top)
+		_combo_label.size = Vector2(190, 40)
 	_combo_label.size = Vector2(300, 40)
 	add_child(_combo_label)
 

@@ -36,13 +36,33 @@ func _box(r: Rect2, col: Color, rad: float) -> void:
 	draw_style_box(sb, r)
 
 
-## Illustrated frame (flowers and wood from the art); the gauge inside is redrawn so it can show progress.
+## Illustrated frame stretched only through plain-wood stretches, so flowers and daisies keep their shape.
+## [src_from, src_to, stretchable] in picture pixels (picture is 470 wide).
+const _SEGS := [[0, 100, false], [100, 150, true], [150, 200, false], [200, 270, true], [270, 320, false], [320, 370, true], [370, 470, false]]
+
+
 func _draw_art(art: Texture2D) -> void:
-	var s := size.x / art.get_width()
-	var cy := size.y * 0.5
-	var top := cy - 91.0 * s          # capsule centre sits at y = 91 in the picture
-	draw_texture_rect(art, Rect2(0, top, art.get_width() * s, art.get_height() * s), false)
-	var cap := Rect2(55.0 * s, top + 67.0 * s, 358.0 * s, 48.0 * s)
+	var sy := size.y / 130.0           # frame occupies picture y 30..150; scaled to fill the control height
+	var fixed := 0.0
+	var flex := 0.0
+	for sg in _SEGS:
+		if sg[2]:
+			flex += sg[1] - sg[0]
+		else:
+			fixed += sg[1] - sg[0]
+	var sx := sy                      # fixed parts keep the picture's proportions
+	var kx := maxf((size.x - fixed * sx) / flex, 0.1)   # stretch factor of the plain-wood parts
+	var top := -30.0 * sy
+	var x := 0.0
+	var map: Array = []               # [src_from, src_to, dst_from, dst_to] per segment
+	for sg in _SEGS:
+		var wdt: float = (sg[1] - sg[0]) * (kx if sg[2] else sx)
+		draw_texture_rect_region(art, Rect2(x, top, wdt, art.get_height() * sy), Rect2(sg[0], 0, sg[1] - sg[0], art.get_height()))
+		map.append([sg[0], sg[1], x, x + wdt])
+		x += wdt
+	var cx0 := _map_x(map, 55.0)
+	var cx1 := _map_x(map, 413.0)
+	var cap := Rect2(cx0, top + 67.0 * sy, cx1 - cx0, 48.0 * sy)
 	_box(cap, Color("F3EBC8"), cap.size.y * 0.5)
 	var run := cap.size.x * ratio
 	if run > 2.0:
@@ -56,6 +76,13 @@ func _draw_art(art: Texture2D) -> void:
 			var a := TAU * i / 6.0 + 0.3
 			draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.62, r * 0.46, flower_color)
 		draw_circle(c, r * 0.42, Color("FFD35A"))
+
+
+func _map_x(map: Array, src: float) -> float:
+	for m in map:
+		if src <= m[1]:
+			return m[2] + (src - m[0]) / (m[1] - m[0]) * (m[3] - m[2])
+	return map[map.size() - 1][3]
 
 
 func _draw() -> void:

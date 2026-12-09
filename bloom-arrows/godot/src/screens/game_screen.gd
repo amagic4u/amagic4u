@@ -88,7 +88,7 @@ func _build_ui() -> void:
 	add_child(band)
 
 	_stage_label = UIKit.label("스테이지 %d" % level.stage_id, 34, Palette.INK)
-	_stage_label.position = Vector2(130, 36 + _top)
+	_stage_label.position = Vector2(130, 56 + _top)
 	_stage_label.size = Vector2(340, 56)
 	add_child(_stage_label)
 
@@ -101,11 +101,11 @@ func _build_ui() -> void:
 	add_child(pause)
 
 	var moves_title := UIKit.label("남은 이동", 24, Palette.INK)
-	moves_title.position = Vector2(480, 30 + _top)
+	moves_title.position = Vector2(480, 54 + _top)
 	moves_title.size = Vector2(216, 32)
 	add_child(moves_title)
 	_moves_label = UIKit.label("0", 72, Palette.INK)
-	_moves_label.position = Vector2(480, 56 + _top)
+	_moves_label.position = Vector2(480, 74 + _top)
 	_moves_label.size = Vector2(216, 90)
 	add_child(_moves_label)
 
@@ -120,11 +120,11 @@ func _build_ui() -> void:
 	add_child(_vine)
 
 	_score_label = UIKit.label("점수 0", 30, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	_score_label.position = Vector2(440, 218 + _top)
+	_score_label.position = Vector2(440, 212 + _top)
 	_score_label.size = Vector2(240, 34)
 	add_child(_score_label)
 	_combo_label = UIKit.label("", 34, Palette.WARN, HORIZONTAL_ALIGNMENT_LEFT)
-	_combo_label.position = Vector2(40, 216 + _top)
+	_combo_label.position = Vector2(40, 212 + _top)
 	_combo_label.size = Vector2(300, 40)
 	add_child(_combo_label)
 
@@ -491,7 +491,7 @@ func _on_pause() -> void:
 	resume.position = Vector2(120, 490)
 	resume.pressed.connect(_resume)
 	ov.add_child(resume)
-	SettingsPanel.build(ov, audio, meta, 90.0, 625.0, 540.0, false)
+	SettingsPanel.build(ov, audio, meta, 140.0, 625.0, 440.0, false)
 	var quit := UIKit.button("메뉴로", Vector2(480, 96), Palette.PAPER, Palette.INK, 32)
 	quit.position = Vector2(120, 1010)
 	quit.pressed.connect(func(): quit_requested.emit())

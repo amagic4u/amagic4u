@@ -34,14 +34,14 @@ func _box(r: Rect2, col: Color, rad: float) -> void:
 func _draw_art() -> bool:
 	var sb: StyleBoxTexture
 	if ropes:
-		sb = ArtLib.nine("panel_popup", 70, 90, 70, 70)
+		sb = ArtLib.nine("panel_popup", 70, 90, 70, 120)
 	else:
 		sb = ArtLib.nine("hud_sign", 120, 90, 120, 90)
 	if sb == null:
 		return false
 	draw_style_box(sb, Rect2(Vector2.ZERO, size))
 	if not ropes:   # cream plate so dark HUD text stays readable on the wood
-		_box(Rect2(34, 40, size.x - 68, size.y - 78), Color(PAPER_IN, 0.93), 26.0)
+		_box(Rect2(48, 40, size.x - 96, size.y - 66), Color(PAPER_IN, 0.88), 24.0)
 	return true
 
 

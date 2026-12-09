@@ -8,6 +8,11 @@ const VOICES := 6
 var sound_on := true
 var vibration_on := true
 var volume := 0.8
+var music_on := true
+var music_volume := 0.35
+var _music: AudioStreamPlayer
+var _music_name := ""
+var _ducked := false
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _last_play := {}
@@ -18,6 +23,49 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
+
+
+func play_music(name: String) -> void:
+	_music_name = name
+	if _music == null:
+		_music = AudioStreamPlayer.new()
+		add_child(_music)
+	if not music_on:
+		_music.stop()
+		return
+	if not Music.is_ready(name):
+		# Render on a worker thread (takes seconds on phones); start playing once finished.
+		WorkerThreadPool.add_task(func():
+			Music.get_track(name)
+			if is_instance_valid(self):
+				_on_track_ready.call_deferred(name))
+		return
+	var stream := Music.get_track(name)
+	if _music.stream != stream or not _music.playing:
+		_music.stream = stream
+		_music.play()
+	_apply_music_volume()
+
+
+func _on_track_ready(name: String) -> void:
+	if name == _music_name:
+		play_music(name)
+
+
+func set_music_on(on: bool) -> void:
+	music_on = on
+	if _music_name != "":
+		play_music(_music_name)
+
+
+func duck(on: bool) -> void:
+	_ducked = on
+	_apply_music_volume()
+
+
+func _apply_music_volume() -> void:
+	if _music != null:
+		_music.volume_db = linear_to_db(music_volume * (0.4 if _ducked else 1.0))
 
 
 func play(name: String) -> void:

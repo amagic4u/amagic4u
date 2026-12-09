@@ -28,6 +28,7 @@ var _bar_bg: Panel
 var _bar_fill: Panel
 var _toast: Label
 var _overlay: Control
+var mascot: Mascot
 
 
 func start(p_level: LevelDef, p_audio: GameAudio) -> void:
@@ -43,17 +44,15 @@ func start(p_level: LevelDef, p_audio: GameAudio) -> void:
 	add_child(view)
 	view.setup(session.board, Vector2(24, BOARD_ORIGIN_Y), 672.0)
 	_refresh_hud()
+	audio.play_music("garden")
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = Palette.BG
-	bg.size = Vector2(720, 1280)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	var band := ColorRect.new()
-	band.color = Palette.BG_DEEP
-	band.size = Vector2(720, 250)
+	add_child(Backdrop.new())
+	var band := Panel.new()
+	band.position = Vector2(14, 14)
+	band.size = Vector2(692, 246)
+	band.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.78), 36))
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(band)
 
@@ -106,16 +105,17 @@ func _build_ui() -> void:
 	_toast = UIKit.label("", 64, Palette.PAPER)
 	_toast.add_theme_color_override("font_outline_color", Palette.INK)
 	_toast.add_theme_constant_override("outline_size", 14)
-	_toast.position = Vector2(60, 1010)
+	_toast.position = Vector2(60, 560)
+	_toast.z_index = 10
 	_toast.size = Vector2(600, 100)
 	_toast.modulate.a = 0.0
 	add_child(_toast)
 
-	var hint_txt := UIKit.label("3칸 이상 같은 모양과 색을 이어 보세요", 26, Palette.INK)
-	hint_txt.position = Vector2(40, 1150)
-	hint_txt.size = Vector2(640, 40)
-	hint_txt.modulate.a = 0.75
-	add_child(hint_txt)
+	mascot = Mascot.new()
+	mascot.position = Vector2(120, 1140)
+	mascot.z_index = 5
+	add_child(mascot)
+	mascot.react(Mascot.Mood.HAPPY, "이어 볼까요?", 2.4)
 
 
 func _refresh_hud() -> void:
@@ -166,6 +166,8 @@ func _drag_to(pt: Vector2) -> void:
 		audio.play_step(_path.size() - 1)
 	elif not _path.has(c) and PathRules.is_step_allowed(session.board, _path[-1], c):
 		_path.append(c)
+		if _path.size() == Combo.BLOOM_LENGTH:
+			mascot.react(Mascot.Mood.HAPPY, "블룸 간다!", 1.0)
 		audio.play_step(_path.size() - 1)
 		audio.haptic(8)
 	else:
@@ -188,6 +190,7 @@ func _commit() -> void:
 		audio.play("reject")
 		audio.haptic(25)
 		_show_toast(_reason_text(r.validation), Palette.WARN, 44)
+		mascot.react(Mascot.Mood.OOPS, "앗, 안 이어져요", 1.4)
 		return
 	view.play_removal(snap)
 	match r.tier:
@@ -195,16 +198,21 @@ func _commit() -> void:
 			audio.play("full_bloom")
 			audio.haptic(40)
 			_show_toast("풀 블룸! +%d" % r.score_gained, Palette.PAPER, 64)
+			mascot.react(Mascot.Mood.CHEER, "대단해요!", 1.8)
 		Combo.Tier.BLOOM:
 			audio.play("bloom")
 			audio.haptic(30)
 			_show_toast("블룸! +%d" % r.score_gained, Palette.PAPER, 56)
+			mascot.react(Mascot.Mood.CHEER, "꽃이 피었어요!", 1.6)
 		_:
 			audio.play("pop")
 			_show_toast("+%d" % r.score_gained, Palette.PAPER, 48)
+			mascot.react(Mascot.Mood.HAPPY, "좋아요!", 1.0)
 	if r.soft_refreshed and r.state == PuzzleSession.State.IN_PROGRESS:
 		_show_toast("보드를 섞었어요", Palette.PAPER, 40)
 	_refresh_hud()
+	if r.state == PuzzleSession.State.IN_PROGRESS and session.moves_left <= 3:
+		mascot.react(Mascot.Mood.WORRIED, "이동이 얼마 안 남았어요", 2.0)
 	if r.state != PuzzleSession.State.IN_PROGRESS:
 		_end(r.state == PuzzleSession.State.CLEARED)
 
@@ -234,6 +242,7 @@ func _show_toast(text: String, color: Color, size_px: int) -> void:
 func _end(cleared: bool) -> void:
 	_ended = true
 	audio.play("win" if cleared else "lose")
+	mascot.react(Mascot.Mood.CHEER if cleared else Mascot.Mood.SAD, "해냈어요!" if cleared else "다시 해 봐요", 5.0)
 	audio.haptic(50 if cleared else 30)
 	await get_tree().create_timer(0.55).timeout
 	_show_result(cleared)
@@ -262,6 +271,7 @@ func _overlay_base(title: String, title_color: Color) -> Control:
 
 
 func _show_result(cleared: bool) -> void:
+	audio.play_music("calm")
 	var ov := _overlay_base("클리어!" if cleared else "아쉬워요", Palette.GOOD if cleared else Palette.INK)
 	var stat := UIKit.label("점수 %d\n남은 이동 %d" % [session.score, session.moves_left], 38)
 	stat.position = Vector2(60, 490)
@@ -288,6 +298,7 @@ func _on_pause() -> void:
 		return
 	audio.play("button")
 	_paused = true
+	audio.duck(true)
 	_dragging = false
 	_path = []
 	view.set_path(_path)
@@ -296,6 +307,7 @@ func _on_pause() -> void:
 	resume.position = Vector2(120, 490)
 	resume.pressed.connect(func():
 		_paused = false
+		audio.duck(false)
 		_overlay.queue_free())
 	ov.add_child(resume)
 	var snd := UIKit.button("", Vector2(480, 96), Palette.PAPER, Palette.INK, 32)
@@ -308,6 +320,7 @@ func _on_pause() -> void:
 	vib.position = Vector2(120, 730)
 	snd.pressed.connect(func():
 		audio.sound_on = not audio.sound_on
+		audio.set_music_on(audio.sound_on)
 		refresh.call())
 	vib.pressed.connect(func():
 		audio.vibration_on = not audio.vibration_on

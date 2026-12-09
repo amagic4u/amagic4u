@@ -92,6 +92,7 @@ func _draw() -> void:
 	var ps := panel_size()
 	_rounded(Rect2(origin + Vector2(0, 8), ps), 28.0, Color(0, 0, 0, 0.22))
 	_rounded(Rect2(origin, ps), 28.0, Palette.PANEL)
+	_draw_frame(ps)
 	for y in board.height:
 		for x in board.width:
 			var c := cell_center(Vector2i(x, y))
@@ -148,3 +149,43 @@ func _rounded(r: Rect2, radius: float, col: Color) -> void:
 	sb.set_corner_radius_all(int(radius))
 	sb.anti_aliasing = true
 	draw_style_box(sb, r)
+
+
+func _leaf_at(pos: Vector2, angle: float, len: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 9:
+		var a := float(i) / 8.0
+		pts.append(Vector2(sin(PI * a) * len * 0.3, -a * len))
+	for i in range(8, -1, -1):
+		var a := float(i) / 8.0
+		pts.append(Vector2(-sin(PI * a) * len * 0.3, -a * len))
+	var xf := Transform2D(angle, pos)
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(xf * p)
+	draw_colored_polygon(out, col)
+
+
+## Vines, leaves and little blossoms around the board, so it reads as a garden bed.
+func _draw_frame(ps: Vector2) -> void:
+	var greens := [Color("3FA05A"), Color("57B86A"), Color("2F7A4B")]
+	var rim := Color("5B6C8C")
+	draw_rect(Rect2(origin + Vector2(10, 10), ps - Vector2(20, 20)), Color(0, 0, 0, 0), false)
+	var corners := [[origin, 1.0, 1.0], [origin + Vector2(ps.x, 0), -1.0, 1.0], [origin + Vector2(0, ps.y), 1.0, -1.0], [origin + ps, -1.0, -1.0]]
+	var k := 0
+	for c in corners:
+		var pos: Vector2 = c[0]
+		var sx: float = c[1]
+		var sy: float = c[2]
+		for j in 3:
+			var ang := (-0.4 + j * 0.9) * sx * sy + (PI if sy > 0 else 0.0) * 0.0
+			var dir := Vector2(sx * (0.3 + j * 0.45), sy * (1.0 - j * 0.3)).normalized()
+			_leaf_at(pos + dir * 6.0, dir.angle() + PI / 2.0, 46.0 - j * 6.0, greens[(j + k) % 3])
+		k += 1
+	# Blossoms on the two top corners
+	for p in [origin + Vector2(22, 4), origin + Vector2(ps.x - 22, 4), origin + Vector2(ps.x * 0.5, -2)]:
+		for i in 5:
+			var a := TAU * i / 5.0
+			draw_circle(p + Vector2(cos(a), sin(a)) * 9.0, 7.0, Palette.ACCENT)
+		draw_circle(p, 5.0, Color("FFD35A"))
+	draw_rect(Rect2(origin + Vector2(30, ps.y - 4), Vector2(ps.x - 60, 8)), rim.darkened(0.4), true)

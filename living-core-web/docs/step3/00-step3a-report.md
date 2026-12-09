@@ -5,44 +5,59 @@
 - `living-core-web/step3-core` = `step2-blade`의 `git archive HEAD` 복사본 + 아래 변경. 빌드 ID `step3.0-core-a`, package name `living-core-web-step3-core`.
 - step1/step2 파일 해시 (`git ls-files` 전체의 sha256sum 합산): 작업 전 `122d17bc474c797922a795f253bcbe4344c35e0cdd28f94e6e9d2306fe7dbf4b`, 작업 후 동일.
 
-## 2. 변경 (step2-blade 대비 src: 4개 파일, +25/-13)
+## 2. 변경 (step2-blade 대비 src: 4개 파일, +21/-9)
 | 파일 | 내용 |
 |---|---|
 | `src/render/scene.ts` | `camera.setTarget(..., false, true, true)` (cloneAlphaBetaRadius=true) 및 매 프레임 `alpha=CAMERA_ALPHA`, `beta=CAMERA_BETA` 재지정 |
 | `src/core/input.ts` | 순수 함수 `moveToWorld(fwd, moveX, moveY)` 추가 |
 | `src/main.ts` | 입력 변환을 `moveToWorld` 호출로 교체, 미사용 `right` 제거, BUILD_ID 변경 |
-| `src/game/combat.ts` | `aimFacing` 우선순위 변경 및 export |
+| `src/game/combat.ts` | `aimFacing` export + 주석 (우선순위는 STEP 2 원본과 동일, 보완 지시로 복원) |
 - 원인 확인: Babylon 9.38.1 소스(`arcRotateCamera.pure.js` L1315-1342)에서 `setTarget`은 `cloneAlphaBetaRadius`가 false(기본)이면 `rebuildAnglesAndRadius()`를 호출한다. 이전 [추정]이 라이브러리 소스로 확인됨.
 - 보간 k, 점프 프레이밍, shake, 적 중심 프레이밍은 무변경.
 
-## 3. aim 분리 규칙 (구현)
-공격 시작(약공격, 강공격 해제, Storm Breaker) 시: 1) `SOFT_LOCK_RANGE`(4, 기존값) 안의 최근접 대상 방향, 2) 대상 없음 + 스틱 입력 > 0.2이면 스틱 방향, 3) 둘 다 없으면 현재 facing 유지. `ch.yaw`만 변경하며 이동 벡터와 위치는 변경하지 않음. 대시는 기존대로 이동 방향.
+## 3. aim 규칙 (보완 지시로 확정, STEP 2 계약 유지)
+1) 스틱 크기 > 0.2이면 스틱 방향, 2) 아니면 `SOFT_LOCK_RANGE`(4) 안 최근접 대상 방향, 3) 둘 다 없으면 현재 facing 유지. 이동 벡터와 aim은 별개 값이며 `ch.yaw`만 변경. 대시는 기존 규칙. 1차 구현(대상 우선)은 기존 시험 2건과 충돌하여 철회됨 (커밋 `8ad338c`에 포함, 보완 커밋에서 복원).
 
-## 4. 신규 시험 (+26개)
-`tests/unit/camera-yaw.test.ts` (8), `input-basis.test.ts` (4), `aim-separation.test.ts` (7 x 2 Hz = 14).
-- 카메라 시험은 수정 전 코드로 되돌려 실행했을 때 6개 FAIL (최대 alpha 변화 약 1.38 rad)하고 수정 후 8/8 PASS (alpha, beta 변화 정확히 0)함을 확인.
-- 허용 오차는 만들지 않고 초기값 불변(`toBe(0)`)으로 판정.
+## 4. 시험
+- 기존 단위 157개: **157/157 PASS** (`combat.test.ts` 28/28 포함, 무수정).
+- 신규 36개 PASS: `camera-yaw` 8, `input-basis` 4, `aim-separation` 24 (직접 우선순위 6 + 30/60Hz 각 9). 1차 `aim-separation`의 대상 우선 가정 케이스는 신규 파일 내에서 지시표 기준으로 교체.
+- 전체 193/193 PASS, typecheck PASS, build PASS (컨테이너, vitest).
+- 카메라 시험은 수정 전 코드로 되돌리면 6개 FAIL (alpha 최대 변화 약 1.38 rad).
 
-## 5. 검증 결과 (환경 구분)
-| 항목 | 결과 | 환경 |
+## 5. E2E (headless Chromium, SwiftShader, Pixel 7 에뮬레이션; 회차별 기록, 합산하지 않음)
+| 회차 | step3-core | 대조군: STEP 2 원본(`git archive f9ea321` 복사본, 별도 폴더) |
 |---|---|---|
-| typecheck, build | PASS | 컨테이너 |
-| 기존 단위 시험 | 157개 중 **155 PASS, 2 FAIL** | 컨테이너, vitest |
-| 신규 단위 시험 | 26 PASS | 컨테이너 |
-| 전체 | 183개 중 181 PASS, 2 FAIL | |
-| E2E (`run-e2e-step2_6.cjs --model=final`) | 3회 실행: 1회차 FAIL 2건 (A.B1 터치 4연타 판정, 의존 항목 A.R1), 2회차와 3회차 FAIL 0 (PASS 75, PASS emulated 10) | headless Chromium, SwiftShader, Pixel 7 에뮬레이션 |
-| W9 `w9.cjs` (원본 스크립트 무수정) | 16개 시나리오 전부 cam0, cam1 alpha = -2.356194490192345, beta 0.95 (이동 전후 동일). 화면 투영 이동: up dx 3.8 dy -59.4, down dx -4.1 dy 65.5, left dx -68 dy 7.7, right dx 69.5 dy -7.8 | headless PC, SwiftShader |
-| W9 항목 9 브라우저 재측정 | **NOT RUN** (해당 시나리오 스크립트를 식별하지 못함. `w9f.cjs`는 월드 덤프 출력). 단위 시험으로 동일 조건(대상 반대 방향 이동 중 공격 적중) 확인 | |
-| W9.5 C1/C3 측정 하네스 | **NOT RUN** | |
-| Android STEP 3-A | **NOT TESTED**. 기존 Android 결과(STEP 2 빌드, Adreno 830)와 별개 | |
+| 1 | PASS 75, FAIL 0 | PASS, FAIL 0 |
+| 2 | **FAIL 2 (A.B1, A.R1)** | PASS |
+| 3 | PASS | PASS |
+| 4 | **FAIL 2 (A.B1, A.R1)** | **FAIL 2 (A.B1, A.R1)** |
+| 5 | PASS | PASS |
+| 6 | PASS | PASS |
+- 이번 보완 후 step3-core: 6회 중 2회 FAIL. 1차 구현 때 3회 중 1회 FAIL까지 포함하면 9회 중 3회. STEP 2 원본 대조군도 6회 중 1회 FAIL (동일 증상).
+- 실패 양상: swings는 L1>L2>L3>L4 도달, 판정 `B1`이 NOT TESTED. A.R1은 A.B1 실패에 종속 (B 배열 첫 항목 NOT TESTED).
+- 원인 [추정]: `bladeManual.ts`의 B1은 combo4 이벤트 시각 기준 벽시계 3초 안 터치 4회 입력 필요. 소프트웨어 렌더 저FPS에서 타이밍 의존. STEP 2 원본에서도 재현되므로 STEP 3-A 변경이 만든 회귀는 아님. 단 step3 발생률이 높아 보이나 표본(6회)이 작아 차이는 통계적으로 확정 불가.
+- A.B1/A.R1 별도 시나리오 단독 재실행은 하지 않음 (E2E 스크립트가 분리 실행 옵션을 제공하지 않음, 대체 스크립트 작성 금지 지시). 위 반복 실행이 재현성 증거.
 
-## 6. 미해결 문제 (중요)
-1. **기존 시험 2건 FAIL (`combat.test.ts` "target behind the player: front slash misses, spin (L4) hits", 30Hz와 60Hz).** 이 시험은 STEP 2 규격 "스틱 방향이 소프트락을 덮어쓴다"를 명시적으로 검증한다 (대상이 뒤에 있고 스틱을 앞으로 누른 채 공격하면 L1이 빗나감). 이번 지시(이동 중 공격이 대상 방향을 향함, 이동과 대상이 반대인 경우 포함)는 이 규격과 정면 충돌한다. 시험은 삭제하거나 기대값을 바꾸지 않았다. **지휘 측 결정 필요**: (a) 새 규칙 채택 + 해당 시험을 새 규격으로 개정 승인, (b) 대상이 스틱 반대편 일정 각도 밖이면 스틱 우선 같은 절충 규칙 정의 (각도 수치는 G1 미정, 임의 설정하지 않음).
-2. E2E A.B1 1회 FAIL: 판정 기준은 3초 안 터치 공격 4회 입력(`bladeManual.ts`)이며 swings는 L1>L2>L3>L4 도달. aim과 무관한 타이밍 문제로 [추정]되며 재실행 2회 PASS. 근거 없는 단정은 하지 않으며 동일 조건 재현 횟수가 부족함.
-3. 카메라 alpha/beta는 매 프레임 상수로 덮어쓰므로 이후 카메라 연출(컷신 등)이 필요하면 별도 설계 필요.
-4. 실제 GPU, Android 실기기에서의 체감은 미확인.
+## 6. W9, 항목 9, W9.5 (headless PC, SwiftShader, 원본 스크립트 무수정, 출력은 scratchpad)
+- `w9.cjs` 16개 시나리오: alpha는 모든 cam0, cam1에서 -2.356194 (설계값), beta 0.95. 화면 투영 이동 up (3.8, -59.4), down (-4.1, 65.5), left (-68, 7.7), right (69.5, -7.8).
+- W9 항목 9 (`w9f.cjs`): yawBefore 0, yawAtAttack -0.7853981633974484, 목표 HP 120 -> 120 (미적중). **원래 FAIL 측정값과 동일.** 스틱 우선 계약을 복원했으므로 예상된 결과이며 G1 W11 요건(조준 분리)과의 충돌은 해소되지 않음. 판정을 바꾸지 않음. 별도 조준 입력 없이 W11을 만족시키는 규칙은 지휘 측 결정 필요.
+- W9.5 C1/C3: `e3.cjs`는 카메라 고정 주입(`freeze:'design'`)이라 현행 동작 증거가 아니므로 자연 카메라용 `e3n.cjs` (960x540, 방향별 3회, 새 페이지) 사용.
 
-## 7. 다음 단계 권고
-- 6-1 결정 후 해당 시험 개정 또는 규칙 절충.
-- W9 항목 9와 W9.5 C1/C3를 step3-core로 브라우저 재측정 (시나리오 스크립트 지정 필요).
-- 그 후 STEP 3-B (일반 적 AI, 스폰) 또는 Android 빌드 경로 중 선택.
+| 방향 | screenSteady 평균 (deg) | alphaStart | alphaEnd | STEP 2 보존값 (alphaStart -> alphaEnd 평균) |
+|---|---|---|---|---|
+| up | 82.894 | -2.356 | -2.356 | 93.76 (-2.488 -> -2.472) |
+| down | -97.288 | -2.356 | -2.356 | -84.25 (-2.488 -> -2.532) |
+| left | -180 | -2.356 | -2.356 | -165.334 (-2.488 -> -2.336) |
+| right | 0 | -2.356 | -2.356 | 7.699 (-2.488 -> -2.64) |
+- C3(yaw 불변): 4방향 x 3회 전부 alpha 변화 0 (범위 0). C1(방향 일치): up은 +90 쪽, down -90 쪽, right 0, left ±180 로 사분면 일치. 수치 허용 오차는 G1 미정이라 판정 기준을 추가하지 않고 값만 기록.
+- 대각선(e3.cjs 키보드/터치)과 터치(e3t) 사이클은 실행하지 않음.
+
+## 7. 미해결
+1. W9 항목 9 FAIL 유지 (위 6항, 결정 필요).
+2. E2E A.B1/A.R1 간헐 FAIL (원본에도 존재, 5항).
+3. Android 실기기: **NOT TESTED**. 기존 STEP 2 결과(Adreno 830)와 별개.
+4. 실제 GPU 미검증.
+
+## 8. 무결성
+- step1/step2 해시 합산: 작업 전후 `122d17bc474c797922a795f253bcbe4344c35e0cdd28f94e6e9d2306fe7dbf4b` 동일.
+- `tests/e2e/results/`(15MB 이상)는 Git 추적에서 제외, 삭제하지 않음.

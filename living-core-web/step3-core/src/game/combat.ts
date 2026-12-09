@@ -285,18 +285,18 @@ function nearestTarget(w: CombatWorld, range: number): Target | null {
 }
 
 /**
- * Facing at action start (STEP 3-A aim separation). The move vector never decides the aim when a target exists:
- * 1. a target inside SOFT_LOCK_RANGE wins (nearest), 2. else the stick direction, 3. else keep the current facing.
- * Only ch.yaw is written; position and movement are untouched.
+ * Facing at action start (STEP 2 contract, kept in STEP 3-A). Priority:
+ * 1. stick magnitude > 0.2 -> stick direction, 2. else nearest target inside SOFT_LOCK_RANGE, 3. else keep facing.
+ * The aim is a separate value from the move vector: only ch.yaw is written, position and movement are untouched.
  */
 export function aimFacing(w: CombatWorld, ix: number, iz: number): void {
   const ch = w.player.ch;
-  const t = nearestTarget(w, SOFT_LOCK_RANGE);
-  if (t) {
-    ch.yaw = Math.atan2(t.x - ch.x, t.z - ch.z);
+  if (Math.hypot(ix, iz) > 0.2) {
+    ch.yaw = Math.atan2(ix, iz);
     return;
   }
-  if (Math.hypot(ix, iz) > 0.2) ch.yaw = Math.atan2(ix, iz);
+  const t = nearestTarget(w, SOFT_LOCK_RANGE);
+  if (t) ch.yaw = Math.atan2(t.x - ch.x, t.z - ch.z);
 }
 
 /** Is a target inside a move's hit shape for the player's current pose? */

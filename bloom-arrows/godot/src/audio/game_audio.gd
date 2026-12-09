@@ -9,7 +9,7 @@ var sound_on := true
 var vibration_on := true
 var volume := 0.8
 var music_on := true
-var music_volume := 0.35
+var music_volume := 1.0
 var _music: AudioStreamPlayer
 var _music_name := ""
 var _ducked := false
@@ -25,8 +25,9 @@ func _ready() -> void:
 		_players.append(p)
 
 
-func play_music(name: String) -> void:
-	_music_name = name
+func play_music(requested: String) -> void:
+	var name := Music.resolve(requested)
+	_music_name = requested
 	if _music == null:
 		_music = AudioStreamPlayer.new()
 		add_child(_music)
@@ -40,8 +41,9 @@ func play_music(name: String) -> void:
 			if is_instance_valid(self):
 				_on_track_ready.call_deferred(name))
 		return
-	var stream := Music.get_track(name)
+	var stream := Music.get_stream(name)
 	if _music.stream != stream or not _music.playing:
+		_music.stop()
 		_music.stream = stream
 		_music.play()
 	_apply_music_volume()
@@ -65,7 +67,7 @@ func duck(on: bool) -> void:
 
 func _apply_music_volume() -> void:
 	if _music != null:
-		_music.volume_db = linear_to_db(music_volume * (0.4 if _ducked else 1.0))
+		_music.volume_db = linear_to_db(music_volume * Music.gain_for(Music.resolve(_music_name)) * (0.4 if _ducked else 1.0))
 
 
 func play(name: String) -> void:

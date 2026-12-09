@@ -65,14 +65,14 @@ static func _mix(parts: Array) -> AudioStreamWAV:
 	return w
 
 
-## Pentatonic step sound, rises with path length (index 0..).
+## D-major-compatible pentatonic step sound (A4 base: A B C# E F#) to sit with the BGM, rises with path length (index 0..).
 static func step(i: int) -> AudioStreamWAV:
 	var k := clampi(i, 0, 11)
 	var key := "step%d" % k
 	if not _cache.has(key):
 		var scale := [0, 2, 4, 7, 9]
 		var semis: int = scale[k % 5] + 12 * (k / 5)
-		_cache[key] = tone(392.0 * pow(2.0, semis / 12.0), 0.11, 0.45, "tri")
+		_cache[key] = tone(440.0 * pow(2.0, semis / 12.0), 0.11, 0.45, "tri")
 	return _cache[key]
 
 
@@ -82,19 +82,19 @@ static func get_sfx(name: String) -> AudioStreamWAV:
 	var s: AudioStreamWAV
 	match name:
 		"pop":
-			s = tone(520.0, 0.14, 0.5, "sine", 0.8)
+			s = tone(587.33, 0.14, 0.5, "sine", 0.8)
 		"bloom":
-			s = _mix([[0.0, tone(523.25, 0.25, 0.4)], [0.07, tone(659.25, 0.25, 0.4)], [0.14, tone(783.99, 0.35, 0.4)]])
+			s = _mix([[0.0, tone(587.33, 0.25, 0.4)], [0.07, tone(739.99, 0.25, 0.4)], [0.14, tone(880.0, 0.35, 0.4)]])
 		"full_bloom":
-			s = _mix([[0.0, tone(523.25, 0.3, 0.35)], [0.07, tone(659.25, 0.3, 0.35)], [0.14, tone(783.99, 0.3, 0.35)], [0.21, tone(1046.5, 0.5, 0.4)]])
+			s = _mix([[0.0, tone(587.33, 0.3, 0.35)], [0.07, tone(739.99, 0.3, 0.35)], [0.14, tone(880.0, 0.3, 0.35)], [0.21, tone(1174.66, 0.5, 0.4)]])
 		"reject":
 			s = tone(180.0, 0.12, 0.35, "square", -0.25)
 		"button":
 			s = tone(660.0, 0.06, 0.35, "tri")
 		"win":
-			s = _mix([[0.0, tone(523.25, 0.25, 0.4)], [0.12, tone(659.25, 0.25, 0.4)], [0.24, tone(783.99, 0.25, 0.4)], [0.36, tone(1046.5, 0.6, 0.45)]])
+			s = _mix([[0.0, tone(587.33, 0.25, 0.4)], [0.12, tone(739.99, 0.25, 0.4)], [0.24, tone(880.0, 0.25, 0.4)], [0.36, tone(1174.66, 0.6, 0.45)]])
 		"lose":
-			s = _mix([[0.0, tone(392.0, 0.3, 0.35, "tri")], [0.18, tone(311.13, 0.5, 0.35, "tri")]])
+			s = _mix([[0.0, tone(440.0, 0.3, 0.35, "tri")], [0.18, tone(369.99, 0.5, 0.35, "tri")]])
 		_:
 			s = tone(440.0, 0.05)
 	_cache[name] = s

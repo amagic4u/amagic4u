@@ -13,21 +13,51 @@ const PENT := [0, 2, 4, 7, 9]
 const TRACKS := {
 	"garden": {
 		"bpm": 104.0,
-		"roots": [48, 45, 41, 43, 48, 45, 41, 43],
+		"roots": [50, 47, 43, 45, 50, 47, 43, 45],
 		"minor": [false, true, false, false, false, true, false, false],
 		"melody": [[2, -1, 1, 0, 1, -1, 2, -1], [3, -1, 2, 1, 2, -1, 0, -1], [4, -1, 3, 2, 3, -1, 2, -1], [2, -1, 3, 2, 1, -1, 0, -1],
 			[2, -1, 1, 0, 1, -1, 2, 3], [4, -1, 3, 2, 3, -1, 4, -1], [5, -1, 4, 3, 4, -1, 2, -1], [3, -1, 2, 1, 0, -1, -1, -1]],
-		"melody_base": 67, "pad_vol": 0.10, "mel_vol": 0.22, "bass_vol": 0.20, "tick": true,
+		"melody_base": 69, "pad_vol": 0.10, "mel_vol": 0.22, "bass_vol": 0.20, "tick": true,
 	},
 	"calm": {
 		"bpm": 72.0,
-		"roots": [45, 41, 48, 43, 45, 41, 48, 43],
+		"roots": [47, 43, 50, 45, 47, 43, 50, 45],
 		"minor": [true, false, false, false, true, false, false, false],
 		"melody": [[4, -1, -1, -1, 2, -1, -1, -1], [3, -1, -1, -1, 1, -1, -1, -1], [2, -1, -1, 3, 4, -1, -1, -1], [2, -1, -1, -1, 0, -1, -1, -1],
 			[4, -1, -1, -1, 3, -1, 2, -1], [3, -1, -1, -1, 1, -1, -1, -1], [2, -1, 3, -1, 4, -1, -1, -1], [5, -1, -1, -1, -1, -1, -1, -1]],
-		"melody_base": 69, "pad_vol": 0.16, "mel_vol": 0.16, "bass_vol": 0.14, "tick": false,
+		"melody_base": 71, "pad_vol": 0.16, "mel_vol": 0.16, "bass_vol": 0.14, "tick": false,
 	},
 }
+
+
+# Imported/licensed-by-user music files. Loop points come from tools/prepare_music.py.
+const FILE_TRACKS := {
+	"marbles": {"path": "res://assets/audio/bgm_marbles.ogg", "loop_offset": 10.385},
+}
+# Per-track playback gain (linear) so every track sits at about -21 LUFS in game; SFX stay on top.
+const TRACK_GAIN := {"marbles": 0.71, "garden": 0.51, "calm": 0.40}
+
+
+## "garden" (in-game) prefers the imported file when it is present, otherwise falls back to the synth track.
+static func resolve(name: String) -> String:
+	if name == "garden" and ResourceLoader.exists(FILE_TRACKS["marbles"]["path"]):
+		return "marbles"
+	return name
+
+
+static func gain_for(name: String) -> float:
+	return TRACK_GAIN.get(name, 0.5)
+
+
+static func get_stream(name: String) -> AudioStream:
+	if FILE_TRACKS.has(name):
+		var s := load(FILE_TRACKS[name]["path"]) as AudioStreamOggVorbis
+		if s != null:
+			s.loop = true
+			s.loop_offset = FILE_TRACKS[name]["loop_offset"]
+			return s
+		return get_track("garden")
+	return get_track(name)
 
 
 static func get_track(name: String) -> AudioStreamWAV:
@@ -46,6 +76,8 @@ static func get_track(name: String) -> AudioStreamWAV:
 
 
 static func is_ready(name: String) -> bool:
+	if FILE_TRACKS.has(name):
+		return true
 	_mutex.lock()
 	var r: bool = _cache.has(name)
 	_mutex.unlock()

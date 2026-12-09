@@ -1,0 +1,1385 @@
+{
+  "app": {
+    "blade": {
+      "asset": "BLADE_blockout_v0.glb",
+      "assetStatus": "TEMPORARY_BLOCKOUT",
+      "clips": 18,
+      "current": "Idle",
+      "nodes": [
+        "BLADE",
+        "EnergyEffects",
+        "Eyes",
+        "Head",
+        "Head_primitive0",
+        "Head_primitive1",
+        "Head_primitive2",
+        "Hips",
+        "LeftArm",
+        "LeftArm_primitive0",
+        "LeftArm_primitive1",
+        "LeftArm_primitive2",
+        "LeftBlade",
+        "LeftBlade_primitive0",
+        "LeftBlade_primitive1",
+        "LeftLeg",
+        "LeftLeg_primitive0",
+        "LeftLeg_primitive1",
+        "RightArm",
+        "RightArm_primitive0",
+        "RightArm_primitive1",
+        "RightArm_primitive2",
+        "RightBlade",
+        "RightBlade_primitive0",
+        "RightBlade_primitive1",
+        "RightLeg",
+        "RightLeg_primitive0",
+        "RightLeg_primitive1",
+        "Torso",
+        "Torso_primitive0",
+        "Torso_primitive1"
+      ]
+    },
+    "character": {
+      "grounded": true,
+      "jumpBuffer": 0,
+      "jumps": 5,
+      "landings": 5,
+      "respawns": 0,
+      "timeSinceGrounded": 0,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "x": 5.700665415947665,
+      "y": 0.03107457118031931,
+      "yaw": 2.178053248384911,
+      "z": -9.119448209953367
+    },
+    "combat": {
+      "action": "none",
+      "anim": {
+        "clip": "Idle",
+        "t": 0.18333333333332658
+      },
+      "comboIndex": 2,
+      "dashCd": 0,
+      "hp": 100,
+      "move": null,
+      "stats": {
+        "combos4": 8,
+        "damage": 448,
+        "dashes": 2,
+        "dodges": 0,
+        "heavies": 0,
+        "hits": 32,
+        "hurts": 0,
+        "kills": 2,
+        "misses": 9,
+        "stormHitsTotal": 0,
+        "storms": 0,
+        "swings": 37
+      },
+      "stormCd": 0,
+      "t": 6.183,
+      "targets": [
+        {
+          "alive": true,
+          "damage": 0,
+          "hits": 0,
+          "hp": 120,
+          "id": "dummy_a",
+          "kind": "dummy",
+          "x": 3.5,
+          "z": -3.5
+        },
+        {
+          "alive": true,
+          "damage": 76,
+          "hits": 6,
+          "hp": 44,
+          "id": "dummy_b",
+          "kind": "dummy",
+          "x": 6.04,
+          "z": 0.73
+        },
+        {
+          "alive": true,
+          "damage": 0,
+          "hits": 0,
+          "hp": 120,
+          "id": "dummy_c",
+          "kind": "dummy",
+          "x": 5.5,
+          "z": -6
+        },
+        {
+          "alive": true,
+          "damage": 108,
+          "hits": 6,
+          "hp": 52,
+          "id": "drone_a",
+          "kind": "drone",
+          "x": -3.77,
+          "z": -9.59
+        }
+      ]
+    },
+    "config": {
+      "autopilot": "",
+      "forceTouch": false,
+      "hud": true,
+      "hz": 60,
+      "loop": {
+        "hz": 60,
+        "maxFrameDeltaMs": 250,
+        "maxStepsPerFrame": 5
+      },
+      "maxDpr": 1.5,
+      "shadowMapSize": 1024,
+      "stressMs": 0
+    },
+    "events": [
+      {
+        "t": 62047,
+        "type": "hidden"
+      },
+      {
+        "detail": "autosave attempts=1 ",
+        "t": 62051,
+        "type": "save-ok"
+      },
+      {
+        "t": 85376,
+        "type": "visible"
+      },
+      {
+        "detail": "640x269 landscape-primary",
+        "t": 108370,
+        "type": "resize"
+      },
+      {
+        "detail": "640x269 landscape-primary",
+        "t": 108374,
+        "type": "resize"
+      },
+      {
+        "detail": "640x317 landscape-primary",
+        "t": 108405,
+        "type": "resize"
+      },
+      {
+        "detail": "slot_1 attempts=1 ",
+        "t": 131618,
+        "type": "save-ok"
+      },
+      {
+        "detail": "slot_1 attempts=1 ",
+        "t": 136123,
+        "type": "save-ok"
+      },
+      {
+        "detail": "411x779 portrait-primary",
+        "t": 152073,
+        "type": "resize"
+      },
+      {
+        "detail": "411x779 portrait-primary",
+        "t": 152113,
+        "type": "resize"
+      },
+      {
+        "detail": "411x731 portrait-primary",
+        "t": 152136,
+        "type": "resize"
+      },
+      {
+        "detail": "slot_1 attempts=1 ",
+        "t": 160163,
+        "type": "save-ok"
+      }
+    ],
+    "gpuTimer": {
+      "gpuFrameMsLastSecAvg": null,
+      "timerQuerySupported": false
+    },
+    "inputStats": {
+      "actionConsumed": {
+        "attack": 62,
+        "dash": 2,
+        "heavy": 0,
+        "skill": 0
+      },
+      "actionPresses": {
+        "attack": 62,
+        "dash": 2,
+        "heavy": 0,
+        "skill": 0
+      },
+      "heldClears": 1,
+      "jumpConsumed": 5,
+      "jumpPresses": 5
+    },
+    "loopStats": {
+      "clampedFrames": 0,
+      "droppedMs": 100.00000000000001,
+      "frames": 16393,
+      "maxStepCostMs": 1.300000011920929,
+      "pauses": 1,
+      "rateChanges": 0,
+      "stepCapFrames": 3,
+      "stepCostMs": 528.8000009953976,
+      "steps": 8255
+    },
+    "marks": {
+      "bootStart": 803,
+      "engineReady": 854,
+      "firstFrame": 1001,
+      "interactive": 1001,
+      "playerLoaded": 943
+    },
+    "maxPenetration": 0,
+    "samples": [
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 50,
+        "fps": 120,
+        "frameTimeMaxMs": 9.2,
+        "frameTimeMs": 1.21,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.083,
+        "simSteps": 60,
+        "t": 102959
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 50,
+        "fps": 119.8,
+        "frameTimeMaxMs": 9.4,
+        "frameTimeMs": 1.21,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.077,
+        "simSteps": 60,
+        "t": 103960
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 50,
+        "fps": 119.9,
+        "frameTimeMaxMs": 9.4,
+        "frameTimeMs": 1.23,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.067,
+        "simSteps": 60,
+        "t": 104959
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 50,
+        "fps": 119.8,
+        "frameTimeMaxMs": 10.3,
+        "frameTimeMs": 1.22,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.068,
+        "simSteps": 60,
+        "t": 105959
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 50,
+        "fps": 119.9,
+        "frameTimeMaxMs": 10.3,
+        "frameTimeMs": 1.15,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.058,
+        "simSteps": 60,
+        "t": 106961
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 50,
+        "fps": 119.9,
+        "frameTimeMaxMs": 9.3,
+        "frameTimeMs": 1.12,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.068,
+        "simSteps": 60,
+        "t": 107960
+      },
+      {
+        "activeMeshes": 31,
+        "activeTriangles": 20292,
+        "drawCalls": 64,
+        "droppedMs": 83,
+        "fps": 119.9,
+        "frameTimeMaxMs": 114.8,
+        "frameTimeMs": 1.21,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.057,
+        "simSteps": 58,
+        "t": 108960
+      },
+      {
+        "activeMeshes": 31,
+        "activeTriangles": 20292,
+        "drawCalls": 64,
+        "droppedMs": 83,
+        "fps": 119.9,
+        "frameTimeMaxMs": 9.2,
+        "frameTimeMs": 1.3,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.033,
+        "simSteps": 60,
+        "t": 109960
+      },
+      {
+        "activeMeshes": 31,
+        "activeTriangles": 20292,
+        "drawCalls": 64,
+        "droppedMs": 83,
+        "fps": 120.1,
+        "frameTimeMaxMs": 9.2,
+        "frameTimeMs": 1.06,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.045,
+        "simSteps": 60,
+        "t": 110959
+      },
+      {
+        "activeMeshes": 28,
+        "activeTriangles": 19502,
+        "drawCalls": 61,
+        "droppedMs": 83,
+        "fps": 119.7,
+        "frameTimeMaxMs": 9.2,
+        "frameTimeMs": 1.22,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.045,
+        "simSteps": 60,
+        "t": 111959
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 10.7,
+        "frameTimeMs": 1.26,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.05,
+        "simSteps": 60,
+        "t": 112959
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 83,
+        "fps": 119.7,
+        "frameTimeMaxMs": 9.9,
+        "frameTimeMs": 1.21,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.043,
+        "simSteps": 60,
+        "t": 113959
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 83,
+        "fps": 119,
+        "frameTimeMaxMs": 10.6,
+        "frameTimeMs": 1.19,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.058,
+        "simSteps": 60,
+        "t": 114962
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 83,
+        "fps": 119.9,
+        "frameTimeMaxMs": 10.3,
+        "frameTimeMs": 1.22,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.073,
+        "simSteps": 60,
+        "t": 115960
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 83,
+        "fps": 119.8,
+        "frameTimeMaxMs": 9.8,
+        "frameTimeMs": 1.22,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.058,
+        "simSteps": 60,
+        "t": 116962
+      },
+      {
+        "activeMeshes": 25,
+        "activeTriangles": 17456,
+        "drawCalls": 58,
+        "droppedMs": 83,
+        "fps": 119.8,
+        "frameTimeMaxMs": 10.8,
+        "frameTimeMs": 1.2,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.066,
+        "simSteps": 61,
+        "t": 117962
+      },
+      {
+        "activeMeshes": 29,
+        "activeTriangles": 19514,
+        "drawCalls": 62,
+        "droppedMs": 83,
+        "fps": 120.1,
+        "frameTimeMaxMs": 10,
+        "frameTimeMs": 1.21,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.053,
+        "simSteps": 59,
+        "t": 118960
+      },
+      {
+        "activeMeshes": 40,
+        "activeTriangles": 23072,
+        "drawCalls": 72,
+        "droppedMs": 83,
+        "fps": 120.1,
+        "frameTimeMaxMs": 9.7,
+        "frameTimeMs": 1.38,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.073,
+        "simSteps": 60,
+        "t": 119960
+      },
+      {
+        "activeMeshes": 42,
+        "activeTriangles": 23096,
+        "drawCalls": 73,
+        "droppedMs": 83,
+        "fps": 119.9,
+        "frameTimeMaxMs": 9.8,
+        "frameTimeMs": 1.44,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.04,
+        "simSteps": 60,
+        "t": 120959
+      },
+      {
+        "activeMeshes": 42,
+        "activeTriangles": 23096,
+        "drawCalls": 73,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 10.3,
+        "frameTimeMs": 1.36,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.035,
+        "simSteps": 60,
+        "t": 121959
+      },
+      {
+        "activeMeshes": 45,
+        "activeTriangles": 28218,
+        "drawCalls": 76,
+        "droppedMs": 83,
+        "fps": 119.7,
+        "frameTimeMaxMs": 10.6,
+        "frameTimeMs": 1.46,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.055,
+        "simSteps": 60,
+        "t": 122961
+      },
+      {
+        "activeMeshes": 50,
+        "activeTriangles": 23438,
+        "drawCalls": 81,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 37.2,
+        "frameTimeMs": 2.38,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.107,
+        "simSteps": 60,
+        "t": 123959
+      },
+      {
+        "activeMeshes": 52,
+        "activeTriangles": 23442,
+        "drawCalls": 83,
+        "droppedMs": 83,
+        "fps": 119.4,
+        "frameTimeMaxMs": 10.2,
+        "frameTimeMs": 1.84,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.082,
+        "simSteps": 60,
+        "t": 124961
+      },
+      {
+        "activeMeshes": 47,
+        "activeTriangles": 23412,
+        "drawCalls": 78,
+        "droppedMs": 83,
+        "fps": 119.8,
+        "frameTimeMaxMs": 10.8,
+        "frameTimeMs": 1.78,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.083,
+        "simSteps": 60,
+        "t": 125961
+      },
+      {
+        "activeMeshes": 55,
+        "activeTriangles": 28248,
+        "drawCalls": 86,
+        "droppedMs": 83,
+        "fps": 118.7,
+        "frameTimeMaxMs": 10.6,
+        "frameTimeMs": 1.59,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.079,
+        "simSteps": 61,
+        "t": 126967
+      },
+      {
+        "activeMeshes": 49,
+        "activeTriangles": 23416,
+        "drawCalls": 80,
+        "droppedMs": 83,
+        "fps": 119.8,
+        "frameTimeMaxMs": 14,
+        "frameTimeMs": 1.78,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.066,
+        "simSteps": 59,
+        "t": 127960
+      },
+      {
+        "activeMeshes": 47,
+        "activeTriangles": 23096,
+        "drawCalls": 78,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 16.7,
+        "frameTimeMs": 1.74,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.073,
+        "simSteps": 60,
+        "t": 128959
+      },
+      {
+        "activeMeshes": 47,
+        "activeTriangles": 23096,
+        "drawCalls": 78,
+        "droppedMs": 83,
+        "fps": 119.8,
+        "frameTimeMaxMs": 17,
+        "frameTimeMs": 1.56,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.072,
+        "simSteps": 61,
+        "t": 129976
+      },
+      {
+        "activeMeshes": 47,
+        "activeTriangles": 27886,
+        "drawCalls": 79,
+        "droppedMs": 83,
+        "fps": 119.1,
+        "frameTimeMaxMs": 16.2,
+        "frameTimeMs": 1.52,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.069,
+        "simSteps": 59,
+        "t": 130961
+      },
+      {
+        "activeMeshes": 46,
+        "activeTriangles": 23084,
+        "drawCalls": 78,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 16.4,
+        "frameTimeMs": 1.6,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.062,
+        "simSteps": 60,
+        "t": 131959
+      },
+      {
+        "activeMeshes": 46,
+        "activeTriangles": 23084,
+        "drawCalls": 78,
+        "droppedMs": 83,
+        "fps": 119.9,
+        "frameTimeMaxMs": 9.4,
+        "frameTimeMs": 1.43,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.08,
+        "simSteps": 60,
+        "t": 132959
+      },
+      {
+        "activeMeshes": 47,
+        "activeTriangles": 27886,
+        "drawCalls": 79,
+        "droppedMs": 83,
+        "fps": 119.9,
+        "frameTimeMaxMs": 9.1,
+        "frameTimeMs": 1.42,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.077,
+        "simSteps": 60,
+        "t": 133960
+      },
+      {
+        "activeMeshes": 46,
+        "activeTriangles": 23084,
+        "drawCalls": 78,
+        "droppedMs": 83,
+        "fps": 119.9,
+        "frameTimeMaxMs": 10.4,
+        "frameTimeMs": 1.48,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.068,
+        "simSteps": 60,
+        "t": 134962
+      },
+      {
+        "activeMeshes": 46,
+        "activeTriangles": 23084,
+        "drawCalls": 78,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 9.8,
+        "frameTimeMs": 1.7,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.08,
+        "simSteps": 60,
+        "t": 135963
+      },
+      {
+        "activeMeshes": 46,
+        "activeTriangles": 23084,
+        "drawCalls": 78,
+        "droppedMs": 83,
+        "fps": 115.4,
+        "frameTimeMaxMs": 16,
+        "frameTimeMs": 1.75,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.092,
+        "simSteps": 60,
+        "t": 136959
+      },
+      {
+        "activeMeshes": 47,
+        "activeTriangles": 27886,
+        "drawCalls": 79,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 16.7,
+        "frameTimeMs": 1.76,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.082,
+        "simSteps": 60,
+        "t": 137960
+      },
+      {
+        "activeMeshes": 48,
+        "activeTriangles": 23404,
+        "drawCalls": 80,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 10.1,
+        "frameTimeMs": 1.72,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.08,
+        "simSteps": 60,
+        "t": 138960
+      },
+      {
+        "activeMeshes": 48,
+        "activeTriangles": 23404,
+        "drawCalls": 80,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 10.2,
+        "frameTimeMs": 1.78,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.098,
+        "simSteps": 60,
+        "t": 139959
+      },
+      {
+        "activeMeshes": 48,
+        "activeTriangles": 27898,
+        "drawCalls": 79,
+        "droppedMs": 83,
+        "fps": 119.9,
+        "frameTimeMaxMs": 9.4,
+        "frameTimeMs": 1.68,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.073,
+        "simSteps": 60,
+        "t": 140960
+      },
+      {
+        "activeMeshes": 57,
+        "activeTriangles": 23472,
+        "drawCalls": 88,
+        "droppedMs": 83,
+        "fps": 119.7,
+        "frameTimeMaxMs": 9.5,
+        "frameTimeMs": 1.63,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.087,
+        "simSteps": 60,
+        "t": 141961
+      },
+      {
+        "activeMeshes": 43,
+        "activeTriangles": 21482,
+        "drawCalls": 72,
+        "droppedMs": 83,
+        "fps": 119.5,
+        "frameTimeMaxMs": 9.9,
+        "frameTimeMs": 1.79,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.074,
+        "simSteps": 61,
+        "t": 142963
+      },
+      {
+        "activeMeshes": 50,
+        "activeTriangles": 21800,
+        "drawCalls": 80,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 10.4,
+        "frameTimeMs": 1.53,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.088,
+        "simSteps": 60,
+        "t": 143963
+      },
+      {
+        "activeMeshes": 46,
+        "activeTriangles": 23084,
+        "drawCalls": 78,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 9.8,
+        "frameTimeMs": 1.71,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.085,
+        "simSteps": 59,
+        "t": 144959
+      },
+      {
+        "activeMeshes": 45,
+        "activeTriangles": 23072,
+        "drawCalls": 78,
+        "droppedMs": 83,
+        "fps": 120.4,
+        "frameTimeMaxMs": 13.5,
+        "frameTimeMs": 1.68,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.077,
+        "simSteps": 61,
+        "t": 145964
+      },
+      {
+        "activeMeshes": 35,
+        "activeTriangles": 20752,
+        "drawCalls": 68,
+        "droppedMs": 83,
+        "fps": 119.7,
+        "frameTimeMaxMs": 10.3,
+        "frameTimeMs": 1.66,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.068,
+        "simSteps": 59,
+        "t": 146960
+      },
+      {
+        "activeMeshes": 45,
+        "activeTriangles": 26796,
+        "drawCalls": 77,
+        "droppedMs": 83,
+        "fps": 119.9,
+        "frameTimeMaxMs": 10.6,
+        "frameTimeMs": 1.38,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.077,
+        "simSteps": 60,
+        "t": 147959
+      },
+      {
+        "activeMeshes": 50,
+        "activeTriangles": 23428,
+        "drawCalls": 81,
+        "droppedMs": 83,
+        "fps": 119.9,
+        "frameTimeMaxMs": 10.6,
+        "frameTimeMs": 1.46,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.068,
+        "simSteps": 60,
+        "t": 148960
+      },
+      {
+        "activeMeshes": 50,
+        "activeTriangles": 23428,
+        "drawCalls": 81,
+        "droppedMs": 83,
+        "fps": 120,
+        "frameTimeMaxMs": 10.3,
+        "frameTimeMs": 1.72,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.082,
+        "simSteps": 60,
+        "t": 149960
+      },
+      {
+        "activeMeshes": 53,
+        "activeTriangles": 23434,
+        "drawCalls": 86,
+        "droppedMs": 83,
+        "fps": 119.3,
+        "frameTimeMaxMs": 10.3,
+        "frameTimeMs": 1.67,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.068,
+        "simSteps": 60,
+        "t": 150963
+      },
+      {
+        "activeMeshes": 47,
+        "activeTriangles": 23096,
+        "drawCalls": 79,
+        "droppedMs": 83,
+        "fps": 119.8,
+        "frameTimeMaxMs": 10.5,
+        "frameTimeMs": 1.79,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.063,
+        "simSteps": 60,
+        "t": 151962
+      },
+      {
+        "activeMeshes": 36,
+        "activeTriangles": 20700,
+        "drawCalls": 69,
+        "droppedMs": 100,
+        "fps": 119.9,
+        "frameTimeMaxMs": 107.8,
+        "frameTimeMs": 1.55,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.059,
+        "simSteps": 59,
+        "t": 152961
+      },
+      {
+        "activeMeshes": 36,
+        "activeTriangles": 20700,
+        "drawCalls": 69,
+        "droppedMs": 100,
+        "fps": 120,
+        "frameTimeMaxMs": 10.1,
+        "frameTimeMs": 1.03,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.057,
+        "simSteps": 60,
+        "t": 153959
+      },
+      {
+        "activeMeshes": 46,
+        "activeTriangles": 27018,
+        "drawCalls": 79,
+        "droppedMs": 100,
+        "fps": 120.2,
+        "frameTimeMaxMs": 25.6,
+        "frameTimeMs": 1.21,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.073,
+        "simSteps": 60,
+        "t": 154961
+      },
+      {
+        "activeMeshes": 36,
+        "activeTriangles": 21862,
+        "drawCalls": 69,
+        "droppedMs": 100,
+        "fps": 119.8,
+        "frameTimeMaxMs": 9.3,
+        "frameTimeMs": 1.67,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.072,
+        "simSteps": 60,
+        "t": 155960
+      },
+      {
+        "activeMeshes": 33,
+        "activeTriangles": 20228,
+        "drawCalls": 64,
+        "droppedMs": 100,
+        "fps": 119.5,
+        "frameTimeMaxMs": 8.9,
+        "frameTimeMs": 1.91,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.087,
+        "simSteps": 60,
+        "t": 156960
+      },
+      {
+        "activeMeshes": 33,
+        "activeTriangles": 20228,
+        "drawCalls": 64,
+        "droppedMs": 100,
+        "fps": 119.9,
+        "frameTimeMaxMs": 22.8,
+        "frameTimeMs": 1.51,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.085,
+        "simSteps": 60,
+        "t": 157959
+      },
+      {
+        "activeMeshes": 36,
+        "activeTriangles": 21862,
+        "drawCalls": 69,
+        "droppedMs": 100,
+        "fps": 119.8,
+        "frameTimeMaxMs": 16.6,
+        "frameTimeMs": 1.52,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.067,
+        "simSteps": 60,
+        "t": 158962
+      },
+      {
+        "activeMeshes": 36,
+        "activeTriangles": 21862,
+        "drawCalls": 69,
+        "droppedMs": 100,
+        "fps": 120,
+        "frameTimeMaxMs": 9.2,
+        "frameTimeMs": 1.56,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.077,
+        "simSteps": 60,
+        "t": 159960
+      },
+      {
+        "activeMeshes": 36,
+        "activeTriangles": 21862,
+        "drawCalls": 69,
+        "droppedMs": 100,
+        "fps": 116.1,
+        "frameTimeMaxMs": 16.3,
+        "frameTimeMs": 1.58,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.077,
+        "simSteps": 60,
+        "t": 160962
+      },
+      {
+        "activeMeshes": 36,
+        "activeTriangles": 21862,
+        "drawCalls": 69,
+        "droppedMs": 100,
+        "fps": 119.9,
+        "frameTimeMaxMs": 9,
+        "frameTimeMs": 1.58,
+        "jsHeapMB": 42.6,
+        "simStepCostMsAvg": 0.06,
+        "simSteps": 60,
+        "t": 161960
+      }
+    ],
+    "storageInfo": {
+      "persisted": false,
+      "quota": 10738522479,
+      "usage": 1104239
+    },
+    "teleport": {
+      "maxFrameMoveM": 0.15040000009536755,
+      "maxStepMoveM": 0.26666666666666666,
+      "skipNextFrame": false,
+      "teleportSteps": 0,
+      "thresholdFrameM": 3,
+      "thresholdStepM": 0.6
+    },
+    "touchStats": {
+      "actionTaps": {
+        "attack": 62,
+        "dash": 2,
+        "heavy": 0,
+        "skill": 0
+      },
+      "cancels": 0,
+      "joystickStarts": 14,
+      "jumpTaps": 5,
+      "maxSimultaneousPointers": 2,
+      "outsideZoneMoves": 99
+    }
+  },
+  "auto": null,
+  "build": "step2-blade-0.3.0",
+  "createdAt": "2026-12-03T12:39:43.610Z",
+  "env": {
+    "babylonVersion": "9.38.1",
+    "build": "step2-blade-0.3.0",
+    "caps": {
+      "astc": true,
+      "bptc": true,
+      "etc2": true,
+      "maxTextureSize": 8192,
+      "s3tc": true,
+      "timerQuery": false
+    },
+    "collectedAt": "2026-12-03T12:37:02.489Z",
+    "deviceMemoryGB": 8,
+    "devicePixelRatio": 2.625,
+    "glRenderer": "Adreno (TM) 830",
+    "glVendor": "Qualcomm",
+    "glVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "hardwareConcurrency": 8,
+    "hardwareScalingLevel": 0.6666666666666666,
+    "pointerCoarse": true,
+    "renderSize": "616x1096",
+    "screen": "412x892",
+    "screenOrientation": "portrait-primary",
+    "secureContext": true,
+    "shadowMapSize": 1024,
+    "uaArchitecture": "",
+    "uaBrands": [
+      {
+        "brand": "Chromium",
+        "version": "158"
+      },
+      {
+        "brand": "Not.A/Brand",
+        "version": "24"
+      },
+      {
+        "brand": "Android WebView",
+        "version": "158"
+      }
+    ],
+    "uaFullVersionList": [
+      {
+        "brand": "Chromium",
+        "version": "158.0.8127.46"
+      },
+      {
+        "brand": "Not.A/Brand",
+        "version": "24.0.0.0"
+      },
+      {
+        "brand": "Android WebView",
+        "version": "158.0.8127.46"
+      }
+    ],
+    "uaMobile": true,
+    "uaModel": "SM-S936N",
+    "uaPlatform": "Android",
+    "uaPlatformVersion": "17.0.0",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.0.0 Mobile Safari/537.36 ClaudeAndroid/1.261130.19 Claude/1.261130.19",
+    "viewport": "411x731",
+    "webGLVersion": 2
+  },
+  "frames": {
+    "last30s": {
+      "cpuAvg": 2.215,
+      "cpuMax": 5.9,
+      "cpuP95": 3,
+      "fps": 119.1,
+      "frames": 3574,
+      "intervalMax": 107.8,
+      "intervalP50": 8.3,
+      "intervalP95": 8.9,
+      "intervalP99": 9.7,
+      "longFrames": 5,
+      "maxStepsInFrame": 5,
+      "simSteps": 1799,
+      "simStepsPerSec": 60,
+      "windowMs": 30000
+    },
+    "last5s": {
+      "cpuAvg": 2.175,
+      "cpuMax": 4.8,
+      "cpuP95": 3,
+      "fps": 118.9,
+      "frames": 594,
+      "intervalMax": 22.8,
+      "intervalP50": 8.3,
+      "intervalP95": 8.9,
+      "intervalP99": 10.5,
+      "longFrames": 1,
+      "maxStepsInFrame": 1,
+      "simSteps": 300,
+      "simStepsPerSec": 60,
+      "windowMs": 5000
+    }
+  },
+  "manual": [
+    {
+      "at": "2026-12-03T12:21:16.886Z",
+      "evidence": {
+        "touchDistanceM": 3.09
+      },
+      "id": "M1",
+      "manualFail": false,
+      "name": "가상 조이스틱 이동",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:39:29.235Z",
+      "evidence": {
+        "joystickLen": 1,
+        "jumpsTotal": 5,
+        "pointersAtTap": 2
+      },
+      "id": "M2",
+      "manualFail": false,
+      "name": "이동 중 점프",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:39:30.118Z",
+      "evidence": {
+        "inputTurnDeg": 96,
+        "velocityTurnDeg": 93
+      },
+      "id": "M3",
+      "manualFail": false,
+      "name": "점프 중 방향 전환",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:32:29.388Z",
+      "evidence": {
+        "consumed": 22,
+        "durationMs": 4947,
+        "jumpsDuringBurst": 7,
+        "lost": 0,
+        "presses": 22,
+        "taps": 22
+      },
+      "id": "M4",
+      "manualFail": false,
+      "name": "연속 터치",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:39:32.479Z",
+      "evidence": {
+        "axisAfterRelease": 0,
+        "outsideMoves": 57,
+        "outsideMovesWithInput": 57,
+        "returnedInside": true
+      },
+      "id": "M5",
+      "manualFail": false,
+      "name": "터치 영역 이탈 및 복귀",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:38:27.005Z",
+      "evidence": {
+        "cap": 5,
+        "hiddenMs": 23329,
+        "joystickAtResume": 0,
+        "maxStepsFirst3Frames": 1,
+        "stepsWhileHidden": 0
+      },
+      "id": "M6",
+      "manualFail": false,
+      "name": "브라우저 백그라운드 전환",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:39:34.179Z",
+      "evidence": {
+        "aspectErrorPct": 0.04,
+        "canvasCss": "411x731",
+        "framesAfter": 56,
+        "from": "landscape",
+        "render": "616x1096",
+        "to": "portrait"
+      },
+      "id": "M7a",
+      "manualFail": false,
+      "name": "화면 회전",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:37:02.528Z",
+      "evidence": {
+        "ageSec": 2,
+        "loadStatus": "ok",
+        "restoreErrorM": 0,
+        "slot": "autosave",
+        "via": "background"
+      },
+      "id": "M7b",
+      "manualFail": false,
+      "name": "재진입",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:21:17.919Z",
+      "evidence": {
+        "touchAttacksIn3s": 4
+      },
+      "id": "B1",
+      "manualFail": false,
+      "name": "터치 4연타 콤보",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:21:26.052Z",
+      "evidence": {
+        "charge": 0.35,
+        "damage": 30,
+        "heldMs": 108
+      },
+      "id": "B2",
+      "manualFail": false,
+      "name": "터치 강공격 (누르고 떼기)",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:21:37.212Z",
+      "evidence": {
+        "hits": 5,
+        "result": "HIT"
+      },
+      "id": "B3",
+      "manualFail": false,
+      "name": "터치 Storm Breaker",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:21:23.616Z",
+      "evidence": {
+        "joystickActive": true,
+        "pointers": 2
+      },
+      "id": "B4",
+      "manualFail": false,
+      "name": "이동 중 터치 대시",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-03T12:21:17.085Z",
+      "evidence": {
+        "move": "L1",
+        "pointers": 2
+      },
+      "id": "B5",
+      "manualFail": false,
+      "name": "이동 중 공격 (멀티터치)",
+      "status": "PASS"
+    }
+  ],
+  "reentry": {
+    "ageSec": 2,
+    "loadStatus": "ok",
+    "restoreErrorM": 0,
+    "slot": "autosave",
+    "via": "background"
+  },
+  "schema": "livingcore-step2-verify/1",
+  "storageLog": [
+    {
+      "action": "Storage test",
+      "at": "2026-12-03T12:23:39.431Z",
+      "detail": "13/13 PASS",
+      "ok": true
+    },
+    {
+      "action": "Save",
+      "at": "2026-12-03T12:24:31.830Z",
+      "detail": "{\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":175,\"backupWritten\":false,\"quarantined\":false,\"attempts\":1}",
+      "ok": true
+    },
+    {
+      "action": "Reentry save",
+      "at": "2026-12-03T12:25:59.310Z",
+      "detail": "{\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":171,\"backupWritten\":false,\"quarantined\":false,\"attempts\":1}",
+      "ok": true
+    },
+    {
+      "action": "Save",
+      "at": "2026-12-03T12:31:42.308Z",
+      "detail": "{\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":177,\"backupWritten\":true,\"quarantined\":false,\"attempts\":1}",
+      "ok": true
+    },
+    {
+      "action": "Save",
+      "at": "2026-12-03T12:31:42.758Z",
+      "detail": "{\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":177,\"backupWritten\":true,\"quarantined\":false,\"attempts\":1}",
+      "ok": true
+    },
+    {
+      "action": "Storage test",
+      "at": "2026-12-03T12:33:14.533Z",
+      "detail": "13/13 PASS",
+      "ok": true
+    },
+    {
+      "action": "Save",
+      "at": "2026-12-03T12:33:15.259Z",
+      "detail": "{\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":171,\"backupWritten\":true,\"quarantined\":false,\"attempts\":1}",
+      "ok": true
+    },
+    {
+      "action": "Save",
+      "at": "2026-12-03T12:39:13.220Z",
+      "detail": "{\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":170,\"backupWritten\":true,\"quarantined\":false,\"attempts\":1}",
+      "ok": true
+    },
+    {
+      "action": "Storage test",
+      "at": "2026-12-03T12:39:16.289Z",
+      "detail": "13/13 PASS",
+      "ok": true
+    },
+    {
+      "action": "Save",
+      "at": "2026-12-03T12:39:17.726Z",
+      "detail": "{\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":171,\"backupWritten\":true,\"quarantined\":false,\"attempts\":1}",
+      "ok": true
+    },
+    {
+      "action": "Save",
+      "at": "2026-12-03T12:39:41.765Z",
+      "detail": "{\"ok\":true,\"checksumBackend\":\"webcrypto\",\"bytes\":170,\"backupWritten\":true,\"quarantined\":false,\"attempts\":1}",
+      "ok": true
+    }
+  ]
+}

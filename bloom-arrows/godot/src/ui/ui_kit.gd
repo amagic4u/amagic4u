@@ -42,6 +42,14 @@ static func _chunky(fill: Color, edge: Color, depth: int) -> StyleBoxFlat:
 	sb.border_width_top = 2
 	sb.border_width_left = 2
 	sb.border_width_right = 2
+	if ArtLib.has("tile_c0"):   # illustrated mode: wood-framed like the tiles (rim wood, thick base)
+		sb.set_corner_radius_all(22)
+		sb.border_color = Color("8A5A32")
+		sb.border_width_top = 5
+		sb.border_width_left = 5
+		sb.border_width_right = 5
+		sb.border_width_bottom = depth + 4
+		sb.shadow_color = Color(0.25, 0.15, 0.06, 0.35)
 	sb.anti_aliasing = true
 	sb.content_margin_top = 8 - (8 - depth) if depth < 8 else 0
 	sb.shadow_color = Color(0, 0, 0, 0.18)

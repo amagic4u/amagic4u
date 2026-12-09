@@ -1,0 +1,101 @@
+class_name Synth
+extends RefCounted
+## Generates all sound effects in code (no audio files, no licences). 16-bit mono PCM.
+
+const RATE := 22050
+static var _cache: Dictionary = {}
+
+
+static func tone(freq: float, dur: float, vol: float = 0.5, wave: String = "sine", slide: float = 0.0) -> AudioStreamWAV:
+	var n := int(RATE * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / n
+		var f := freq * (1.0 + slide * t)
+		phase += f / RATE
+		var ph := fposmod(phase, 1.0)
+		var v := 0.0
+		match wave:
+			"tri":
+				v = 4.0 * absf(ph - 0.5) - 1.0
+			"square":
+				v = 1.0 if ph < 0.5 else -1.0
+				v *= 0.5
+			_:
+				v = sin(TAU * ph)
+		var env := minf(1.0, float(i) / (RATE * 0.004)) * pow(1.0 - t, 1.6)
+		var s := int(clampf(v * env * vol, -1.0, 1.0) * 32767.0)
+		data[i * 2] = s & 0xFF
+		data[i * 2 + 1] = (s >> 8) & 0xFF
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	return w
+
+
+static func _mix(parts: Array) -> AudioStreamWAV:
+	# parts: [[start_sec, AudioStreamWAV]]
+	var total := 0
+	for p in parts:
+		total = maxi(total, int(RATE * p[0]) + p[1].data.size() / 2)
+	var acc := PackedFloat32Array()
+	acc.resize(total)
+	for p in parts:
+		var off := int(RATE * p[0])
+		var d: PackedByteArray = p[1].data
+		for i in d.size() / 2:
+			var s := d[i * 2] | (d[i * 2 + 1] << 8)
+			if s >= 32768:
+				s -= 65536
+			acc[off + i] += s / 32768.0
+	var out := PackedByteArray()
+	out.resize(total * 2)
+	for i in total:
+		var s := int(clampf(acc[i], -1.0, 1.0) * 32767.0)
+		out[i * 2] = s & 0xFF
+		out[i * 2 + 1] = (s >> 8) & 0xFF
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = out
+	return w
+
+
+## Pentatonic step sound, rises with path length (index 0..).
+static func step(i: int) -> AudioStreamWAV:
+	var k := clampi(i, 0, 11)
+	var key := "step%d" % k
+	if not _cache.has(key):
+		var scale := [0, 2, 4, 7, 9]
+		var semis: int = scale[k % 5] + 12 * (k / 5)
+		_cache[key] = tone(392.0 * pow(2.0, semis / 12.0), 0.11, 0.45, "tri")
+	return _cache[key]
+
+
+static func get_sfx(name: String) -> AudioStreamWAV:
+	if _cache.has(name):
+		return _cache[name]
+	var s: AudioStreamWAV
+	match name:
+		"pop":
+			s = tone(520.0, 0.14, 0.5, "sine", 0.8)
+		"bloom":
+			s = _mix([[0.0, tone(523.25, 0.25, 0.4)], [0.07, tone(659.25, 0.25, 0.4)], [0.14, tone(783.99, 0.35, 0.4)]])
+		"full_bloom":
+			s = _mix([[0.0, tone(523.25, 0.3, 0.35)], [0.07, tone(659.25, 0.3, 0.35)], [0.14, tone(783.99, 0.3, 0.35)], [0.21, tone(1046.5, 0.5, 0.4)]])
+		"reject":
+			s = tone(180.0, 0.12, 0.35, "square", -0.25)
+		"button":
+			s = tone(660.0, 0.06, 0.35, "tri")
+		"win":
+			s = _mix([[0.0, tone(523.25, 0.25, 0.4)], [0.12, tone(659.25, 0.25, 0.4)], [0.24, tone(783.99, 0.25, 0.4)], [0.36, tone(1046.5, 0.6, 0.45)]])
+		"lose":
+			s = _mix([[0.0, tone(392.0, 0.3, 0.35, "tri")], [0.18, tone(311.13, 0.5, 0.35, "tri")]])
+		_:
+			s = tone(440.0, 0.05)
+	_cache[name] = s
+	return s

@@ -10,6 +10,45 @@ var origin := Vector2.ZERO   # top-left of the board panel
 var cell := 104.0
 var pad := 14.0
 var hint_cells: Array[Vector2i] = []
+var _ghosts: Array = []    # {pos: Vector2, tile: Tile, t: float}
+var _pop_in: Dictionary = {}  # Vector2i -> elapsed seconds
+const GHOST_TIME := 0.28
+const POP_TIME := 0.22
+
+
+## Call BEFORE applying the move: remembers the tiles that are about to disappear.
+func snapshot_removed(cells: Array) -> Array:
+	var out := []
+	for c in cells:
+		out.append({"cell": c, "tile": board.get_tile(c).clone()})
+	return out
+
+
+func play_removal(snap: Array) -> void:
+	for g in snap:
+		_ghosts.append({"pos": cell_center(g["cell"]), "tile": g["tile"], "t": 0.0})
+		_pop_in[g["cell"]] = 0.0
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	var alive := false
+	for g in _ghosts:
+		g["t"] += delta
+	_ghosts = _ghosts.filter(func(g): return g["t"] < GHOST_TIME)
+	for k in _pop_in.keys():
+		_pop_in[k] += delta
+		if _pop_in[k] >= POP_TIME + GHOST_TIME * 0.5:
+			_pop_in.erase(k)
+	alive = not _ghosts.is_empty() or not _pop_in.is_empty()
+	queue_redraw()
+	if not alive:
+		set_process(false)
+
+
+
+func _ready() -> void:
+	set_process(false)
 
 
 func setup(p_board: Board, p_origin: Vector2, available_width: float) -> void:
@@ -65,11 +104,17 @@ func _draw() -> void:
 			var p := Vector2i(x, y)
 			var t := board.get_tile(p)
 			var scale := 1.0
-			if on_path.has(p):
+			if _pop_in.has(p):
+				var k := clampf((_pop_in[p] - GHOST_TIME * 0.5) / POP_TIME, 0.0, 1.0)
+				scale = 0.2 + 0.8 * (1.0 - pow(1.0 - k, 3.0)) if _pop_in[p] > GHOST_TIME * 0.5 else 0.0
+			elif on_path.has(p):
 				scale = 1.08
 			elif not path.is_empty():
 				scale = 0.94
 			TileArt.draw_tile(self, cell_center(p), cell * 0.94, t, {"scale": scale, "selected": on_path.has(p)})
+	for g in _ghosts:
+		var k: float = g["t"] / GHOST_TIME
+		TileArt.draw_tile(self, g["pos"], cell * 0.94, g["tile"], {"scale": 1.0 + 0.25 * k, "alpha": 1.0 - k, "shadow": false})
 	_draw_path()
 	for h in hint_cells:
 		draw_arc(cell_center(h), cell * 0.5, 0.0, TAU, 28, Color(1, 1, 1, 0.9), 4.0, true)

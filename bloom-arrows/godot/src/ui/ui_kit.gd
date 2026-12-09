@@ -89,7 +89,10 @@ static func button(text: String, size: Vector2, fill: Color = Palette.ACCENT, te
 	b.add_theme_stylebox_override("normal", _chunky(fill, edge, 8))
 	b.add_theme_stylebox_override("hover", _chunky(fill, edge, 8))
 	b.add_theme_stylebox_override("pressed", _chunky(Palette.darken(fill, 0.06), edge, 3))
-	b.add_theme_stylebox_override("disabled", box(Palette.darken(fill, 0.35).lerp(Palette.BG, 0.5), 28))
+	if ArtLib.has("tile_c0"):   # keep the wood frame, just muted
+		b.add_theme_stylebox_override("disabled", _chunky(fill.lerp(Color("B9B29A"), 0.65), edge, 4))
+	else:
+		b.add_theme_stylebox_override("disabled", box(Palette.darken(fill, 0.35).lerp(Palette.BG, 0.5), 28))
 	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
 	b.pivot_offset = size * 0.5
 	b.button_down.connect(func():

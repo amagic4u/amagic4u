@@ -51,11 +51,11 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	title.size = Vector2(440, 70)
 	add_child(title)
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_coins_label.position = Vector2(46, 128 + _top)
+	_coins_label.position = Vector2(70, 120 + _top)
 	_coins_label.size = Vector2(300, 50)
 	add_child(_coins_label)
 	_seeds_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	_seeds_label.position = Vector2(380, 128 + _top)
+	_seeds_label.position = Vector2(350, 120 + _top)
 	_seeds_label.size = Vector2(300, 50)
 	add_child(_seeds_label)
 
@@ -72,7 +72,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_boost_btn.pressed.connect(_on_boost)
 	add_child(_boost_btn)
 	mascot = Mascot.new()
-	mascot.position = Vector2(620, 1060 + _by)
+	mascot.position = Vector2(610, 1165 + _by)
 	mascot.scale = Vector2(0.55, 0.55)
 	mascot.bubble_above = true
 	mascot.z_index = 5

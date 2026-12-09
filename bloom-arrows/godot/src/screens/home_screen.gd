@@ -54,11 +54,11 @@ func _build() -> void:
 	top.leaves = false
 	add_child(top)
 	_coins = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_coins.position = Vector2(44, 32 + _top)
+	_coins.position = Vector2(70, 32 + _top)
 	_coins.size = Vector2(200, 52)
 	add_child(_coins)
 	_seeds = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_seeds.position = Vector2(250, 32 + _top)
+	_seeds.position = Vector2(270, 32 + _top)
 	_seeds.size = Vector2(200, 52)
 	add_child(_seeds)
 	var gear := UIKit.button("설정", Vector2(150, 76), Palette.PAPER, Palette.INK, 28)

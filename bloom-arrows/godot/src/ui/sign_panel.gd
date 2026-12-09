@@ -36,7 +36,10 @@ func _draw_art() -> bool:
 	if ropes:
 		sb = ArtLib.nine("panel_popup", 70, 90, 70, 120)
 	else:
-		sb = ArtLib.nine("hud_sign", 120, 90, 120, 90)
+		if size.y < 160.0:   # slim bands: keep the vine corners, stretch only the plain middle
+			sb = ArtLib.nine("hud_sign", 110, 45, 110, 45)
+		else:
+			sb = ArtLib.nine("hud_sign", 120, 90, 120, 90)
 	if sb == null:
 		return false
 	draw_style_box(sb, Rect2(Vector2.ZERO, size))

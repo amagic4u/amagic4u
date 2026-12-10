@@ -2,6 +2,9 @@ class_name TestCase
 extends RefCounted
 ## Minimal assertion base class (no external test framework dependency).
 
+## Set by run_tests.gd so tests that need real nodes can reach the scene tree.
+static var tree: SceneTree
+
 var failures: Array[String] = []
 var current: String = ""
 

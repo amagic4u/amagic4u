@@ -801,6 +801,7 @@ func _reveal_stars(ov: Control, earned: int) -> void:
 
 func _resume() -> void:
 	_paused = false
+	_reset_input_state()
 	audio.duck(false)
 	if _overlay != null:
 		_overlay.queue_free()
@@ -820,8 +821,29 @@ func handle_back() -> bool:
 
 func _notification(what: int) -> void:
 	# Leaving the app mid-puzzle pauses it, so a phone call or home press never costs a move.
-	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED) and view != null and not _paused and not _ended:
+	# Coming back always lands on the pause menu: phone report is that touch stays dead after an app switch until
+	# pause > resume, so the menu's resume button (which resets the input state) is made part of the return path.
+	var leaving := what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED \
+			or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT
+	var returning := what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED \
+			or what == NOTIFICATION_WM_WINDOW_FOCUS_IN
+	if not leaving and not returning:
+		return
+	Trace.mark("notif %s paused=%s ended=%s drag=%s overlay=%s" % [what, _paused, _ended, _dragging, _overlay != null])
+	if view == null or _ended:
+		return
+	_reset_input_state()
+	if not _paused:
 		_on_pause()
+
+
+## Drops any half-finished drag and queued input so a lost release cannot leave the touch pipeline stuck.
+func _reset_input_state() -> void:
+	_dragging = false
+	_path = []
+	if view != null:
+		view.set_path(_path)
+	Input.flush_buffered_events()
 
 
 func _on_pause() -> void:

@@ -2,6 +2,7 @@ extends SceneTree
 ## Usage: godot --headless --path godot -s tests/run_tests.gd   (run `godot --headless --import` once first)
 
 func _init() -> void:
+	TestCase.tree = self
 	var total := 0
 	var failed_tests := 0
 	var all_failures: Array[String] = []

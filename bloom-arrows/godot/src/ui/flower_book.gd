@@ -5,8 +5,8 @@ extends Control
 signal closed
 
 const COLS := 2
-const CELL := Vector2(280, 116)
-const STEP := Vector2(300, 128)
+const CELL := Vector2(252, 108)
+const STEP := Vector2(264, 120)
 
 var _meta: MetaService
 var _card_y := 0.0
@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 
 func cell_rect(level: int) -> Rect2:
 	var i := level - 1
-	return Rect2(Vector2(70, _card_y + 130) + Vector2((i % COLS) * STEP.x, (i / COLS) * STEP.y), CELL)
+	return Rect2(Vector2(96, _card_y + 140) + Vector2((i % COLS) * STEP.x, (i / COLS) * STEP.y), CELL)
 
 
 class _Tiles extends Control:
@@ -77,15 +77,15 @@ func paint(c: Control) -> void:
 		var got := lv <= best
 		c.draw_style_box(UIKit.box(Color(1, 1, 1, 0.88) if got else Color(0.85, 0.82, 0.76, 0.7), 24), r)
 		if got:
-			FlowerArt.draw(c, r.position + Vector2(62, 52), 84.0, lv, 1.0, _t)
+			FlowerArt.draw(c, r.position + Vector2(48, 48), 76.0, lv, 1.0, _t)
 		else:
-			c.draw_string(f, r.position + Vector2(0, 74), "?", HORIZONTAL_ALIGNMENT_CENTER, 124.0, 56, Color(0.5, 0.45, 0.4, 0.8))
-		var tx := r.position.x + 128.0
-		c.draw_string(f, Vector2(tx, r.position.y + 48), "Lv%d" % lv, HORIZONTAL_ALIGNMENT_LEFT, 140.0, 32, Palette.INK if got else Color(0.45, 0.4, 0.35))
+			c.draw_string(f, r.position + Vector2(0, 70), "?", HORIZONTAL_ALIGNMENT_CENTER, 96.0, 52, Color(0.5, 0.45, 0.4, 0.8))
+		var tx := r.position.x + 100.0
+		c.draw_string(f, Vector2(tx, r.position.y + 46), "Lv%d" % lv, HORIZONTAL_ALIGNMENT_LEFT, 140.0, 30, Palette.INK if got else Color(0.45, 0.4, 0.35))
 		var line := "씨앗 %d개 분량" % GardenState.seed_cost(lv) if got else "아직 못 만났어요"
-		c.draw_string(f, Vector2(tx, r.position.y + 82), line, HORIZONTAL_ALIGNMENT_LEFT, 150.0, 20, Color(Palette.INK, 0.8))
+		c.draw_string(f, Vector2(tx, r.position.y + 80), line, HORIZONTAL_ALIGNMENT_LEFT, 146.0, 19, Color(Palette.INK, 0.8))
 	var info := "달성 %d / %d" % [best, GardenState.MAX_LEVEL]
 	var nxt := best + 1
-	var sub := "" if best >= GardenState.MAX_LEVEL else "다음: 같은 꽃 %d개를 합쳐 Lv%d (코인 +%d)" % [GardenState.merge_need(best), nxt, MetaService.BOOK_COINS_PER_LEVEL * nxt]
-	c.draw_string(f, Vector2(96, _card_y + 130 + 5 * STEP.y + 18), info, HORIZONTAL_ALIGNMENT_LEFT, 500.0, 28, Palette.INK)
-	c.draw_string(f, Vector2(96, _card_y + 130 + 5 * STEP.y + 48), sub, HORIZONTAL_ALIGNMENT_LEFT, 560.0, 21, Color(Palette.INK, 0.85))
+	var sub := "" if best >= GardenState.MAX_LEVEL else "다음: 꽃 %d개 합치기 → Lv%d (코인 +%d)" % [GardenState.merge_need(best), nxt, MetaService.BOOK_COINS_PER_LEVEL * nxt]
+	c.draw_string(f, Vector2(100, _card_y + 140 + 5 * STEP.y + 26), info, HORIZONTAL_ALIGNMENT_LEFT, 500.0, 28, Palette.INK)
+	c.draw_string(f, Vector2(100, _card_y + 140 + 5 * STEP.y + 56), sub, HORIZONTAL_ALIGNMENT_LEFT, 520.0, 19, Color(Palette.INK, 0.85))

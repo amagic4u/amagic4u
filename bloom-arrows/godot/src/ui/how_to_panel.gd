@@ -9,10 +9,10 @@ static func page_count() -> int:
 
 static func page(i: int) -> Dictionary:
 	if i < Tips.PAGES.size():
-		return Tips.PAGES[i]
-	var url: String = Tips.PRIVACY_URL if Tips.PRIVACY_URL != "" else "준비 중"
+		return Tips.page(i)
+	var url: String = Tips.PRIVACY_URL if Tips.PRIVACY_URL != "" else Loc.t("준비 중")
 	return {
-		"title": "정보",
+		"title": Loc.t("정보"),
 		"body": "%s  v%s" % [Tips.APP_NAME, Tips.INFO_VERSION],
 		"url": Tips.PRIVACY_URL,
 		"tiles": [],
@@ -38,7 +38,7 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	holder.add_child(body)
-	var privacy := UIKit.button("개인정보 처리방침", Vector2(380, 76), Palette.PAPER, Palette.INK, 28)
+	var privacy := UIKit.button(Loc.t("개인정보 처리방침"), Vector2(380, 76), Palette.PAPER, Palette.INK, 28)
 	privacy.position = Vector2((rect.size.x - 380.0) / 2.0, 180)
 	privacy.visible = false
 	privacy.pressed.connect(func():
@@ -54,13 +54,13 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	dots.position = Vector2(0, rect.size.y - 150)
 	dots.size = Vector2(rect.size.x, 40)
 	holder.add_child(dots)
-	var prev := UIKit.button("이전", Vector2(200, 84), Palette.PAPER, Palette.INK, 30)
+	var prev := UIKit.button(Loc.t("이전"), Vector2(200, 84), Palette.PAPER, Palette.INK, 30)
 	prev.position = Vector2(0, rect.size.y - 96)
 	holder.add_child(prev)
-	var next := UIKit.button("다음", Vector2(200, 84), Palette.ACCENT, Palette.INK, 30)
+	var next := UIKit.button(Loc.t("다음"), Vector2(200, 84), Palette.ACCENT, Palette.INK, 30)
 	next.position = Vector2(rect.size.x - 200, rect.size.y - 96)
 	holder.add_child(next)
-	var story_btn := UIKit.button("이야기 보기", Vector2(260, 72), Palette.PAPER, Palette.INK, 28)
+	var story_btn := UIKit.button(Loc.t("이야기 보기"), Vector2(260, 72), Palette.PAPER, Palette.INK, 28)
 	story_btn.position = Vector2((rect.size.x - 260.0) / 2.0, rect.size.y - 262.0)
 	story_btn.visible = false
 	if on_story.is_valid():

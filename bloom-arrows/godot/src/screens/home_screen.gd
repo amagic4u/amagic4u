@@ -5,6 +5,7 @@ extends Control
 signal play_requested
 signal garden_requested
 signal story_requested
+signal language_changed
 
 var meta: MetaService
 var ads: AdGate
@@ -46,7 +47,7 @@ func _build() -> void:
 	title.position = Vector2(30, 150 + _top + _mid * 0.6)
 	title.size = Vector2(660, 110)
 	add_child(title)
-	var sub := UIKit.label("같은 꽃씨를 이어 정원을 가꿔요", 30, Palette.INK)
+	var sub := UIKit.label(Loc.t("같은 꽃씨를 이어 정원을 가꿔요"), 30, Palette.INK)
 	sub.position = Vector2(30, 262 + _top + _mid * 0.6)
 	sub.size = Vector2(660, 44)
 	add_child(sub)
@@ -88,7 +89,7 @@ func _build() -> void:
 	how.position = Vector2(462, 24 + _top)
 	how.pressed.connect(_show_how_to)
 	add_child(how)
-	var gear := UIKit.button("설정", Vector2(150, 76), Palette.PAPER, Palette.INK, 28)
+	var gear := UIKit.button(Loc.t("설정"), Vector2(150, 76), Palette.PAPER, Palette.INK, 28)
 	gear.position = Vector2(548, 24 + _top)
 	gear.pressed.connect(_show_settings)
 	add_child(gear)
@@ -101,7 +102,7 @@ func _build() -> void:
 	add_child(mascot)
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 
-	_box_btn = UIKit.ad_button("선물 상자", Vector2(250, 84), Palette.PAPER, 28)
+	_box_btn = UIKit.ad_button(Loc.t("선물 상자"), Vector2(250, 84), Palette.PAPER, 28)
 	_box_btn.position = Vector2(430, 780 + _mid)
 	_box_btn.pressed.connect(_on_box)
 	add_child(_box_btn)
@@ -111,7 +112,7 @@ func _build() -> void:
 	_play.pressed.connect(func():
 		play_requested.emit())
 	add_child(_play)
-	_time_tag = UIKit.label("시간 제한 판", 26, Palette.INK)
+	_time_tag = UIKit.label(Loc.t("시간 제한 판"), 26, Palette.INK)
 	var pill := StyleBoxFlat.new()
 	pill.bg_color = Palette.BTN_CREAM
 	pill.border_color = Palette.WARN
@@ -123,7 +124,7 @@ func _build() -> void:
 	_time_tag.visible = false
 	add_child(_time_tag)
 
-	var defs := [["정원", "garden", Vector2(40, 1050 + _by)], ["미션", "missions", Vector2(260, 1050 + _by)], ["출석", "attendance", Vector2(480, 1050 + _by)]]
+	var defs := [[Loc.t("정원"), "garden", Vector2(40, 1050 + _by)], [Loc.t("미션"), "missions", Vector2(260, 1050 + _by)], [Loc.t("출석"), "attendance", Vector2(480, 1050 + _by)]]
 	for d in defs:
 		var b := UIKit.button(d[0], Vector2(200, 110), Palette.PAPER, Palette.INK, 34)
 		b.position = d[2]
@@ -143,16 +144,16 @@ func _build() -> void:
 
 func _greeting() -> String:
 	if meta.should_prompt_garden():
-		return "씨앗이 생겼어요! 정원으로 가요"
+		return Loc.t("씨앗이 생겼어요! 정원으로 가요")
 	if meta.profile.highest_cleared == 0:
-		return "처음이에요? 같이 시작해요!"
-	return "오늘도 꽃을 피워 볼까요?"
+		return Loc.t("처음이에요? 같이 시작해요!")
+	return Loc.t("오늘도 꽃을 피워 볼까요?")
 
 
 func _refresh() -> void:
-	_coins.text = "코인 %d" % meta.profile.coins
-	_seeds.text = "씨앗 %d" % meta.profile.seeds
-	_play.text = "스테이지 %d 시작" % meta.next_stage()
+	_coins.text = Loc.t("코인 %d") % meta.profile.coins
+	_seeds.text = Loc.t("씨앗 %d") % meta.profile.seeds
+	_play.text = Loc.t("스테이지 %d 시작") % meta.next_stage()
 	var _lv := LevelLoader.load_stage(maxi(meta.next_stage(), 1))
 	_time_tag.visible = _lv["ok"] and _lv["level"].time_limit > 0
 	DailyMissions.ensure_today(meta.profile.missions, meta.today())
@@ -172,7 +173,7 @@ func _on_box() -> void:
 	ads.request(AdPolicy.Placement.DAILY_BOX, "", func():
 		var r := meta.claim_daily_box()
 		audio.play("bloom")
-		mascot.react(Mascot.Mood.CHEER, "코인 +%d, 씨앗 +%d" % [r["coins"], r["seeds"]], 3.0)
+		mascot.react(Mascot.Mood.CHEER, Loc.t("코인 +%d, 씨앗 +%d") % [r["coins"], r["seeds"]], 3.0)
 		_refresh())
 
 
@@ -180,9 +181,9 @@ func _on_box() -> void:
 func offer_offline_double(seeds: int) -> void:
 	if ads == null or seeds <= 0 or not ads.can_offer(AdPolicy.Placement.OFFLINE_DOUBLE, "offline"):
 		return
-	var ov := _panel("자는 동안 모은 씨앗", 520)
+	var ov := _panel(Loc.t("자는 동안 모은 씨앗"), 520)
 	var y: float = float(_lay["h"]) / 2.0 - 260.0
-	var l := UIKit.label("씨앗 %d개를 받았어요" % seeds, 38, Palette.INK)
+	var l := UIKit.label(Loc.t("씨앗 %d개를 받았어요") % seeds, 38, Palette.INK)
 	l.position = Vector2(40, y + 190)
 	l.size = Vector2(640, 60)
 	ov.add_child(l)
@@ -192,7 +193,7 @@ func offer_offline_double(seeds: int) -> void:
 		ads.request(AdPolicy.Placement.OFFLINE_DOUBLE, "offline", func():
 			meta.grant_offline_double(seeds)
 			close_overlay()
-			mascot.react(Mascot.Mood.CHEER, "씨앗이 두 배가 됐어요!", 3.0)
+			mascot.react(Mascot.Mood.CHEER, Loc.t("씨앗이 두 배가 됐어요!"), 3.0)
 			_refresh()))
 	ov.add_child(b)
 
@@ -225,7 +226,7 @@ func _panel(title: String, height: float) -> Control:
 	card.ribbon_h = 100.0
 	_overlay.add_child(card)
 	PopupStyle.add_title(_overlay, title, 40.0, card.position.y, 640.0)
-	var close := UIKit.button("닫기", Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
+	var close := UIKit.button(Loc.t("닫기"), Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
 	close.position = Vector2(210, card.position.y + height - 114)
 	close.pressed.connect(func():
 		close_overlay()
@@ -251,7 +252,7 @@ func close_overlay() -> void:
 
 
 func _show_missions() -> void:
-	var ov := _panel("오늘의 미션", 840)
+	var ov := _panel(Loc.t("오늘의 미션"), 840)
 	var y := _card_y + 140.0
 	var items: Array = meta.profile.missions["items"]
 	for idx in items.size():
@@ -265,16 +266,16 @@ func _show_missions() -> void:
 		txt.position = Vector2(124, y + 12)
 		txt.size = Vector2(350, 50)
 		ov.add_child(txt)
-		var extra := "  힌트 +1" if int(it["kind"]) in MetaService.HINT_MISSION_KINDS else ""
-		var prog := UIKit.label("진행 %d / %d" % [it["progress"], it["target"]], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		var extra := Loc.t("  힌트 +1") if int(it["kind"]) in MetaService.HINT_MISSION_KINDS else ""
+		var prog := UIKit.label(Loc.t("진행 %d / %d") % [it["progress"], it["target"]], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		prog.position = Vector2(124, y + 66)
 		prog.size = Vector2(350, 34)
 		ov.add_child(prog)
-		var rew := UIKit.label("코인 +%d  씨앗 +%d%s" % [it["coins"], it["seeds"], extra], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		var rew := UIKit.label(Loc.t("코인 +%d  씨앗 +%d%s") % [it["coins"], it["seeds"], extra], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		rew.position = Vector2(124, y + 104)
 		rew.size = Vector2(350, 34)
 		ov.add_child(rew)
-		var claim := UIKit.button("받기" if not it["claimed"] else "완료", Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
+		var claim := UIKit.button(Loc.t("받기") if not it["claimed"] else Loc.t("완료"), Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
 		claim.position = Vector2(490, y + 42)
 		claim.disabled = it["claimed"] or not DailyMissions.is_complete(it)
 		var i := idx
@@ -288,7 +289,7 @@ func _show_missions() -> void:
 
 
 func _show_attendance() -> void:
-	var ov := _panel("7일 출석", 870)
+	var ov := _panel(Loc.t("7일 출석"), 870)
 	var today := meta.today()
 	var next := Attendance.next_day(meta.profile.attendance, today)
 	var can := Attendance.can_claim(meta.profile.attendance, today)
@@ -304,8 +305,8 @@ func _show_attendance() -> void:
 		r.add_theme_stylebox_override("panel", UIKit.box(Palette.ACCENT if cur else (Color("CFE8C4") if got else Color(1, 1, 1, 0.85)), 24, Palette.WARN if cur else Color(0, 0, 0, 0), 4))
 		ov.add_child(r)
 		var rw: Array = Attendance.REWARDS[d]
-		var hint_line := "\n힌트 1" if (d + 1) in MetaService.HINT_ATTENDANCE_DAYS else ""
-		var l := UIKit.label("%d일\n코인 %d\n씨앗 %d%s" % [d + 1, rw[0], rw[1], hint_line], 24, Palette.INK)
+		var hint_line := Loc.t("\n힌트 1") if (d + 1) in MetaService.HINT_ATTENDANCE_DAYS else ""
+		var l := UIKit.label(Loc.t("%d일\n코인 %d\n씨앗 %d%s") % [d + 1, rw[0], rw[1], hint_line], 24, Palette.INK)
 		l.position = r.position
 		l.size = r.size
 		ov.add_child(l)
@@ -314,7 +315,7 @@ func _show_attendance() -> void:
 			ck.position = r.position + Vector2(76, 2)
 			ck.size = Vector2(40, 40)
 			ov.add_child(ck)
-	var claim := UIKit.button("오늘 출석 받기" if can else "내일 또 만나요", Vector2(420, 100), Palette.ACCENT, Palette.INK, 34)
+	var claim := UIKit.button(Loc.t("오늘 출석 받기") if can else Loc.t("내일 또 만나요"), Vector2(420, 100), Palette.ACCENT, Palette.INK, 34)
 	claim.position = Vector2(150, _card_y + 590.0)
 	claim.disabled = not can
 	claim.pressed.connect(func():
@@ -330,7 +331,7 @@ func _show_attendance() -> void:
 
 
 func _show_how_to() -> void:
-	var ov := _panel("게임 방법", 900)
+	var ov := _panel(Loc.t("게임 방법"), 900)
 	var card_y := (float(_lay["h"]) - 900.0) / 2.0
 	HowToPanel.build(ov, Rect2(PopupStyle.INNER_X + 4, card_y + 130, PopupStyle.INNER_W - 8, 580), 0, func():
 		close_overlay()
@@ -338,6 +339,6 @@ func _show_how_to() -> void:
 
 
 func _show_settings() -> void:
-	var ov := _panel("설정", 900)
+	var ov := _panel(Loc.t("설정"), 900)
 	var card_y := (float(_lay["h"]) - 900.0) / 2.0
-	SettingsPanel.build(ov, audio, meta, PopupStyle.INNER_X + 4, card_y + 130.0, PopupStyle.INNER_W - 8, true)
+	SettingsPanel.build(ov, audio, meta, PopupStyle.INNER_X + 4, card_y + 130.0, PopupStyle.INNER_W - 8, true, func(): language_changed.emit())

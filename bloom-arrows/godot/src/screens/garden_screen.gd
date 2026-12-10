@@ -67,7 +67,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	back.pressed.connect(func():
 		closed.emit())
 	add_child(back)
-	var book := UIKit.button("도감", Vector2(120, 76), Palette.PAPER, Palette.INK, 28)
+	var book := UIKit.button(Loc.t("도감"), Vector2(120, 76), Palette.PAPER, Palette.INK, 28)
 	book.position = Vector2(580, 24 + _top)
 	book.pressed.connect(_show_book)
 	add_child(book)
@@ -92,7 +92,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	deco.size = plank.size
 	deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(deco)
-	var title := UIKit.label("나의 정원", 40, Color("FFF8E6"))
+	var title := UIKit.label(Loc.t("나의 정원"), 40, Color("FFF8E6"))
 	title.add_theme_color_override("font_outline_color", Color("5A3A1E"))
 	title.add_theme_constant_override("outline_size", 8)
 	title.position = Vector2(112, 26 + _top)
@@ -120,11 +120,11 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_grid.owner_screen = self
 	add_child(_grid)
 
-	_merge_btn = UIKit.button("합치기 (같은 꽃 3개)", Vector2(360, 96), Palette.ACCENT, Palette.INK, 32)
+	_merge_btn = UIKit.button(Loc.t("합치기 (같은 꽃 3개)"), Vector2(360, 96), Palette.ACCENT, Palette.INK, 32)
 	_merge_btn.position = Vector2(40, 1130 + _by)
 	_merge_btn.pressed.connect(_on_merge)
 	add_child(_merge_btn)
-	_boost_btn = UIKit.ad_button("성장 가속", Vector2(224, 96), Palette.PAPER, 26)
+	_boost_btn = UIKit.ad_button(Loc.t("성장 가속"), Vector2(224, 96), Palette.PAPER, 26)
 	_boost_btn.position = Vector2(405, 1130 + _by)
 	_boost_btn.pressed.connect(_on_boost)
 	add_child(_boost_btn)
@@ -147,7 +147,7 @@ func set_boost_handler(cb: Callable, allowed: Callable) -> void:
 ## Called by Main after the ad was watched and the slot was boosted.
 func on_boost_done() -> void:
 	audio.play("bloom")
-	mascot.react(Mascot.Mood.CHEER, "쑥쑥 자랐어요!", 2.0)
+	mascot.react(Mascot.Mood.CHEER, Loc.t("쑥쑥 자랐어요!"), 2.0)
 	_refresh()
 
 
@@ -183,15 +183,15 @@ func _tap(i: int) -> void:
 		if meta.plant(i):
 			audio.play("pop")
 			audio.haptic(15)
-			mascot.react(Mascot.Mood.HAPPY, "무럭무럭 자라요!", 1.6)
+			mascot.react(Mascot.Mood.HAPPY, Loc.t("무럭무럭 자라요!"), 1.6)
 		else:
 			audio.play("reject")
-			mascot.react(Mascot.Mood.OOPS, "씨앗이 없어요. 퍼즐을 풀어 봐요!", 2.0)
+			mascot.react(Mascot.Mood.OOPS, Loc.t("씨앗이 없어요. 퍼즐을 풀어 봐요!"), 2.0)
 	elif g.is_mature(i, now):
 		if _selected.has(i):
 			_selected.erase(i)
 		elif int(g.slots[i]["level"]) >= GardenState.MAX_LEVEL:
-			mascot.react(Mascot.Mood.CHEER, "최고 단계예요!", 1.6)
+			mascot.react(Mascot.Mood.CHEER, Loc.t("최고 단계예요!"), 1.6)
 		else:
 			var need := GardenState.merge_need(int(g.slots[i]["level"]))
 			if _selected.size() >= need or (not _selected.is_empty() and g.slots[_selected[0]]["level"] != g.slots[i]["level"]):
@@ -199,7 +199,7 @@ func _tap(i: int) -> void:
 			_selected.append(i)
 		audio.play("button")
 	else:
-		mascot.react(Mascot.Mood.IDLE, "아직 자라는 중이에요", 1.4)
+		mascot.react(Mascot.Mood.IDLE, Loc.t("아직 자라는 중이에요"), 1.4)
 	_refresh()
 
 
@@ -216,7 +216,7 @@ func _on_merge() -> void:
 	if _selected.size() != _selected_need() or _selected.is_empty():
 		var found := meta.profile.garden.find_merge(meta.now())
 		if found.is_empty():
-			mascot.react(Mascot.Mood.OOPS, "같은 꽃이 %d개 필요해요" % _selected_need(), 1.8)
+			mascot.react(Mascot.Mood.OOPS, Loc.t("같은 꽃이 %d개 필요해요") % _selected_need(), 1.8)
 			return
 		_selected.clear()
 		for i in found:
@@ -227,9 +227,9 @@ func _on_merge() -> void:
 		var br: Dictionary = meta.last_book_reward
 		if int(br["level"]) > 0:
 			audio.play("win")
-			mascot.react(Mascot.Mood.CHEER, "도감에 Lv%d 추가! 코인 +%d" % [br["level"], br["coins"]], 3.0)
+			mascot.react(Mascot.Mood.CHEER, Loc.t("도감에 Lv%d 추가! 코인 +%d") % [br["level"], br["coins"]], 3.0)
 		else:
-			mascot.react(Mascot.Mood.CHEER, "더 큰 꽃이 피었어요!", 2.0)
+			mascot.react(Mascot.Mood.CHEER, Loc.t("더 큰 꽃이 피었어요!"), 2.0)
 	_selected.clear()
 	_refresh()
 
@@ -261,15 +261,15 @@ func growing_slot() -> int:
 
 func _hint_for_state() -> void:
 	if meta.profile.seeds > 0 and meta.profile.garden.flower_count() == 0:
-		mascot.react(Mascot.Mood.HAPPY, "빈 화단을 눌러 씨앗을 심어요!", 5.0)
+		mascot.react(Mascot.Mood.HAPPY, Loc.t("빈 화단을 눌러 씨앗을 심어요!"), 5.0)
 	else:
 		mascot.react(Mascot.Mood.IDLE, "", 0.1)
 
 
 func _refresh() -> void:
-	_coins_label.text = "코인 %d" % meta.profile.coins
-	_seeds_label.text = "씨앗 %d" % meta.profile.seeds
-	_merge_btn.text = "합치기 (같은 꽃 %d개)" % _selected_need()
+	_coins_label.text = Loc.t("코인 %d") % meta.profile.coins
+	_seeds_label.text = Loc.t("씨앗 %d") % meta.profile.seeds
+	_merge_btn.text = Loc.t("합치기 (같은 꽃 %d개)") % _selected_need()
 	var can_merge := (not _selected.is_empty() and _selected.size() == _selected_need()) or not meta.profile.garden.find_merge(meta.now()).is_empty()
 	_merge_btn.disabled = not can_merge
 	_boost_btn.visible = _on_boost_request.is_valid() and _boost_allowed.is_valid() and _boost_allowed.call() and growing_slot() >= 0

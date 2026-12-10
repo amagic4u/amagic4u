@@ -23,6 +23,7 @@ func _init() -> void:
 			inst.current = "%s::%s" % [f, method_name]
 			var before := inst.failures.size()
 			inst.call(method_name)
+			inst.after_each()
 			if inst.failures.size() > before:
 				failed_tests += 1
 		all_failures.append_array(inst.failures)

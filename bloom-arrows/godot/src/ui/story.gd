@@ -31,7 +31,7 @@ const STAGE_LINES := {
 
 
 static func line_for(stage_id: int) -> String:
-	return str(STAGE_LINES.get(stage_id, ""))
+	return Loc.t(str(STAGE_LINES.get(stage_id, "")))
 
 
 static func seen_key(stage_id: int) -> String:

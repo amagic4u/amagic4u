@@ -85,7 +85,7 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int) -> void:
 	_desc.position = Vector2(60, row_y + 100)
 	_desc.size = Vector2(600, 44)
 	add_child(_desc)
-	var close := UIKit.button("닫기", Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
+	var close := UIKit.button(Loc.t("닫기"), Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
 	close.position = Vector2(210, row_y + 156)
 	close.pressed.connect(func(): closed.emit())
 	add_child(close)
@@ -99,9 +99,9 @@ func _go(d: int) -> void:
 
 func _refresh() -> void:
 	var best := _meta.profile.garden.best_level
-	_title.text = "Lv%d 꽃밭" % level
+	_title.text = Loc.t("Lv%d 꽃밭") % level
 	_lv_label.text = "Lv %d" % level
-	_desc.text = "씨앗 %d개로 키운 꽃이에요" % GardenState.seed_cost(level)
+	_desc.text = Loc.t("씨앗 %d개로 키운 꽃이에요") % GardenState.seed_cost(level)
 	_prev.disabled = level <= 1
 	_next.disabled = level >= best
 

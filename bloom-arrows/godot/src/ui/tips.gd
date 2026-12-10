@@ -87,7 +87,21 @@ const PAGES := [
 
 
 static func tip(id: String) -> Dictionary:
-	return TIPS.get(id, {})
+	return localized(TIPS.get(id, {}))
+
+
+## Copy of a {title, body, tiles} entry with title/body translated for the current language.
+static func localized(entry: Dictionary) -> Dictionary:
+	if entry.is_empty():
+		return entry
+	var d := entry.duplicate()
+	d["title"] = Loc.t(str(entry.get("title", "")))
+	d["body"] = Loc.t(str(entry.get("body", "")))
+	return d
+
+
+static func page(i: int) -> Dictionary:
+	return localized(PAGES[i])
 
 
 static func make_tile(spec: Dictionary) -> Tile:

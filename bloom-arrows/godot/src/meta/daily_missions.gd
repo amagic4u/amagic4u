@@ -66,10 +66,10 @@ static func title(item: Dictionary) -> String:
 	var t: int = item["target"]
 	match int(item["kind"]):
 		Kind.CLEAR_STAGES:
-			return "스테이지 %d번 클리어" % t
+			return Loc.t("스테이지 %d번 클리어") % t
 		Kind.BLOOM_PATHS:
-			return "5칸 이상 경로 %d번" % t
+			return Loc.t("5칸 이상 경로 %d번") % t
 		Kind.SCORE_TOTAL:
-			return "점수 %d점 모으기" % t
+			return Loc.t("점수 %d점 모으기") % t
 		_:
-			return "씨앗 %d개 심기" % t
+			return Loc.t("씨앗 %d개 심기") % t

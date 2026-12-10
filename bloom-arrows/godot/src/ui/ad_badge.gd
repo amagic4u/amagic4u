@@ -26,7 +26,7 @@ func _draw() -> void:
 	var s := tv.size.y * 0.26
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, -s), c + Vector2(s * 1.1, 0), c + Vector2(-s * 0.7, s)]), PLAY)
 	var f := ThemeDB.fallback_font
-	draw_string(f, Vector2(0, h * 0.94), "광고", HORIZONTAL_ALIGNMENT_CENTER, w, 17, INK)
+	draw_string(f, Vector2(0, h * 0.94), Loc.t("광고"), HORIZONTAL_ALIGNMENT_CENTER, w, 17, INK)
 
 
 func _rrect(r: Rect2, col: Color, radius: float) -> void:

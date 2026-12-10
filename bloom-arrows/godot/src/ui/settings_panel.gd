@@ -49,7 +49,7 @@ static func _slider(parent: Control, label: String, value: float, pos: Vector2, 
 
 
 ## Adds the controls into `parent` starting at `y`; returns the y just below them.
-static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float, y: float, w: float, with_effects_toggle: bool) -> float:
+static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float, y: float, w: float, with_effects_toggle: bool, on_language: Callable = Callable()) -> float:
 	var save := func():
 		if meta != null:
 			meta.profile.sfx_volume = audio.volume
@@ -59,7 +59,7 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 			meta.profile.music_on = audio.music_on
 			meta.profile.vibration_on = audio.vibration_on
 			meta.save()
-	_slider(parent, "효과음", audio.volume if audio.sound_on else 0.0, Vector2(x, y), w,
+	_slider(parent, Loc.t("효과음"), audio.volume if audio.sound_on else 0.0, Vector2(x, y), w,
 		func(v: float):
 			audio.set_sfx_volume(v)
 			audio.sound_on = v > 0.0,
@@ -67,7 +67,7 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 			audio.play("pop")
 			save.call())
 	y += 110.0
-	_slider(parent, "음악", audio.music_volume if audio.music_on else 0.0, Vector2(x, y), w,
+	_slider(parent, Loc.t("음악"), audio.music_volume if audio.music_on else 0.0, Vector2(x, y), w,
 		func(v: float):
 			audio.set_music_volume(v)
 			var want := v > 0.0
@@ -75,11 +75,11 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 				audio.set_music_on(want),
 		func(): save.call())
 	y += 110.0
-	var vl := UIKit.label("진동", 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	var vl := UIKit.label(Loc.t("진동"), 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	vl.position = Vector2(x, y)
 	vl.size = Vector2(w, 40)
 	parent.add_child(vl)
-	var names := ["끔", "약", "보통", "강"]
+	var names := [Loc.t("끔"), Loc.t("약"), Loc.t("보통"), Loc.t("강")]
 	var btns: Array[Button] = []
 	var seg_w := (w - 3 * 10.0) / 4.0
 	var refresh := func():
@@ -104,12 +104,22 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 	if with_effects_toggle and meta != null:
 		var eb := UIKit.button("", Vector2(w, 90), Palette.PAPER, Palette.INK, 30)
 		eb.position = Vector2(x, y)
-		var upd := func(): eb.text = "화면 효과 줄이기: " + ("켜짐" if meta.profile.reduced_effects else "꺼짐")
+		var upd := func(): eb.text = Loc.t("화면 효과 줄이기: ") + (Loc.t("켜짐") if meta.profile.reduced_effects else Loc.t("꺼짐"))
 		upd.call()
 		eb.pressed.connect(func():
 			meta.profile.reduced_effects = not meta.profile.reduced_effects
 			meta.save()
 			upd.call())
 		parent.add_child(eb)
+		y += 110.0
+	if on_language.is_valid() and meta != null:
+		var lb := UIKit.button("Language: " + Loc.pref_label(meta.profile.language), Vector2(w, 90), Palette.PAPER, Palette.INK, 30)
+		lb.position = Vector2(x, y)
+		lb.pressed.connect(func():
+			meta.profile.language = Loc.next_pref(meta.profile.language)
+			Loc.set_pref(meta.profile.language)
+			meta.save()
+			on_language.call())   # the screen is rebuilt so every label picks up the new language
+		parent.add_child(lb)
 		y += 110.0
 	return y

@@ -40,7 +40,7 @@ func _draw() -> void:
 		var col := Color("E8503A") if warn else Color("7CC66B")
 		_round(fill, inner.size.y * 0.5, Color(col, pulse))
 	var font := UIKit.font()
-	var txt := "시간 " + TimeLimit.format(left)
+	var txt := Loc.t("시간 ") + TimeLimit.format(left)
 	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 	var pos := Vector2((size.x - w) * 0.5, size.y * 0.5 + 10.0)
 	draw_string_outline(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 7, Color(1, 1, 1, 0.95))

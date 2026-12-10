@@ -43,11 +43,11 @@ func start() -> void:
 	_dots.position = Vector2(0, h * 0.5 + 276)
 	_dots.size = Vector2(720, 40)
 	add_child(_dots)
-	_next = UIKit.button("다음", Vector2(300, 90), Palette.ACCENT, Palette.INK, 34)
+	_next = UIKit.button(Loc.t("다음"), Vector2(300, 90), Palette.ACCENT, Palette.INK, 34)
 	_next.position = Vector2(210, h * 0.5 + 330)
 	_next.pressed.connect(_advance)
 	add_child(_next)
-	var skip := UIKit.button("건너뛰기", Vector2(200, 72), Palette.PAPER, Palette.INK, 28)
+	var skip := UIKit.button(Loc.t("건너뛰기"), Vector2(200, 72), Palette.PAPER, Palette.INK, 28)
 	skip.position = Vector2(500, 24 + top)
 	skip.pressed.connect(_finish)
 	add_child(skip)
@@ -56,7 +56,7 @@ func start() -> void:
 
 func _show() -> void:
 	var p: Dictionary = Story.INTRO[_i]
-	_text.text = p["text"]
+	_text.text = Loc.t(str(p["text"]))
 	_mascot.react(int(p["mood"]), "", 999.0)
 	var d := ""
 	for k in Story.INTRO.size():
@@ -64,7 +64,7 @@ func _show() -> void:
 		if k < Story.INTRO.size() - 1:
 			d += " "
 	_dots.text = d
-	_next.text = "시작" if _i == Story.INTRO.size() - 1 else "다음"
+	_next.text = Loc.t("시작") if _i == Story.INTRO.size() - 1 else Loc.t("다음")
 
 
 func _advance() -> void:

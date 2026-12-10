@@ -21,9 +21,10 @@ func _ready() -> void:
 
 ## Shows the loading screen on the first frame, loads art/music in the background, then builds the app.
 func _boot() -> void:
+	Loc.set_pref("auto")   # the loading screen shows before the saved language is known
 	var lv := LoadingView.new()
 	add_child(lv)
-	lv.set_progress(0.0, "정원을 준비하는 중")
+	lv.set_progress(0.0, Loc.t("정원을 준비하는 중"))
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var pre := Preloader.new()
@@ -34,12 +35,12 @@ func _boot() -> void:
 		var dt := get_process_delta_time()
 		waited += dt
 		shown = minf(pre.poll() * 0.9, shown + dt * 1.6)   # eases up, so a fast load still shows a moving bar
-		lv.set_progress(shown, "정원을 준비하는 중")
+		lv.set_progress(shown, Loc.t("정원을 준비하는 중"))
 		await get_tree().process_frame
-	lv.set_progress(0.94, "저장 데이터를 불러오는 중")
+	lv.set_progress(0.94, Loc.t("저장 데이터를 불러오는 중"))
 	await get_tree().process_frame
 	_init_app()
-	lv.set_progress(1.0, "준비 완료")
+	lv.set_progress(1.0, Loc.t("준비 완료"))
 	await get_tree().process_frame
 	lv.dismiss()
 
@@ -48,6 +49,7 @@ func _init_app() -> void:
 	add_child(audio)
 	meta = MetaService.new(SAVE_PATH, func() -> float: return Time.get_unix_time_from_system())
 	meta.load_or_new()
+	Loc.set_pref(meta.profile.language)
 	audio.sound_on = meta.profile.sound_on
 	audio.vibration_on = meta.profile.vibration_on
 	audio.music_on = meta.profile.music_on
@@ -77,13 +79,13 @@ func _show_crash_report() -> void:
 	dim.color = Color(0, 0, 0, 0.85)
 	dim.size = Vector2(720, 1280)
 	ov.add_child(dim)
-	var t := UIKit.label("지난 실행이 비정상 종료됐어요.\n마지막 기록(화면을 캡처해 보내 주세요):\n\n" + tail, 22, Palette.PAPER)
+	var t := UIKit.label(Loc.t("지난 실행이 비정상 종료됐어요.\n마지막 기록(화면을 캡처해 보내 주세요):\n\n") + tail, 22, Palette.PAPER)
 	t.position = Vector2(30, 60)
 	t.size = Vector2(660, 1000)
 	t.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	ov.add_child(t)
-	var ok := UIKit.button("확인", Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
+	var ok := UIKit.button(Loc.t("확인"), Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
 	ok.position = Vector2(210, 1120)
 	ok.pressed.connect(func(): ov.queue_free())
 	ov.add_child(ok)
@@ -151,13 +153,14 @@ func _show_home(offline: Dictionary = {}) -> void:
 	h.play_requested.connect(func(): _start_game(meta.next_stage()))
 	h.garden_requested.connect(_show_garden)
 	h.story_requested.connect(_show_intro)
+	h.language_changed.connect(func(): _show_home())
 	if int(offline.get("seeds", 0)) > 0:
-		h.mascot.react(Mascot.Mood.CHEER, "자는 동안 씨앗 %d개를 모았어요!" % offline["seeds"], 5.0)
+		h.mascot.react(Mascot.Mood.CHEER, Loc.t("자는 동안 씨앗 %d개를 모았어요!") % offline["seeds"], 5.0)
 		h.offer_offline_double(int(offline["seeds"]))
 
 
 func _show_garden() -> void:
-	await _with_loading("정원을 불러오는 중", _show_garden_now)
+	await _with_loading(Loc.t("정원을 불러오는 중"), _show_garden_now)
 
 
 func _show_garden_now() -> void:
@@ -193,7 +196,7 @@ func _with_loading(text: String, build: Callable) -> void:
 
 
 func _start_game(stage_id: int) -> void:
-	await _with_loading("스테이지를 불러오는 중", func(): _start_game_now(stage_id))
+	await _with_loading(Loc.t("스테이지를 불러오는 중"), func(): _start_game_now(stage_id))
 
 
 func _start_game_now(stage_id: int) -> void:

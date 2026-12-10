@@ -106,7 +106,7 @@ func _start_tutorial() -> void:
 			_demo = FingerDemo.new()
 			add_child(_demo)
 			_demo.setup(pts, not fx.reduced)
-			mascot.react(Mascot.Mood.HAPPY, "같은 색 칸을 3개 이상 이어요!", 6.0)
+			mascot.react(Mascot.Mood.HAPPY, Loc.t("같은 색 칸을 3개 이상 이어요!"), 6.0)
 		return
 	if level.intro != "" and Tips.TIPS.has(level.intro) and not meta.has_seen(level.intro):
 		_show_tip(level.intro)
@@ -156,7 +156,7 @@ func _show_tip(id: String) -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	ov.add_child(body)
-	var ok := UIKit.button("알겠어요", Vector2(380, 90), Palette.ACCENT, Palette.INK, 34)
+	var ok := UIKit.button(Loc.t("알겠어요"), Vector2(380, 90), Palette.ACCENT, Palette.INK, 34)
 	ok.position = Vector2(170, 880)
 	ok.pressed.connect(func():
 		meta.mark_seen(id)
@@ -165,9 +165,9 @@ func _show_tip(id: String) -> void:
 
 
 func _show_how_to() -> void:
-	var ov := _overlay_base("게임 방법", Palette.INK)
+	var ov := _overlay_base(Loc.t("게임 방법"), Palette.INK)
 	HowToPanel.build(ov, Rect2(110, 480, 500, 580))
-	var back := UIKit.button("돌아가기", Vector2(360, 84), Palette.PAPER, Palette.INK, 30)
+	var back := UIKit.button(Loc.t("돌아가기"), Vector2(360, 84), Palette.PAPER, Palette.INK, 30)
 	back.position = Vector2(180, 1080)
 	back.pressed.connect(_on_pause)
 	ov.add_child(back)
@@ -182,7 +182,7 @@ func _build_ui() -> void:
 	band.radius = 34.0
 	add_child(band)
 
-	_stage_label = UIKit.label("스테이지 %d" % level.stage_id, 34, Palette.INK)
+	_stage_label = UIKit.label(Loc.t("스테이지 %d") % level.stage_id, 34, Palette.INK)
 	_stage_label.position = Vector2(130, 40 + _top)
 	_stage_label.size = Vector2(340, 56)
 	add_child(_stage_label)
@@ -201,7 +201,7 @@ func _build_ui() -> void:
 	pause.pressed.connect(_on_pause)
 	add_child(pause)
 
-	var moves_title := UIKit.label("남은 이동", 24, Palette.INK)
+	var moves_title := UIKit.label(Loc.t("남은 이동"), 24, Palette.INK)
 	moves_title.position = Vector2(480, 54 + _top)
 	moves_title.size = Vector2(216, 32)
 	add_child(moves_title)
@@ -226,7 +226,7 @@ func _build_ui() -> void:
 		_vine.size = Vector2(640, 48)
 	add_child(_vine)
 
-	_score_label = UIKit.label("점수 0", 30, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
+	_score_label = UIKit.label(Loc.t("점수 0"), 30, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
 	_score_label.position = Vector2(440, 212 + _top)
 	if ArtLib.has("hud_bar"):
 		_score_label.position = Vector2(130, 82 + _top)
@@ -257,7 +257,7 @@ func _build_ui() -> void:
 	mascot.scale = Vector2(1.45, 1.45)
 	mascot.z_index = 5
 	add_child(mascot)
-	mascot.react(Mascot.Mood.HAPPY, "이어 볼까요?", 2.4)
+	mascot.react(Mascot.Mood.HAPPY, Loc.t("이어 볼까요?"), 2.4)
 	if session.mission_shape != Shapes.Kind.NONE:
 		_mission_chip = MissionChip.new()
 		_mission_chip.position = Vector2(452, 1132 + _by)
@@ -302,7 +302,7 @@ func _process(delta: float) -> void:
 			_dragging = false
 			_path = []
 			view.set_path(_path)
-			mascot.react(Mascot.Mood.OOPS, "시간이 다 됐어요", 3.0)
+			mascot.react(Mascot.Mood.OOPS, Loc.t("시간이 다 됐어요"), 3.0)
 			_end(false)
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - 70.0 * delta)
@@ -342,16 +342,16 @@ func _refresh_hud() -> void:
 	var cur := session.collected if o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR else session.score
 	var ratio := clampf(float(cur) / maxf(1.0, o.target_count), 0.0, 1.0)
 	if o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR:
-		_goal_label.text = "%s %d / %d 모으기" % [_glyph_word(o.target_color), mini(cur, o.target_count), o.target_count]
+		_goal_label.text = Loc.t("%s %d / %d 모으기") % [_glyph_word(o.target_color), mini(cur, o.target_count), o.target_count]
 		_vine.flower_color = Palette.tile_color(o.target_color)
 	else:
-		_goal_label.text = "점수 %d / %d" % [mini(cur, o.target_count), o.target_count]
+		_goal_label.text = Loc.t("점수 %d / %d") % [mini(cur, o.target_count), o.target_count]
 	var show_score := o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR
 	if show_score and session.score != _shown_score:
 		var from := _shown_score
 		_shown_score = session.score
 		var tw := create_tween()
-		tw.tween_method(func(v: float): _score_label.text = "점수 %d" % int(v), float(from), float(session.score), 0.4)
+		tw.tween_method(func(v: float): _score_label.text = Loc.t("점수 %d") % int(v), float(from), float(session.score), 0.4)
 		_punch(_score_label, 1.15)
 	elif not show_score:
 		_score_label.text = ""
@@ -361,14 +361,14 @@ func _refresh_hud() -> void:
 		_vine.pulse()
 	_bar_tw = create_tween()
 	_bar_tw.tween_property(_vine, "ratio", ratio, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var combo_text := "콤보 x%.1f" % Combo.multiplier_for(session.combo.combo) if session.combo.combo >= 2 else ""
+	var combo_text := Loc.t("콤보 x%.1f") % Combo.multiplier_for(session.combo.combo) if session.combo.combo >= 2 else ""
 	if combo_text != _combo_label.text and combo_text != "":
 		_punch(_combo_label, 1.0 + minf(0.6, session.combo.combo * 0.12))
 	_combo_label.text = combo_text
 
 
 static func _glyph_word(color_id: int) -> String:
-	return ["씨앗", "새싹", "잎", "꽃", "열매"][posmod(color_id, 5)]   # same order as the tile items (TileArt._draw_item)
+	return [Loc.t("씨앗"), Loc.t("새싹"), Loc.t("잎"), Loc.t("꽃"), Loc.t("열매")][posmod(color_id, 5)]   # same order as the tile items (TileArt._draw_item)
 
 
 func _input(event: InputEvent) -> void:
@@ -419,7 +419,7 @@ func _drag_to(pt: Vector2) -> void:
 			and PathRules.validate_path(session.board, _path + [c], false) == PathRules.Result.VALID:
 		_path.append(c)
 		if _path.size() == Combo.BLOOM_LENGTH:
-			mascot.react(Mascot.Mood.HAPPY, "블룸 간다!", 1.0)
+			mascot.react(Mascot.Mood.HAPPY, Loc.t("블룸 간다!"), 1.0)
 		audio.play_step(_path.size() - 1, _path_color())
 		audio.haptic(8)
 		fx.ring(view.cell_center(c), Color.WHITE, 16, 52, 0.25)
@@ -464,7 +464,7 @@ func _commit() -> void:
 		audio.play("reject")
 		audio.haptic(25)
 		_show_toast(_reason_text(r.validation), Palette.WARN, 44)
-		mascot.react(Mascot.Mood.OOPS, "앗, 안 이어져요", 1.4)
+		mascot.react(Mascot.Mood.OOPS, Loc.t("앗, 안 이어져요"), 1.4)
 		return
 	Trace.mark("commit applied")
 	var delays: Array[float] = Cascade.delays(snap.size(), fx.reduced)
@@ -496,33 +496,33 @@ func _commit() -> void:
 			_shake = 14.0
 			_flash_screen(0.5)
 			fx.confetti(float(_lay["w"]), 50)
-			_show_toast("풀 블룸! +%d" % r.score_gained, Palette.PAPER, 64)
-			mascot.react(Mascot.Mood.CHEER, "대단해요!", 1.8)
+			_show_toast(Loc.t("풀 블룸! +%d") % r.score_gained, Palette.PAPER, 64)
+			mascot.react(Mascot.Mood.CHEER, Loc.t("대단해요!"), 1.8)
 		Combo.Tier.BLOOM:
 			audio.play("bloom")
 			audio.haptic(35)
 			_shake = 7.0
 			_flash_screen(0.25)
-			_show_toast("블룸! +%d" % r.score_gained, Palette.PAPER, 56)
-			mascot.react(Mascot.Mood.CHEER, "꽃이 피었어요!", 1.6)
+			_show_toast(Loc.t("블룸! +%d") % r.score_gained, Palette.PAPER, 56)
+			mascot.react(Mascot.Mood.CHEER, Loc.t("꽃이 피었어요!"), 1.6)
 		_:
 			audio.play("pop")
 			audio.haptic(18)
 			fx.float_text(end_pos - Vector2(0, 40), "+%d" % r.score_gained, Palette.PAPER, 44)
-			mascot.react(Mascot.Mood.HAPPY, "좋아요!", 1.0)
+			mascot.react(Mascot.Mood.HAPPY, Loc.t("좋아요!"), 1.0)
 	if r.combo >= 2:
 		audio.play_combo(r.combo - 2)
 	if r.combo >= 3:
-		fx.float_text(end_pos - Vector2(0, 110), "콤보 ×%d" % r.combo, Color("FFD36B"), 34 + mini(r.combo, 8) * 3)
+		fx.float_text(end_pos - Vector2(0, 110), Loc.t("콤보 ×%d") % r.combo, Color("FFD36B"), 34 + mini(r.combo, 8) * 3)
 	if r.combo >= 5:
 		_flash_screen(0.18, Color("FFE9A8"))
 	if r.soft_refreshed and r.state == PuzzleSession.State.IN_PROGRESS:
-		_show_toast("보드를 섞었어요", Palette.PAPER, 40)
+		_show_toast(Loc.t("보드를 섞었어요"), Palette.PAPER, 40)
 	if r.mission_done:
 		_mission_complete(r)
 	_refresh_hud()
 	if r.state == PuzzleSession.State.IN_PROGRESS and session.moves_left <= 3:
-		mascot.react(Mascot.Mood.WORRIED, "이동이 얼마 안 남았어요", 2.0)
+		mascot.react(Mascot.Mood.WORRIED, Loc.t("이동이 얼마 안 남았어요"), 2.0)
 	if r.state != PuzzleSession.State.IN_PROGRESS:
 		_end(r.state == PuzzleSession.State.CLEARED)
 
@@ -543,7 +543,7 @@ func _refresh_hint_button() -> void:
 	if _hint_btn == null or meta == null:
 		return
 	var n: int = meta.profile.hints
-	_hint_btn.text = "힌트 %d" % n if n > 0 else "힌트 +"
+	_hint_btn.text = Loc.t("힌트 %d") % n if n > 0 else Loc.t("힌트 +")
 
 
 ## Shows one valid path for a few seconds. Costs one hint; an empty stock opens the "get hints" sheet instead.
@@ -551,7 +551,7 @@ func _on_hint() -> void:
 	if _paused or _ended or meta == null or view == null:
 		return
 	if _hints_used >= MetaService.HINT_USES_PER_ATTEMPT:
-		mascot.react(Mascot.Mood.WORRIED, "이번 판의 힌트를 다 썼어요", 2.0)
+		mascot.react(Mascot.Mood.WORRIED, Loc.t("이번 판의 힌트를 다 썼어요"), 2.0)
 		return
 	if meta.profile.hints <= 0:
 		_show_hint_shop()
@@ -559,7 +559,7 @@ func _on_hint() -> void:
 	var pending := session.mission_shape if session.mission_count < session.mission_target else Shapes.Kind.NONE
 	var path := Hint.find(session.board, pending)
 	if path.is_empty():
-		mascot.react(Mascot.Mood.WORRIED, "이을 수 있는 길이 안 보여요", 2.0)
+		mascot.react(Mascot.Mood.WORRIED, Loc.t("이을 수 있는 길이 안 보여요"), 2.0)
 		return
 	meta.use_hint()
 	_hints_used += 1
@@ -567,7 +567,7 @@ func _on_hint() -> void:
 	view.set_hint_path(path)
 	audio.play("star")
 	var shows_mission := pending != Shapes.Kind.NONE and Shapes.detect(path) == pending
-	mascot.react(Mascot.Mood.HAPPY, "보너스 모양이에요!" if shows_mission else "이 길을 이어 봐요!", 2.0)
+	mascot.react(Mascot.Mood.HAPPY, Loc.t("보너스 모양이에요!") if shows_mission else Loc.t("이 길을 이어 봐요!"), 2.0)
 	_hint_token += 1
 	var token := _hint_token
 	await get_tree().create_timer(3.5).timeout
@@ -585,11 +585,11 @@ func _clear_hint() -> void:
 func _show_hint_shop() -> void:
 	_paused = true
 	audio.duck(true)
-	var ov := _overlay_base("힌트가 없어요", Palette.INK, 400.0, 470.0)
+	var ov := _overlay_base(Loc.t("힌트가 없어요"), Palette.INK, 400.0, 470.0)
 	var y := 520.0
 	var ad_ok := ads != null and ads.can_offer(AdPolicy.Placement.HINT, _attempt_id)
 	if ad_ok:
-		var ad_btn := UIKit.ad_button("힌트 +1", Vector2(480, 92), Palette.ACCENT, 34)
+		var ad_btn := UIKit.ad_button(Loc.t("힌트 +1"), Vector2(480, 92), Palette.ACCENT, 34)
 		ad_btn.position = Vector2(120, y)
 		ad_btn.pressed.connect(func():
 			ads.request(AdPolicy.Placement.HINT, _attempt_id, func():
@@ -599,7 +599,7 @@ func _show_hint_shop() -> void:
 				_resume()))
 		ov.add_child(ad_btn)
 		y += 102.0
-	var buy := UIKit.button("코인 %d  힌트 +1" % MetaService.HINT_PRICE, Vector2(480, 92), Palette.PAPER, Palette.INK, 32)
+	var buy := UIKit.button(Loc.t("코인 %d  힌트 +1") % MetaService.HINT_PRICE, Vector2(480, 92), Palette.PAPER, Palette.INK, 32)
 	buy.position = Vector2(120, y)
 	buy.disabled = not meta.can_buy_hint()
 	buy.pressed.connect(func():
@@ -609,7 +609,7 @@ func _show_hint_shop() -> void:
 		_resume())
 	ov.add_child(buy)
 	y += 102.0
-	var close := UIKit.button("닫기", Vector2(480, 84), Palette.PAPER, Palette.INK, 30)
+	var close := UIKit.button(Loc.t("닫기"), Vector2(480, 84), Palette.PAPER, Palette.INK, 30)
 	close.position = Vector2(120, y)
 	close.pressed.connect(_resume)
 	ov.add_child(close)
@@ -620,7 +620,7 @@ func _mission_complete(r: PuzzleSession.MoveResult) -> void:
 		_mission_chip.set_progress(session.mission_count)
 	if meta != null and meta.on_bonus_mission_done():
 		_refresh_hint_button()
-		mascot.react(Mascot.Mood.CHEER, "힌트 +1 받았어요!", 2.5)
+		mascot.react(Mascot.Mood.CHEER, Loc.t("힌트 +1 받았어요!"), 2.5)
 	audio.play("star")
 	audio.haptic(40)
 	var rib := ArtLib.tex("mission_ribbon")
@@ -640,7 +640,7 @@ func _mission_complete(r: PuzzleSession.MoveResult) -> void:
 		tr.stretch_mode = TextureRect.STRETCH_SCALE
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(tr)
-	var txt := UIKit.label("보너스 +%d" % r.mission_bonus, 44, Palette.INK)
+	var txt := UIKit.label(Loc.t("보너스 +%d") % r.mission_bonus, 44, Palette.INK)
 	txt.size = holder.size
 	txt.position = Vector2(0, -4)
 	holder.add_child(txt)
@@ -671,7 +671,7 @@ func _mission_complete(r: PuzzleSession.MoveResult) -> void:
 		var at := view.cell_center(r.mission_reward_cell)
 		fx.ring(at, Color("FFD36B"), 24, view.cell * 1.6, 0.5)
 		fx.burst(at, Color("FFE9A8"), 8, 260.0, 3)
-	mascot.react(Mascot.Mood.CHEER, "보너스 성공!", 1.8)
+	mascot.react(Mascot.Mood.CHEER, Loc.t("보너스 성공!"), 1.8)
 
 
 func _special_effects(has_bomb: bool, has_rainbow: bool, ice_cracked: Array, portals: Array, snap: Array, path_color: int, rakes: Array = []) -> void:
@@ -717,13 +717,13 @@ func _special_effects(has_bomb: bool, has_rainbow: bool, ice_cracked: Array, por
 static func _reason_text(v: int) -> String:
 	match v:
 		PathRules.Result.COLOR_MISMATCH:
-			return "같은 모양, 색만 이어져요"
+			return Loc.t("같은 모양, 색만 이어져요")
 		PathRules.Result.THORN_BLOCKED:
-			return "가시는 지나갈 수 없어요"
+			return Loc.t("가시는 지나갈 수 없어요")
 		PathRules.Result.NOT_CONNECTED:
-			return "이어진 칸만 연결돼요"
+			return Loc.t("이어진 칸만 연결돼요")
 		_:
-			return "다시 해 보세요"
+			return Loc.t("다시 해 보세요")
 
 
 func _show_toast(text: String, color: Color, size_px: int) -> void:
@@ -748,7 +748,7 @@ func _end(cleared: bool) -> void:
 			_rec_score = session.score
 			_rec_bloom = bloom_paths
 	audio.play("win" if cleared else "lose")
-	mascot.react(Mascot.Mood.CHEER if cleared else Mascot.Mood.SAD, "해냈어요!" if cleared else "다시 해 봐요", 5.0)
+	mascot.react(Mascot.Mood.CHEER if cleared else Mascot.Mood.SAD, Loc.t("해냈어요!") if cleared else Loc.t("다시 해 봐요"), 5.0)
 	audio.haptic(50 if cleared else 30)
 	await get_tree().create_timer(0.55).timeout
 	_show_result(cleared)
@@ -783,19 +783,19 @@ func _overlay_base(title: String, _title_color: Color, card_y: float = 310.0, ca
 
 func _show_result(cleared: bool) -> void:
 	audio.play_music("calm")
-	var ov := _overlay_base("클리어!" if cleared else "아쉬워요", Palette.GOOD if cleared else Palette.INK)
-	var stat := UIKit.label("점수 0", 34)
+	var ov := _overlay_base(Loc.t("클리어!") if cleared else Loc.t("아쉬워요"), Palette.GOOD if cleared else Palette.INK)
+	var stat := UIKit.label(Loc.t("점수 0"), 34)
 	stat.position = Vector2(60, 580)
 	stat.size = Vector2(600, 60)
 	ov.add_child(stat)
 	var count := create_tween()
 	count.tween_interval(0.25)
-	var stat_prefix := "시간이 다 됐어요   " if session.timed_out else ""
-	count.tween_method(func(v: float): stat.text = "%s점수 %d   남은 이동 %d" % [stat_prefix, int(v), session.moves_left], 0.0, float(session.score), 0.8)
+	var stat_prefix := Loc.t("시간이 다 됐어요   ") if session.timed_out else ""
+	count.tween_method(func(v: float): stat.text = Loc.t("%s점수 %d   남은 이동 %d") % [stat_prefix, int(v), session.moves_left], 0.0, float(session.score), 0.8)
 	if cleared:
 		_reveal_stars(ov, _star_count())
 	if cleared and not _reward.is_empty():
-		var rw := UIKit.label("코인 +%d    씨앗 +%d" % [_reward["coins"], _reward["seeds"]], 40, Palette.GOOD)
+		var rw := UIKit.label(Loc.t("코인 +%d    씨앗 +%d") % [_reward["coins"], _reward["seeds"]], 40, Palette.GOOD)
 		rw.position = Vector2(60, 640)
 		rw.size = Vector2(600, 64)
 		ov.add_child(rw)
@@ -804,10 +804,10 @@ func _show_result(cleared: bool) -> void:
 	var primary_used := false
 	var ad_btn: Button = null
 	if cleared and not _reward.is_empty() and ads != null and ads.can_offer(AdPolicy.Placement.DOUBLE_REWARD, _attempt_id):
-		ad_btn = UIKit.ad_button("×2 보상", Vector2(480, 92), Palette.ACCENT, 34)
+		ad_btn = UIKit.ad_button(Loc.t("×2 보상"), Vector2(480, 92), Palette.ACCENT, 34)
 		primary_used = true
 	elif not cleared and (session.moves_left <= 0 or session.timed_out) and ads != null and ads.can_offer(AdPolicy.Placement.REVIVE_MOVES, _attempt_id):
-		var revive_text := "시간 +%d초 이어하기" % int(TimeLimit.REVIVE_SECONDS) if session.timed_out else "이동 +%d 이어하기" % REVIVE_MOVES
+		var revive_text := Loc.t("시간 +%d초 이어하기") % int(TimeLimit.REVIVE_SECONDS) if session.timed_out else Loc.t("이동 +%d 이어하기") % REVIVE_MOVES
 		ad_btn = UIKit.ad_button(revive_text, Vector2(480, 92), Palette.ACCENT, 32)
 		primary_used = true
 	if ad_btn != null:
@@ -820,7 +820,7 @@ func _show_result(cleared: bool) -> void:
 					meta.grant_double(_reward)
 					_reward = {"coins": int(_reward["coins"]) * 2, "seeds": int(_reward["seeds"]) * 2}
 					if rw_label != null:
-						rw_label.text = "코인 +%d    씨앗 +%d" % [_reward["coins"], _reward["seeds"]]
+						rw_label.text = Loc.t("코인 +%d    씨앗 +%d") % [_reward["coins"], _reward["seeds"]]
 					audio.play("star")
 					ad_btn.queue_free()))
 		else:
@@ -828,24 +828,24 @@ func _show_result(cleared: bool) -> void:
 				ads.request(AdPolicy.Placement.REVIVE_MOVES, _attempt_id, func():
 					_revive()))
 	if cleared and meta != null and meta.should_prompt_garden():
-		var g := UIKit.button("정원에 심으러 가기", Vector2(480, 92), Palette.ACCENT if not primary_used else Palette.PAPER)
+		var g := UIKit.button(Loc.t("정원에 심으러 가기"), Vector2(480, 92), Palette.ACCENT if not primary_used else Palette.PAPER)
 		g.position = Vector2(120, y)
 		g.pressed.connect(func(): open_garden.emit())
 		ov.add_child(g)
-		mascot.react(Mascot.Mood.CHEER, "씨앗을 심어 꽃을 피워요!", 6.0)
+		mascot.react(Mascot.Mood.CHEER, Loc.t("씨앗을 심어 꽃을 피워요!"), 6.0)
 		y += 102.0
 		primary_used = true
-	var main_btn := UIKit.button("다음 스테이지" if cleared else "다시 도전", Vector2(480, 92), Palette.ACCENT if not primary_used else Palette.PAPER)
+	var main_btn := UIKit.button(Loc.t("다음 스테이지") if cleared else Loc.t("다시 도전"), Vector2(480, 92), Palette.ACCENT if not primary_used else Palette.PAPER)
 	main_btn.position = Vector2(120, y)
 	main_btn.pressed.connect(func(): finished.emit(cleared, level.stage_id, session.score, session.collected))
 	ov.add_child(main_btn)
 	y += 102.0
-	var menu := UIKit.button("메뉴", Vector2(480 if not cleared else 290, 84), Palette.PAPER, Palette.INK, 30)
+	var menu := UIKit.button(Loc.t("메뉴"), Vector2(480 if not cleared else 290, 84), Palette.PAPER, Palette.INK, 30)
 	menu.position = Vector2(120, y)
 	menu.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(menu)
 	if cleared:
-		var share := UIKit.button("카드 저장", Vector2(180, 84), Palette.PAPER, Palette.INK, 26)
+		var share := UIKit.button(Loc.t("카드 저장"), Vector2(180, 84), Palette.PAPER, Palette.INK, 26)
 		share.position = Vector2(420, y)
 		share.pressed.connect(func(): _save_share_card(share))
 		ov.add_child(share)
@@ -860,10 +860,10 @@ func _save_share_card(btn: Button) -> void:
 		path = ShareCard.save(img, level.stage_id)
 	btn.disabled = false
 	if path == "":
-		mascot.react(Mascot.Mood.OOPS, "카드를 저장하지 못했어요", 2.5)
+		mascot.react(Mascot.Mood.OOPS, Loc.t("카드를 저장하지 못했어요"), 2.5)
 	else:
-		btn.text = "저장됨"
-		mascot.react(Mascot.Mood.HAPPY, "카드를 저장했어요!", 2.5)
+		btn.text = Loc.t("저장됨")
+		mascot.react(Mascot.Mood.HAPPY, Loc.t("카드를 저장했어요!"), 2.5)
 		print("share card saved: ", path)
 
 
@@ -882,7 +882,7 @@ func _revive() -> void:
 	audio.play_music("garden")
 	audio.play("bloom")
 	_refresh_hud()
-	mascot.react(Mascot.Mood.CHEER, "이동 +%d! 힘내요" % REVIVE_MOVES if session.time_limit <= 0.0 else "시간 +%d초! 힘내요" % int(TimeLimit.REVIVE_SECONDS), 2.5)
+	mascot.react(Mascot.Mood.CHEER, Loc.t("이동 +%d! 힘내요") % REVIVE_MOVES if session.time_limit <= 0.0 else Loc.t("시간 +%d초! 힘내요") % int(TimeLimit.REVIVE_SECONDS), 2.5)
 
 
 ## 1 star = clear, 2 = at least 25% of the moves left, 3 = at least 50% left. [추정] thresholds, tune with playtests.
@@ -975,17 +975,17 @@ func _on_pause() -> void:
 	_dragging = false
 	_path = []
 	view.set_path(_path)
-	var ov := _overlay_base("일시정지", Palette.INK)
-	var resume := UIKit.button("계속하기", Vector2(440, 110), Palette.ACCENT)
+	var ov := _overlay_base(Loc.t("일시정지"), Palette.INK)
+	var resume := UIKit.button(Loc.t("계속하기"), Vector2(440, 110), Palette.ACCENT)
 	resume.position = Vector2(140, 490)
 	resume.pressed.connect(_resume)
 	ov.add_child(resume)
 	SettingsPanel.build(ov, audio, meta, 140.0, 625.0, 440.0, false)
-	var how := UIKit.button("방법", Vector2(210, 96), Palette.PAPER, Palette.INK, 30)
+	var how := UIKit.button(Loc.t("방법"), Vector2(210, 96), Palette.PAPER, Palette.INK, 30)
 	how.position = Vector2(370, 1010)
 	how.pressed.connect(_show_how_to)
 	ov.add_child(how)
-	var quit := UIKit.button("메뉴로", Vector2(210, 96), Palette.PAPER, Palette.INK, 32)
+	var quit := UIKit.button(Loc.t("메뉴로"), Vector2(210, 96), Palette.PAPER, Palette.INK, 32)
 	quit.position = Vector2(140, 1010)
 	quit.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(quit)

@@ -36,8 +36,8 @@ func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
 	card.ribbon_y = 14.0
 	card.ribbon_h = 100.0
 	add_child(card)
-	PopupStyle.add_title(self, "꽃 도감", PopupStyle.CARD_X, _card_y, PopupStyle.CARD_W)
-	var close := UIKit.button("닫기", Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
+	PopupStyle.add_title(self, Loc.t("꽃 도감"), PopupStyle.CARD_X, _card_y, PopupStyle.CARD_W)
+	var close := UIKit.button(Loc.t("닫기"), Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
 	close.position = Vector2(210, _card_y + h - 114)
 	close.pressed.connect(func(): closed.emit())
 	add_child(close)
@@ -61,7 +61,7 @@ func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
 
 func _tap(level: int) -> void:
 	if level > _meta.profile.garden.best_level:
-		_note = "Lv%d 은 아직 못 만났어요" % level
+		_note = Loc.t("Lv%d 은 아직 못 만났어요") % level
 		return
 	_note = ""
 	open_showcase(level)
@@ -120,15 +120,15 @@ func paint(c: Control) -> void:
 			c.draw_string(f, r.position + Vector2(0, 70), "?", HORIZONTAL_ALIGNMENT_CENTER, 96.0, 52, Color(0.5, 0.45, 0.4, 0.8))
 		var tx := r.position.x + 100.0
 		c.draw_string(f, Vector2(tx, r.position.y + 46), "Lv%d" % lv, HORIZONTAL_ALIGNMENT_LEFT, 140.0, 32, Palette.INK if got else Color(0.45, 0.4, 0.35))
-		var line := "씨앗 %d개" % GardenState.seed_cost(lv) if got else "도전 중"
+		var line := Loc.t("씨앗 %d개") % GardenState.seed_cost(lv) if got else Loc.t("도전 중")
 		c.draw_string(f, Vector2(tx, r.position.y + 82), line, HORIZONTAL_ALIGNMENT_LEFT, 146.0, PopupStyle.SMALL_MIN, Color(Palette.INK, 0.85))
 		if got:
 			c.draw_string(f, Vector2(r.end.x - 34, r.position.y + 30), "›", HORIZONTAL_ALIGNMENT_CENTER, 28.0, 32, Color(Palette.INK, 0.55))
 	var y := _card_y + 140 + 5 * STEP.y + 28
-	c.draw_string(f, Vector2(PopupStyle.INNER_X + 4, y), "달성 %d / %d" % [best, GardenState.MAX_LEVEL], HORIZONTAL_ALIGNMENT_LEFT, 500.0, 30, Palette.INK)
+	c.draw_string(f, Vector2(PopupStyle.INNER_X + 4, y), Loc.t("달성 %d / %d") % [best, GardenState.MAX_LEVEL], HORIZONTAL_ALIGNMENT_LEFT, 500.0, 30, Palette.INK)
 	var sub := _note
 	if sub == "":
-		sub = "꽃을 누르면 정원을 볼 수 있어요" if best > 0 else ""
+		sub = Loc.t("꽃을 누르면 정원을 볼 수 있어요") if best > 0 else ""
 		if best < GardenState.MAX_LEVEL:
-			sub = "다음: 꽃 %d개 → Lv%d  코인 +%d" % [GardenState.merge_need(best), best + 1, MetaService.BOOK_COINS_PER_LEVEL * (best + 1)]
+			sub = Loc.t("다음: 꽃 %d개 → Lv%d  코인 +%d") % [GardenState.merge_need(best), best + 1, MetaService.BOOK_COINS_PER_LEVEL * (best + 1)]
 	c.draw_string(f, Vector2(PopupStyle.INNER_X + 4, y + 34), sub, HORIZONTAL_ALIGNMENT_LEFT, 516.0, PopupStyle.SMALL_MIN, Color(Palette.INK, 0.85))

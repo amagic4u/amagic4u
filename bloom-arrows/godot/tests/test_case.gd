@@ -9,6 +9,11 @@ var failures: Array[String] = []
 var current: String = ""
 
 
+## Override to undo global state a test may have changed (called by run_tests.gd after every test method).
+func after_each() -> void:
+	pass
+
+
 func check(cond: bool, msg: String = "") -> void:
 	if not cond:
 		failures.append("%s: check failed %s" % [current, msg])

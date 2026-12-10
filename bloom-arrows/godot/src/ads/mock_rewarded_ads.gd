@@ -36,16 +36,16 @@ func show_ad(_placement: int, on_done: Callable) -> void:
 	card.alignment = BoxContainer.ALIGNMENT_CENTER
 	card.add_theme_constant_override("separation", 18)
 	layer.add_child(card)
-	var title := UIKit.label("테스트 광고", 44, Palette.PAPER)
+	var title := UIKit.label(Loc.t("테스트 광고"), 44, Palette.PAPER)
 	title.custom_minimum_size = Vector2(520, 70)
 	card.add_child(title)
-	var note := UIKit.label("실제 출시 빌드에서는 광고 SDK 화면으로 바뀝니다", 24, Color(1, 1, 1, 0.7))
+	var note := UIKit.label(Loc.t("실제 출시 빌드에서는 광고 SDK 화면으로 바뀝니다"), 24, Color(1, 1, 1, 0.7))
 	note.custom_minimum_size = Vector2(520, 40)
 	card.add_child(note)
 	var count := UIKit.label(str(seconds), 80, Palette.PAPER)
 	count.custom_minimum_size = Vector2(520, 110)
 	card.add_child(count)
-	var close := UIKit.button("닫기 (보상 없음)", Vector2(360, 84), Palette.PAPER, Palette.INK, 28)
+	var close := UIKit.button(Loc.t("닫기 (보상 없음)"), Vector2(360, 84), Palette.PAPER, Palette.INK, 28)
 	close.custom_minimum_size = Vector2(360, 84)
 	card.add_child(close)
 	host.add_child(layer)
@@ -68,6 +68,6 @@ func show_ad(_placement: int, on_done: Callable) -> void:
 		count.text = str(maxi(state["left"], 0))
 		if state["left"] <= 0:
 			timer.stop()
-			title.text = "보상 준비 완료"
-			close.text = "보상 받기")
+			title.text = Loc.t("보상 준비 완료")
+			close.text = Loc.t("보상 받기"))
 	timer.start()

@@ -15,6 +15,7 @@ var _bubble_left := 0.0
 var bubble_above := false   # true: bubble sits above the head (home/garden), false: to the right
 var _pending_text := ""
 var bloom := 0.0    # 0..1 flower on the head
+var bubble_min_y := -INF   # screen-space floor for the bubble top (keeps it below a title/subtitle)
 var auto_hide := false   # true: invisible until react() is called, fades out again shortly after the line ends
 var _hold := 0.0
 
@@ -66,6 +67,7 @@ func _place_bubble() -> void:
 		screen.x -= w * 0.5
 		screen.y -= 40.0
 	screen.x = clampf(screen.x, 12.0, 708.0 - w)
+	screen.y = maxf(screen.y, bubble_min_y)
 	_bubble_panel.position = (screen - global_position) / scale
 
 

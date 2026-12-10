@@ -92,6 +92,28 @@ static func ad_button(text: String, sz: Vector2, color: Color, font_px: int = 30
 	return b
 
 
+## Largest font size <= `max_px` (not below `min_px`) at which the widest line of `text` fits in `max_w`.
+## Keeps long translations on one line per line-break instead of clipping or wrapping mid-word.
+static func fit_font(text: String, max_px: int, max_w: float, min_px: int = Metrics.FONT_MIN_FIT) -> int:
+	var f := font()
+	var px := max_px
+	while px > min_px:
+		var widest := 0.0
+		for line in text.split("\n"):
+			widest = maxf(widest, f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+		if widest <= max_w or widest <= 0.0:
+			break
+		px -= 1
+	return px
+
+
+## Shrinks a label's font so its text fits its current width. Call after `size` is set (and again after changing text).
+static func fit(l: Label, min_px: int = Metrics.FONT_MIN_FIT) -> void:
+	var base := int(l.get_meta("base_px", l.get_theme_font_size("font_size")))
+	l.set_meta("base_px", base)
+	l.add_theme_font_size_override("font_size", fit_font(l.text, base, l.size.x, min_px))
+
+
 static func label(text: String, size: int, color: Color = Palette.INK, align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -118,7 +140,7 @@ static func button(text: String, size: Vector2, fill: Color = Palette.ACCENT, te
 	b.custom_minimum_size = size
 	b.size = size
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", fit_font(text, font_size, size.x - 40.0, Metrics.FONT_SMALL - 4))   # long translations shrink instead of clipping
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 		b.add_theme_color_override(c, text_color)
 	b.add_theme_stylebox_override("normal", _chunky(fill, edge, 8))

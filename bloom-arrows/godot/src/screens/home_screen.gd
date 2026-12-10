@@ -44,11 +44,11 @@ func _build() -> void:
 	var title := UIKit.label(Tips.APP_NAME, 76, Palette.INK)
 	title.add_theme_color_override("font_outline_color", Palette.PAPER)
 	title.add_theme_constant_override("outline_size", 16)
-	title.position = Vector2(30, 150 + _top + _mid * 0.6)
+	title.position = Vector2(30, 122 + _top + _mid * 0.6)
 	title.size = Vector2(660, 110)
 	add_child(title)
 	var sub := UIKit.label(Loc.t("같은 꽃씨를 이어 정원을 가꿔요"), 30, Palette.INK)
-	sub.position = Vector2(30, 262 + _top + _mid * 0.6)
+	sub.position = Vector2(30, 234 + _top + _mid * 0.6)
 	sub.size = Vector2(660, 44)
 	add_child(sub)
 
@@ -64,7 +64,7 @@ func _build() -> void:
 	res_box.shadow_size = 6
 	res_box.shadow_offset = Vector2(0, 3)
 	top.add_theme_stylebox_override("panel", res_box)
-	top.position = Vector2(20, 24 + _top)
+	top.position = Vector2(Metrics.EDGE, 24 + _top)
 	top.size = Vector2(424, 76)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
@@ -86,29 +86,36 @@ func _build() -> void:
 	_seeds.size = Vector2(140, 76)
 	add_child(_seeds)
 	var how := UIKit.button("?", Vector2(76, 76), Palette.PAPER, Palette.INK, 36)
-	how.position = Vector2(462, 24 + _top)
+	how.position = Vector2(720.0 - Metrics.EDGE - 150.0 - Metrics.GAP_S - 76.0, 24 + _top)
 	how.pressed.connect(_show_how_to)
 	add_child(how)
 	var gear := UIKit.button(Loc.t("설정"), Vector2(150, 76), Palette.PAPER, Palette.INK, 28)
-	gear.position = Vector2(548, 24 + _top)
+	gear.position = Vector2(720.0 - Metrics.EDGE - 150.0, 24 + _top)
 	gear.pressed.connect(_show_settings)
 	add_child(gear)
 
 	mascot = Mascot.new()
-	mascot.position = Vector2(360, 700 + _mid)
+	const FEET_DY := 100.0   # origin -> feet at scale 2.5
+	var shadow := GroundShadow.new()
+	shadow.radius = 130.0
+	shadow.position = Vector2(372, 756 + _mid + FEET_DY - 4.0)
+	shadow.z_index = 2
+	add_child(shadow)
+	mascot.position = Vector2(372, 756 + _mid)
 	mascot.scale = Vector2(2.5, 2.5)
 	mascot.z_index = 3
 	mascot.bubble_above = true
+	mascot.bubble_min_y = 282.0 + _top + _mid * 0.6   # below the title + subtitle block
 	add_child(mascot)
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 
 	_box_btn = UIKit.ad_button(Loc.t("선물 상자"), Vector2(250, 84), Palette.PAPER, 28)
-	_box_btn.position = Vector2(430, 780 + _mid)
+	_box_btn.position = Vector2(720.0 - Metrics.EDGE - 250.0, 880.0 + _mid - Metrics.GAP_S - 84.0)
 	_box_btn.pressed.connect(_on_box)
 	add_child(_box_btn)
 
-	_play = UIKit.button("", Vector2(560, 132), Palette.ACCENT, Palette.INK, 48)
-	_play.position = Vector2(80, 880 + _mid)
+	_play = UIKit.button("", Vector2(720.0 - 2.0 * Metrics.EDGE, 132), Palette.ACCENT, Palette.INK, 48)
+	_play.position = Vector2(Metrics.EDGE, 880 + _mid)
 	_play.pressed.connect(func():
 		play_requested.emit())
 	add_child(_play)
@@ -119,21 +126,23 @@ func _build() -> void:
 	pill.set_border_width_all(3)
 	pill.set_corner_radius_all(20)
 	_time_tag.add_theme_stylebox_override("normal", pill)
-	_time_tag.position = Vector2(90, 824 + _mid)
+	_time_tag.position = Vector2(Metrics.EDGE + Metrics.GAP_XS, 880.0 + _mid - Metrics.GAP_S - 44.0)
 	_time_tag.size = Vector2(210, 44)
 	_time_tag.visible = false
 	add_child(_time_tag)
 
-	var defs := [[Loc.t("정원"), "garden", Vector2(40, 1050 + _by)], [Loc.t("미션"), "missions", Vector2(260, 1050 + _by)], [Loc.t("출석"), "attendance", Vector2(480, 1050 + _by)]]
+	var tab_w := (720.0 - 2.0 * Metrics.EDGE - 2.0 * Metrics.GAP_M) / 3.0
+	var tab_y := 1044.0 + _by
+	var defs := [[Loc.t("정원"), "garden", Vector2(Metrics.EDGE, tab_y)], [Loc.t("미션"), "missions", Vector2(Metrics.EDGE + tab_w + Metrics.GAP_M, tab_y)], [Loc.t("출석"), "attendance", Vector2(Metrics.EDGE + 2.0 * (tab_w + Metrics.GAP_M), tab_y)]]
 	for d in defs:
-		var b := UIKit.button(d[0], Vector2(200, 110), Palette.PAPER, Palette.INK, 34)
+		var b := UIKit.button(d[0], Vector2(tab_w, 110), Palette.PAPER, Palette.INK, 34)
 		b.position = d[2]
 		var key: String = d[1]
 		b.pressed.connect(func(): _on_tab(key))
 		add_child(b)
 		var dot := Panel.new()
 		dot.size = Vector2(30, 30)
-		dot.position = d[2] + Vector2(160, 8)
+		dot.position = d[2] + Vector2(tab_w - 40.0, 8)
 		dot.add_theme_stylebox_override("panel", UIKit.box(Palette.WARN, 15, Palette.PAPER, 4))
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dot.visible = false

@@ -1,0 +1,58 @@
+extends TestCase
+## Layout regression guards: HUD rects stay inside the 720 column and the band, text rows never overlap,
+## and fit helpers shrink long text instead of letting it spill.
+
+const COLUMN_W := 720.0
+const TEXT_KEYS := ["stage", "score", "goal"]
+
+
+func test_hud_rects_inside_band_and_column() -> void:
+	for top in [0.0, 48.0, 96.0]:
+		var r := HudLayout.rects(top)
+		var band: Rect2 = r["band"]
+		for k in r:
+			if k == "band":
+				continue
+			var rc: Rect2 = r[k]
+			check(rc.position.x >= 0.0 and rc.end.x <= COLUMN_W, "%s inside column (top %d)" % [k, top])
+			check(rc.position.y >= band.position.y and rc.end.y <= band.end.y, "%s inside band (top %d)" % [k, top])
+
+
+func test_hud_text_rows_do_not_overlap() -> void:
+	var r := HudLayout.rects(0.0)
+	var keys := ["stage", "score", "goal", "moves_title", "moves", "combo"]
+	for i in keys.size():
+		for j in range(i + 1, keys.size()):
+			var a: Rect2 = r[keys[i]]
+			var b: Rect2 = r[keys[j]]
+			check(not a.intersects(b), "%s and %s do not overlap" % [keys[i], keys[j]])
+
+
+func test_left_text_column_clears_portrait_and_moves_block() -> void:
+	var r := HudLayout.rects(0.0)
+	var portrait_right := HudLayout.PORTRAIT_CENTER.x + 60.0
+	for k in TEXT_KEYS:
+		var rc: Rect2 = r[k]
+		check(rc.position.x >= portrait_right, "%s starts right of the portrait" % k)
+		check(rc.end.x <= r["moves"].position.x, "%s ends left of the moves block" % k)
+
+
+func test_fit_font_shrinks_to_width() -> void:
+	var long_text := "아주 긴 번역 문장이 들어와도 한 줄에 들어가야 합니다 정말로"
+	var big := UIKit.fit_font(long_text, 40, 2000.0)
+	var small := UIKit.fit_font(long_text, 40, 300.0)
+	eq(big, 40, "fits at full size when wide enough")
+	check(small < 40 and small >= Metrics.FONT_MIN_FIT, "shrinks but respects the floor")
+
+
+func test_fit_font_uses_widest_line_only() -> void:
+	var two := "짧음\n이 줄은 훨씬 더 길어서 폭을 결정합니다 길게 길게"
+	check(UIKit.fit_font(two, 36, 260.0) < 36, "widest line drives the size")
+	eq(UIKit.fit_font("짧음\n짧음", 36, 260.0), 36, "short lines keep full size")
+
+
+func test_metrics_scale_is_ordered() -> void:
+	var s := [Metrics.GAP_XS, Metrics.GAP_S, Metrics.GAP_M, Metrics.GAP_L, Metrics.GAP_XL]
+	for i in range(1, s.size()):
+		check(s[i] > s[i - 1], "spacing scale increases")
+	check(Metrics.TOUCH_MIN >= 72.0, "touch target large enough")

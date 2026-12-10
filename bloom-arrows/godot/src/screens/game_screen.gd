@@ -151,10 +151,10 @@ func _show_tip(id: String) -> void:
 	sample.setup(tip["tiles"], 120.0)
 	ov.add_child(sample)
 	var body := UIKit.label(tip["body"], 30, Palette.INK)
-	body.position = Vector2(90, 700)
-	body.size = Vector2(540, 160)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.position = Vector2(PopupStyle.INNER_X + Metrics.GAP_XS, 700)
+	body.size = Vector2(PopupStyle.INNER_W - 2.0 * Metrics.GAP_XS, 160)
 	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	UIKit.fit(body, Metrics.FONT_SMALL)   # one explicit line per row, shrunk to the safe column (no mid-word wraps)
 	ov.add_child(body)
 	var ok := UIKit.button(Loc.t("알겠어요"), Vector2(380, 90), Palette.ACCENT, Palette.INK, 34)
 	ok.position = Vector2(170, 880)
@@ -173,22 +173,28 @@ func _show_how_to() -> void:
 	ov.add_child(back)
 
 
+func _hud_label(text: String, px: int, col: Color, r: Rect2, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := UIKit.label(text, px, col, align)
+	l.position = r.position
+	l.size = r.size
+	add_child(l)
+	return l
+
+
 func _build_ui() -> void:
 	add_child(Backdrop.new())
+	var hud := HudLayout.rects(_top)
 	var band := SignPanel.new()
-	band.position = Vector2(14, 12 + _top)
-	band.size = Vector2(692, 262)
+	band.position = hud["band"].position
+	band.size = hud["band"].size
 	band.frame = 11.0
 	band.radius = 34.0
 	add_child(band)
 
-	_stage_label = UIKit.label(Loc.t("스테이지 %d") % level.stage_id, 34, Palette.INK)
-	_stage_label.position = Vector2(130, 40 + _top)
-	_stage_label.size = Vector2(340, 56)
-	add_child(_stage_label)
+	_stage_label = _hud_label(Loc.t("스테이지 %d") % level.stage_id, 32, Palette.INK, hud["stage"])
 
 	var portrait := Gardener.new()
-	portrait.position = Vector2(70, 66 + _top)
+	portrait.position = HudLayout.PORTRAIT_CENTER + Vector2(0, _top)
 	add_child(portrait)
 	var pause := UIKit.button("II", Vector2(84, 84), Palette.PAPER, Palette.INK, 34)
 	if ArtLib.has("btn_round"):
@@ -201,46 +207,15 @@ func _build_ui() -> void:
 	pause.pressed.connect(_on_pause)
 	add_child(pause)
 
-	var moves_title := UIKit.label(Loc.t("남은 이동"), 24, Palette.INK)
-	moves_title.position = Vector2(480, 54 + _top)
-	moves_title.size = Vector2(216, 32)
-	add_child(moves_title)
-	_moves_label = UIKit.label("0", 72, Palette.INK)
-	_moves_label.position = Vector2(480, 74 + _top)
-	_moves_label.size = Vector2(216, 90)
-	add_child(_moves_label)
-
-	_goal_label = UIKit.label("", 34, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_goal_label.position = Vector2(40, 112 + _top)
-	if ArtLib.has("hud_bar"):
-		_goal_label.size = Vector2(400, 50)
-	_goal_label.size = Vector2(400, 50)
-	add_child(_goal_label)
-
+	_hud_label(Loc.t("남은 이동"), Metrics.FONT_SMALL, Palette.INK, hud["moves_title"], HORIZONTAL_ALIGNMENT_CENTER)
+	_moves_label = _hud_label("0", 64, Palette.INK, hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
+	_goal_label = _hud_label("", 30, Palette.INK, hud["goal"])
 	_vine = VineBar.new()
-	if ArtLib.has("hud_bar"):
-		_vine.position = Vector2(28, 160 + _top)   # full-width bar; height 80 = frame height
-		_vine.size = Vector2(664, 80)
-	else:
-		_vine.position = Vector2(40, 164 + _top)
-		_vine.size = Vector2(640, 48)
+	_vine.position = hud["vine"].position
+	_vine.size = hud["vine"].size
 	add_child(_vine)
-
-	_score_label = UIKit.label(Loc.t("점수 0"), 30, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	_score_label.position = Vector2(440, 212 + _top)
-	if ArtLib.has("hud_bar"):
-		_score_label.position = Vector2(130, 82 + _top)
-		_score_label.size = Vector2(340, 34)
-		_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_score_label.size = Vector2(240, 34)
-	add_child(_score_label)
-	_combo_label = UIKit.label("", 34, Palette.WARN, HORIZONTAL_ALIGNMENT_LEFT)
-	_combo_label.position = Vector2(40, 212 + _top)
-	if ArtLib.has("hud_bar"):
-		_combo_label.position = Vector2(290, 118 + _top)
-		_combo_label.size = Vector2(190, 40)
-	_combo_label.size = Vector2(300, 40)
-	add_child(_combo_label)
+	_score_label = _hud_label(Loc.t("점수 0"), 28, Palette.INK, hud["score"])
+	_combo_label = _hud_label("", 28, Palette.WARN, hud["combo"], HORIZONTAL_ALIGNMENT_CENTER)
 
 	_toast = UIKit.label("", 64, Palette.PAPER)
 	_toast.add_theme_color_override("font_outline_color", Palette.INK)
@@ -266,8 +241,8 @@ func _build_ui() -> void:
 		_mission_chip.setup(session.mission_shape, session.mission_target)
 	if session.time_limit > 0.0:
 		_time_bar = TimeBar.new()
-		_time_bar.size = Vector2(440, 46)
-		_time_bar.position = Vector2(140, 232 + _top)
+		_time_bar.size = hud["time"].size
+		_time_bar.position = hud["time"].position
 		_time_bar.z_index = 3
 		add_child(_time_bar)
 		_time_bar.setup(session.time_limit, meta != null and meta.profile.reduced_effects)
@@ -346,6 +321,7 @@ func _refresh_hud() -> void:
 		_vine.flower_color = Palette.tile_color(o.target_color)
 	else:
 		_goal_label.text = Loc.t("점수 %d / %d") % [mini(cur, o.target_count), o.target_count]
+	UIKit.fit(_goal_label, Metrics.FONT_SMALL)
 	var show_score := o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR
 	if show_score and session.score != _shown_score:
 		var from := _shown_score

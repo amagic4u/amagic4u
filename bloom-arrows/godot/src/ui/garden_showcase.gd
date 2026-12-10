@@ -69,6 +69,11 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int) -> void:
 	_title.position = Vector2(60, 40 + top)
 	_title.size = Vector2(600, 80)
 	add_child(_title)
+	var back := _XButton.new()   # visible way out (tapping the header strip and the back key still work)
+	back.position = Vector2(Metrics.EDGE, 36.0 + top)
+	back.size = Vector2(72, 72)
+	back.pressed.connect(func(): closed.emit())
+	add_child(back)
 
 	var card := Panel.new()
 	card.add_theme_stylebox_override("panel", UIKit.box(Color(0.99, 0.96, 0.88, 0.92), 30, Color("C9A66B"), 4))
@@ -258,6 +263,20 @@ func plants() -> Array:
 	cand.sort_custom(func(p, q): return p["base_y"] < q["base_y"])
 	return cand
 
+
+
+class _XButton extends Button:
+	func _init() -> void:
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+
+	func _draw() -> void:
+		var c := size * 0.5
+		draw_circle(c, 32.0, Color(0.23, 0.15, 0.08, 0.62 if is_pressed() else 0.45))
+		draw_arc(c, 32.0, 0.0, TAU, 32, Color(1, 0.97, 0.9, 0.9), 3.0, true)
+		var d := 12.0
+		draw_line(c + Vector2(-d, -d), c + Vector2(d, d), Color(1, 0.97, 0.9), 5.0, true)
+		draw_line(c + Vector2(-d, d), c + Vector2(d, -d), Color(1, 0.97, 0.9), 5.0, true)
 
 
 class _Bg extends Control:

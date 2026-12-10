@@ -95,14 +95,16 @@ func _build() -> void:
 	add_child(gear)
 
 	mascot = Mascot.new()
-	const FEET_DY := 100.0   # origin -> feet at scale 2.5
+	# Feet must end above the start button (top = 880 + _mid) with a gap, so she never stands on it.
+	const FEET_DY := 143.0   # mascot origin -> soles, at scale 2.3 (measured on a phone screenshot)
+	var feet_y := 880.0 + _mid - Metrics.GAP_M
 	var shadow := GroundShadow.new()
-	shadow.radius = 130.0
-	shadow.position = Vector2(372, 756 + _mid + FEET_DY - 4.0)
+	shadow.radius = 120.0
+	shadow.position = Vector2(372, feet_y - 4.0)
 	shadow.z_index = 2
 	add_child(shadow)
-	mascot.position = Vector2(372, 756 + _mid)
-	mascot.scale = Vector2(2.5, 2.5)
+	mascot.position = Vector2(372, feet_y - FEET_DY)
+	mascot.scale = Vector2(2.3, 2.3)
 	mascot.z_index = 3
 	mascot.bubble_above = true
 	mascot.bubble_min_y = 282.0 + _top + _mid * 0.6   # below the title + subtitle block

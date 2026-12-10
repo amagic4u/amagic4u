@@ -228,6 +228,7 @@ func _build_ui() -> void:
 
 	mascot = Mascot.new()
 	mascot.auto_hide = true   # only appears while it has something to say
+	mascot.bubble_side_offset = Vector2(62.0, -150.0)   # beside her head, not down by the hint button
 	mascot.position = Vector2(125, 1155 + _by)
 	mascot.scale = Vector2(1.45, 1.45)
 	mascot.z_index = 5
@@ -759,37 +760,61 @@ func _overlay_base(title: String, _title_color: Color, card_y: float = 310.0, ca
 
 func _show_result(cleared: bool) -> void:
 	audio.play_music("calm")
-	var ov := _overlay_base(Loc.t("클리어!") if cleared else Loc.t("아쉬워요"), Palette.GOOD if cleared else Palette.INK)
+	# Decide the rows first so the card is exactly as tall as its content (no empty paper at the bottom).
+	var has_reward := cleared and not _reward.is_empty()
+	var ad_kind := -1
+	if has_reward and ads != null and ads.can_offer(AdPolicy.Placement.DOUBLE_REWARD, _attempt_id):
+		ad_kind = AdPolicy.Placement.DOUBLE_REWARD
+	elif not cleared and (session.moves_left <= 0 or session.timed_out) and ads != null and ads.can_offer(AdPolicy.Placement.REVIVE_MOVES, _attempt_id):
+		ad_kind = AdPolicy.Placement.REVIVE_MOVES
+	var has_garden := cleared and meta != null and meta.should_prompt_garden()
+	var btn_rows := 1 + (1 if ad_kind != -1 else 0) + (1 if has_garden else 0)
+	const BTN_H := 92.0
+	const SMALL_H := 84.0
+	const TOP_PAD := 168.0      # below the ribbon title
+	const BOTTOM_PAD := 64.0
+	const STAR_H := 130.0
+	const LINE_H := 56.0
+	var h := TOP_PAD + (STAR_H + Metrics.GAP_S if cleared else 0.0) + LINE_H
+	if has_reward:
+		h += Metrics.GAP_XS + LINE_H
+	h += Metrics.GAP_L + btn_rows * (BTN_H + Metrics.GAP_S) + SMALL_H + BOTTOM_PAD
+	var card_y := (Layout.MIN_H - h) * 0.5
+	var ov := _overlay_base(Loc.t("클리어!") if cleared else Loc.t("아쉬워요"), Palette.GOOD if cleared else Palette.INK, card_y, h)
+	var y := card_y + TOP_PAD
+	if cleared:
+		_reveal_stars(ov, _star_count(), y)
+		y += STAR_H + Metrics.GAP_S
 	var stat := UIKit.label(Loc.t("점수 0"), 34)
-	stat.position = Vector2(60, 580)
-	stat.size = Vector2(600, 60)
+	stat.position = Vector2(100, y)
+	stat.size = Vector2(520, LINE_H)
 	ov.add_child(stat)
+	y += LINE_H
 	var count := create_tween()
 	count.tween_interval(0.25)
 	var stat_prefix := Loc.t("시간이 다 됐어요   ") if session.timed_out else ""
-	count.tween_method(func(v: float): stat.text = Loc.t("%s점수 %d   남은 이동 %d") % [stat_prefix, int(v), session.moves_left], 0.0, float(session.score), 0.8)
-	if cleared:
-		_reveal_stars(ov, _star_count())
-	if cleared and not _reward.is_empty():
-		var rw := UIKit.label(Loc.t("코인 +%d    씨앗 +%d") % [_reward["coins"], _reward["seeds"]], 40, Palette.GOOD)
-		rw.position = Vector2(60, 640)
-		rw.size = Vector2(600, 64)
-		ov.add_child(rw)
-	var y := 716.0
-	var rw_label: Label = ov.get_child(ov.get_child_count() - 1) if (cleared and not _reward.is_empty()) else null
+	count.tween_method(func(v: float):
+		stat.text = Loc.t("%s점수 %d   남은 이동 %d") % [stat_prefix, int(v), session.moves_left]
+		UIKit.fit(stat, Metrics.FONT_SMALL), 0.0, float(session.score), 0.8)
+	var rw_label: Label = null
+	if has_reward:
+		y += Metrics.GAP_XS
+		rw_label = UIKit.label(Loc.t("코인 +%d    씨앗 +%d") % [_reward["coins"], _reward["seeds"]], 38, Palette.GOOD)
+		rw_label.position = Vector2(100, y)
+		rw_label.size = Vector2(520, LINE_H)
+		ov.add_child(rw_label)
+		y += LINE_H
+	y += Metrics.GAP_L
 	var primary_used := false
-	var ad_btn: Button = null
-	if cleared and not _reward.is_empty() and ads != null and ads.can_offer(AdPolicy.Placement.DOUBLE_REWARD, _attempt_id):
-		ad_btn = UIKit.ad_button(Loc.t("×2 보상"), Vector2(480, 92), Palette.ACCENT, 34)
-		primary_used = true
-	elif not cleared and (session.moves_left <= 0 or session.timed_out) and ads != null and ads.can_offer(AdPolicy.Placement.REVIVE_MOVES, _attempt_id):
-		var revive_text := Loc.t("시간 +%d초 이어하기") % int(TimeLimit.REVIVE_SECONDS) if session.timed_out else Loc.t("이동 +%d 이어하기") % REVIVE_MOVES
-		ad_btn = UIKit.ad_button(revive_text, Vector2(480, 92), Palette.ACCENT, 32)
-		primary_used = true
-	if ad_btn != null:
+	if ad_kind != -1:
+		var ad_text := Loc.t("×2 보상")
+		if not cleared:
+			ad_text = Loc.t("시간 +%d초 이어하기") % int(TimeLimit.REVIVE_SECONDS) if session.timed_out else Loc.t("이동 +%d 이어하기") % REVIVE_MOVES
+		var ad_btn := UIKit.ad_button(ad_text, Vector2(480, BTN_H), Palette.ACCENT, 32)
 		ad_btn.position = Vector2(120, y)
 		ov.add_child(ad_btn)
-		y += 102.0
+		y += BTN_H + Metrics.GAP_S
+		primary_used = true
 		if cleared:
 			ad_btn.pressed.connect(func():
 				ads.request(AdPolicy.Placement.DOUBLE_REWARD, _attempt_id, func():
@@ -803,26 +828,27 @@ func _show_result(cleared: bool) -> void:
 			ad_btn.pressed.connect(func():
 				ads.request(AdPolicy.Placement.REVIVE_MOVES, _attempt_id, func():
 					_revive()))
-	if cleared and meta != null and meta.should_prompt_garden():
-		var g := UIKit.button(Loc.t("정원에 심으러 가기"), Vector2(480, 92), Palette.ACCENT if not primary_used else Palette.PAPER)
+	if has_garden:
+		var g := UIKit.button(Loc.t("정원에 심으러 가기"), Vector2(480, BTN_H), Palette.ACCENT if not primary_used else Palette.PAPER)
 		g.position = Vector2(120, y)
 		g.pressed.connect(func(): open_garden.emit())
 		ov.add_child(g)
 		mascot.react(Mascot.Mood.CHEER, Loc.t("씨앗을 심어 꽃을 피워요!"), 6.0)
-		y += 102.0
+		y += BTN_H + Metrics.GAP_S
 		primary_used = true
-	var main_btn := UIKit.button(Loc.t("다음 스테이지") if cleared else Loc.t("다시 도전"), Vector2(480, 92), Palette.ACCENT if not primary_used else Palette.PAPER)
+	var main_btn := UIKit.button(Loc.t("다음 스테이지") if cleared else Loc.t("다시 도전"), Vector2(480, BTN_H), Palette.ACCENT if not primary_used else Palette.PAPER)
 	main_btn.position = Vector2(120, y)
 	main_btn.pressed.connect(func(): finished.emit(cleared, level.stage_id, session.score, session.collected))
 	ov.add_child(main_btn)
-	y += 102.0
-	var menu := UIKit.button(Loc.t("메뉴"), Vector2(480 if not cleared else 290, 84), Palette.PAPER, Palette.INK, 30)
+	y += BTN_H + Metrics.GAP_S
+	var half_w := (480.0 - Metrics.GAP_S) * 0.5
+	var menu := UIKit.button(Loc.t("메뉴"), Vector2(half_w if cleared else 480.0, SMALL_H), Palette.PAPER, Palette.INK, 30)
 	menu.position = Vector2(120, y)
 	menu.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(menu)
 	if cleared:
-		var share := UIKit.button(Loc.t("카드 저장"), Vector2(180, 84), Palette.PAPER, Palette.INK, 26)
-		share.position = Vector2(420, y)
+		var share := UIKit.button(Loc.t("카드 저장"), Vector2(half_w, SMALL_H), Palette.PAPER, Palette.INK, 28)
+		share.position = Vector2(120.0 + half_w + Metrics.GAP_S, y)
 		share.pressed.connect(func(): _save_share_card(share))
 		ov.add_child(share)
 
@@ -867,13 +893,13 @@ func _star_count() -> int:
 	return 3 if ratio >= 0.5 else (2 if ratio >= 0.25 else 1)
 
 
-func _reveal_stars(ov: Control, earned: int) -> void:
+func _reveal_stars(ov: Control, earned: int, top_y: float) -> void:
 	var stars: Array[Control] = []
 	for i in 3:
 		var s: Control = UIKit.icon("star_full" if i < earned else "star_empty", 130.0)
 		if s == null:
 			s = UIKit.label("★", 96, Color("FFC94D") if i < earned else Color(0, 0, 0, 0.18))
-		s.position = Vector2(110 + i * 150, 466)
+		s.position = Vector2(145.0 + i * 150.0, top_y)   # three 130px stars + 20px gaps, centred on x=360
 		s.size = Vector2(130, 110)
 		s.pivot_offset = s.size * 0.5
 		s.scale = Vector2.ZERO

@@ -1,24 +1,27 @@
 class_name GardenShowcase
 extends Control
-## Full-screen showcase of one merge level: a 3x4 garden bed filled with that level's flower, with glow and motes.
+## Full-screen showcase of one merge level: no frames, just a meadow of that level's flower filling the screen
+## (small and faint in the back rows, large in front), with glow, rising motes and a "꽃말"-style message card.
 
 signal closed
 
-const GAP := 14.0
+const ROWS := 7
+const GROUND_START := 0.30   # share of the meadow height left empty above the first row (sky/trees)
+const CARD_H := 176.0
 
 var level := 1
 var _meta: MetaService
 var _lay: Dictionary
 var _t := 0.0
-var _bed := 160.0
-var _gx := 0.0
-var _gy := 0.0
 var _title: Label
-var _desc: Label
+var _key_label: Label
+var _line_label: Label
+var _cost_label: Label
 var _lv_label: Label
 var _prev: Button
 var _next: Button
-var _grid: Control
+var _field: _Field
+var field_rect := Rect2()
 
 
 func setup(meta: MetaService, lay: Dictionary, start_level: int) -> void:
@@ -34,62 +37,67 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int) -> void:
 	bgc.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bgc)
 	var top := float(lay["top"])
-	var plank_box := StyleBoxFlat.new()
-	plank_box.bg_color = Color("9C6A3C")
-	plank_box.border_color = Color("5A3A1E")
-	plank_box.set_border_width_all(5)
-	plank_box.border_width_bottom = 9
-	plank_box.set_corner_radius_all(22)
-	plank_box.anti_aliasing = true
-	var plank := Panel.new()
-	plank.add_theme_stylebox_override("panel", plank_box)
-	plank.position = Vector2(110, 26 + top)
-	plank.size = Vector2(500, 74)
-	plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(plank)
-	_title = UIKit.label("", 40, Color("FFF8E6"))
-	_title.add_theme_color_override("font_outline_color", Color("5A3A1E"))
-	_title.add_theme_constant_override("outline_size", 8)
-	_title.position = Vector2(110, 26 + top)
-	_title.size = Vector2(500, 70)
+
+	# bottom-up stack: close, nav row, message card; the meadow takes everything above
+	var bottom := h - float(lay["bottom"]) - Metrics.GAP_M
+	var close_y := bottom - 90.0
+	var nav_y := close_y - Metrics.GAP_S - 90.0
+	var card_y := nav_y - Metrics.GAP_S - CARD_H
+	field_rect = Rect2(0.0, 150.0 + top, 720.0, card_y - Metrics.GAP_XS - (150.0 + top))
+
+	_field = _Field.new()
+	_field.owner_node = self
+	_field.size = size
+	_field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_field)
+
+	_title = _outlined(UIKit.label("", 44, Color("FFF8E6")), 8)
+	_title.position = Vector2(60, 40 + top)
+	_title.size = Vector2(600, 80)
 	add_child(_title)
-	var bottom_reserve := 330.0 + float(lay["bottom"])
-	var grid_top := 130.0 + top
-	var avail := h - bottom_reserve - grid_top
-	_bed = clampf((avail - 3.0 * GAP) / 4.0, 100.0, 190.0)
-	_gx = (720.0 - (3.0 * _bed + 2.0 * GAP)) * 0.5
-	_gy = grid_top + maxf(0.0, avail - (4.0 * _bed + 3.0 * GAP)) * 0.5
-	_grid = _Grid.new()
-	(_grid as _Grid).owner_node = self
-	_grid.size = size
-	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_grid)
-	var row_y := h - float(lay["bottom"]) - 300.0
+
+	var card := Panel.new()
+	card.add_theme_stylebox_override("panel", UIKit.box(Color(0.99, 0.96, 0.88, 0.92), 30, Color("C9A66B"), 4))
+	card.position = Vector2(Metrics.EDGE + Metrics.GAP_S, card_y)
+	card.size = Vector2(720.0 - 2.0 * (Metrics.EDGE + Metrics.GAP_S), CARD_H)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(card)
+	_key_label = UIKit.label("", 40, Palette.INK)
+	_key_label.position = card.position + Vector2(Metrics.GAP_S, 12)
+	_key_label.size = Vector2(card.size.x - 2.0 * Metrics.GAP_S, 56)
+	add_child(_key_label)
+	_line_label = UIKit.label("", 28, Palette.INK)
+	_line_label.position = card.position + Vector2(Metrics.GAP_S, 70)
+	_line_label.size = Vector2(card.size.x - 2.0 * Metrics.GAP_S, 44)
+	add_child(_line_label)
+	_cost_label = UIKit.label("", Metrics.FONT_SMALL, Color("7A5C3E"))
+	_cost_label.position = card.position + Vector2(Metrics.GAP_S, 122)
+	_cost_label.size = Vector2(card.size.x - 2.0 * Metrics.GAP_S, 40)
+	add_child(_cost_label)
+
 	_prev = UIKit.button("◀", Vector2(110, 90), Palette.PAPER, Palette.INK, 36)
-	_prev.position = Vector2(60, row_y)
+	_prev.position = Vector2(Metrics.EDGE + Metrics.GAP_S, nav_y)
 	_prev.pressed.connect(func(): _go(-1))
 	add_child(_prev)
 	_next = UIKit.button("▶", Vector2(110, 90), Palette.PAPER, Palette.INK, 36)
-	_next.position = Vector2(550, row_y)
+	_next.position = Vector2(720.0 - Metrics.EDGE - Metrics.GAP_S - 110.0, nav_y)
 	_next.pressed.connect(func(): _go(1))
 	add_child(_next)
-	_lv_label = UIKit.label("", 44, Color("FFF8E6"))
-	_lv_label.add_theme_color_override("font_outline_color", Color("3B2614"))
-	_lv_label.add_theme_constant_override("outline_size", 8)
-	_lv_label.position = Vector2(180, row_y + 8)
+	_lv_label = _outlined(UIKit.label("", 44, Color("FFF8E6")), 8)
+	_lv_label.position = Vector2(180, nav_y + 10)
 	_lv_label.size = Vector2(360, 70)
 	add_child(_lv_label)
-	_desc = UIKit.label("", 28, Color("FFF8E6"))
-	_desc.add_theme_color_override("font_outline_color", Color("3B2614"))
-	_desc.add_theme_constant_override("outline_size", 7)
-	_desc.position = Vector2(60, row_y + 100)
-	_desc.size = Vector2(600, 44)
-	add_child(_desc)
 	var close := UIKit.button(Loc.t("닫기"), Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
-	close.position = Vector2(210, row_y + 156)
+	close.position = Vector2(210, close_y)
 	close.pressed.connect(func(): closed.emit())
 	add_child(close)
 	_refresh()
+
+
+static func _outlined(l: Label, outline: int) -> Label:
+	l.add_theme_color_override("font_outline_color", Color("3B2614"))
+	l.add_theme_constant_override("outline_size", outline)
+	return l
 
 
 func _go(d: int) -> void:
@@ -101,7 +109,10 @@ func _refresh() -> void:
 	var best := _meta.profile.garden.best_level
 	_title.text = Loc.t("Lv%d 꽃밭") % level
 	_lv_label.text = "Lv %d" % level
-	_desc.text = Loc.t("씨앗 %d개로 키운 꽃이에요") % GardenState.seed_cost(level)
+	_key_label.text = FlowerLore.keyword(level)
+	_line_label.text = FlowerLore.line(level)
+	UIKit.fit(_line_label, Metrics.FONT_SMALL)
+	_cost_label.text = Loc.t("씨앗 %d개로 키운 꽃이에요") % GardenState.seed_cost(level)
 	_prev.disabled = level <= 1
 	_next.disabled = level >= best
 
@@ -109,11 +120,25 @@ func _refresh() -> void:
 func _process(delta: float) -> void:
 	if not _meta.profile.reduced_effects:
 		_t += delta
-	_grid.queue_redraw()
+	_field.queue_redraw()
 
 
-func bed_rect(i: int) -> Rect2:
-	return Rect2(_gx + (i % 3) * (_bed + GAP), _gy + (i / 3) * (_bed + GAP), _bed, _bed)
+## Flower positions for the meadow, back row first: [centre, size, phase]. Deterministic (no RNG) so it never jumps.
+func meadow() -> Array:
+	var out := []
+	for r in ROWS:
+		var k := float(r) / float(ROWS - 1)
+		var y := lerpf(field_rect.position.y + field_rect.size.y * GROUND_START, field_rect.end.y - 24.0, pow(k, 0.85))
+		var sz := lerpf(70.0, 170.0, k)
+		var n := int(round(lerpf(9.0, 4.0, k)))
+		var step := 720.0 / float(n)
+		for i in n:
+			var jitter := sin(float(r * 31 + i * 17)) * step * 0.18
+			var x := step * (float(i) + 0.5 + (0.5 if r % 2 == 1 else 0.0)) + jitter
+			if x > 720.0 + sz * 0.2:
+				x -= 720.0   # wrap the staggered row so both screen edges stay full
+			out.append([Vector2(x, y + sin(float(i * 13 + r * 7)) * 8.0), sz, float(r * 5 + i) * 0.37])
+	return out
 
 
 class _Bg extends Control:
@@ -124,29 +149,28 @@ class _Bg extends Control:
 			var k := maxf(size.x / bg.get_width(), size.y / bg.get_height())
 			var sz := Vector2(bg.get_width(), bg.get_height()) * k
 			draw_texture_rect(bg, Rect2((size - sz) * 0.5, sz), false)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.12))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.06))
 
 
-class _Grid extends Control:
+class _Field extends Control:
 	var owner_node: GardenShowcase
 
 	func _draw() -> void:
 		var o := owner_node
-		var plot := ArtLib.tex("plot_empty")
-		for i in GardenState.SLOTS:
-			var r := o.bed_rect(i)
-			var c := r.get_center()
-			if plot != null:
-				draw_texture_rect(plot, r, false)
-			else:
-				draw_style_box(UIKit.box(Color("7A5C3E"), 36, Color("5C432C"), 6), r)
+		var fr := o.field_rect
+		# soft grass floor so the front flowers have something to stand on
+		for i in 10:
+			var a := 0.05 + 0.02 * i
+			draw_rect(Rect2(0.0, fr.position.y + fr.size.y * (GROUND_START - 0.02 + 0.07 * i), 720.0, fr.size.y), Color(0.26, 0.42, 0.18, a))
+		for f in o.meadow():
+			var c: Vector2 = f[0]
+			var s: float = f[1]
 			if o.level >= 6:
-				draw_circle(c + Vector2(0, 4), r.size.x * 0.42, Color(1.0, 0.9, 0.5, 0.16 + 0.05 * sin(o._t * 2.0 + i)))
-			FlowerArt.draw(self, c + Vector2(0, 14), r.size.x * 0.6, o.level, 1.0, o._t + i * 0.37)
-		# rising motes: more of them on higher levels
-		var n := 6 + o.level * 2
+				draw_circle(c + Vector2(0, -s * 0.25), s * 0.55, Color(1.0, 0.9, 0.5, 0.14 + 0.05 * sin(o._t * 2.0 + float(f[2]))))
+			FlowerArt.draw(self, c, s, o.level, 1.0, o._t + float(f[2]))
+		var n := 8 + o.level * 2
 		for k in n:
 			var ph := fmod(o._t * 0.12 + k * 0.618, 1.0)
-			var px := o._gx + fmod(k * 97.0, 3.0 * o._bed)
-			var py := o._gy + 4.0 * o._bed - ph * 4.0 * o._bed
-			draw_circle(Vector2(px, py), 3.0 + (k % 3), Color(1, 0.95, 0.7, 0.55 * (1.0 - ph)))
+			var px := fmod(k * 97.0, 700.0) + 10.0
+			var py := fr.end.y - ph * fr.size.y
+			draw_circle(Vector2(px, py), 3.0 + (k % 3), Color(1, 0.95, 0.7, 0.6 * (1.0 - ph)))

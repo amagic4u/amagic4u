@@ -15,6 +15,7 @@ var _bubble_left := 0.0
 var bubble_above := false   # true: bubble sits above the head (home/garden), false: to the right
 var _pending_text := ""
 var bloom := 0.0    # 0..1 flower on the head
+var bubble_side_offset := Vector2(100.0, -70.0)   # side bubble position relative to the mascot origin, per unit of scale
 var bubble_min_y := -INF   # screen-space floor for the bubble top (keeps it below a title/subtitle)
 var auto_hide := false   # true: invisible until react() is called, fades out again shortly after the line ends
 var _hold := 0.0
@@ -62,7 +63,7 @@ func _place_bubble() -> void:
 	_bubble_panel.size = Vector2(w, 64)
 	_bubble.size = _bubble_panel.size
 	_bubble_panel.scale = Vector2(1.0 / scale.x, 1.0 / scale.y)
-	var screen := global_position + (Vector2(0, -172.0 * scale.y) if bubble_above else Vector2(100.0 * scale.x, -70.0 * scale.y))
+	var screen := global_position + (Vector2(0, -172.0 * scale.y) if bubble_above else Vector2(bubble_side_offset.x * scale.x, bubble_side_offset.y * scale.y))
 	if bubble_above:
 		screen.x -= w * 0.5
 		screen.y -= 40.0

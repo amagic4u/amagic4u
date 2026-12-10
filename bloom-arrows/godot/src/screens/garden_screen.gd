@@ -130,7 +130,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	add_child(_boost_btn)
 	mascot = Mascot.new()
 	mascot.position = Vector2(655, 1200 + _by)
-	mascot.scale = Vector2(0.8, 0.8)
+	mascot.scale = Vector2(1.0, 1.0)
 	mascot.bubble_above = true
 	mascot.z_index = 5
 	add_child(mascot)

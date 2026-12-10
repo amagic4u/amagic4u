@@ -6,6 +6,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var what: String = a[0]
 	var out: String = a[1]
+	Loc.set_pref(OS.get_environment("SHOT_LANG") if OS.get_environment("SHOT_LANG") != "" else "ko")   # SHOT_LANG=en for English review
 	await create_timer(0.2).timeout
 	var audio := GameAudio.new()
 	root.add_child(audio)

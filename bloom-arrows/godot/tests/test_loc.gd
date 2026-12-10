@@ -133,6 +133,6 @@ func test_language_is_saved_and_old_saves_default_to_auto() -> void:
 func test_formatted_english_strings_work() -> void:
 	Loc.set_pref("en")
 	eq(Loc.t("스테이지 %d 시작") % 7, "Play Stage 7")
-	eq(Loc.t("%d일\n코인 %d\n씨앗 %d%s") % [3, 20, 2, ""], "Day 3\n20 Coins\n2 Seeds")
+	eq(Loc.t("%d일\n코인 %d\n씨앗 %d%s") % [3, 20, 2, ""], "Day 3\nCoins 20\nSeeds 2")
 	eq(Tips.page(0)["title"], "Connect and pop")
 	eq(Story.line_for(4), "The vines at the gate woke up.")

@@ -21,6 +21,12 @@ static func tex(name: String) -> Texture2D:
 	return t
 
 
+## Registers a texture already loaded elsewhere (Preloader) so tex() skips the disk.
+static func prime(name: String, t: Texture2D) -> void:
+	if not disabled:
+		_cache[name] = t
+
+
 static func has(name: String) -> bool:
 	return tex(name) != null
 

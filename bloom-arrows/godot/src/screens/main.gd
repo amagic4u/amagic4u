@@ -11,7 +11,39 @@ var _screen: Control
 var _intro: IntroStory
 
 
+var _loading: LoadingView
+
+
 func _ready() -> void:
+	_boot()
+
+
+## Shows the loading screen on the first frame, loads art/music in the background, then builds the app.
+func _boot() -> void:
+	var lv := LoadingView.new()
+	add_child(lv)
+	lv.set_progress(0.0, "정원을 준비하는 중")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var pre := Preloader.new()
+	pre.start()
+	var shown := 0.0
+	var waited := 0.0
+	while shown < 0.9 and waited < 20.0:
+		var dt := get_process_delta_time()
+		waited += dt
+		shown = minf(pre.poll() * 0.9, shown + dt * 1.6)   # eases up, so a fast load still shows a moving bar
+		lv.set_progress(shown, "정원을 준비하는 중")
+		await get_tree().process_frame
+	lv.set_progress(0.94, "저장 데이터를 불러오는 중")
+	await get_tree().process_frame
+	_init_app()
+	lv.set_progress(1.0, "준비 완료")
+	await get_tree().process_frame
+	lv.dismiss()
+
+
+func _init_app() -> void:
 	add_child(audio)
 	meta = MetaService.new(SAVE_PATH, func() -> float: return Time.get_unix_time_from_system())
 	meta.load_or_new()
@@ -44,6 +76,8 @@ func _show_intro() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _loading != null or meta == null:
+			return
 		if _intro != null:
 			_intro.handle_back()
 			return
@@ -90,6 +124,10 @@ func _show_home(offline: Dictionary = {}) -> void:
 
 
 func _show_garden() -> void:
+	await _with_loading("정원을 불러오는 중", _show_garden_now)
+
+
+func _show_garden_now() -> void:
 	var g := GardenScreen.new()
 	_swap(g)
 	g.start(meta, audio)
@@ -105,7 +143,27 @@ func _show_garden() -> void:
 	g.closed.connect(func(): _show_home())
 
 
+## Covers a heavy screen build with a loading bar so the app never looks frozen.
+func _with_loading(text: String, build: Callable) -> void:
+	if _loading != null:
+		return
+	_loading = LoadingView.new()
+	add_child(_loading)
+	_loading.set_indeterminate(text)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	build.call()
+	await get_tree().process_frame
+	var lv := _loading
+	_loading = null
+	lv.dismiss()
+
+
 func _start_game(stage_id: int) -> void:
+	await _with_loading("스테이지를 불러오는 중", func(): _start_game_now(stage_id))
+
+
+func _start_game_now(stage_id: int) -> void:
 	stage_id = clampi(stage_id, 1, LAST_STAGE)
 	var res := LevelLoader.load_stage(stage_id)
 	if not res["ok"]:

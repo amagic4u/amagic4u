@@ -44,6 +44,19 @@ func _init() -> void:
 		print("saved ", out)
 		quit()
 		return
+	if what.begins_with("loading"):
+		var lv := LoadingView.new()
+		root.add_child(lv)
+		if what == "loading_busy":
+			lv.set_indeterminate("스테이지를 불러오는 중")
+		else:
+			lv.set_progress(0.62, "정원을 준비하는 중")
+		for i in 20:
+			await process_frame
+		root.get_texture().get_image().save_png(out)
+		print("saved ", out)
+		quit()
+		return
 	if what.begins_with("intro"):
 		var hs := HomeScreen.new()
 		root.add_child(hs)

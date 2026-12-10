@@ -6,10 +6,12 @@ extends Control
 signal closed
 
 const HORIZON := 0.22        # share of the meadow height above the horizon line (sky / trees)
-const ROW_SHRINK := 1.2     # each row further back is this much smaller (perspective)
+const DEPTH_SHRINK := 1.13   # each depth step further back is this much smaller (perspective)
+const DEPTH_SPACING := 150.0 # distance between flowers at the front; on screen it shrinks with depth
+const PLANT_CAP := 150
+const ARCH_X := 0.388        # where the backdrops' vine arch stands (share of the image width)
 const MIN_SCALE := 0.14     # stop adding rows when a flower would be smaller than this share of the front size
 const FRONT_SIZE := 170.0
-const WORLD_SPACING := 190.0 # distance between flowers in the world; on screen it shrinks with depth
 const CARD_H := 272.0
 const BG_HORIZON := 0.24     # where the lawn starts in the showcase backdrops (share of the image height)
 const GOLD_FROM := 6         # levels from here on use the golden-hour backdrop (and stronger light effects)
@@ -171,26 +173,91 @@ func _process(delta: float) -> void:
 	_field.queue_redraw()
 
 
-## Perspective meadow, farthest row first. Each row: {"base_y", "size", "xs": [x...], "phase0"}.
-## Row k sits at depth z = ROW_SHRINK^k: its size and its distance below the horizon both scale by 1/z, so
-## far rows are small, dense and close to the horizon while near rows are large and spaced out.
-func rows() -> Array:
+## Organic meadow, farthest first. Each plant: {"x","base_y","size","s","phase","rare"}; s = depth 0 (lawn line) .. 1 (front).
+## Flowers grow in drifts around a few hash-placed centres, leave a winding grass lane that leads from the backdrop's
+## arch to the viewer, and a handful of rare blooms (bigger, glowing) sit among them. Deterministic per level.
+static func _h(a: float, b: float, c: float) -> float:
+	var v := sin(a * 127.1 + b * 311.7 + c * 13.3) * 43758.5453
+	return v - floor(v)
+
+
+## Column x of the backdrop's arch (where the lane starts); the middle when there is no backdrop.
+func _arch_x() -> float:
+	var t := ArtLib.tex(backdrop_name(level))
+	if t == null:
+		return 360.0
+	var r := cover_rect(Vector2(t.get_width(), t.get_height()), _screen)
+	return clampf(r.position.x + r.size.x * ARCH_X - float(_lay["ox"]), 120.0, 600.0)
+
+
+## Centre x of the flower-free grass lane at depth s (0 far .. 1 near).
+func lane_x(s: float) -> float:
+	return lerpf(_arch_x(), 420.0, s) + sin((1.0 - s) * 5.0) * 38.0 * (1.0 - s)
+
+
+func lane_half(s: float) -> float:
+	return 70.0 * s + 8.0
+
+
+func _density(x: float, s: float, drifts: Array) -> float:
+	var off := absf(x - lane_x(s)) - lane_half(s)
+	if off < 0.0:
+		return 0.0
+	var d := 0.32
+	for c in drifts:
+		var du: float = (x / 720.0 - c.x) / 0.16
+		var dt: float = (s - c.y) / 0.22
+		d += 0.9 * exp(-(du * du + dt * dt) * 0.5)
+	if off < 40.0 * s + 10.0:
+		d += 0.35   # the lane edge is lined with flowers
+	return d
+
+
+func plants() -> Array:
 	var horizon := horizon_y
 	var ground := field_rect.end.y - 6.0
-	var out := []
-	var k := 0
+	var span := ground - horizon
+	var lv := float(level)
+	var drifts := []
+	for i in 6:
+		drifts.append(Vector2(_h(float(i), 1.0, lv), 0.1 + 0.85 * _h(float(i), 2.0, lv)))
+	var cand := []
 	var scale := 1.0
+	var k := 0
 	while scale >= MIN_SCALE:
-		var spacing := WORLD_SPACING * scale
+		var spacing := DEPTH_SPACING * scale
 		var n := int(ceil(720.0 / spacing)) + 1
-		var xs := []
 		for i in n:
-			var jitter := sin(float(k * 31 + i * 17)) * spacing * 0.28
-			xs.append(spacing * (float(i) + (0.5 if k % 2 == 1 else 0.0)) + jitter)
-		out.push_front({"base_y": horizon + (ground - horizon) * scale, "size": FRONT_SIZE * scale, "xs": xs, "phase0": float(k) * 1.7})
-		scale /= ROW_SHRINK
+			var a := float(k)
+			var b := float(i)
+			var x := spacing * (b + 0.5 + (_h(a, b, 3.0 + lv) - 0.5) * 0.9)
+			var by := minf(horizon + span * scale * (1.0 + (_h(a, b, 7.0 + lv) - 0.5) * 0.18), ground)
+			var s := clampf((by - horizon) / span, 0.02, 1.0)
+			if x < 0.0 or x > 720.0:
+				continue
+			var keep := _density(x, s, drifts)
+			var roll := _h(a, b, 17.0 + lv)
+			if roll >= clampf(keep, 0.0, 1.0):
+				continue
+			cand.append({"x": x, "base_y": by, "size": FRONT_SIZE * s * (0.85 + 0.3 * _h(a, b, 11.0 + lv)), "s": s,
+					"phase": _h(a, b, 23.0) * 6.28, "rare": false, "score": keep - roll})
+		scale /= DEPTH_SHRINK
 		k += 1
-	return out
+	cand.sort_custom(func(p, q): return p["score"] > q["score"])
+	if cand.size() > PLANT_CAP:
+		cand.resize(PLANT_CAP)
+	# rare blooms: the best-scoring plants in the middle depths, away from the screen edges
+	var want := 3 + level / 3
+	for p in cand:
+		if want <= 0:
+			break
+		if p["s"] >= 0.3 and p["s"] <= 0.85 and p["x"] > 60.0 and p["x"] < 660.0:
+			p["rare"] = true
+			p["size"] = p["size"] * 1.4
+			want -= 1
+	cand.sort_custom(func(p, q): return p["base_y"] < q["base_y"])
+	return cand
+
 
 
 class _Bg extends Control:
@@ -255,6 +322,11 @@ class _Field extends Control:
 			var near := Color(1.0, 0.92, 0.6, 0.10 + 0.04 * sin(o._t * 1.3 + float(k)))
 			draw_polygon(PackedVector2Array([c, c + side * 0.2, far + side, far - side]), PackedColorArray([near, near, cc, cc]))
 
+	func _haze(horizon: float, to_y: float, hz: Color) -> void:
+		var top_y := horizon - 140.0   # fades in from nothing, so the haze has no visible edge
+		var clear := Color(hz.r, hz.g, hz.b, 0.0)
+		draw_polygon(PackedVector2Array([Vector2(-400, top_y), Vector2(1120, top_y), Vector2(1120, to_y), Vector2(-400, to_y)]), PackedColorArray([clear, clear, hz, hz]))
+
 	func _draw() -> void:
 		var o := owner_node
 		var fr := o.field_rect
@@ -267,31 +339,59 @@ class _Field extends Control:
 				var a := 0.015 + 0.012 * i
 				draw_rect(Rect2(0.0, horizon + (fr.end.y - horizon) * float(i) / 12.0, 720.0, (fr.end.y - horizon) / 12.0 + 2.0), Color(0.2, 0.38, 0.14, a))
 		_beams(o, horizon, str_lv)   # _t stands still with reduced effects, so the beams are static then
-		var rows := o.rows()
-		var hz := Color(1.0, 0.88, 0.58, 0.06) if gold else Color(0.86, 0.95, 0.98, 0.06)
+		var list := o.plants()
+		var hz := Color(1.0, 0.88, 0.58, 0.09) if gold else Color(0.86, 0.95, 0.98, 0.09)
 		var shadow := Vector2(1.55, 0.2) if gold else Vector2(1.0, 0.22)   # golden hour: long shadows
 		var shadow_dx := 0.16 if gold else 0.0
-		for r in rows:
-			var s: float = r["size"]
-			var by: float = r["base_y"]
-			for x in r["xs"]:
-				var base := Vector2(x, by)
-				draw_set_transform(base + Vector2(s * shadow_dx, 0.0), 0.0, shadow)
-				draw_circle(Vector2.ZERO, s * 0.3, Color(0.08, 0.14, 0.04, 0.22))   # contact shadow
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-				for b in 3:   # grass blades at the stem foot
-					var dx := (float(b) - 1.0) * s * 0.11
-					draw_line(base + Vector2(dx, 2.0), base + Vector2(dx * 1.8, -s * (0.13 + 0.03 * float(b % 2))), Color(0.22, 0.45, 0.2), maxf(1.5, s * 0.025), true)
-				if o.level >= 6:
-					var warm := Color(1.0, 0.86, 0.42, 0.14 + 0.05 * sin(o._t * 2.0 + x)) if gold else Color(1.0, 0.9, 0.5, 0.12 + 0.05 * sin(o._t * 2.0 + x))
-					draw_circle(base + Vector2(0, -s * 0.5), s * 0.5, warm)
-				FlowerArt.draw(self, base - Vector2(0, s * 0.52), s, o.level, 1.0, o._t + float(r["phase0"]) + x * 0.01)
-				if gold and s > 60.0:   # back-light rim: a thin bright arc on the sun side of the bloom
-					draw_arc(base - Vector2(0, s * 0.55), s * 0.34, PI * 1.05, PI * 1.55, 10, Color(1.0, 0.93, 0.62, 0.35), maxf(2.0, s * 0.03), true)
-			# haze over everything behind the row just drawn: far rows fade into the garden
-			var top_y := horizon - 140.0   # fades in from nothing, so the haze has no visible edge
-			var clear := Color(hz.r, hz.g, hz.b, 0.0)
-			draw_polygon(PackedVector2Array([Vector2(0, top_y), Vector2(720, top_y), Vector2(720, by), Vector2(0, by)]), PackedColorArray([clear, clear, hz, hz]))
+		var span := fr.end.y - 6.0 - horizon
+		for j in 10:   # grass tufts lining both sides of the lane
+			var ts := (float(j) + 0.5) / 10.0
+			for side in [-1.0, 1.0]:
+				var tb := Vector2(o.lane_x(ts) + side * (o.lane_half(ts) + 6.0 * ts), horizon + span * ts)
+				for bl in 3:
+					var dx := (float(bl) - 1.0) * (3.0 + 6.0 * ts)
+					draw_line(tb, tb + Vector2(dx * 1.6, -(10.0 + 26.0 * ts)), Color(0.24, 0.5, 0.2, 0.9), maxf(1.5, 3.0 * ts), true)
+		var aura := Color(1.0, 0.82, 0.4) if gold else Color(1.0, 0.8, 0.92)
+		var band := -1
+		var last_by := horizon
+		for pl in list:
+			var s: float = pl["size"]
+			var by: float = pl["base_y"]
+			var x: float = pl["x"]
+			var pb := int(float(pl["s"]) * 8.0)
+			if band >= 0 and pb != band:   # haze over everything behind the band just drawn: far plants fade into the garden
+				_haze(horizon, last_by, hz)
+			band = pb
+			last_by = by
+			var base := Vector2(x, by)
+			draw_set_transform(base + Vector2(s * shadow_dx, 0.0), 0.0, shadow)
+			draw_circle(Vector2.ZERO, s * 0.3, Color(0.08, 0.14, 0.04, 0.22))   # contact shadow
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			for b in 3:   # grass blades at the stem foot
+				var dx := (float(b) - 1.0) * s * 0.11
+				draw_line(base + Vector2(dx, 2.0), base + Vector2(dx * 1.8, -s * (0.13 + 0.03 * float(b % 2))), Color(0.22, 0.45, 0.2), maxf(1.5, s * 0.025), true)
+			var centre := base - Vector2(0, s * 0.52)
+			if pl["rare"]:   # pulsing halo behind the rare bloom
+				var pulse := 0.5 + 0.5 * sin(o._t * 2.0 + float(pl["phase"]))
+				draw_circle(centre, s * 0.85, Color(aura.r, aura.g, aura.b, 0.14 + 0.07 * pulse))
+				draw_circle(centre, s * 0.58, Color(aura.r, aura.g, aura.b, 0.2 + 0.1 * pulse))
+			elif o.level >= 6:
+				var warm := Color(1.0, 0.86, 0.42, 0.14 + 0.05 * sin(o._t * 2.0 + x)) if gold else Color(1.0, 0.9, 0.5, 0.12 + 0.05 * sin(o._t * 2.0 + x))
+				draw_circle(centre, s * 0.5, warm)
+			FlowerArt.draw(self, centre, s, o.level, 1.0, o._t + float(pl["phase"]) + x * 0.01)
+			if gold and s > 60.0:   # back-light rim: a thin bright arc on the sun side of the bloom
+				draw_arc(base - Vector2(0, s * 0.55), s * 0.34, PI * 1.05, PI * 1.55, 10, Color(1.0, 0.93, 0.62, 0.35), maxf(2.0, s * 0.03), true)
+			if pl["rare"]:   # twinkling four-point sparkles orbiting the rare bloom
+				for q in 3:
+					var ang := float(pl["phase"]) + float(q) * 2.09 + o._t * 0.4
+					var sp := centre + Vector2(cos(ang), sin(ang) * 0.8) * s * 0.55
+					var tw := maxf(0.0, sin(o._t * 3.0 + float(q) * 2.1 + float(pl["phase"])))
+					var r := s * 0.09 * (0.4 + tw)
+					var sc := Color(1.0, 0.97, 0.8, 0.25 + 0.7 * tw)
+					draw_line(sp - Vector2(r, 0), sp + Vector2(r, 0), sc, 2.0, true)
+					draw_line(sp - Vector2(0, r), sp + Vector2(0, r), sc, 2.0, true)
+		if band >= 0:
+			_haze(horizon, last_by, hz)
 		if o.level >= GardenState.MAX_LEVEL:
 			_crown(o, horizon)
 		# drifting pollen / fireflies, more of them at higher levels

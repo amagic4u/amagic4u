@@ -38,28 +38,52 @@ func test_backdrop_follows_the_level_band() -> void:
 	check(ArtLib.has("showcase_bg_day") and ArtLib.has("showcase_bg_gold"), "both backdrops ship with the game")
 
 
-func test_lawn_line_and_rows_on_every_screen() -> void:
+func test_lawn_line_and_plants_on_every_screen() -> void:
 	for lay in SCREENS:
 		for lv in [1, 6, 10]:
 			var sc := _make(lay, lv)
 			var tag := "%dx%d Lv%d" % [int(lay["w"]), int(lay["h"]), lv]
 			check(sc.horizon_y > 100.0 and sc.horizon_y < sc.field_rect.end.y - 200.0, "%s: lawn line %.0f sits above the meadow bottom %.0f" % [tag, sc.horizon_y, sc.field_rect.end.y])
-			var rows := sc.rows()
-			check(rows.size() >= 6, "%s: %d rows (perspective needs depth)" % [tag, rows.size()])
-			var count := 0
-			for r in rows:   # every row is on the lawn
-				check(float(r["base_y"]) > sc.horizon_y and float(r["base_y"]) <= sc.field_rect.end.y, "%s: row inside the lawn" % tag)
-				count += r["xs"].size()
-			check(count <= 150, "%s: %d flowers (budget 150)" % [tag, count])
+			var list := sc.plants()
+			check(list.size() >= 40 and list.size() <= 150, "%s: %d flowers (40-150)" % [tag, list.size()])
+			var rare := 0
+			for p in list:
+				check(float(p["base_y"]) > sc.horizon_y and float(p["base_y"]) <= sc.field_rect.end.y, "%s: plant inside the lawn" % tag)
+				check(float(p["x"]) >= 0.0 and float(p["x"]) <= 720.0, "%s: plant inside the screen width" % tag)
+				if p["rare"]:
+					rare += 1
+				else:
+					check(absf(float(p["x"]) - sc.lane_x(float(p["s"]))) >= sc.lane_half(float(p["s"])), "%s: ordinary flowers stay off the grass lane" % tag)
+					var ratio := float(p["size"]) / (GardenShowcase.FRONT_SIZE * float(p["s"]))
+					check(ratio > 0.8 and ratio < 1.2, "%s: size follows depth (%.2f)" % [tag, ratio])
+			check(rare >= 3, "%s: %d rare blooms" % [tag, rare])
 			sc.free()
 
 
-func test_rows_get_bigger_towards_the_viewer() -> void:
-	var sc := _make(SCREENS[0], 3)
-	var rows := sc.rows()
-	for i in range(1, rows.size()):
-		check(float(rows[i]["size"]) > float(rows[i - 1]["size"]), "row %d is bigger than the one behind it" % i)
-		check(float(rows[i]["base_y"]) > float(rows[i - 1]["base_y"]), "row %d is lower on screen" % i)
+func test_layout_is_organic_and_deep() -> void:
+	var sc := _make(SCREENS[0], 4)
+	var list := sc.plants()
+	var ys := {}
+	for p in list:
+		ys[int(float(p["base_y"]))] = true
+	check(ys.size() >= list.size() / 2, "depths are scattered, not a few straight rows (%d distinct of %d)" % [ys.size(), list.size()])
+	for i in range(1, list.size()):
+		check(float(list[i]["base_y"]) >= float(list[i - 1]["base_y"]), "drawn far to near")
+	var near_sum := 0.0
+	var far_sum := 0.0
+	var nn := 0
+	var nf := 0
+	for p in list:
+		if float(p["s"]) > 0.5:
+			near_sum += float(p["size"])
+			nn += 1
+		else:
+			far_sum += float(p["size"])
+			nf += 1
+	check(nn > 0 and nf > 0 and near_sum / nn > far_sum / nf * 1.5, "nearer flowers are bigger")
+	var again := sc.plants()
+	eq(again.size(), list.size())
+	check(float(again[0]["x"]) == float(list[0]["x"]), "same level, same meadow")
 	sc.free()
 
 
@@ -68,7 +92,7 @@ func test_fallback_without_backdrops_still_builds() -> void:
 	var sc := _make(SCREENS[0], 8)
 	var expect := sc.field_rect.position.y + sc.field_rect.size.y * GardenShowcase.HORIZON
 	near(sc.horizon_y, expect, 0.01, "falls back to the old horizon share")
-	check(sc.rows().size() >= 6, "rows still build")
+	check(sc.plants().size() >= 40, "plants still build")
 	sc.free()
 
 

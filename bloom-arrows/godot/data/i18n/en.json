@@ -282,5 +282,10 @@
 	"난이도": "Difficulty",
 	"변종 %d / %d": "Variants %d / %d",
 	"  성장 2배": "  Growth x2",
-	"\n성장 2배": "\nGrowth x2"
+	"\n성장 2배": "\nGrowth x2",
+	"지도": "Map",
+	"스테이지 지도": "Stage map",
+	"스테이지 %d / %d": "Stage %d / %d",
+	"보스": "Boss",
+	"시간 제한": "Timed"
 }

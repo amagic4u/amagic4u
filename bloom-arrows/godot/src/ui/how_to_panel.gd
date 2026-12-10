@@ -24,19 +24,20 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	holder.position = rect.position
 	holder.size = rect.size
 	parent.add_child(holder)
+	var row_y := rect.size.y - 80.0   # bottom row: previous button, page dots, next button
 	var sample := TileSample.new()
 	sample.position = Vector2(0, 0)
-	sample.size = Vector2(rect.size.x, 140)
+	sample.size = Vector2(rect.size.x, 124)
 	holder.add_child(sample)
-	var title := UIKit.label("", 44, Palette.INK)
-	title.position = Vector2(0, 150)
-	title.size = Vector2(rect.size.x, 64)
+	var title := UIKit.label("", 40, Palette.INK)
+	title.position = Vector2(0, 136)
+	title.size = Vector2(rect.size.x, 60)
 	holder.add_child(title)
-	var body := UIKit.label("", 30, Palette.INK)
-	body.position = Vector2(0, 226)
-	body.size = Vector2(rect.size.x, 250)
+	var body := UIKit.label("", 28, Palette.INK)
+	body.size = Vector2(rect.size.x, 200)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	body.add_theme_constant_override("line_spacing", 6)
 	holder.add_child(body)
 	var privacy := UIKit.button(Loc.t("개인정보 처리방침"), Vector2(380, 76), Palette.PAPER, Palette.INK, 28)
 	privacy.position = Vector2((rect.size.x - 380.0) / 2.0, 180)
@@ -50,18 +51,19 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	note.size = Vector2(rect.size.x, 70)
 	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	holder.add_child(note)
-	var dots := UIKit.label("", 30, Palette.INK)
-	dots.position = Vector2(0, rect.size.y - 150)
-	dots.size = Vector2(rect.size.x, 40)
-	holder.add_child(dots)
-	var prev := UIKit.button(Loc.t("이전"), Vector2(200, 84), Palette.PAPER, Palette.INK, 30)
-	prev.position = Vector2(0, rect.size.y - 96)
+	var prev := UIKit.button(Loc.t("이전"), Vector2(150, 72), Palette.PAPER, Palette.INK, 28)
+	prev.position = Vector2(0, row_y)
 	holder.add_child(prev)
-	var next := UIKit.button(Loc.t("다음"), Vector2(200, 84), Palette.ACCENT, Palette.INK, 30)
-	next.position = Vector2(rect.size.x - 200, rect.size.y - 96)
+	var next := UIKit.button(Loc.t("다음"), Vector2(150, 72), Palette.ACCENT, Palette.INK, 28)
+	next.position = Vector2(rect.size.x - 150, row_y)
 	holder.add_child(next)
+	var dots := _Dots.new()
+	dots.position = Vector2(150, row_y)
+	dots.size = Vector2(rect.size.x - 300.0, 72)
+	dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(dots)
 	var story_btn := UIKit.button(Loc.t("이야기 보기"), Vector2(260, 72), Palette.PAPER, Palette.INK, 28)
-	story_btn.position = Vector2((rect.size.x - 260.0) / 2.0, rect.size.y - 262.0)
+	story_btn.position = Vector2((rect.size.x - 260.0) / 2.0, row_y - 88.0)
 	story_btn.visible = false
 	if on_story.is_valid():
 		story_btn.pressed.connect(on_story)
@@ -72,24 +74,24 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 		title.text = p["title"]
 		body.text = p["body"]
 		var plain: bool = p["tiles"].is_empty()
-		title.position.y = 60.0 if plain else 150.0
-		body.position.y = 130.0 if plain else 226.0
 		var is_info: bool = p.has("url")
+		title.position.y = 24.0 if plain else 136.0
+		body.position.y = title.position.y + 66.0
+		var bottom := row_y - 12.0 - (88.0 if (plain and on_story.is_valid() and state["i"] == page_count() - 1) else 0.0)
+		body.size.y = 60.0 if is_info else bottom - body.position.y
+		var px := 28
+		var f := UIKit.font()
+		while px > 22:
+			body.add_theme_font_size_override("font_size", px)
+			var line_h := f.get_height(px) + 6.0
+			if float(body.get_line_count()) * line_h <= body.size.y:
+				break
+			px -= 1   # long translations shrink instead of running into the buttons
 		privacy.visible = is_info and Tips.PRIVACY_URL != ""
 		note.text = Tips.PRIVACY_URL.replace("https://", "") if is_info else ""
-		body.size.y = 60.0 if is_info else minf(250.0, dots.position.y - body.position.y - 8.0)   # never reaches the page dots
-		var px := 30
-		while px > 22 and UIKit.font().get_multiline_string_size(body.text, HORIZONTAL_ALIGNMENT_CENTER, body.size.x, px).y > body.size.y:
-			px -= 1   # long translations shrink instead of running into the page dots
-		body.add_theme_font_size_override("font_size", px)
 		story_btn.visible = plain and on_story.is_valid() and state["i"] == page_count() - 1
 		sample.setup(p["tiles"], 110.0)
-		var s := ""
-		for k in page_count():
-			s += "●" if k == state["i"] else "○"
-			if k < page_count() - 1:
-				s += " "
-		dots.text = s
+		dots.set_page(state["i"], page_count())
 		prev.disabled = state["i"] == 0
 		next.disabled = state["i"] == page_count() - 1
 	prev.pressed.connect(func():
@@ -99,3 +101,24 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 		state["i"] = mini(page_count() - 1, state["i"] + 1)
 		refresh.call())
 	refresh.call()
+
+
+## Page indicator drawn in code: the current page is a filled leaf-green dot, the others hollow rings.
+class _Dots extends Control:
+	var page := 0
+	var count := 1
+
+	func set_page(p: int, n: int) -> void:
+		page = p
+		count = n
+		queue_redraw()
+
+	func _draw() -> void:
+		var step := 30.0
+		var x0 := size.x * 0.5 - step * (count - 1) * 0.5
+		for k in count:
+			var c := Vector2(x0 + step * k, size.y * 0.5)
+			if k == page:
+				draw_circle(c, 9.0, Palette.BUTTON_EDGE)
+			else:
+				draw_arc(c, 7.0, 0.0, TAU, 20, Color(Palette.INK, 0.45), 2.5, true)

@@ -20,4 +20,7 @@ func _draw() -> void:
 	var total := step * n
 	var x0 := (size.x - total) * 0.5
 	for i in n:
-		TileArt.draw_tile(self, Vector2(x0 + step * (i + 0.5), size.y * 0.5), step * 0.9, Tips.make_tile(specs[i]), {})
+		var c := Vector2(x0 + step * (i + 0.5), size.y * 0.5)
+		var half := step * 0.5 - 3.0   # one cream plate under every sample so wooden and flat tile art match
+		draw_style_box(UIKit.box(Color("FFF3D6"), 18, Color("C9A66B"), 3), Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0))
+		TileArt.draw_tile(self, c, step * 0.82, Tips.make_tile(specs[i]), {})

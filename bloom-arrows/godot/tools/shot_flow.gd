@@ -166,11 +166,17 @@ func _init() -> void:
 	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:
-		"home", "home_box", "missions", "attendance", "howto", "howto_info", "settings":
+		"home", "home_box", "missions", "attendance", "howto", "howto_info", "settings", "stage_map", "home_timed":
+			if what == "stage_map":
+				meta.profile.highest_cleared = 22
+			if what == "home_timed":
+				meta.profile.highest_cleared = 14
 			node = HomeScreen.new()
 			node.ads = ads
 			root.add_child(node)
 			node.start(meta, audio)
+			if what == "stage_map":
+				node._show_stage_map()
 			if what == "settings":
 				node._show_settings()
 			elif what == "howto":

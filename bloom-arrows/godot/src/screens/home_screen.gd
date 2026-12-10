@@ -22,7 +22,7 @@ var _badges := {}
 var _coins: Label
 var _seeds: Label
 var _play: Button
-var _time_tag: Label
+var _time_clock: Control
 
 
 func start(p_meta: MetaService, p_audio: GameAudio) -> void:
@@ -121,17 +121,16 @@ func _build() -> void:
 	_play.pressed.connect(func():
 		play_requested.emit())
 	add_child(_play)
-	_time_tag = UIKit.label(Loc.t("시간 제한 판"), 26, Palette.INK)
-	var pill := StyleBoxFlat.new()
-	pill.bg_color = Palette.BTN_CREAM
-	pill.border_color = Palette.WARN
-	pill.set_border_width_all(3)
-	pill.set_corner_radius_all(20)
-	_time_tag.add_theme_stylebox_override("normal", pill)
-	_time_tag.position = Vector2(Metrics.EDGE + Metrics.GAP_XS, 880.0 + _mid - Metrics.GAP_S - 44.0)
-	_time_tag.size = Vector2(210, 44)
-	_time_tag.visible = false
-	add_child(_time_tag)
+	_time_clock = _PlayClock.new()   # clock on the start button marks a timed stage
+	_time_clock.position = Vector2(34, 132.0 * 0.5 - 28.0)
+	_time_clock.size = Vector2(56, 56)
+	_time_clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_time_clock.visible = false
+	_play.add_child(_time_clock)
+	var map_btn := UIKit.button(Loc.t("지도"), Vector2(150, 84), Palette.PAPER, Palette.INK, 28)
+	map_btn.position = Vector2(Metrics.EDGE + Metrics.GAP_XS, 880.0 + _mid - Metrics.GAP_S - 84.0)
+	map_btn.pressed.connect(_show_stage_map)
+	add_child(map_btn)
 
 	var tab_w := (720.0 - 2.0 * Metrics.EDGE - 2.0 * Metrics.GAP_M) / 3.0
 	var tab_y := 1044.0 + _by
@@ -166,7 +165,7 @@ func _refresh() -> void:
 	_seeds.text = Loc.t("씨앗 %d") % meta.profile.seeds
 	_play.text = Loc.t("스테이지 %d 시작") % meta.next_stage()
 	var _lv := LevelLoader.load_stage(maxi(meta.next_stage(), 1))
-	_time_tag.visible = _lv["ok"] and _lv["level"].time_limit > 0
+	_time_clock.visible = _lv["ok"] and _lv["level"].time_limit > 0
 	DailyMissions.ensure_today(meta.profile.missions, meta.today())
 	var claimable := false
 	for it in meta.profile.missions["items"]:
@@ -344,6 +343,29 @@ func _show_attendance() -> void:
 	ov.add_child(claim)
 
 
+func _show_stage_map() -> void:
+	const H := 900.0
+	var ov := _panel(Loc.t("스테이지 지도"), H)
+	var card_y := (float(_lay["h"]) - H) / 2.0
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(PopupStyle.INNER_X + 4, card_y + 126)
+	sc.size = Vector2(PopupStyle.INNER_W - 8, 600)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ov.add_child(sc)
+	var map := StageMap.new()
+	map.setup(meta.profile.highest_cleared, sc.size.x)
+	map.custom_minimum_size = map.size
+	sc.add_child(map)
+	var cur := mini(meta.next_stage(), StageMap.COUNT)
+	sc.set_deferred("scroll_vertical", int(maxf(0.0, map.node_y(cur) - sc.size.y * 0.5)))
+	var legend := _Legend.new()
+	legend.position = Vector2(PopupStyle.INNER_X, card_y + 126 + 612)
+	legend.size = Vector2(PopupStyle.INNER_W, 40)
+	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(legend)
+	PopupStyle.line(ov, Loc.t("스테이지 %d / %d") % [cur, StageMap.COUNT], card_y + 126 + 656, 28, Palette.INK)
+
+
 func _show_how_to() -> void:
 	var ov := _panel(Loc.t("게임 방법"), 780)
 	var card_y := (float(_lay["h"]) - 780.0) / 2.0
@@ -357,3 +379,19 @@ func _show_settings() -> void:
 	var ov := _panel(Loc.t("설정"), SETTINGS_H)
 	var card_y := (float(_lay["h"]) - SETTINGS_H) / 2.0
 	SettingsPanel.build(ov, audio, meta, PopupStyle.INNER_X + 4, card_y + 130.0, PopupStyle.INNER_W - 8, true, func(): language_changed.emit())
+
+
+class _PlayClock extends Control:
+	func _draw() -> void:
+		StageMap.clock(self, size * 0.5, 26.0)
+
+
+## Legend under the stage map: boss star and timed-stage clock.
+class _Legend extends Control:
+	func _draw() -> void:
+		var f := UIKit.font()
+		var y := size.y * 0.5
+		StarRow.star(self, Vector2(90, y), 13.0, Color("F2B01E"))
+		draw_string(f, Vector2(110, y + 9), Loc.t("보스"), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Palette.INK)
+		StageMap.clock(self, Vector2(250, y), 13.0)
+		draw_string(f, Vector2(270, y + 9), Loc.t("시간 제한"), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Palette.INK)

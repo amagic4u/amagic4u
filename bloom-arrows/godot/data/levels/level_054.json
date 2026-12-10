@@ -8,8 +8,8 @@
 		"target_win": 0.6
 	},
 	"mission": {
-		"count": 2,
-		"shape": "square"
+		"shape": "square",
+		"count": 2
 	},
 	"moves": 26,
 	"objective": {

@@ -86,11 +86,16 @@ func play_combo(level: int) -> void:
 	_play_stream(Synth.combo_chime(level), "combo")
 
 
-func play_step(index: int) -> void:
-	_play_stream(Synth.step(index), "step")
+func play_step(index: int, color: int = -1) -> void:
+	_play_stream(Synth.step_c(index, color), "step")
 
 
-func _play_stream(s: AudioStream, key: String) -> void:
+## Softer rising tone for the staggered removal cascade (own de-dupe key, so it never blocks the main pop).
+func play_removal_tone(index: int, color: int = -1) -> void:
+	_play_stream(Synth.step_c(index + 5, color), "rm", 0.6)
+
+
+func _play_stream(s: AudioStream, key: String, gain: float = 1.0) -> void:
 	if not sound_on:
 		return
 	var now := Time.get_ticks_msec()
@@ -100,7 +105,7 @@ func _play_stream(s: AudioStream, key: String) -> void:
 	var p := _players[_next]
 	_next = (_next + 1) % VOICES
 	p.stream = s
-	p.volume_db = linear_to_db(volume)
+	p.volume_db = linear_to_db(maxf(0.0001, volume * gain))
 	p.pitch_scale = 1.0 + randf_range(-0.03, 0.03) if key == "pop" else 1.0   # tiny variation avoids ear fatigue
 	p.play()
 

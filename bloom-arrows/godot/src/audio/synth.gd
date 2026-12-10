@@ -76,6 +76,56 @@ static func step(i: int) -> AudioStreamWAV:
 	return _cache[key]
 
 
+## Step sound with a colour-specific timbre (extra cue for colour-blind players). color < 0 gives the plain step.
+static func step_c(i: int, color: int) -> AudioStreamWAV:
+	if color < 0:
+		return step(i)
+	var k := clampi(i, 0, 11)
+	var c := posmod(color, 5)
+	var key := "step%dc%d" % [k, c]
+	if not _cache.has(key):
+		var scale := [0, 2, 4, 7, 9]
+		var semis: int = scale[k % 5] + 12 * (k / 5)
+		var f := 440.0 * pow(2.0, semis / 12.0)
+		var s: AudioStreamWAV
+		match c:
+			0:
+				s = tone(f, 0.11, 0.45, "tri")
+			1:
+				s = tone(f, 0.12, 0.5, "sine")
+			2:
+				s = tone(f, 0.10, 0.32, "square")
+			3:
+				s = _mix([[0.0, tone(f, 0.14, 0.34, "sine")], [0.0, tone(f * 2.0, 0.10, 0.2, "sine")]])
+			_:
+				s = tone(f, 0.12, 0.42, "tri", 0.12)
+		_cache[key] = s
+	return _cache[key]
+
+
+## Low-passed noise burst (for boom / crack / sweep). Deterministic so the cache is stable.
+static func noise(dur: float, vol: float, smooth: float = 0.5, decay: float = 2.0) -> AudioStreamWAV:
+	var n := int(RATE * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7731
+	var prev := 0.0
+	for i in n:
+		var t := float(i) / n
+		prev = prev * smooth + rng.randf_range(-1.0, 1.0) * (1.0 - smooth)
+		var env := minf(1.0, float(i) / (RATE * 0.003)) * pow(1.0 - t, decay)
+		var s := int(clampf(prev * env * vol * 2.0, -1.0, 1.0) * 32767.0)
+		data[i * 2] = s & 0xFF
+		data[i * 2 + 1] = (s >> 8) & 0xFF
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	return w
+
+
 ## Combo chime: climbs the pentatonic scale one octave above the path steps, capped so it never gets shrill.
 static func combo_chime(level: int) -> AudioStreamWAV:
 	var k := clampi(level, 0, 9)
@@ -115,6 +165,13 @@ static func get_sfx(name: String) -> AudioStreamWAV:
 			s = _mix([[0.0, tone(329.63, 0.09, 0.35, "tri")], [0.12, tone(329.63, 0.09, 0.35, "tri")]])
 		"lose":
 			s = _mix([[0.0, tone(440.0, 0.3, 0.35, "tri")], [0.18, tone(369.99, 0.5, 0.35, "tri")]])
+		"boom":
+			s = _mix([[0.0, tone(110.0, 0.35, 0.55, "sine", -0.6)], [0.0, noise(0.30, 0.5, 0.8, 2.4)]])
+		"sweep":
+			s = _mix([[0.0, tone(520.0, 0.34, 0.28, "sine", 1.6)], [0.05, tone(780.0, 0.3, 0.22, "tri", 1.2)],
+				[0.1, tone(1040.0, 0.3, 0.18, "sine", 0.8)]])
+		"crack":
+			s = _mix([[0.0, noise(0.07, 0.45, 0.15, 3.0)], [0.02, tone(1568.0, 0.09, 0.22, "tri", -0.5)]])
 		_:
 			s = tone(440.0, 0.05)
 	_cache[name] = s

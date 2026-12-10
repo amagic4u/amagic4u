@@ -24,10 +24,13 @@ func snapshot_removed(cells: Array) -> Array:
 	return out
 
 
-func play_removal(snap: Array) -> void:
-	for g in snap:
-		_ghosts.append({"pos": cell_center(g["cell"]), "tile": g["tile"], "t": 0.0})
-		_pop_in[g["cell"]] = 0.0
+## delays: optional per-tile start delay in seconds (same order as snap). Before its turn a tile stays visible.
+func play_removal(snap: Array, delays: Array = []) -> void:
+	for i in snap.size():
+		var g: Dictionary = snap[i]
+		var d: float = delays[i] if i < delays.size() else 0.0
+		_ghosts.append({"pos": cell_center(g["cell"]), "tile": g["tile"], "t": -d})
+		_pop_in[g["cell"]] = -d
 	set_process(true)
 
 
@@ -115,7 +118,7 @@ func _draw() -> void:
 				scale = 0.94
 			TileArt.draw_tile(self, cell_center(p), cell * 0.94, t, {"scale": scale, "selected": on_path.has(p)})
 	for g in _ghosts:
-		var k: float = g["t"] / GHOST_TIME
+		var k: float = maxf(0.0, g["t"]) / GHOST_TIME
 		TileArt.draw_tile(self, g["pos"], cell * 0.94, g["tile"], {"scale": 1.0 + 0.25 * k, "alpha": 1.0 - k, "shadow": false})
 	_draw_path()
 	for h in hint_cells:

@@ -19,7 +19,13 @@ func _ready() -> void:
 	set_process(false)
 
 
-## Petal burst. kind: 0 petal, 1 confetti (rects), 2 spark (small circles)
+static var PETAL := PackedVector2Array([Vector2(-1, 0), Vector2(-0.45, -0.5), Vector2(0.4, -0.42), Vector2(1.0, 0),
+	Vector2(0.4, 0.42), Vector2(-0.45, 0.5)])
+static var SPARKLE := PackedVector2Array([Vector2(0, -1), Vector2(0.22, -0.22), Vector2(1, 0), Vector2(0.22, 0.22),
+	Vector2(0, 1), Vector2(-0.22, 0.22), Vector2(-1, 0), Vector2(-0.22, -0.22)])
+
+
+## Petal burst. kind: 0 petal (pointed leaf, flutters), 1 confetti (rects), 2 spark (small circles), 3 sparkle (4-point star)
 func burst(pos: Vector2, col: Color, count: int, speed := 260.0, kind := 0) -> void:
 	if reduced:
 		count = maxi(1, count / 3)
@@ -30,7 +36,7 @@ func burst(pos: Vector2, col: Color, count: int, speed := 260.0, kind := 0) -> v
 		var v := Vector2(cos(a), sin(a)) * randf_range(0.35, 1.0) * speed
 		_parts.append({"p": pos, "v": v, "rot": randf() * TAU, "spin": randf_range(-9, 9),
 			"life": randf_range(0.45, 0.85), "t": 0.0, "col": col.lerp(Color.WHITE, randf() * 0.35),
-			"size": randf_range(11, 19) if kind != 2 else randf_range(3, 6), "kind": kind})
+			"size": randf_range(11, 19) if kind < 2 else (randf_range(3, 6) if kind == 2 else randf_range(10, 16)), "kind": kind})
 	set_process(true)
 
 
@@ -74,7 +80,9 @@ func is_busy() -> bool:
 func _process(delta: float) -> void:
 	for q in _parts:
 		q["t"] += delta
-		q["v"].y += 520.0 * delta if q["kind"] != 2 else 0.0
+		q["v"].y += 520.0 * delta if q["kind"] < 2 else 0.0
+		if q["kind"] == 0:
+			q["p"].x += sin(q["t"] * 9.0 + q["rot"]) * 38.0 * delta   # gentle sway
 		q["v"] *= (1.0 - 1.6 * delta) if q["kind"] == 0 else 1.0
 		q["p"] += q["v"] * delta
 		q["rot"] += q["spin"] * delta
@@ -101,9 +109,14 @@ func _draw() -> void:
 		var c: Color = Color(q["col"], 1.0 - k * k)
 		draw_set_transform(q["p"], q["rot"], Vector2.ONE)
 		match q["kind"]:
-			0:   # petal: squashed ellipse via scaled circle
-				draw_set_transform(q["p"], q["rot"], Vector2(1.0, 0.55))
-				draw_circle(Vector2.ZERO, q["size"], c)
+			0:   # petal: pointed leaf, width flutters like a turning petal
+				var flut := 0.55 + 0.45 * absf(sin(q["t"] * 8.0 + q["rot"]))
+				draw_set_transform(q["p"], q["rot"], Vector2(q["size"], q["size"] * 0.8 * flut))
+				draw_colored_polygon(PETAL, c)
+			3:   # sparkle star, pulses smaller as it fades
+				var sc: float = q["size"] * (1.0 - k * 0.6)
+				draw_set_transform(q["p"], q["rot"], Vector2(sc, sc))
+				draw_colored_polygon(SPARKLE, c)
 			1:
 				draw_rect(Rect2(-q["size"] * 0.5, -q["size"] * 0.3, q["size"], q["size"] * 0.6), c)
 			_:

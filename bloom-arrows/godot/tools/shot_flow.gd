@@ -31,6 +31,27 @@ func _init() -> void:
 		print("saved ", out)
 		quit()
 		return
+	if what == "fx":
+		var m3 := MetaService.new("user://_shot_fx.json", func() -> float: return now)
+		m3.load_or_new()
+		var gs3 := GameScreen.new()
+		root.add_child(gs3)
+		gs3.start(LevelLoader.load_stage(3)["level"], audio, m3)
+		for i in 30:
+			await process_frame
+		var c0: Vector2 = gs3.view.cell_center(Vector2i(2, 3))
+		for i in 6:
+			gs3.fx.burst(c0 + Vector2(i * 40 - 100, 0), Palette.tile_color(i % 5), 7)
+			gs3.fx.burst(c0 + Vector2(i * 40 - 100, 0), Color("FFE9A8"), 2, 180.0, 3)
+		gs3.fx.ring(c0, Color("FF9F1C"), 30, 220, 1.0)
+		gs3.fx.ring(c0, Color("FFD36B"), 10, 150, 1.0)
+		gs3.fx.float_text(c0 - Vector2(0, 110), "콤보 ×5", Color("FFD36B"), 49)
+		for i in 6:
+			await process_frame
+		root.get_texture().get_image().save_png(out)
+		print("saved ", out)
+		quit()
+		return
 	if what in ["tip", "demo", "story4"]:
 		var m := MetaService.new("user://_shot_tip.json", func() -> float: return now)
 		m.load_or_new()

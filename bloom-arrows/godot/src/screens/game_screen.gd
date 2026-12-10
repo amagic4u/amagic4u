@@ -268,10 +268,10 @@ func _punch(c: Control, strength := 1.3) -> void:
 	tw.tween_property(c, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _flash_screen(alpha: float) -> void:
+func _flash_screen(alpha: float, tint := Color.WHITE) -> void:
 	if fx != null and fx.reduced:
 		return
-	_flash.color = Color(1, 1, 1, alpha)
+	_flash.color = Color(tint, alpha)
 	var tw := create_tween()
 	tw.tween_property(_flash, "color:a", 0.0, 0.35)
 
@@ -327,7 +327,7 @@ func _input(event: InputEvent) -> void:
 			if c.x >= 0 and session.board.get_tile(c).type != Tile.Type.EMPTY:
 				_dragging = true
 				_path = [c]
-				audio.play_step(0)
+				audio.play_step(0, _path_color())
 				audio.haptic(10)
 				fx.ring(view.cell_center(c), Color.WHITE, 16, 52, 0.25)
 				view.set_path(_path)
@@ -338,18 +338,23 @@ func _input(event: InputEvent) -> void:
 		_drag_to(event.position - position)
 
 
+## Colour id of the path being drawn (first arrow tile), -1 when it has none yet. Drives the per-colour step timbre.
+func _path_color() -> int:
+	return PathRules.resolve_path_color(session.board, _path)
+
+
 func _drag_to(pt: Vector2) -> void:
 	var c := view.point_to_cell(pt)
 	if c.x < 0 or c == _path[-1]:
 		return
 	if _path.size() >= 2 and c == _path[-2]:
 		_path.pop_back()  # backtrack cancels the last step
-		audio.play_step(_path.size() - 1)
+		audio.play_step(_path.size() - 1, _path_color())
 	elif not _path.has(c) and PathRules.is_step_allowed(session.board, _path[-1], c):
 		_path.append(c)
 		if _path.size() == Combo.BLOOM_LENGTH:
 			mascot.react(Mascot.Mood.HAPPY, "블룸 간다!", 1.0)
-		audio.play_step(_path.size() - 1)
+		audio.play_step(_path.size() - 1, _path_color())
 		audio.haptic(8)
 		fx.ring(view.cell_center(c), Color.WHITE, 16, 52, 0.25)
 	else:
@@ -364,8 +369,23 @@ func _commit() -> void:
 	if path.size() < PathRules.MIN_PATH_LENGTH:
 		return  # a tap or too-short drag is silent: no penalty, no noise
 	var removed_preview: Array = []
+	var ice_cracked: Array = []
 	if PathRules.validate_path(session.board, path) == PathRules.Result.VALID:
-		removed_preview = PathRules.resolve_effects(session.board, path).removed.keys()
+		var eff := PathRules.resolve_effects(session.board, path)
+		removed_preview = eff.removed.keys()
+		ice_cracked = eff.ice_cracked.duplicate()
+	var path_color := PathRules.resolve_path_color(session.board, path)
+	var has_bomb := false
+	var has_rainbow := false
+	var portals: Array = []
+	for p in path:
+		match session.board.get_tile(p).type:
+			Tile.Type.BOMB:
+				has_bomb = true
+			Tile.Type.RAINBOW:
+				has_rainbow = true
+			Tile.Type.PORTAL:
+				portals.append(p)
 	var snap := view.snapshot_removed(removed_preview)
 	var r := session.try_apply_path(path)
 	if r.applied:
@@ -376,12 +396,24 @@ func _commit() -> void:
 		_show_toast(_reason_text(r.validation), Palette.WARN, 44)
 		mascot.react(Mascot.Mood.OOPS, "앗, 안 이어져요", 1.4)
 		return
-	view.play_removal(snap)
+	var delays: Array[float] = Cascade.delays(snap.size(), fx.reduced)
+	view.play_removal(snap, delays)
 	var per_tile := 3 if r.tier == Combo.Tier.NONE else (5 if r.tier == Combo.Tier.BLOOM else 7)
-	for g in snap:
-		fx.burst(view.cell_center(g["cell"]), Palette.tile_color(g["tile"].color_id), per_tile)
+	var sparkle: bool = r.tier != Combo.Tier.NONE
+	for i in snap.size():
+		var g: Dictionary = snap[i]
+		var at := view.cell_center(g["cell"])
+		var col := Palette.tile_color(g["tile"].color_id)
+		_after(delays[i], func():
+			fx.burst(at, col, per_tile)
+			if sparkle and i % 2 == 0:
+				fx.burst(at, Color("FFE9A8"), 1, 180.0, 3)
+			if i < 8:
+				audio.play_removal_tone(i, g["tile"].color_id))
 	var end_pos := view.cell_center(path[-1])
-	fx.ring(end_pos, Palette.PAPER, 30, 150, 0.45)
+	var gold := r.combo >= 3
+	fx.ring(end_pos, Color("FFD36B") if gold else Palette.PAPER, 30, 150, 0.45)
+	_special_effects(has_bomb, has_rainbow, ice_cracked, portals, snap, path_color)
 	if r.tier != Combo.Tier.NONE:
 		bloom_paths += 1
 	match r.tier:
@@ -408,6 +440,10 @@ func _commit() -> void:
 			mascot.react(Mascot.Mood.HAPPY, "좋아요!", 1.0)
 	if r.combo >= 2:
 		audio.play_combo(r.combo - 2)
+	if r.combo >= 3:
+		fx.float_text(end_pos - Vector2(0, 110), "콤보 ×%d" % r.combo, Color("FFD36B"), 34 + mini(r.combo, 8) * 3)
+	if r.combo >= 5:
+		_flash_screen(0.18, Color("FFE9A8"))
 	if r.soft_refreshed and r.state == PuzzleSession.State.IN_PROGRESS:
 		_show_toast("보드를 섞었어요", Palette.PAPER, 40)
 	_refresh_hud()
@@ -415,6 +451,47 @@ func _commit() -> void:
 		mascot.react(Mascot.Mood.WORRIED, "이동이 얼마 안 남았어요", 2.0)
 	if r.state != PuzzleSession.State.IN_PROGRESS:
 		_end(r.state == PuzzleSession.State.CLEARED)
+
+
+## Runs `fn` after `delay` seconds (immediately when 0). Skipped if the screen ended or was freed meanwhile.
+func _after(delay: float, fn: Callable) -> void:
+	if delay <= 0.0:
+		fn.call()
+		return
+	get_tree().create_timer(delay).timeout.connect(func():
+		if is_instance_valid(self) and is_inside_tree():
+			fn.call())
+
+
+## Extra flair for special tiles in the path: bomb shockwave, rainbow sweep, ice cracks, portal swirls.
+func _special_effects(has_bomb: bool, has_rainbow: bool, ice_cracked: Array, portals: Array, snap: Array, path_color: int) -> void:
+	var cell_px: float = view.cell
+	if has_bomb:
+		var centre := Vector2.ZERO
+		for g in snap:
+			centre += view.cell_center(g["cell"])
+		centre /= maxf(1.0, float(snap.size()))
+		fx.ring(centre, Color("FF9F1C"), 30, cell_px * 2.2, 0.5)
+		fx.ring(centre, Color("FFD36B"), 10, cell_px * 1.5, 0.38)
+		fx.burst(centre, Color("FF9F1C"), 14, 420.0, 2)
+		audio.play("boom")
+		audio.haptic(70)
+		_shake = maxf(_shake, 10.0)
+	if has_rainbow:
+		var cols := Palette.TILE_COLORS
+		var n := mini(snap.size(), 5)
+		for i in n:
+			var at := view.cell_center(snap[i]["cell"])
+			var col: Color = cols[i % cols.size()]
+			_after(0.06 * i, func(): fx.ring(at, col, 20, cell_px * 1.2, 0.4))
+		audio.play("sweep")
+	for c in ice_cracked:
+		fx.burst(view.cell_center(c), Color("BDE6FF"), 6, 300.0, 2)
+		fx.ring(view.cell_center(c), Color("BDE6FF"), 16, cell_px * 0.8, 0.3)
+		audio.play("crack")
+	for c in portals:
+		fx.ring(view.cell_center(c), Color("CC79A7"), 14, cell_px * 0.9, 0.4)
+		fx.ring(view.cell_center(c), Color("CC79A7"), 8, cell_px * 0.55, 0.3)
 
 
 static func _reason_text(v: int) -> String:

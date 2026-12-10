@@ -13,6 +13,8 @@ const MAX_COLORS := 6
 
 
 static func load_stage(stage_id: int) -> Dictionary:
+	if EndlessLevels.is_endless(stage_id):
+		return EndlessLevels.make(stage_id)
 	return load_file("res://data/levels/level_%03d.json" % stage_id)
 
 

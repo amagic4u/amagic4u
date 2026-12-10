@@ -197,7 +197,7 @@ func _start_game(stage_id: int) -> void:
 
 
 func _start_game_now(stage_id: int) -> void:
-	stage_id = clampi(stage_id, 1, LAST_STAGE)
+	stage_id = maxi(stage_id, 1)   # past LAST_STAGE the stages are generated (EndlessLevels)
 	var res := LevelLoader.load_stage(stage_id)
 	if not res["ok"]:
 		push_error("level %d: %s" % [stage_id, res["error"]])

@@ -152,7 +152,7 @@ func _refresh() -> void:
 	_coins.text = "코인 %d" % meta.profile.coins
 	_seeds.text = "씨앗 %d" % meta.profile.seeds
 	_play.text = "스테이지 %d 시작" % meta.next_stage()
-	var _lv := LevelLoader.load_stage(clampi(meta.next_stage(), 1, 100))
+	var _lv := LevelLoader.load_stage(maxi(meta.next_stage(), 1))
 	_time_tag.visible = _lv["ok"] and _lv["level"].time_limit > 0
 	DailyMissions.ensure_today(meta.profile.missions, meta.today())
 	var claimable := false

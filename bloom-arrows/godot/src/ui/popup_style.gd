@@ -53,6 +53,16 @@ static func body(parent: Control, text: String, y: float, max_h: float, px: int,
 	return l
 
 
+## A tap on the dimmed area outside the card dismisses the popup (popups have no close button).
+## `card_rect` is in the coordinates of the dim's parent; taps inside it are swallowed, never reaching what is below.
+static func dismiss_on_outside(dim: Control, card_rect: Rect2, on_dismiss: Callable) -> void:
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			if not card_rect.has_point(ev.position + dim.position):
+				on_dismiss.call())
+
+
 ## Left edge that centres a control of width `w` on the popup axis.
 static func center_x(w: float) -> float:
 	return CENTER_X - w * 0.5

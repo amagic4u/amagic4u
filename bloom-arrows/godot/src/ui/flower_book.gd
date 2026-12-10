@@ -27,7 +27,7 @@ func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
 	dim.position = Vector2(-float(lay["ox"]), 0)
 	dim.size = Vector2(lay["w"], lay["h"])
 	add_child(dim)
-	var h := 940.0
+	var h := 860.0
 	_card_y = (view_h - h) / 2.0
 	var card := SignPanel.new()
 	card.position = Vector2(PopupStyle.CARD_X, _card_y)
@@ -37,10 +37,7 @@ func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
 	card.ribbon_h = 100.0
 	add_child(card)
 	PopupStyle.add_title(self, Loc.t("꽃 도감"), PopupStyle.CARD_X, _card_y, PopupStyle.CARD_W)
-	var close := UIKit.button(Loc.t("닫기"), Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
-	close.position = Vector2(210, _card_y + h - 114)
-	close.pressed.connect(func(): closed.emit())
-	add_child(close)
+	PopupStyle.dismiss_on_outside(dim, Rect2(card.position, card.size), func(): closed.emit())
 	var tiles := _Tiles.new()
 	tiles.book = self
 	tiles.size = size

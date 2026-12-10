@@ -145,28 +145,20 @@ func _show_tip(id: String) -> void:
 	var tip := Tips.tip(id)
 	_paused = true
 	_dragging = false
-	var ov := _overlay_base(tip["title"], Palette.INK, 370.0, 650.0)
+	var ov := _overlay_base(tip["title"], Palette.INK, 370.0, 580.0, func():
+		meta.mark_seen(id)
+		_resume())
 	var sample := TileSample.new()
 	sample.position = Vector2(80, 540)
 	sample.size = Vector2(560, 140)
 	sample.setup(tip["tiles"], 120.0)
 	ov.add_child(sample)
 	PopupStyle.body(ov, tip["body"], 692, 192, 30, Palette.INK)   # wraps inside the safe column, shrinks to fit
-	var ok := UIKit.button(Loc.t("알겠어요"), Vector2(380, 90), Palette.ACCENT, Palette.INK, 34)
-	ok.position = Vector2(PopupStyle.center_x(380.0), 896)
-	ok.pressed.connect(func():
-		meta.mark_seen(id)
-		_resume())
-	ov.add_child(ok)
 
 
 func _show_how_to() -> void:
-	var ov := _overlay_base(Loc.t("게임 방법"), Palette.INK)
+	var ov := _overlay_base(Loc.t("게임 방법"), Palette.INK, 310.0, 790.0, _on_pause)
 	HowToPanel.build(ov, Rect2(110, 480, 500, 580))
-	var back := UIKit.button(Loc.t("돌아가기"), Vector2(360, 84), Palette.PAPER, Palette.INK, 30)
-	back.position = Vector2(180, 1080)
-	back.pressed.connect(_on_pause)
-	ov.add_child(back)
 
 
 func _hud_label(text: String, px: int, col: Color, r: Rect2, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
@@ -558,9 +550,9 @@ func _clear_hint() -> void:
 func _show_hint_shop() -> void:
 	_paused = true
 	audio.duck(true)
-	var ov := _overlay_base(Loc.t("힌트가 없어요"), Palette.INK, 400.0, 470.0)
-	var y := 520.0
 	var ad_ok := ads != null and ads.can_offer(AdPolicy.Placement.HINT, _attempt_id)
+	var ov := _overlay_base(Loc.t("힌트가 없어요"), Palette.INK, 400.0, 120.0 + (102.0 if ad_ok else 0.0) + 92.0 + 60.0, _resume)
+	var y := 520.0
 	if ad_ok:
 		var ad_btn := UIKit.ad_button(Loc.t("힌트 +1"), Vector2(480, 92), Palette.ACCENT, 34)
 		ad_btn.position = Vector2(120, y)
@@ -581,11 +573,6 @@ func _show_hint_shop() -> void:
 		_refresh_hint_button()
 		_resume())
 	ov.add_child(buy)
-	y += 102.0
-	var close := UIKit.button(Loc.t("닫기"), Vector2(480, 84), Palette.PAPER, Palette.INK, 30)
-	close.position = Vector2(120, y)
-	close.pressed.connect(_resume)
-	ov.add_child(close)
 
 
 func _mission_complete(r: PuzzleSession.MoveResult) -> void:
@@ -727,7 +714,8 @@ func _end(cleared: bool) -> void:
 	_show_result(cleared)
 
 
-func _overlay_base(title: String, _title_color: Color, card_y: float = 310.0, card_h: float = 880.0) -> Control:
+## `on_outside` (optional): called when the dimmed area outside the card is tapped. Result popups pass none (a choice is required).
+func _overlay_base(title: String, _title_color: Color, card_y: float = 310.0, card_h: float = 880.0, on_outside: Callable = Callable()) -> Control:
 	if _overlay != null:
 		_overlay.queue_free()
 	_overlay = Control.new()
@@ -750,6 +738,8 @@ func _overlay_base(title: String, _title_color: Color, card_y: float = 310.0, ca
 	card.ribbon_h = 100.0
 	content.add_child(card)
 	PopupStyle.add_title(content, title, 60.0, card_y, 600.0)
+	if on_outside.is_valid():
+		PopupStyle.dismiss_on_outside(dim, Rect2(card.position + content.position, card.size), on_outside)
 	add_child(_overlay)
 	return content
 
@@ -985,17 +975,13 @@ func _on_pause() -> void:
 	_dragging = false
 	_path = []
 	view.set_path(_path)
-	var ov := _overlay_base(Loc.t("일시정지"), Palette.INK)
-	var resume := UIKit.button(Loc.t("계속하기"), Vector2(440, 110), Palette.ACCENT)
-	resume.position = Vector2(140, 490)
-	resume.pressed.connect(_resume)
-	ov.add_child(resume)
-	SettingsPanel.build(ov, audio, meta, 140.0, 625.0, 440.0, false)
+	var ov := _overlay_base(Loc.t("일시정지"), Palette.INK, 310.0, 770.0, _resume)
+	SettingsPanel.build(ov, audio, meta, 140.0, 515.0, 440.0, false)
 	var how := UIKit.button(Loc.t("방법"), Vector2(210, 96), Palette.PAPER, Palette.INK, 30)
-	how.position = Vector2(370, 1010)
+	how.position = Vector2(370, 900)
 	how.pressed.connect(_show_how_to)
 	ov.add_child(how)
 	var quit := UIKit.button(Loc.t("메뉴로"), Vector2(210, 96), Palette.PAPER, Palette.INK, 32)
-	quit.position = Vector2(140, 1010)
+	quit.position = Vector2(140, 900)
 	quit.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(quit)

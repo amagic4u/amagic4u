@@ -7,6 +7,8 @@ signal closed
 const COLS := 3
 const BED := 176.0   # leaves a free strip above the buttons for the mascot bubble
 const GAP := 20.0
+const BTN_W := 300.0                       # merge + boost buttons: one right-aligned column
+const BTN_TOP := 1026.0                    # top of the merge button; boost sits under it, the gardener stands to the left
 const ORIGIN := Vector2(40, 250)
 
 var meta: MetaService
@@ -18,7 +20,7 @@ var _t := 0.0
 var _coins_label: Label
 var _seeds_label: Label
 var _merge_btn: Button
-const BOOST_TEXT_W := 106.0   # text area of the 224 px boost button: minus the ad badge, its gap and the frame
+const BOOST_TEXT_W := 182.0   # text area of the 300 px boost button: minus the ad badge, its gap and the frame
 var _boost_btn: Button
 var _on_boost_request: Callable   # () -> void, set by Main (shows the rewarded ad)
 var _boost_state: Callable        # () -> Dictionary {state: AdPolicy.Status, left: seconds} from the ad gate
@@ -39,9 +41,9 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_lay = Layout.apply(self)
 	_top = _lay["top"]
 	_by = float(_lay["h"]) - Layout.MIN_H - float(_lay["bottom"])
-	# rows must fit between the header band (bottom = 206 + top) and the button row (top = 1130 + _by)
+	# rows must fit between the header band (bottom = 206 + top) and the right-aligned button stack (top = BTN_TOP + _by)
 	var grid_top := 208.0 + _top
-	var grid_bottom := 1130.0 + _by - 16.0
+	var grid_bottom := BTN_TOP + _by - 16.0
 	_bed = clampf((grid_bottom - grid_top - 3.0 * GAP) / 4.0, 120.0, BED)
 	var grid_h := 4.0 * _bed + 3.0 * GAP
 	var spare := maxf(0.0, grid_bottom - grid_top - grid_h)
@@ -122,16 +124,16 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_grid.owner_screen = self
 	add_child(_grid)
 
-	_merge_btn = UIKit.button(Loc.t("합치기 (같은 꽃 3개)"), Vector2(360, 96), Palette.ACCENT, Palette.INK, 32)
-	_merge_btn.position = Vector2(40, 1130 + _by)
+	_merge_btn = UIKit.button(Loc.t("합치기 (같은 꽃 3개)"), Vector2(BTN_W, 88), Palette.ACCENT, Palette.INK, 30)
+	_merge_btn.position = Vector2(720.0 - Metrics.EDGE - BTN_W, BTN_TOP + _by)
 	_merge_btn.pressed.connect(_on_merge)
 	add_child(_merge_btn)
-	_boost_btn = UIKit.ad_button(Loc.t("성장 가속"), Vector2(224, 96), Palette.PAPER, 26)
-	_boost_btn.position = Vector2(405, 1130 + _by)
+	_boost_btn = UIKit.ad_button(Loc.t("성장 가속"), Vector2(BTN_W, 96), Palette.PAPER, 28)
+	_boost_btn.position = Vector2(720.0 - Metrics.EDGE - BTN_W, BTN_TOP + 88.0 + Metrics.GAP_S + _by)
 	_boost_btn.pressed.connect(_on_boost)
 	add_child(_boost_btn)
 	mascot = Mascot.new()
-	mascot.position = Vector2(655, 1200 + _by)
+	mascot.position = Vector2(120, 1190 + _by)
 	mascot.scale = Vector2(1.0, 1.0)
 	mascot.bubble_above = true
 	mascot.z_index = 5
@@ -298,7 +300,7 @@ func _refresh_boost() -> void:
 			text = Loc.t("내일 다시")
 	if text != "":
 		_boost_btn.text = text
-		_boost_btn.add_theme_font_size_override("font_size", UIKit.fit_font(text, 26, BOOST_TEXT_W))
+		_boost_btn.add_theme_font_size_override("font_size", UIKit.fit_font(text, 28, BOOST_TEXT_W))
 
 
 func _refresh_timers(delta: float) -> void:

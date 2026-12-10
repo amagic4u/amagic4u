@@ -94,12 +94,12 @@ func test_no_unused_translation_entries() -> void:
 
 
 func test_default_is_korean_and_switch_works() -> void:
-	eq(Loc.t("닫기"), "닫기")
+	eq(Loc.t("메뉴로"), "메뉴로")
 	Loc.set_pref("en")
-	eq(Loc.t("닫기"), "Close")
+	eq(Loc.t("메뉴로"), "Menu")
 	eq(Loc.t("번역 없는 문장"), "번역 없는 문장")   # unknown text falls back to the source
 	Loc.set_pref("ko")
-	eq(Loc.t("닫기"), "닫기")
+	eq(Loc.t("메뉴로"), "메뉴로")
 
 
 func test_auto_follows_device_language() -> void:

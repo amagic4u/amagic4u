@@ -192,8 +192,8 @@ func _on_box() -> void:
 func offer_offline_double(seeds: int) -> void:
 	if ads == null or seeds <= 0 or not ads.can_offer(AdPolicy.Placement.OFFLINE_DOUBLE, "offline"):
 		return
-	var ov := _panel(Loc.t("자는 동안 모은 씨앗"), 520)
-	var y: float = float(_lay["h"]) / 2.0 - 260.0
+	var ov := _panel(Loc.t("자는 동안 모은 씨앗"), 470)
+	var y := _card_y
 	var l := UIKit.label(Loc.t("씨앗 %d개를 받았어요") % seeds, 38, Palette.INK)
 	l.position = Vector2(40, y + 190)
 	l.size = Vector2(640, 60)
@@ -237,12 +237,9 @@ func _panel(title: String, height: float) -> Control:
 	card.ribbon_h = 100.0
 	_overlay.add_child(card)
 	PopupStyle.add_title(_overlay, title, 40.0, card.position.y, 640.0)
-	var close := UIKit.button(Loc.t("닫기"), Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
-	close.position = Vector2(210, card.position.y + height - 114)
-	close.pressed.connect(func():
+	PopupStyle.dismiss_on_outside(dim, Rect2(card.position, card.size), func():
 		close_overlay()
 		_refresh())
-	_overlay.add_child(close)
 	_overlay.z_index = 20
 	add_child(_overlay)
 	return _overlay
@@ -263,7 +260,7 @@ func close_overlay() -> void:
 
 
 func _show_missions() -> void:
-	var ov := _panel(Loc.t("오늘의 미션"), 840)
+	var ov := _panel(Loc.t("오늘의 미션"), 720)
 	var y := _card_y + 140.0
 	var items: Array = meta.profile.missions["items"]
 	for idx in items.size():
@@ -301,7 +298,7 @@ func _show_missions() -> void:
 
 
 func _show_attendance() -> void:
-	var ov := _panel(Loc.t("7일 출석"), 870)
+	var ov := _panel(Loc.t("7일 출석"), 760)
 	var today := meta.today()
 	var next := Attendance.next_day(meta.profile.attendance, today)
 	var can := Attendance.can_claim(meta.profile.attendance, today)
@@ -344,15 +341,15 @@ func _show_attendance() -> void:
 
 
 func _show_how_to() -> void:
-	var ov := _panel(Loc.t("게임 방법"), 900)
-	var card_y := (float(_lay["h"]) - 900.0) / 2.0
+	var ov := _panel(Loc.t("게임 방법"), 780)
+	var card_y := (float(_lay["h"]) - 780.0) / 2.0
 	HowToPanel.build(ov, Rect2(PopupStyle.INNER_X + 4, card_y + 130, PopupStyle.INNER_W - 8, 580), 0, func():
 		close_overlay()
 		story_requested.emit())
 
 
 func _show_settings() -> void:
-	const SETTINGS_H := 850.0   # tall enough for every row incl. the language button without touching Close
+	const SETTINGS_H := 760.0   # tall enough for every row incl. the language button
 	var ov := _panel(Loc.t("설정"), SETTINGS_H)
 	var card_y := (float(_lay["h"]) - SETTINGS_H) / 2.0
 	SettingsPanel.build(ov, audio, meta, PopupStyle.INNER_X + 4, card_y + 130.0, PopupStyle.INNER_W - 8, true, func(): language_changed.emit())

@@ -42,10 +42,9 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int) -> void:
 	add_child(bgc)
 	var top := float(lay["top"])
 
-	# bottom-up stack: close, nav row, message card; the meadow takes everything above
+	# bottom-up stack: nav row, message card; the meadow takes everything above
 	var bottom := h - float(lay["bottom"]) - Metrics.GAP_M
-	var close_y := bottom - 90.0
-	var nav_y := close_y - Metrics.GAP_S - 90.0
+	var nav_y := bottom - 90.0
 	var card_y := nav_y - Metrics.GAP_S - CARD_H
 	field_rect = Rect2(0.0, 150.0 + top, 720.0, card_y - Metrics.GAP_XS - (150.0 + top))
 
@@ -96,10 +95,9 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int) -> void:
 	_lv_label.position = Vector2(180, nav_y + 10)
 	_lv_label.size = Vector2(360, 70)
 	add_child(_lv_label)
-	var close := UIKit.button(Loc.t("닫기"), Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
-	close.position = Vector2(210, close_y)
-	close.pressed.connect(func(): closed.emit())
-	add_child(close)
+	# no close button: a tap on the header strip above the meadow or below the nav row dismisses (back key too)
+	var live := Rect2(0.0, field_rect.position.y, 720.0, bottom - field_rect.position.y)
+	PopupStyle.dismiss_on_outside(bgc, live, func(): closed.emit())
 	_refresh()
 
 

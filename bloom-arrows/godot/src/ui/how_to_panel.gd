@@ -77,7 +77,11 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 		var is_info: bool = p.has("url")
 		privacy.visible = is_info and Tips.PRIVACY_URL != ""
 		note.text = Tips.PRIVACY_URL.replace("https://", "") if is_info else ""
-		body.size.y = 60.0 if is_info else 250.0
+		body.size.y = 60.0 if is_info else minf(250.0, dots.position.y - body.position.y - 8.0)   # never reaches the page dots
+		var px := 30
+		while px > 22 and UIKit.font().get_multiline_string_size(body.text, HORIZONTAL_ALIGNMENT_CENTER, body.size.x, px).y > body.size.y:
+			px -= 1   # long translations shrink instead of running into the page dots
+		body.add_theme_font_size_override("font_size", px)
 		story_btn.visible = plain and on_story.is_valid() and state["i"] == page_count() - 1
 		sample.setup(p["tiles"], 110.0)
 		var s := ""

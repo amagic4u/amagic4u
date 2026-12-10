@@ -1,5 +1,6 @@
 extends SceneTree
 ## Usage: godot --headless --path godot -s tests/run_tests.gd   (run `godot --headless --import` once first)
+## TEST_ONLY=popup_audit runs only test files whose name contains that text.
 
 func _init() -> void:
 	TestCase.tree = self
@@ -8,8 +9,9 @@ func _init() -> void:
 	var all_failures: Array[String] = []
 	var dir := DirAccess.open("res://tests")
 	var files: Array[String] = []
+	var only := OS.get_environment("TEST_ONLY")
 	for f in dir.get_files():
-		if f.begins_with("test_") and f.ends_with(".gd") and f != "test_case.gd":
+		if f.begins_with("test_") and f.ends_with(".gd") and f != "test_case.gd" and (only == "" or f.contains(only)):
 			files.append(f)
 	files.sort()
 	for f in files:

@@ -288,6 +288,7 @@ func _show_missions() -> void:
 		ov.add_child(rew)
 		var claim := UIKit.button(Loc.t("받기") if not it["claimed"] else Loc.t("완료"), Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
 		claim.position = Vector2(490, y + 42)
+		claim.set_meta("axis", "row")   # right end of a mission row, not a centred button
 		claim.disabled = it["claimed"] or not DailyMissions.is_complete(it)
 		var i := idx
 		claim.pressed.connect(func():
@@ -320,6 +321,7 @@ func _show_attendance() -> void:
 		var l := UIKit.label(Loc.t("%d일\n코인 %d\n씨앗 %d%s") % [d + 1, rw[0], rw[1], hint_line], 24, Palette.INK)
 		l.position = r.position
 		l.size = r.size
+		l.set_meta("axis", "grid")   # one cell of the 4-column grid: centred in its cell, not on the popup axis
 		ov.add_child(l)
 		if got:
 			var ck := UIKit.label("✓", 44, Palette.GOOD)

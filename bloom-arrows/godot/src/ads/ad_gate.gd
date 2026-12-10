@@ -18,6 +18,14 @@ func can_offer(placement: int, attempt_id: String = "") -> bool:
 	return bool(meta.ad_policy.can_offer(placement, meta.profile.highest_cleared, attempt_id)["allowed"])
 
 
+## Button state for `placement` (AdPolicy.Status): the provider must also be ready before a READY button is shown.
+func status(placement: int) -> Dictionary:
+	var st: Dictionary = meta.ad_policy.status(placement, meta.profile.highest_cleared)
+	if int(st["state"]) == AdPolicy.Status.READY and (provider == null or not provider.is_ready(placement)):
+		return {"state": AdPolicy.Status.HIDDEN, "left": 0.0}
+	return st
+
+
 ## Shows the ad. `on_reward` runs only if the player earned it. `record` is false when the reward code records it itself.
 func request(placement: int, attempt_id: String, on_reward: Callable, record: bool = true) -> void:
 	if not can_offer(placement, attempt_id):

@@ -1,0 +1,93 @@
+extends TestCase
+## Every popup keeps its text inside the card, on the centre axis, without overlaps (Korean and English).
+
+const SAVE := "user://_test_popup_audit.json"
+
+
+func after_each() -> void:
+	Loc.set_pref("ko")
+	Layout.debug_insets = null
+
+
+func _meta() -> MetaService:
+	for ext in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(SAVE + ext):
+			DirAccess.remove_absolute(SAVE + ext)
+	var m := MetaService.new(SAVE, func() -> float: return 1_800_000_000.0)
+	m.load_or_new()
+	m.profile.garden.best_level = 6
+	m.profile.highest_cleared = 20
+	return m
+
+
+func _game(stage: int) -> GameScreen:
+	var gs := GameScreen.new()
+	TestCase.tree.root.add_child(gs)
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	gs.start(LevelLoader.load_stage(stage)["level"], audio, _meta())
+	return gs
+
+
+func _home() -> HomeScreen:
+	var hs := HomeScreen.new()
+	TestCase.tree.root.add_child(hs)
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	hs.start(_meta(), audio)
+	return hs
+
+
+func _report(label: String, v: Array[String]) -> void:
+	check(PopupAudit.last_count >= 2, "%s: audit inspected %d controls (must not be empty)" % [label, PopupAudit.last_count])
+	for line in v:
+		check(false, "%s: %s" % [label, line])
+
+
+func test_home_popups() -> void:
+	for lang in ["ko", "en"]:
+		Loc.set_pref(lang)
+		for popup in ["_show_missions", "_show_attendance", "_show_how_to", "_show_settings"]:
+			var hs := _home()
+			hs.call(popup)
+			_report("%s %s" % [lang, popup], PopupAudit.run(hs, hs._overlay))
+			hs.free()
+
+
+func test_game_popups() -> void:
+	for lang in ["ko", "en"]:
+		Loc.set_pref(lang)
+		var gs := _game(15)
+		gs._on_pause()
+		_report("%s pause" % lang, PopupAudit.run(gs, gs._overlay))
+		gs.free()
+		gs = _game(15)
+		gs._show_how_to()
+		_report("%s how-to" % lang, PopupAudit.run(gs, gs._overlay))
+		gs.free()
+		gs = _game(15)
+		gs._show_hint_shop()
+		_report("%s hint shop" % lang, PopupAudit.run(gs, gs._overlay))
+		gs.free()
+		for id in Tips.TIPS:
+			gs = _game(15)
+			gs._show_tip(id)
+			_report("%s tip %s" % [lang, id], PopupAudit.run(gs, gs._overlay))
+			gs.free()
+
+
+func test_result_popups() -> void:
+	for lang in ["ko", "en"]:
+		Loc.set_pref(lang)
+		for variant in ["clear", "fail", "timeout"]:
+			var gs := _game(15)
+			gs._reward = {"coins": 1298, "seeds": 19}
+			gs.session.score = 672
+			gs.session.moves_left = 4 if variant != "clear" else 8
+			gs.session.timed_out = variant == "timeout"
+			gs._show_result(variant == "clear")
+			gs._finish_result_text()
+			_report("%s result %s" % [lang, variant], PopupAudit.run(gs, gs._overlay))
+			check(gs._stat_label != null and gs._stat_label.text.contains("672"), "%s result %s: stat line was built with the final score" % [lang, variant])
+			check(PopupAudit.last_count >= 4, "%s result %s: audited %d controls" % [lang, variant, PopupAudit.last_count])
+			gs.free()

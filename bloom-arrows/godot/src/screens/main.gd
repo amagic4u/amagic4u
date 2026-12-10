@@ -175,7 +175,7 @@ func _show_garden_now() -> void:
 			ads.request(AdPolicy.Placement.GARDEN_BOOST, "", func():
 				meta.boost_after_ad(slot)
 				g.on_boost_done()),
-		func() -> bool: return ads.can_offer(AdPolicy.Placement.GARDEN_BOOST))
+		func() -> Dictionary: return ads.status(AdPolicy.Placement.GARDEN_BOOST))
 	g.closed.connect(func(): _show_home())
 
 

@@ -23,3 +23,36 @@ static func add_title(parent: Control, text: String, card_x: float, card_y: floa
 	t.position = Vector2(card_x, card_y + TITLE_CENTER - 40.0)
 	parent.add_child(t)
 	return t
+
+
+## A centred text row inside the safe column (so it sits on the centre axis and cannot run past the card).
+## The font shrinks to fit the column but never below `min_px`.
+static func line(parent: Control, text: String, y: float, px: int, color: Color, min_px: int = SMALL_MIN) -> Label:
+	var l := UIKit.label(text, px, color)
+	l.position = Vector2(INNER_X, y)
+	l.size = Vector2(INNER_W, 56.0)
+	UIKit.fit(l, min_px)
+	parent.add_child(l)
+	return l
+
+
+## Wrapped body text inside the safe column. The font shrinks (never below `min_px`) until the wrapped text fits `max_h`,
+## so long translations stay inside the card instead of running past the vines.
+static func body(parent: Control, text: String, y: float, max_h: float, px: int, color: Color, min_px: int = 22) -> Label:
+	var l := UIKit.label(text, px, color)
+	l.position = Vector2(INNER_X, y)
+	l.size = Vector2(INNER_W, max_h)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var f := UIKit.font()
+	var size := px
+	while size > min_px and f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, INNER_W, size).y > max_h:
+		size -= 1
+	l.add_theme_font_size_override("font_size", size)
+	parent.add_child(l)
+	return l
+
+
+## Left edge that centres a control of width `w` on the popup axis.
+static func center_x(w: float) -> float:
+	return CENTER_X - w * 0.5

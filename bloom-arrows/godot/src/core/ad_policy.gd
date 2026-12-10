@@ -4,6 +4,8 @@ extends RefCounted
 
 enum Placement { DOUBLE_REWARD, REVIVE_MOVES, HINT, GARDEN_BOOST, DAILY_BOX, OFFLINE_DOUBLE }
 enum Deny { NONE, ADS_REMOVED, TUTORIAL_GATE, PER_ATTEMPT_LIMIT, DAILY_CAP, COOLDOWN }
+## What a button should show: READY (offer it), COOLDOWN (disabled, `left` seconds), CAP (disabled until tomorrow), HIDDEN (no button).
+enum Status { READY, COOLDOWN, CAP, HIDDEN }
 
 const FIRST_AD_LEVEL := 6  # levels 1-5: no offers [제안]
 
@@ -40,21 +42,35 @@ func _roll_day() -> void:
 		state["counts"] = {}
 
 
+## Display state of a placement's button: {state: Status, left: seconds until the cooldown ends (COOLDOWN only)}.
+func status(placement: int, highest_level_cleared: int) -> Dictionary:
+	if ads_removed or highest_level_cleared + 1 < FIRST_AD_LEVEL:
+		return {"state": Status.HIDDEN, "left": 0.0}
+	_roll_day()
+	var rule: Dictionary = _rules[placement]
+	var k := str(placement)
+	if int(state["counts"].get(k, 0)) >= int(rule["cap"]):
+		return {"state": Status.CAP, "left": 0.0}
+	if rule["cooldown"] > 0 and state["last_watched"].has(k):
+		# A rewound clock (negative elapsed) keeps the full cooldown active.
+		var elapsed := maxf(float(_now.call()) - float(state["last_watched"][k]), 0.0)
+		if elapsed < float(rule["cooldown"]):
+			return {"state": Status.COOLDOWN, "left": float(rule["cooldown"]) - elapsed}
+	return {"state": Status.READY, "left": 0.0}
+
+
 func can_offer(placement: int, highest_level_cleared: int, attempt_id: String = "") -> Dictionary:
 	if ads_removed:
 		return _deny(Deny.ADS_REMOVED)
 	if highest_level_cleared + 1 < FIRST_AD_LEVEL:
 		return _deny(Deny.TUTORIAL_GATE)
-	_roll_day()
 	var rule: Dictionary = _rules[placement]
-	var k := str(placement)
-	if rule["once"] and attempt_id != "" and _attempt_used.has(k + "|" + attempt_id):
+	if rule["once"] and attempt_id != "" and _attempt_used.has(str(placement) + "|" + attempt_id):
 		return _deny(Deny.PER_ATTEMPT_LIMIT)
-	if int(state["counts"].get(k, 0)) >= int(rule["cap"]):
-		return _deny(Deny.DAILY_CAP)
-	if rule["cooldown"] > 0 and state["last_watched"].has(k):
-		# A rewound clock (negative elapsed) keeps the cooldown active.
-		if float(_now.call()) - float(state["last_watched"][k]) < float(rule["cooldown"]):
+	match int(status(placement, highest_level_cleared)["state"]):
+		Status.CAP:
+			return _deny(Deny.DAILY_CAP)
+		Status.COOLDOWN:
 			return _deny(Deny.COOLDOWN)
 	return {"allowed": true, "reason": Deny.NONE}
 

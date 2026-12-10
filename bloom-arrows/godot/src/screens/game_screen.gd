@@ -28,6 +28,7 @@ var _ended := false
 var _moves_label: Label
 var _stage_label: Label
 var _goal_label: Label
+var _stat_label: Label
 var _score_label: Label
 var _combo_label: Label
 var _vine: VineBar
@@ -144,20 +145,15 @@ func _show_tip(id: String) -> void:
 	var tip := Tips.tip(id)
 	_paused = true
 	_dragging = false
-	var ov := _overlay_base(tip["title"], Palette.INK, 380.0, 620.0)
+	var ov := _overlay_base(tip["title"], Palette.INK, 370.0, 650.0)
 	var sample := TileSample.new()
 	sample.position = Vector2(80, 540)
 	sample.size = Vector2(560, 140)
 	sample.setup(tip["tiles"], 120.0)
 	ov.add_child(sample)
-	var body := UIKit.label(tip["body"], 30, Palette.INK)
-	body.position = Vector2(PopupStyle.INNER_X + Metrics.GAP_XS, 700)
-	body.size = Vector2(PopupStyle.INNER_W - 2.0 * Metrics.GAP_XS, 160)
-	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	UIKit.fit(body, Metrics.FONT_SMALL)   # one explicit line per row, shrunk to the safe column (no mid-word wraps)
-	ov.add_child(body)
+	PopupStyle.body(ov, tip["body"], 692, 192, 30, Palette.INK)   # wraps inside the safe column, shrinks to fit
 	var ok := UIKit.button(Loc.t("알겠어요"), Vector2(380, 90), Palette.ACCENT, Palette.INK, 34)
-	ok.position = Vector2(170, 880)
+	ok.position = Vector2(PopupStyle.center_x(380.0), 896)
 	ok.pressed.connect(func():
 		meta.mark_seen(id)
 		_resume())
@@ -776,6 +772,8 @@ func _show_result(cleared: bool) -> void:
 	const STAR_H := 130.0
 	const LINE_H := 56.0
 	var h := TOP_PAD + (STAR_H + Metrics.GAP_S if cleared else 0.0) + LINE_H
+	if session.timed_out:
+		h += LINE_H   # "time is up" gets its own row so the score row stays inside the card
 	if has_reward:
 		h += Metrics.GAP_XS + LINE_H
 	h += Metrics.GAP_L + btn_rows * (BTN_H + Metrics.GAP_S) + SMALL_H + BOTTOM_PAD
@@ -785,24 +783,21 @@ func _show_result(cleared: bool) -> void:
 	if cleared:
 		_reveal_stars(ov, _star_count(), y)
 		y += STAR_H + Metrics.GAP_S
-	var stat := UIKit.label(Loc.t("점수 0"), 34)
-	stat.position = Vector2(100, y)
-	stat.size = Vector2(520, LINE_H)
-	ov.add_child(stat)
+	if session.timed_out:
+		var up := PopupStyle.line(ov, Loc.t("시간이 다 됐어요"), y, 34, Palette.INK)
+		up.size.y = LINE_H
+		y += LINE_H
+	_stat_label = PopupStyle.line(ov, Loc.t("점수 0"), y, 34, Palette.INK)
+	_stat_label.size.y = LINE_H
 	y += LINE_H
 	var count := create_tween()
 	count.tween_interval(0.25)
-	var stat_prefix := Loc.t("시간이 다 됐어요   ") if session.timed_out else ""
-	count.tween_method(func(v: float):
-		stat.text = Loc.t("%s점수 %d   남은 이동 %d") % [stat_prefix, int(v), session.moves_left]
-		UIKit.fit(stat, Metrics.FONT_SMALL), 0.0, float(session.score), 0.8)
+	count.tween_method(_set_stat, 0.0, float(session.score), 0.8)
 	var rw_label: Label = null
 	if has_reward:
 		y += Metrics.GAP_XS
-		rw_label = UIKit.label(Loc.t("코인 +%d    씨앗 +%d") % [_reward["coins"], _reward["seeds"]], 38, Palette.GOOD)
-		rw_label.position = Vector2(100, y)
-		rw_label.size = Vector2(520, LINE_H)
-		ov.add_child(rw_label)
+		rw_label = PopupStyle.line(ov, Loc.t("코인 +%d    씨앗 +%d") % [_reward["coins"], _reward["seeds"]], y, 38, Palette.GOOD)
+		rw_label.size.y = LINE_H
 		y += LINE_H
 	y += Metrics.GAP_L
 	var primary_used := false
@@ -822,6 +817,7 @@ func _show_result(cleared: bool) -> void:
 					_reward = {"coins": int(_reward["coins"]) * 2, "seeds": int(_reward["seeds"]) * 2}
 					if rw_label != null:
 						rw_label.text = Loc.t("코인 +%d    씨앗 +%d") % [_reward["coins"], _reward["seeds"]]
+						UIKit.fit(rw_label, Metrics.FONT_SMALL)
 					audio.play("star")
 					ad_btn.queue_free()))
 		else:
@@ -851,6 +847,18 @@ func _show_result(cleared: bool) -> void:
 		share.position = Vector2(120.0 + half_w + Metrics.GAP_S, y)
 		share.pressed.connect(func(): _save_share_card(share))
 		ov.add_child(share)
+
+
+## Counting score label of the result card; `_finish_result_text` jumps to the final number (used by tests).
+func _set_stat(v: float) -> void:
+	if _stat_label == null or not is_instance_valid(_stat_label):
+		return
+	_stat_label.text = Loc.t("점수 %d   남은 이동 %d") % [int(v), session.moves_left]
+	UIKit.fit(_stat_label, Metrics.FONT_SMALL)
+
+
+func _finish_result_text() -> void:
+	_set_stat(float(session.score))
 
 
 ## Renders the result card and writes it to Pictures (or the app folder). The Android share sheet needs a plugin.

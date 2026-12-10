@@ -18,9 +18,11 @@ var _t := 0.0
 var _coins_label: Label
 var _seeds_label: Label
 var _merge_btn: Button
+const BOOST_TEXT_W := 106.0   # text area of the 224 px boost button: minus the ad badge, its gap and the frame
 var _boost_btn: Button
 var _on_boost_request: Callable   # () -> void, set by Main (shows the rewarded ad)
-var _boost_allowed: Callable      # () -> bool, true when the ad policy and provider allow an offer
+var _boost_state: Callable        # () -> Dictionary {state: AdPolicy.Status, left: seconds} from the ad gate
+var _tick := 0.0
 var _grid: Node2D
 var _lay: Dictionary = {}
 var _top := 0.0
@@ -138,9 +140,9 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_refresh()
 
 
-func set_boost_handler(cb: Callable, allowed: Callable) -> void:
+func set_boost_handler(cb: Callable, state: Callable) -> void:
 	_on_boost_request = cb
-	_boost_allowed = allowed
+	_boost_state = state
 	_refresh()
 
 
@@ -161,7 +163,7 @@ func handle_back() -> bool:
 func _process(delta: float) -> void:
 	_t += delta
 	_grid.queue_redraw()
-	_refresh_timers()
+	_refresh_timers(delta)
 
 
 func slot_rect(i: int) -> Rect2:
@@ -272,12 +274,37 @@ func _refresh() -> void:
 	_merge_btn.text = Loc.t("합치기 (같은 꽃 %d개)") % _selected_need()
 	var can_merge := (not _selected.is_empty() and _selected.size() == _selected_need()) or not meta.profile.garden.find_merge(meta.now()).is_empty()
 	_merge_btn.disabled = not can_merge
-	_boost_btn.visible = _on_boost_request.is_valid() and _boost_allowed.is_valid() and _boost_allowed.call() and growing_slot() >= 0
+	_refresh_boost()
 	_grid.queue_redraw()
 
 
-func _refresh_timers() -> void:
-	if Engine.get_process_frames() % 30 == 0:
+## The boost button is shown whenever a flower is growing and ads are possible at all; its label says what to expect:
+## ready (time saved), cooling down (live countdown) or used up for today.
+func _refresh_boost() -> void:
+	var st := {"state": AdPolicy.Status.HIDDEN, "left": 0.0}
+	if _on_boost_request.is_valid() and _boost_state.is_valid() and growing_slot() >= 0:
+		st = _boost_state.call()
+	var state := int(st["state"])
+	_boost_btn.visible = state != AdPolicy.Status.HIDDEN
+	_boost_btn.disabled = state != AdPolicy.Status.READY
+	var text := ""
+	match state:
+		AdPolicy.Status.READY:
+			text = Loc.t("성장 가속\n-%d:%02d") % [int(GardenState.BOOST_SECONDS) / 60, int(GardenState.BOOST_SECONDS) % 60]
+		AdPolicy.Status.COOLDOWN:
+			var left := int(ceil(float(st["left"])))
+			text = Loc.t("다시 보기\n%d:%02d") % [left / 60, left % 60]
+		AdPolicy.Status.CAP:
+			text = Loc.t("내일 다시")
+	if text != "":
+		_boost_btn.text = text
+		_boost_btn.add_theme_font_size_override("font_size", UIKit.fit_font(text, 26, BOOST_TEXT_W))
+
+
+func _refresh_timers(delta: float) -> void:
+	_tick += delta
+	if _tick >= 0.5:
+		_tick = 0.0
 		_refresh()
 
 
@@ -290,6 +317,27 @@ class _TitleDeco extends Control:
 class _Grid:
 	extends Node2D
 	var owner_screen: GardenScreen
+
+	const PILL_H := 40.0
+	const PILL_PX := 28
+
+	## Translucent brown badge centred at the top inside the plot: growth time (with a clock) or the flower level.
+	## Sized from the text so it never touches the plot frame, and it stays off the lower frame where it used to collide.
+	func _pill(r: Rect2, text: String, clock: bool) -> void:
+		var f := UIKit.font()
+		var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PILL_PX).x
+		var icon := 30.0 if clock else 0.0
+		var w := minf(tw + icon + 28.0, r.size.x - 16.0)
+		var box := Rect2(r.position.x + (r.size.x - w) * 0.5, r.position.y + 14.0, w, PILL_H)
+		draw_style_box(UIKit.box(Color(0.23, 0.15, 0.08, 0.82), int(PILL_H * 0.5)), box)
+		var tx := box.position.x + 14.0 + icon
+		if clock:
+			var cc := Vector2(box.position.x + 14.0 + 11.0, box.position.y + PILL_H * 0.5)
+			draw_arc(cc, 10.0, 0.0, TAU, 24, Color("FFF3D6"), 2.5, true)
+			draw_line(cc, cc + Vector2(0, -7), Color("FFF3D6"), 2.5, true)
+			draw_line(cc, cc + Vector2(5, 3), Color("FFF3D6"), 2.5, true)
+		var base := box.position.y + (PILL_H - f.get_height(PILL_PX)) * 0.5 + f.get_ascent(PILL_PX)
+		draw_string(f, Vector2(tx, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, PILL_PX, Color.WHITE)
 
 	func _draw() -> void:
 		var s := owner_screen
@@ -321,15 +369,10 @@ class _Grid:
 			var growth := 1.0 if mature else clampf(1.0 - g.remaining(i, now) / GardenState.GROW_SECONDS, 0.0, 0.95)
 			FlowerArt.draw(self, c + Vector2(0, 14), r.size.x * 0.6, int(slot["level"]), growth, s._t)
 			if mature:
-				var lvl := UIKit.font()
-				var pos := r.position + Vector2(0, r.size.y - 9)
-				draw_string_outline(lvl, pos, "Lv%d" % int(slot["level"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 24, 6, Color("3B2614"))
-				draw_string(lvl, pos, "Lv%d" % int(slot["level"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 24, Color.WHITE)
+				_pill(r, "Lv%d" % int(slot["level"]), false)
 			else:
 				var secs := int(ceil(g.remaining(i, now)))
-				var tpos := r.position + Vector2(0, r.size.y - 9)
-				draw_string_outline(UIKit.font(), tpos, "%d:%02d" % [secs / 60, secs % 60], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, 6, Color("3B2614"))
-				draw_string(UIKit.font(), tpos, "%d:%02d" % [secs / 60, secs % 60], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, Color.WHITE)
+				_pill(r, "%d:%02d" % [secs / 60, secs % 60], true)
 			if s._selected.has(i):
 				var ring := PackedVector2Array()
 				for k in 25:

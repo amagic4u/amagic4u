@@ -111,8 +111,6 @@
 	"다시 해 봐요": "Let's try again",
 	"클리어!": "Cleared!",
 	"아쉬워요": "So close!",
-	"시간이 다 됐어요   ": "Time's up   ",
-	"%s점수 %d   남은 이동 %d": "%sScore %d   Moves left %d",
 	"코인 +%d    씨앗 +%d": "Coins +%d    Seeds +%d",
 	"×2 보상": "×2 Reward",
 	"시간 +%d초 이어하기": "Continue +%ds",
@@ -240,5 +238,9 @@
 	"달이 뜨면 은은하게 빛나요\n조용한 밤 정원을 지켜 주는 꽃이에요\n오늘 밤은 푹 쉬어요": "It glows softly when the moon rises\nIt watches over the quiet night garden\nGet a good rest tonight",
 	"새벽 하늘 색을 꼭 닮은 꽃이에요\n이 꽃이 피면 새 하루가 시작돼요\n어떤 길이 기다릴까요?": "A flower the colour of the dawn sky\nWhen it blooms, a new day begins\nWhat path will be waiting?",
 	"모든 길이 이 꽃으로 이어져요\n걸어온 걸음마다 꽃이 피었어요\n꽃길만 걸어요, 우리 함께": "Every path leads through this bloom\nFlowers opened with each step you took\nOnly flower paths, together",
-	"꽃말: %s": "Meaning: %s"
+	"꽃말: %s": "Meaning: %s",
+	"점수 %d   남은 이동 %d": "Score %d   Moves left %d",
+	"성장 가속\n-%d:%02d": "Boost\n-%d:%02d",
+	"다시 보기\n%d:%02d": "Ready in\n%d:%02d",
+	"내일 다시": "Tomorrow"
 }

@@ -20,7 +20,7 @@ func _init() -> void:
 		if what == "home_box":
 			meta.profile.highest_cleared = 14
 	match what:
-		"garden_full", "book", "showcase":
+		"garden_full", "book", "showcase", "garden_wait", "garden_cap":
 			meta.profile.garden.best_level = 7
 			for i in 7:
 				meta.profile.garden.plant(i, now, true)
@@ -29,6 +29,12 @@ func _init() -> void:
 			meta.profile.garden.slots[2]["level"] = 4
 			meta.profile.garden.plant(8, now)
 			meta.profile.garden.plant(9, now - 100.0)
+	if what == "garden_wait":
+		meta.ad_policy.record_watched(AdPolicy.Placement.GARDEN_BOOST)   # one ad just watched: cooldown running
+	elif what == "garden_cap":
+		for i in 9:
+			meta.ad_policy.record_watched(AdPolicy.Placement.GARDEN_BOOST)
+		meta.ad_policy.state["last_watched"][str(AdPolicy.Placement.GARDEN_BOOST)] = now - 1000.0   # cap reached, cooldown long over
 	if what == "card":
 		var img := await ShareCard.render(root, 12, 3, 4820)
 		img.save_png(out)
@@ -175,11 +181,11 @@ func _init() -> void:
 			elif what == "attendance":
 				meta.profile.attendance = {"streak": 2, "last_day": "2027-01-14"}
 				node._show_attendance()
-		"garden", "garden_full", "book", "showcase":
+		"garden", "garden_full", "book", "showcase", "garden_wait", "garden_cap":
 			node = GardenScreen.new()
 			root.add_child(node)
 			node.start(meta, audio)
-			node.set_boost_handler(func(): pass, func() -> bool: return ads.can_offer(AdPolicy.Placement.GARDEN_BOOST))
+			node.set_boost_handler(func(): pass, func() -> Dictionary: return ads.status(AdPolicy.Placement.GARDEN_BOOST))
 			if what == "book" or what == "showcase":
 				node._show_book()
 			if what == "showcase":
@@ -193,7 +199,7 @@ func _init() -> void:
 			gp.start(LevelLoader.load_stage(3)["level"], audio, meta)
 			gp._on_pause()
 			node = gp
-		"result", "fail":
+		"result", "fail", "timeout":
 			var gs := GameScreen.new()
 			gs.ads = ads
 			root.add_child(gs)
@@ -204,6 +210,11 @@ func _init() -> void:
 			gs.session.score = 480
 			if what == "fail":
 				gs.session.moves_left = 0
+				gs.session.state = PuzzleSession.State.FAILED
+			elif what == "timeout":
+				gs.session.score = 672
+				gs.session.moves_left = 4
+				gs.session.timed_out = true
 				gs.session.state = PuzzleSession.State.FAILED
 			gs._show_result(what == "result")
 	for i in 5:

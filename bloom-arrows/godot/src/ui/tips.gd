@@ -4,7 +4,7 @@ extends RefCounted
 ## Sample tiles use compact specs: {"t": "arrow"|"bomb"|"rainbow"|"jump"|"portal"|"color_change", "c": colour 0-4, "ob": "ice"|"thorn"}.
 
 const INFO_VERSION := "0.1.0"
-const PRIVACY_URL := ""   # set by the owner before release; empty shows "준비 중"
+const PRIVACY_URL := "https://leeeshub-droid.github.io/bloom-arrows-privacy/"   # empty would show "준비 중"
 
 ## Introduced by the level `intro` field (tools/gen_levels.gd). Key = intro value.
 const TIPS := {

@@ -47,13 +47,17 @@ func _init() -> void:
 	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:
-		"home", "missions", "attendance", "howto":
+		"home", "missions", "attendance", "howto", "howto_info":
 			node = HomeScreen.new()
 			node.ads = ads
 			root.add_child(node)
 			node.start(meta, audio)
 			if what == "howto":
 				node._show_how_to()
+			elif what == "howto_info":
+				var ov: Control = node._panel("게임 방법", 900)
+				var cy := (float(node._lay["h"]) - 900.0) / 2.0
+				HowToPanel.build(ov, Rect2(90, cy + 130, 540, 580), HowToPanel.page_count() - 1)
 			elif what == "missions":
 				var it: Dictionary = meta.profile.missions["items"][0]
 				it["progress"] = it["target"]

@@ -13,7 +13,7 @@ static func page(i: int) -> Dictionary:
 	var url: String = Tips.PRIVACY_URL if Tips.PRIVACY_URL != "" else "준비 중"
 	return {
 		"title": "정보",
-		"body": "Bloom Arrows  v%s\n일부 이미지와 음악은 생성형 AI로 만들었어요.\n개인정보 처리방침: %s" % [Tips.INFO_VERSION, url],
+		"body": "Bloom Arrows  v%s\n일부 이미지와 음악은\n생성형 AI로 만들었어요.\n개인정보 처리방침\n%s" % [Tips.INFO_VERSION, url.replace("https://", "")],
 		"tiles": [],
 	}
 
@@ -52,6 +52,9 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0) -> void:
 		var p := page(state["i"])
 		title.text = p["title"]
 		body.text = p["body"]
+		var plain: bool = p["tiles"].is_empty()
+		title.position.y = 60.0 if plain else 150.0
+		body.position.y = 130.0 if plain else 226.0
 		sample.setup(p["tiles"], 110.0)
 		var s := ""
 		for k in page_count():

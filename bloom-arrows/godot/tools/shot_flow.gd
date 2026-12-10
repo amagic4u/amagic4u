@@ -31,15 +31,30 @@ func _init() -> void:
 		print("saved ", out)
 		quit()
 		return
+	if what in ["tip", "demo"]:
+		var m := MetaService.new("user://_shot_tip.json", func() -> float: return now)
+		m.load_or_new()
+		var gs2 := GameScreen.new()
+		root.add_child(gs2)
+		var stage := 1 if what == "demo" else 6
+		gs2.start(LevelLoader.load_stage(stage)["level"], audio, m)
+		for i in 40:
+			await process_frame
+		root.get_texture().get_image().save_png(out)
+		print("saved ", out)
+		quit()
+		return
 	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:
-		"home", "missions", "attendance":
+		"home", "missions", "attendance", "howto":
 			node = HomeScreen.new()
 			node.ads = ads
 			root.add_child(node)
 			node.start(meta, audio)
-			if what == "missions":
+			if what == "howto":
+				node._show_how_to()
+			elif what == "missions":
 				var it: Dictionary = meta.profile.missions["items"][0]
 				it["progress"] = it["target"]
 				node._show_missions()

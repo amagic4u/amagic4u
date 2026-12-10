@@ -20,6 +20,7 @@ var ads_state: Dictionary = {"day_key": "", "counts": {}, "last_watched": {}}
 var ads_removed: bool = false
 var first_flower_planted: bool = false
 var stats: Dictionary = {"clears": 0, "blooms": 0, "total_score": 0}
+var seen_tips: Dictionary = {}   # tutorial card id -> true once shown
 
 
 func to_dict() -> Dictionary:
@@ -28,7 +29,7 @@ func to_dict() -> Dictionary:
 		"sound_on": sound_on, "music_on": music_on, "vibration_on": vibration_on, "sfx_volume": sfx_volume, "music_volume": music_volume,
 		"vibration_level": vibration_level, "reduced_effects": reduced_effects,
 		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
-		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats,
+		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats, "seen_tips": seen_tips,
 	}
 
 
@@ -56,6 +57,10 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 		p.ads_state = {"day_key": str(ads.get("day_key", "")), "counts": ads["counts"], "last_watched": ads["last_watched"]}
 	p.ads_removed = bool(d.get("ads_removed", false))
 	p.first_flower_planted = bool(d.get("first_flower", false))
+	var tips: Variant = d.get("seen_tips")
+	if typeof(tips) == TYPE_DICTIONARY:
+		for k in tips:
+			p.seen_tips[str(k)] = true
 	var st: Variant = d.get("stats")
 	if typeof(st) == TYPE_DICTIONARY:
 		for k in p.stats:

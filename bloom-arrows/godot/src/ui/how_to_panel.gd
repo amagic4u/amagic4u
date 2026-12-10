@@ -1,0 +1,70 @@
+class_name HowToPanel
+extends RefCounted
+## Paged "게임 방법" content (rules pages from Tips.PAGES plus an info page). Adds nodes to `parent` inside `rect`.
+
+
+static func page_count() -> int:
+	return Tips.PAGES.size() + 1
+
+
+static func page(i: int) -> Dictionary:
+	if i < Tips.PAGES.size():
+		return Tips.PAGES[i]
+	var url: String = Tips.PRIVACY_URL if Tips.PRIVACY_URL != "" else "준비 중"
+	return {
+		"title": "정보",
+		"body": "Bloom Arrows  v%s\n일부 이미지와 음악은 생성형 AI로 만들었어요.\n개인정보 처리방침: %s" % [Tips.INFO_VERSION, url],
+		"tiles": [],
+	}
+
+
+static func build(parent: Control, rect: Rect2, start_page: int = 0) -> void:
+	var holder := Control.new()
+	holder.position = rect.position
+	holder.size = rect.size
+	parent.add_child(holder)
+	var sample := TileSample.new()
+	sample.position = Vector2(0, 0)
+	sample.size = Vector2(rect.size.x, 140)
+	holder.add_child(sample)
+	var title := UIKit.label("", 44, Palette.INK)
+	title.position = Vector2(0, 150)
+	title.size = Vector2(rect.size.x, 64)
+	holder.add_child(title)
+	var body := UIKit.label("", 30, Palette.INK)
+	body.position = Vector2(0, 226)
+	body.size = Vector2(rect.size.x, 250)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	holder.add_child(body)
+	var dots := UIKit.label("", 30, Palette.INK)
+	dots.position = Vector2(0, rect.size.y - 150)
+	dots.size = Vector2(rect.size.x, 40)
+	holder.add_child(dots)
+	var prev := UIKit.button("이전", Vector2(200, 84), Palette.PAPER, Palette.INK, 30)
+	prev.position = Vector2(0, rect.size.y - 96)
+	holder.add_child(prev)
+	var next := UIKit.button("다음", Vector2(200, 84), Palette.ACCENT, Palette.INK, 30)
+	next.position = Vector2(rect.size.x - 200, rect.size.y - 96)
+	holder.add_child(next)
+	var state := {"i": clampi(start_page, 0, page_count() - 1)}
+	var refresh := func() -> void:
+		var p := page(state["i"])
+		title.text = p["title"]
+		body.text = p["body"]
+		sample.setup(p["tiles"], 110.0)
+		var s := ""
+		for k in page_count():
+			s += "●" if k == state["i"] else "○"
+			if k < page_count() - 1:
+				s += " "
+		dots.text = s
+		prev.disabled = state["i"] == 0
+		next.disabled = state["i"] == page_count() - 1
+	prev.pressed.connect(func():
+		state["i"] = maxi(0, state["i"] - 1)
+		refresh.call())
+	next.pressed.connect(func():
+		state["i"] = mini(page_count() - 1, state["i"] + 1)
+		refresh.call())
+	refresh.call()

@@ -108,6 +108,16 @@ func boost_after_ad(slot: int) -> bool:
 	return true
 
 
+func has_seen(tip_id: String) -> bool:
+	return profile.seen_tips.has(tip_id)
+
+
+func mark_seen(tip_id: String) -> void:
+	if not profile.seen_tips.has(tip_id):
+		profile.seen_tips[tip_id] = true
+		save()
+
+
 ## Rewarded "double reward" after a clear: grants the same coins and seeds a second time. Call only after the ad.
 func grant_double(reward: Dictionary) -> void:
 	profile.coins += int(reward.get("coins", 0))

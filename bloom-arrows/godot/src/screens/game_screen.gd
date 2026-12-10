@@ -31,6 +31,7 @@ var _goal_label: Label
 var _score_label: Label
 var _combo_label: Label
 var _vine: VineBar
+var _demo: FingerDemo
 var _toast: Label
 var _overlay: Control
 var mascot: Mascot
@@ -82,6 +83,76 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	DisplayServer.screen_set_keep_on(true)   # screen must not dim mid-puzzle
 	_refresh_hud()
 	audio.play_music("garden")
+	_start_tutorial()
+
+
+## First puzzle: a looping finger demo. Later puzzles: a one-time card when a new mechanic appears.
+func _start_tutorial() -> void:
+	if meta == null:
+		return
+	if level.stage_id <= 2 and not meta.has_seen("basic"):
+		var path := _demo_path()
+		if path.size() >= 3:
+			var pts: Array[Vector2] = []
+			for c in path:
+				pts.append(view.cell_center(c))
+			_demo = FingerDemo.new()
+			add_child(_demo)
+			_demo.setup(pts, not fx.reduced)
+			mascot.react(Mascot.Mood.HAPPY, "같은 색 칸을 3개 이상 이어요!", 6.0)
+		return
+	if level.intro != "" and Tips.TIPS.has(level.intro) and not meta.has_seen(level.intro):
+		_show_tip(level.intro)
+
+
+func _demo_path() -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = level.stage_id * 7919
+	var p := GreedyBot.choose_path(session, r, 400)
+	if p.size() >= 3 and PathRules.validate_path(session.board, p) == PathRules.Result.VALID:
+		return p
+	return []
+
+
+func _end_demo() -> void:
+	if _demo != null:
+		_demo.queue_free()
+		_demo = null
+	if meta != null:
+		meta.mark_seen("basic")
+
+
+func _show_tip(id: String) -> void:
+	var tip := Tips.tip(id)
+	_paused = true
+	_dragging = false
+	var ov := _overlay_base(tip["title"], Palette.INK, 380.0, 620.0)
+	var sample := TileSample.new()
+	sample.position = Vector2(80, 540)
+	sample.size = Vector2(560, 140)
+	sample.setup(tip["tiles"], 120.0)
+	ov.add_child(sample)
+	var body := UIKit.label(tip["body"], 30, Palette.INK)
+	body.position = Vector2(90, 700)
+	body.size = Vector2(540, 160)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	ov.add_child(body)
+	var ok := UIKit.button("알겠어요", Vector2(380, 90), Palette.ACCENT, Palette.INK, 34)
+	ok.position = Vector2(170, 880)
+	ok.pressed.connect(func():
+		meta.mark_seen(id)
+		_resume())
+	ov.add_child(ok)
+
+
+func _show_how_to() -> void:
+	var ov := _overlay_base("게임 방법", Palette.INK)
+	HowToPanel.build(ov, Rect2(110, 480, 500, 580))
+	var back := UIKit.button("돌아가기", Vector2(360, 84), Palette.PAPER, Palette.INK, 30)
+	back.position = Vector2(180, 1080)
+	back.pressed.connect(_on_pause)
+	ov.add_child(back)
 
 
 func _build_ui() -> void:
@@ -292,6 +363,8 @@ func _commit() -> void:
 		removed_preview = PathRules.resolve_effects(session.board, path).removed.keys()
 	var snap := view.snapshot_removed(removed_preview)
 	var r := session.try_apply_path(path)
+	if r.applied:
+		_end_demo()
 	if not r.applied:
 		audio.play("reject")
 		audio.haptic(25)
@@ -379,7 +452,7 @@ func _end(cleared: bool) -> void:
 	_show_result(cleared)
 
 
-func _overlay_base(title: String, _title_color: Color) -> Control:
+func _overlay_base(title: String, _title_color: Color, card_y: float = 310.0, card_h: float = 880.0) -> Control:
 	if _overlay != null:
 		_overlay.queue_free()
 	_overlay = Control.new()
@@ -395,8 +468,8 @@ func _overlay_base(title: String, _title_color: Color) -> Control:
 	content.size = Vector2(Layout.COLUMN_W, Layout.MIN_H)
 	_overlay.add_child(content)
 	var card := SignPanel.new()
-	card.position = Vector2(60, 310)
-	card.size = Vector2(600, 880)
+	card.position = Vector2(60, card_y)
+	card.size = Vector2(600, card_h)
 	card.ropes = true
 	card.ribbon_y = 40.0
 	card.ribbon_h = 100.0
@@ -404,10 +477,10 @@ func _overlay_base(title: String, _title_color: Color) -> Control:
 	var t := UIKit.label(title, 60, Palette.PAPER)
 	t.add_theme_color_override("font_outline_color", SignPanel.RIBBON_DARK)
 	t.add_theme_constant_override("outline_size", 8)
-	t.position = Vector2(60, 370)
+	t.position = Vector2(60, card_y + 60.0)
 	t.size = Vector2(600, 100)
 	content.add_child(t)
-	SignPanel.style_title(t, 378.0)
+	SignPanel.style_title(t, card_y + 68.0)
 	add_child(_overlay)
 	return content
 
@@ -585,7 +658,11 @@ func _on_pause() -> void:
 	resume.pressed.connect(_resume)
 	ov.add_child(resume)
 	SettingsPanel.build(ov, audio, meta, 140.0, 625.0, 440.0, false)
-	var quit := UIKit.button("메뉴로", Vector2(480, 96), Palette.PAPER, Palette.INK, 32)
+	var how := UIKit.button("방법", Vector2(190, 96), Palette.PAPER, Palette.INK, 30)
+	how.position = Vector2(410, 1010)
+	how.pressed.connect(_show_how_to)
+	ov.add_child(how)
+	var quit := UIKit.button("메뉴로", Vector2(270, 96), Palette.PAPER, Palette.INK, 32)
 	quit.position = Vector2(120, 1010)
 	quit.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(quit)

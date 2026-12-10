@@ -73,6 +73,10 @@ func _build() -> void:
 		_seeds.position.x = 312
 	_seeds.size = Vector2(200, 52)
 	add_child(_seeds)
+	var how := UIKit.button("?", Vector2(76, 76), Palette.PAPER, Palette.INK, 36)
+	how.position = Vector2(462, 24 + _top)
+	how.pressed.connect(_show_how_to)
+	add_child(how)
 	var gear := UIKit.button("설정", Vector2(150, 76), Palette.PAPER, Palette.INK, 28)
 	gear.position = Vector2(548, 24 + _top)
 	gear.pressed.connect(_show_settings)
@@ -294,6 +298,12 @@ func _show_attendance() -> void:
 			audio.play("win")
 			_show_attendance())
 	ov.add_child(claim)
+
+
+func _show_how_to() -> void:
+	var ov := _panel("게임 방법", 900)
+	var card_y := (float(_lay["h"]) - 900.0) / 2.0
+	HowToPanel.build(ov, Rect2(90, card_y + 130, 540, 580))
 
 
 func _show_settings() -> void:

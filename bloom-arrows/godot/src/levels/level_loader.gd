@@ -4,7 +4,7 @@ extends RefCounted
 ## only width/height/moves <= 0 (or a non-object root) is a hard failure.
 
 const TYPE_NAMES := {"arrow": Tile.Type.ARROW, "bomb": Tile.Type.BOMB, "rainbow": Tile.Type.RAINBOW, "rotate": Tile.Type.ROTATE,
-	"jump": Tile.Type.JUMP, "color_change": Tile.Type.COLOR_CHANGE, "portal": Tile.Type.PORTAL, "empty": Tile.Type.EMPTY}
+	"jump": Tile.Type.JUMP, "color_change": Tile.Type.COLOR_CHANGE, "portal": Tile.Type.PORTAL, "empty": Tile.Type.EMPTY, "rake": Tile.Type.RAKE}
 const DIR_NAMES := {"up": Tile.Dir.UP, "right": Tile.Dir.RIGHT, "down": Tile.Dir.DOWN, "left": Tile.Dir.LEFT}
 const OBSTACLE_NAMES := {"none": Tile.Obstacle.NONE, "ice": Tile.Obstacle.ICE, "thorn": Tile.Obstacle.THORN}
 const OBJECTIVE_NAMES := {"collect_color": PuzzleSession.ObjectiveType.COLLECT_COLOR, "score": PuzzleSession.ObjectiveType.SCORE}
@@ -59,6 +59,14 @@ static func parse(data: Variant) -> Dictionary:
 	if lv.objective.target_count <= 0:
 		warnings.append("objective.count <= 0, defaulted to 10")
 		lv.objective.target_count = 10
+
+	var ms: Dictionary = d.get("mission", {}) if typeof(d.get("mission")) == TYPE_DICTIONARY else {}
+	if not ms.is_empty():
+		lv.mission_shape = Shapes.kind_from_name(str(ms.get("shape", "")))
+		lv.mission_count = clampi(_int(ms.get("count"), 1), 1, 5)
+		if lv.mission_shape == Shapes.Kind.NONE:
+			warnings.append("unknown mission shape '%s', mission ignored" % str(ms.get("shape", "")))
+			lv.mission_count = 0
 
 	var seen := {}
 	var raw_tiles: Variant = d.get("tiles", [])

@@ -122,6 +122,12 @@ static func resolve_effects(board: Board, path: Array) -> EffectResult:
 						_mark(board, q, res, ice_seen)
 						if not processed.has(q):
 							queue.append(q)
+			Tile.Type.RAKE:
+				# Sweeps its own row and column. Marks only: other specials in the line are removed, not chained.
+				for x in board.width:
+					_mark(board, Vector2i(x, c.y), res, ice_seen)
+				for y in board.height:
+					_mark(board, Vector2i(c.x, y), res, ice_seen)
 			Tile.Type.RAINBOW:
 				if path_color >= 0:
 					for y in board.height:

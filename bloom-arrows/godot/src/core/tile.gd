@@ -2,7 +2,7 @@ class_name Tile
 extends RefCounted
 ## One board cell. Plain data; all rules live in PathRules.
 
-enum Type { ARROW, BOMB, RAINBOW, ROTATE, JUMP, COLOR_CHANGE, PORTAL, EMPTY }
+enum Type { ARROW, BOMB, RAINBOW, ROTATE, JUMP, COLOR_CHANGE, PORTAL, EMPTY, RAKE }   # RAKE is appended after EMPTY so saved/level values never shift
 enum Dir { UP, RIGHT, DOWN, LEFT }
 enum Obstacle { NONE, ICE, THORN }
 

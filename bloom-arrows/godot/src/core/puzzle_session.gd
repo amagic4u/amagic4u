@@ -6,6 +6,7 @@ enum ObjectiveType { COLLECT_COLOR, SCORE }
 enum State { IN_PROGRESS, CLEARED, FAILED }
 
 const SCORE_PER_TILE := 10
+const MISSION_BONUS := SCORE_PER_TILE * 5   # flat, no combo multiplier [추정]
 
 signal move_resolved(result: MoveResult)
 
@@ -36,6 +37,10 @@ class MoveResult:
 	var soft_refreshed: bool = false
 	var state: int = State.IN_PROGRESS
 	var removed_cells: Array[Vector2i] = []
+	var mission_done: bool = false   # a bonus shape was completed by this move
+	var mission_reward_cell := Vector2i(-1, -1)
+	var mission_reward_type: int = Tile.Type.EMPTY
+	var mission_bonus: int = 0
 
 
 var board: Board
@@ -45,6 +50,9 @@ var score: int = 0
 var collected: int = 0
 var state: int = State.IN_PROGRESS
 var combo := Combo.new()
+var mission_shape: int = Shapes.Kind.NONE   # optional bonus goal: never needed to clear
+var mission_target: int = 0
+var mission_count: int = 0
 
 var _spawn: SpawnConfig
 var _rng: RandomNumberGenerator
@@ -94,8 +102,21 @@ func try_apply_path(path: Array) -> MoveResult:
 	for p: Vector2i in fx.removed:
 		board.set_tile(p, _spawn.spawn(_rng))  # in-place refill, never obstacles/portals
 
+	var bonus := 0
+	if mission_shape != Shapes.Kind.NONE and mission_count < mission_target and Shapes.detect(path) == mission_shape:
+		mission_count += 1
+		bonus = MISSION_BONUS
+		result.mission_done = true
+		result.mission_bonus = bonus
+		var last: Vector2i = path[path.size() - 1]
+		if fx.removed.has(last):   # an ice cell that only cracked keeps its tile, so no reward lands there
+			result.mission_reward_cell = last
+			result.mission_reward_type = Shapes.reward_tile_type(mission_shape)
+			board.set_tile(last, Tile.of(result.mission_reward_type))
+
 	var mult := combo.register_success(path.size())
 	var gained := int(round(fx.removed.size() * SCORE_PER_TILE * mult))
+	gained += bonus
 	score += gained
 	collected += collected_now
 	moves_left -= 1

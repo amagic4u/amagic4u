@@ -12,6 +12,8 @@ var spawn := SpawnConfig.new()
 var objective := PuzzleSession.Objective.new()
 var tiles: Array[Dictionary] = []  # normalised: {x,y,type,color,dir,obstacle,durability,portal_pair}
 var meta: Dictionary = {}
+var mission_shape: int = Shapes.Kind.NONE   # optional bonus goal (see Shapes)
+var mission_count: int = 0
 
 
 func build_board() -> Board:
@@ -29,4 +31,7 @@ func build_board() -> Board:
 
 func new_session(rng: RandomNumberGenerator) -> PuzzleSession:
 	var o := PuzzleSession.Objective.make(objective.type, objective.target_color, objective.target_count)
-	return PuzzleSession.new(build_board(), o, moves, spawn, rng)
+	var s := PuzzleSession.new(build_board(), o, moves, spawn, rng)
+	s.mission_shape = mission_shape
+	s.mission_target = mission_count
+	return s

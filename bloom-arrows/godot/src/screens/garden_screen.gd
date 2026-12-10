@@ -99,8 +99,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_boost_btn.pressed.connect(_on_boost)
 	add_child(_boost_btn)
 	mascot = Mascot.new()
-	mascot.position = Vector2(120, 1190 + _by)
-	mascot.scale = Vector2(1.3, 1.3)
+	mascot.position = Vector2(120, 1181 + _by)   # feet stay put while she grows to the in-game size
+	mascot.scale = Vector2(1.45, 1.45)   # same size as in the puzzle screen
 	mascot.bubble_above = true
 	mascot.z_index = 5
 	add_child(mascot)

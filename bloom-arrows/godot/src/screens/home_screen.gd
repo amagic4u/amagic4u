@@ -92,7 +92,7 @@ func _build() -> void:
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 
 	_box_btn = UIKit.ad_button("선물 상자", Vector2(250, 84), Palette.PAPER, 28)
-	_box_btn.position = Vector2(445, 772 + _mid)
+	_box_btn.position = Vector2(430, 780 + _mid)
 	_box_btn.pressed.connect(_on_box)
 	add_child(_box_btn)
 

@@ -151,7 +151,7 @@ func _init() -> void:
 	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:
-		"home", "missions", "attendance", "howto", "howto_info":
+		"home", "home_box", "missions", "attendance", "howto", "howto_info":
 			node = HomeScreen.new()
 			node.ads = ads
 			root.add_child(node)

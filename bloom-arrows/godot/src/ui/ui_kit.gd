@@ -80,6 +80,15 @@ static func ad_button(text: String, sz: Vector2, color: Color, font_px: int = 30
 	badge.size = Vector2(px, px)
 	badge.position = Vector2(26.0, (sz.y - px) * 0.5 - 1.0)
 	b.add_child(badge)
+	# keep the label clear of the badge: left content margin = badge end + gap
+	var left := 26.0 + px + 8.0
+	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var sb := b.get_theme_stylebox(st)
+		if sb != null:
+			sb = sb.duplicate()
+			sb.content_margin_left = left
+			sb.content_margin_right = 12.0
+			b.add_theme_stylebox_override(st, sb)
 	return b
 
 

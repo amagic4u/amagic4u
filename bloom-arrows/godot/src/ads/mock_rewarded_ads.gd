@@ -57,15 +57,17 @@ func show_ad(_placement: int, on_done: Callable) -> void:
 		layer.queue_free()
 		on_done.call(ok)
 	close.pressed.connect(func(): finish.call(state["left"] <= 0))
-	var tick: Callable
-	tick = func() -> void:
-		if state["done"] or not is_instance_valid(layer):
+	var timer := Timer.new()
+	timer.wait_time = 1.0
+	timer.one_shot = false
+	layer.add_child(timer)
+	timer.timeout.connect(func() -> void:
+		if state["done"]:
 			return
 		state["left"] -= 1
 		count.text = str(maxi(state["left"], 0))
 		if state["left"] <= 0:
+			timer.stop()
 			title.text = "보상 준비 완료"
-			close.text = "보상 받기"
-			return
-		host.get_tree().create_timer(1.0).timeout.connect(tick)
-	host.get_tree().create_timer(1.0).timeout.connect(tick)
+			close.text = "보상 받기")
+	timer.start()

@@ -40,7 +40,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 
 
 func _build() -> void:
-	var title := UIKit.label("Bloom Arrows", 76, Palette.INK)
+	var title := UIKit.label(Tips.APP_NAME, 76, Palette.INK)
 	title.add_theme_color_override("font_outline_color", Palette.PAPER)
 	title.add_theme_constant_override("outline_size", 16)
 	title.position = Vector2(30, 150 + _top + _mid * 0.6)

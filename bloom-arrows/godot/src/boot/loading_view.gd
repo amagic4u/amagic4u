@@ -32,7 +32,7 @@ func _init() -> void:
 	box.add_theme_constant_override("separation", 28)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(box)
-	_title = _label("Bloom Arrows", 64)
+	_title = _label(Tips.APP_NAME, 64)
 	box.add_child(_title)
 	_bar = _Bar.new()
 	_bar.custom_minimum_size = Vector2(520, 30)

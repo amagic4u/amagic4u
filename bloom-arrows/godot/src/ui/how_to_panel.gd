@@ -13,7 +13,7 @@ static func page(i: int) -> Dictionary:
 	var url: String = Tips.PRIVACY_URL if Tips.PRIVACY_URL != "" else "준비 중"
 	return {
 		"title": "정보",
-		"body": "Bloom Arrows  v%s" % Tips.INFO_VERSION,
+		"body": "%s  v%s" % [Tips.APP_NAME, Tips.INFO_VERSION],
 		"url": Tips.PRIVACY_URL,
 		"tiles": [],
 	}

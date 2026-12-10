@@ -67,7 +67,7 @@ func build(stage: int, stars: int, score: int) -> void:
 	panel.ribbon_y = 30.0
 	panel.ribbon_h = 130.0
 	add_child(panel)
-	var title := UIKit.label("Bloom Arrows", 80, Color("4A2F18"))
+	var title := UIKit.label(Tips.APP_NAME, 80, Color("4A2F18"))
 	title.position = Vector2(90, 66 + 150)
 	title.size = Vector2(900, 100)
 	add_child(title)

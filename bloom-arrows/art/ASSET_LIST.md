@@ -1,4 +1,4 @@
-# Bloom Arrows 일러스트 에셋 목록
+# Petal Path 일러스트 에셋 목록
 
 생성 도구: Gemini (사용자 공유 스타일 적용). 이 파일은 **무엇을 어떤 크기로** 만들지 정의합니다.
 프롬프트는 `PROMPTS.md`, 처리는 `tools/prep_art.py`.

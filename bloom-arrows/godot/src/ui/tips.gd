@@ -3,6 +3,7 @@ extends RefCounted
 ## All tutorial text in one place. Wording follows src/core/path_rules.gd and combo.gd; update both together.
 ## Sample tiles use compact specs: {"t": "arrow"|"bomb"|"rainbow"|"jump"|"portal"|"color_change"|"rake", "c": colour 0-4, "ob": "ice"|"thorn"}.
 
+const APP_NAME := "Petal Path"
 const INFO_VERSION := "0.1.0"
 const PRIVACY_URL := "https://leeeshub-droid.github.io/bloom-arrows-privacy/"   # empty would show "준비 중"
 

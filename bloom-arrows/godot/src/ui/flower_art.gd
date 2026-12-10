@@ -42,6 +42,12 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 		stage = "bud"
 		k = 0.9
 	var tex := ArtLib.tex("flower_%s_%s" % [spec[0], stage])
+	var custom := false   # mature flower painted for this level (variant, or levels 6-10) instead of a recoloured shared one
+	if growth >= 0.999:
+		var own: Texture2D = ArtLib.tex("flower_v%d" % lv) if variant > 0 else (ArtLib.tex("flower_l%d" % lv) if lv >= 6 else null)
+		if own != null:
+			tex = own
+			custom = true
 	if tex == null:
 		return false
 	var scale := size * 1.12 / 256.0 * k
@@ -51,7 +57,7 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 	var sway := sin(t * 1.6 + center.x * 0.01) * 0.04 if stage != "seed" else 0.0
 	var bloom := base + Vector2(0, -h * 0.72)
 	var mature := growth >= 0.999
-	var tint := variant_tint(spec[0]) if variant > 0 else Color.WHITE
+	var tint := variant_tint(spec[0]) if (variant > 0 and not custom) else Color.WHITE
 	var aura := variant_tint(spec[0]).lerp(Color(1, 0.95, 0.7), 0.55)
 	if lv >= 6 and mature:   # soft golden glow behind the flower
 		ci.draw_circle(bloom, size * (0.46 + 0.02 * (lv - 6)), Color(1.0, 0.88, 0.4, 0.14 + 0.03 * (lv - 6)))
@@ -62,12 +68,12 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 	ci.draw_set_transform(base, sway, Vector2.ONE)
 	ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, tint)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if lv >= 5 and mature:
+	if lv >= 5 and mature and not custom:
 		var n := 6 + maxi(0, lv - 5) * 2
 		for i in n:
 			var sa := TAU * i / float(n) + t * (1.0 + 0.1 * (lv - 5))
 			ci.draw_circle(bloom + Vector2(cos(sa), sin(sa)) * size * 0.42, 3.5, Color(1, 1, 1, 0.85))
-	if variant > 0 and mature:   # four-point twinkles circling a variant
+	if variant > 0 and mature and not custom:   # four-point twinkles circling a variant
 		for q in 3:
 			var ang := float(q) * 2.09 + t * 0.7
 			var sp := bloom + Vector2(cos(ang), sin(ang) * 0.85) * size * 0.46
@@ -76,9 +82,9 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 			var sc := Color(1, 0.97, 0.8, 0.3 + 0.7 * tw)
 			ci.draw_line(sp - Vector2(rr, 0), sp + Vector2(rr, 0), sc, 2.0, true)
 			ci.draw_line(sp - Vector2(0, rr), sp + Vector2(0, rr), sc, 2.0, true)
-	if lv >= 8 and mature:   # gold ring
+	if lv >= 8 and mature and not custom:   # gold ring
 		ci.draw_arc(bloom, size * 0.5, 0.0, TAU, 40, Color(1.0, 0.84, 0.3, 0.8), 3.0, false)
-	if lv >= 10 and mature:  # crown mark
+	if lv >= 10 and mature and not custom:  # crown mark
 		var tip := bloom + Vector2(0, -size * 0.56)
 		ci.draw_colored_polygon(PackedVector2Array([tip + Vector2(-14, 8), tip + Vector2(-9, -8), tip + Vector2(-3, 2), tip + Vector2(0, -12), tip + Vector2(3, 2), tip + Vector2(9, -8), tip + Vector2(14, 8)]), Color("FFD54A"))
 	return true

@@ -29,6 +29,7 @@ SPEC = {
     "star_full": (160, 160), "star_empty": (160, 160), "coin": (128, 128), "seed": (128, 128),
     "plot_empty": (320, 320), "plot_grow": (320, 320), "plot_ready": (320, 320),
     **{f"flower_{c}_{s}": (256, 256) for c in ("pink", "yellow", "purple") for s in ("seed", "sprout", "bud", "half", "full")},
+    **{f"flower_v{lv}": (256, 256) for lv in range(2, 11)}, **{f"flower_l{lv}": (256, 256) for lv in range(6, 11)},
     "app_icon": (1024, 1024), "feature_graphic": (1024, 500),
 }
 PALETTE = {"tile_c0": "E69F00", "tile_c1": "56B4E9", "tile_c2": "009E73", "tile_c3": "CC79A7", "tile_c4": "D55E00"}

@@ -45,6 +45,10 @@ func _boot() -> void:
 	lv.dismiss()
 
 
+func _process(delta: float) -> void:
+	Hitch.feed(delta, Time.get_ticks_msec() / 1000.0)
+
+
 func _init_app() -> void:
 	add_child(audio)
 	meta = MetaService.new(SAVE_PATH, func() -> float: return Time.get_unix_time_from_system())

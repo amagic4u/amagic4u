@@ -96,7 +96,7 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 				break
 			px -= 1   # long translations shrink instead of running into the buttons
 		privacy.visible = is_info and Tips.PRIVACY_URL != ""
-		note.text = Tips.PRIVACY_URL.replace("https://", "") if is_info else ""
+		note.text = (Tips.PRIVACY_URL.replace("https://", "") + "\n" + Hitch.summary()) if is_info else ""
 		story_btn.visible = plain and on_story.is_valid() and state["i"] == page_count() - 1
 		sample.setup(p["tiles"], 110.0)
 		dots.set_page(state["i"], page_count())

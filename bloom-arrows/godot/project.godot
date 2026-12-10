@@ -24,4 +24,5 @@ textures/vram_compression/import_etc2_astc=true
 
 [audio]
 
-driver/output_latency=60
+driver/output_latency=120
+driver/mix_rate=48000

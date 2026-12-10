@@ -50,7 +50,15 @@ func _new_petal(rng: RandomNumberGenerator, anywhere: bool) -> Dictionary:
 	}
 
 
+var _acc := 0.0
+
+
 func _process(delta: float) -> void:
+	_acc += delta
+	if _acc < 1.0 / 30.0:
+		return   # 30 fps is plenty for drifting petals and leaves the CPU to the audio thread
+	delta = _acc
+	_acc = 0.0
 	_time += delta
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()

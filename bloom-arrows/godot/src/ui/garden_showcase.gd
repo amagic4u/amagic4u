@@ -22,7 +22,7 @@ var variant := 0             # 1 = showing the variant flower of this level
 var _meta: MetaService
 var _lay: Dictionary
 var _t := 0.0
-var _title: Label
+var header: GardenHeader
 var _name_label: Label
 var _key_label: Label
 var _story_label: Label
@@ -69,18 +69,9 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int, start_variant: 
 	_field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_field)
 
-	_title = _outlined(UIKit.label("", 44, Color("FFF8E6")), 8)
-	_title.position = Vector2(60, 40 + top)
-	_title.size = Vector2(600, 80)
-	add_child(_title)
-	var back := UIKit.button("‹", Vector2(76, 76), Palette.PAPER, Palette.INK, 44)   # same round back button as the garden screen
-	back.position = Vector2(20.0, 24.0 + top)
-	back.pressed.connect(func(): closed.emit())
-	add_child(back)
-	_var_btn = UIKit.button("", Vector2(140, 76), Palette.PAPER, Palette.INK, 28)
-	_var_btn.position = Vector2(720.0 - 20.0 - 140.0, 24.0 + top)
-	_var_btn.pressed.connect(_toggle_variant)
-	add_child(_var_btn)
+	header = GardenHeader.new().setup(top, "", "", func(): closed.emit(), _toggle_variant)
+	add_child(header)
+	_var_btn = header.right
 
 	var card := Panel.new()
 	card.add_theme_stylebox_override("panel", UIKit.box(Color(0.99, 0.96, 0.88, 0.92), 30, Color("C9A66B"), 4))
@@ -178,7 +169,7 @@ func _refresh() -> void:
 	if _bg != null:
 		_bg.show_texture(ArtLib.tex(backdrop_name(level)), _meta.profile.reduced_effects)
 	var best := _meta.profile.garden.best_level
-	_title.text = Loc.t("Lv%d 꽃밭") % level
+	header.set_title(Loc.t("Lv%d 꽃밭") % level)
 	_lv_label.text = "Lv %d" % level
 	var seen_var: bool = level >= 2 and _meta.profile.garden.variants_seen.has(str(level))
 	if variant > 0 and not seen_var:

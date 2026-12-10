@@ -66,42 +66,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	pill.size = Vector2(680, 76)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(pill)
-	var back := UIKit.button("‹", Vector2(76, 76), Palette.PAPER, Palette.INK, 44)
-	back.position = Vector2(20, 24 + _top)
-	back.pressed.connect(func():
-		closed.emit())
-	add_child(back)
-	var book := UIKit.button(Loc.t("도감"), Vector2(120, 76), Palette.PAPER, Palette.INK, 28)
-	book.position = Vector2(580, 24 + _top)
-	book.pressed.connect(_show_book)
-	add_child(book)
-	var plank_box := StyleBoxFlat.new()
-	plank_box.bg_color = Color("9C6A3C")
-	plank_box.border_color = Color("5A3A1E")
-	plank_box.set_border_width_all(5)
-	plank_box.border_width_bottom = 9
-	plank_box.set_corner_radius_all(22)
-	plank_box.anti_aliasing = true
-	plank_box.shadow_color = Color(0, 0, 0, 0.22)
-	plank_box.shadow_size = 6
-	plank_box.shadow_offset = Vector2(0, 3)
-	var plank := Panel.new()
-	plank.add_theme_stylebox_override("panel", plank_box)
-	plank.position = Vector2(112, 26 + _top)
-	plank.size = Vector2(456, 74)
-	plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(plank)
-	var deco := _TitleDeco.new()
-	deco.position = plank.position
-	deco.size = plank.size
-	deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(deco)
-	var title := UIKit.label(Loc.t("나의 정원"), 40, Color("FFF8E6"))
-	title.add_theme_color_override("font_outline_color", Color("5A3A1E"))
-	title.add_theme_constant_override("outline_size", 8)
-	title.position = Vector2(112, 26 + _top)
-	title.size = Vector2(456, 70)
-	add_child(title)
+	var header := GardenHeader.new().setup(_top, Loc.t("나의 정원"), Loc.t("도감"), func(): closed.emit(), _show_book)
+	add_child(header)
 	var row_y := 112.0 + _top
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins_label.position = Vector2(90, row_y)
@@ -319,12 +285,6 @@ func _refresh_timers(delta: float) -> void:
 	if _tick >= 0.5:
 		_tick = 0.0
 		_refresh()
-
-
-class _TitleDeco extends Control:
-	func _draw() -> void:
-		FlowerArt.draw(self, Vector2(40, 52), 44.0, 2, 1.0, 0.0)
-		FlowerArt.draw(self, Vector2(size.x - 40, 52), 44.0, 3, 1.0, 0.0)
 
 
 class _Grid:

@@ -135,6 +135,7 @@ func test_book_reward_once_per_new_level() -> void:
 	g.slots[0] = {"level": 4, "ready_at": T0}
 	g.slots[1] = {"level": 4, "ready_at": T0}
 	g.best_level = 4
+	g.rng.seed = 4   # first roll 0.9+: no variant, so only the book reward is paid
 	var coins := m.profile.coins
 	check(m.merge([0, 1]))
 	eq(m.last_book_reward["level"], 5)

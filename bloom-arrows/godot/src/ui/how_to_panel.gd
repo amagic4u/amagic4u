@@ -54,7 +54,7 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	var prev := UIKit.button(Loc.t("이전"), Vector2(150, 72), Palette.PAPER, Palette.INK, 28)
 	prev.position = Vector2(0, row_y)
 	holder.add_child(prev)
-	var next := UIKit.button(Loc.t("다음"), Vector2(150, 72), Palette.ACCENT, Palette.INK, 28)
+	var next := UIKit.button(Loc.t("다음"), Vector2(150, 72), Palette.PAPER, Palette.INK, 28)
 	next.position = Vector2(rect.size.x - 150, row_y)
 	holder.add_child(next)
 	var dots := _Dots.new()

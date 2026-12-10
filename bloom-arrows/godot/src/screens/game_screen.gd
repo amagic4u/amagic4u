@@ -39,6 +39,7 @@ var mascot: Mascot
 var meta: MetaService
 var ads: AdGate
 var _attempt_id := ""
+var _coin_revives := 0   # coin revives used in this attempt (price rises each time)
 var _rec_bloom := 0     # progress already credited to missions by earlier failures of this attempt
 var _rec_score := 0
 const REVIVE_MOVES := 3
@@ -65,6 +66,7 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	meta = p_meta
 	rng.randomize()
 	_attempt_id = "%d-%d" % [level.stage_id, Time.get_ticks_msec()]
+	_coin_revives = 0
 	theme = UIKit.make_theme()
 	_lay = Layout.apply(self)
 	_top = _lay["top"]
@@ -754,7 +756,10 @@ func _show_result(cleared: bool) -> void:
 	elif not cleared and (session.moves_left <= 0 or session.timed_out) and ads != null and ads.can_offer(AdPolicy.Placement.REVIVE_MOVES, _attempt_id):
 		ad_kind = AdPolicy.Placement.REVIVE_MOVES
 	var has_garden := cleared and meta != null and meta.should_prompt_garden()
-	var btn_rows := 1 + (1 if ad_kind != -1 else 0) + (1 if has_garden else 0)
+	var coin_price := -1
+	if not cleared and (session.moves_left <= 0 or session.timed_out) and meta != null:
+		coin_price = meta.revive_price(_coin_revives)
+	var btn_rows := 1 + (1 if ad_kind != -1 else 0) + (1 if coin_price > 0 else 0) + (1 if has_garden else 0)
 	const BTN_H := 92.0
 	const SMALL_H := 84.0
 	const TOP_PAD := 168.0      # below the ribbon title
@@ -814,6 +819,19 @@ func _show_result(cleared: bool) -> void:
 			ad_btn.pressed.connect(func():
 				ads.request(AdPolicy.Placement.REVIVE_MOVES, _attempt_id, func():
 					_revive()))
+	if coin_price > 0:
+		var ct := Loc.t("코인 %d · 시간 +%d초 이어하기") % [coin_price, int(TimeLimit.REVIVE_SECONDS)] if session.timed_out \
+			else Loc.t("코인 %d · 이동 +%d 이어하기") % [coin_price, REVIVE_MOVES]
+		var cb := UIKit.button(ct, Vector2(480, BTN_H), Palette.PAPER, Palette.INK, 30)
+		cb.name = "CoinRevive"
+		cb.position = Vector2(120, y)
+		cb.disabled = not meta.can_afford(coin_price)
+		cb.pressed.connect(func():
+			if meta.spend_coins(coin_price):
+				_coin_revives += 1
+				_revive())
+		ov.add_child(cb)
+		y += BTN_H + Metrics.GAP_S
 	if has_garden:
 		var g := UIKit.button(Loc.t("정원에 심으러 가기"), Vector2(480, BTN_H), Palette.ACCENT if not primary_used else Palette.PAPER)
 		g.position = Vector2(120, y)

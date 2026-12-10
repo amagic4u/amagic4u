@@ -15,7 +15,7 @@ func after_each() -> void:
 	Loc.set_pref("ko")
 
 
-## All Korean literals passed to Loc.t("...") in src/**.gd plus the tutorial/story tables.
+## All Korean literals passed to Loc.t("...") in src/**.gd plus the tutorial/story/shop tables.
 func _used_keys() -> Array:
 	var keys := {}
 	var re := RegEx.new()
@@ -30,6 +30,10 @@ func _used_keys() -> Array:
 				var text := FileAccess.get_file_as_string(dir + "/" + f)
 				for m in re.search_all(text):
 					keys[m.get_string(1).c_unescape()] = true
+	for it in Cosmetics.ITEMS:
+		keys[str(it["name"])] = true
+	for cat in Cosmetics.CATEGORY_NAMES:
+		keys[str(Cosmetics.CATEGORY_NAMES[cat])] = true
 	for id in Tips.TIPS:
 		keys[str(Tips.TIPS[id]["title"])] = true
 		keys[str(Tips.TIPS[id]["body"])] = true

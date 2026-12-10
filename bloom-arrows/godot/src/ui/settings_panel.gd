@@ -102,16 +102,37 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 	refresh.call()
 	y += 150.0
 	if with_effects_toggle and meta != null:
-		var eb := UIKit.button("", Vector2(w, 90), Palette.PAPER, Palette.INK, 30)
-		eb.position = Vector2(x, y)
-		var upd := func(): eb.text = Loc.t("화면 효과 줄이기: ") + (Loc.t("켜짐") if meta.profile.reduced_effects else Loc.t("꺼짐"))
-		upd.call()
-		eb.pressed.connect(func():
-			meta.profile.reduced_effects = not meta.profile.reduced_effects
-			meta.save()
-			upd.call())
-		parent.add_child(eb)
-		y += 110.0
+		var row := Panel.new()
+		row.name = "EffectsRow"
+		row.position = Vector2(x, y)
+		row.size = Vector2(w, 118)
+		row.add_theme_stylebox_override("panel", UIKit._chunky(Palette.BTN_CREAM, Palette.BTN_CREAM_EDGE, 8))
+		row.mouse_filter = Control.MOUSE_FILTER_STOP
+		parent.add_child(row)
+		var sw := ToggleSwitch.new()
+		sw.name = "EffectsSwitch"
+		sw.position = Vector2(w - ToggleSwitch.SIZE_PX.x - 20.0, (118.0 - ToggleSwitch.SIZE_PX.y) * 0.5)
+		sw.set_on(meta.profile.reduced_effects)
+		row.add_child(sw)
+		var text_w := w - ToggleSwitch.SIZE_PX.x - 80.0
+		var tl := UIKit.label(Loc.t("화면 효과 줄이기"), 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		tl.position = Vector2(20, 8)
+		tl.size = Vector2(text_w, 40)
+		UIKit.fit(tl, 24)
+		row.add_child(tl)
+		var dl := UIKit.label(Loc.t("켜면 움직임이 줄어요. 느린 폰에 좋아요"), 20, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		dl.position = Vector2(20, 48)
+		dl.size = Vector2(text_w, 66)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(dl)
+		row.gui_input.connect(func(ev: InputEvent):
+			var tap: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) \
+				or (ev is InputEventScreenTouch and ev.pressed)
+			if tap:
+				meta.profile.reduced_effects = not meta.profile.reduced_effects
+				meta.save()
+				sw.set_on(meta.profile.reduced_effects))
+		y += 138.0
 	if on_language.is_valid() and meta != null:
 		var lb := UIKit.button("Language: " + Loc.pref_label(meta.profile.language), Vector2(w, 90), Palette.PAPER, Palette.INK, 30)
 		lb.position = Vector2(x, y)

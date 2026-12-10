@@ -32,6 +32,11 @@ var _by := 0.0
 var _dy := 0.0   # grid shift
 var _bed := BED  # plot size, shrunk on short screens so 4 rows fit between the header and the buttons
 var _gx := 40.0  # grid left edge
+var _backdrop: Node
+var _header: GardenHeader
+var _shop: CosmeticShop
+var _ambient: Node2D
+var bed_tint := Color.WHITE   # cosmetic: tint of the painted planters
 
 
 func start(p_meta: MetaService, p_audio: GameAudio) -> void:
@@ -49,7 +54,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	var spare := maxf(0.0, grid_bottom - grid_top - grid_h)
 	_dy = grid_top - ORIGIN.y + spare * 0.3   # bias upward: the strip above the button row hosts the bubble
 	_gx = (720.0 - (3.0 * _bed + 2.0 * GAP)) * 0.5
-	add_child(Backdrop.new())
+	_backdrop = Backdrop.new()
+	add_child(_backdrop)
 	# header in the same style as the home screen: round buttons + cream resource pill, wooden title plank
 	var res_box := StyleBoxFlat.new()
 	res_box.bg_color = Color(Color("FBF3DF"), 0.94)
@@ -63,11 +69,11 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	var pill := Panel.new()
 	pill.add_theme_stylebox_override("panel", res_box)
 	pill.position = Vector2(20, 112 + _top)
-	pill.size = Vector2(680, 76)
+	pill.size = Vector2(540, 76)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(pill)
-	var header := GardenHeader.new().setup(_top, Loc.t("나의 정원"), Loc.t("도감"), func(): closed.emit(), _show_book)
-	add_child(header)
+	_header = GardenHeader.new().setup(_top, Loc.t("나의 정원"), Loc.t("도감"), func(): closed.emit(), _show_book)
+	add_child(_header)
 	var row_y := 112.0 + _top
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins_label.position = Vector2(90, row_y)
@@ -78,17 +84,26 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 		add_child(gci)
 	add_child(_coins_label)
 	_seeds_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_seeds_label.position = Vector2(440, row_y)
-	_seeds_label.size = Vector2(200, 76)
+	_seeds_label.position = Vector2(404, row_y)
+	_seeds_label.size = Vector2(150, 76)
 	var gsi := UIKit.icon("seed", 46.0)
 	if gsi != null:
-		gsi.position = Vector2(384, row_y + 15)
+		gsi.position = Vector2(350, row_y + 15)
 		add_child(gsi)
 	add_child(_seeds_label)
+	var shop_btn := UIKit.button(Loc.t("꾸미기"), Vector2(GardenHeader.RIGHT_W, 76), Palette.PAPER, Palette.INK, 28)
+	shop_btn.name = "ShopButton"
+	shop_btn.position = Vector2(720.0 - 20.0 - GardenHeader.RIGHT_W, row_y)
+	shop_btn.pressed.connect(_show_shop)
+	add_child(shop_btn)
 
 	_grid = _Grid.new()
 	_grid.owner_screen = self
 	add_child(_grid)
+	_ambient = _Ambient.new()
+	_ambient.owner_screen = self
+	_ambient.z_index = 3
+	add_child(_ambient)
 
 	_merge_btn = UIKit.button(Loc.t("합치기 (같은 꽃 3개)"), Vector2(BTN_W, 88), Palette.ACCENT, Palette.INK, 30)
 	_merge_btn.position = Vector2(720.0 - Metrics.EDGE - BTN_W, BTN_TOP + _by)
@@ -104,6 +119,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	mascot.bubble_above = true
 	mascot.z_index = 5
 	add_child(mascot)
+	apply_cosmetics()
 	_hint_for_state()
 	_refresh()
 
@@ -122,6 +138,9 @@ func on_boost_done() -> void:
 
 
 func handle_back() -> bool:
+	if _shop != null:
+		_shop.closed.emit()
+		return true
 	if _book != null:
 		return _book.back()
 	closed.emit()
@@ -131,6 +150,7 @@ func handle_back() -> bool:
 func _process(delta: float) -> void:
 	_t += delta
 	_grid.queue_redraw()
+	_ambient.queue_redraw()
 	_refresh_timers(delta)
 
 
@@ -219,6 +239,44 @@ func _show_book() -> void:
 		_book.queue_free()
 		_book = null)
 	add_child(_book)
+
+
+func _show_shop() -> void:
+	if _shop != null:
+		return
+	_shop = CosmeticShop.new()
+	_shop.setup(meta, float(_lay["h"]), _lay)
+	_shop.changed.connect(func():
+		apply_cosmetics()
+		_refresh())
+	_shop.closed.connect(func():
+		_shop.queue_free()
+		_shop = null
+		_refresh())
+	add_child(_shop)
+
+
+## Applies the equipped cosmetics: backdrop, title plank, planter tint (the ambient effect reads its own setting).
+func apply_cosmetics() -> void:
+	var bg_name := meta.equipped_value(Cosmetics.BG)
+	var tex := ArtLib.tex(bg_name) if bg_name != "" else null
+	var want_photo := tex != null
+	var is_photo := _backdrop is _Photo
+	if want_photo != is_photo or (want_photo and (_backdrop as _Photo).tex != tex):
+		_backdrop.queue_free()
+		if want_photo:
+			var ph := _Photo.new()
+			ph.tex = tex
+			_backdrop = ph
+		else:
+			_backdrop = Backdrop.new()
+		add_child(_backdrop)
+		move_child(_backdrop, 0)
+	var pc := Cosmetics.plank_colors(meta.equipped_value(Cosmetics.PLANK))
+	_header.set_plank(pc[0], pc[1])
+	bed_tint = Color(meta.equipped_value(Cosmetics.BED))
+	_ambient.visible = meta.equipped_value(Cosmetics.FX) != "" and not meta.profile.reduced_effects
+	_grid.queue_redraw()
 
 
 func _on_boost() -> void:
@@ -326,7 +384,7 @@ class _Grid:
 					plot = ArtLib.tex("plot_grow")
 				elif s._selected.has(i) and ArtLib.has("plot_ready"):
 					plot = ArtLib.tex("plot_ready")
-				draw_texture_rect(plot, r, false)
+				draw_texture_rect(plot, r, false, s.bed_tint)
 			else:
 				var soil := UIKit.box(Color("7A5C3E"), 36, Color("5C432C"), 6)
 				draw_style_box(soil, r)
@@ -353,3 +411,46 @@ class _Grid:
 					var a := TAU * k / 24.0
 					ring.append(c + Vector2(cos(a), sin(a)) * (r.size.x * 0.47))
 				draw_polyline(ring, Color.WHITE, 5.0, true)
+
+
+## Cosmetic backdrop: a painted picture cover-fitted over the whole viewport (same fit as the flower showcase).
+class _Photo:
+	extends Node2D
+	var tex: Texture2D
+
+	func _ready() -> void:
+		var d := Layout.of(get_viewport())
+		position = Vector2(-float(d["ox"]), 0)
+		z_index = -10
+		set_meta("vw", float(d["w"]))
+		set_meta("vh", float(d["h"]))
+
+	func _draw() -> void:
+		var sz := Vector2(float(get_meta("vw", 720.0)), float(get_meta("vh", 1280.0)))
+		draw_texture_rect(tex, GardenShowcase.cover_rect(Vector2(tex.get_width(), tex.get_height()), sz), false)
+
+
+## Cosmetic effect over the planters: drifting petals or blinking fireflies (a fixed 14 sprites, no particle nodes).
+class _Ambient:
+	extends Node2D
+	var owner_screen: GardenScreen
+	const N := 14
+
+	func _draw() -> void:
+		var s := owner_screen
+		var kind := s.meta.equipped_value(Cosmetics.FX)
+		if kind == "":
+			return
+		var t := s._t
+		for i in N:
+			var ph := float(i) * 1.618
+			if kind == "petals":
+				var x := fposmod(60.0 + i * 47.0 + sin(t * 0.8 + ph) * 36.0, 720.0)
+				var y := fposmod(float(i) * 97.0 + t * (46.0 + 4.0 * (i % 4)), 1280.0)
+				draw_circle(Vector2(x, y), 6.0 + float(i % 3), Color(1.0, 0.72, 0.8, 0.8))
+			else:
+				var x := 60.0 + fposmod(float(i) * 83.0 + sin(t * 0.5 + ph) * 40.0, 600.0)
+				var y := 280.0 + fposmod(float(i) * 131.0 + cos(t * 0.4 + ph) * 36.0, 760.0)
+				var a := 0.25 + 0.65 * (0.5 + 0.5 * sin(t * 2.2 + ph * 2.0))
+				draw_circle(Vector2(x, y), 8.0, Color(1.0, 0.95, 0.55, a * 0.35))
+				draw_circle(Vector2(x, y), 3.5, Color(1.0, 0.97, 0.7, a))

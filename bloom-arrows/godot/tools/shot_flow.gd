@@ -20,7 +20,7 @@ func _init() -> void:
 		if what == "home_box":
 			meta.profile.highest_cleared = 14
 	match what:
-		"garden_full", "book", "showcase", "garden_wait", "garden_cap":
+		"garden_full", "book", "showcase", "garden_wait", "garden_cap", "shop", "garden_deco":
 			meta.profile.garden.best_level = 7
 			for i in 7:
 				meta.profile.garden.plant(i, now, true)
@@ -34,6 +34,19 @@ func _init() -> void:
 				meta.profile.garden.variants_seen[lv] = true
 			if what == "garden_full":
 				meta.profile.garden.activate_buff(now - 20.0)
+	if what == "shop" or what == "garden_deco":
+		meta.profile.coins = 1500
+		meta.buy_cosmetic("plank_sakura")
+		meta.buy_cosmetic("bed_moon")
+		if what == "garden_deco":
+			meta.buy_cosmetic("bg_day")
+			meta.buy_cosmetic("fx_fireflies")
+			for id in ["plank_sakura", "bed_moon", "bg_day", "fx_fireflies"]:
+				meta.equip(id)
+		else:
+			meta.equip("plank_sakura")
+	if what == "settings_on":
+		meta.profile.reduced_effects = true
 	if what == "garden_wait":
 		meta.ad_policy.record_watched(AdPolicy.Placement.GARDEN_BOOST)   # one ad just watched: cooldown running
 	elif what == "garden_cap":
@@ -166,14 +179,14 @@ func _init() -> void:
 	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:
-		"home", "home_box", "missions", "attendance", "howto", "howto_info", "settings", "home_timed":
+		"home", "home_box", "missions", "attendance", "howto", "howto_info", "settings", "settings_on", "home_timed":
 			if what == "home_timed":
 				meta.profile.highest_cleared = 14
 			node = HomeScreen.new()
 			node.ads = ads
 			root.add_child(node)
 			node.start(meta, audio)
-			if what == "settings":
+			if what == "settings" or what == "settings_on":
 				node._show_settings()
 			elif what == "howto":
 				node._show_how_to()
@@ -188,11 +201,13 @@ func _init() -> void:
 			elif what == "attendance":
 				meta.profile.attendance = {"streak": 2, "last_day": "2027-01-14"}
 				node._show_attendance()
-		"garden", "garden_full", "book", "showcase", "garden_wait", "garden_cap":
+		"garden", "garden_full", "book", "showcase", "garden_wait", "garden_cap", "shop", "garden_deco":
 			node = GardenScreen.new()
 			root.add_child(node)
 			node.start(meta, audio)
 			node.set_boost_handler(func(): pass, func() -> Dictionary: return ads.status(AdPolicy.Placement.GARDEN_BOOST))
+			if what == "shop":
+				node._show_shop()
 			if what == "book" or what == "showcase":
 				node._show_book()
 			if what == "showcase":

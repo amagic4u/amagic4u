@@ -79,11 +79,11 @@ func test_game_popups() -> void:
 func test_result_popups() -> void:
 	for lang in ["ko", "en"]:
 		Loc.set_pref(lang)
-		for variant in ["clear", "fail", "timeout"]:
+		for variant in ["clear", "fail", "fail0", "timeout"]:
 			var gs := _game(15)
 			gs._reward = {"coins": 1298, "seeds": 19}
 			gs.session.score = 672
-			gs.session.moves_left = 4 if variant != "clear" else 8
+			gs.session.moves_left = 0 if variant == "fail0" else (4 if variant != "clear" else 8)
 			gs.session.timed_out = variant == "timeout"
 			gs._show_result(variant == "clear")
 			gs._finish_result_text()
@@ -91,3 +91,4 @@ func test_result_popups() -> void:
 			check(gs._stat_label != null and gs._stat_label.text.contains("672"), "%s result %s: stat line was built with the final score" % [lang, variant])
 			check(PopupAudit.last_count >= 4, "%s result %s: audited %d controls" % [lang, variant, PopupAudit.last_count])
 			gs.free()
+

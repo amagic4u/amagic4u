@@ -10,6 +10,7 @@ const PLANK_W := 456.0
 
 var right: Button
 var _title: Label
+var _plank_box: StyleBoxFlat
 
 
 func setup(top: float, title: String, right_text: String, on_back: Callable, on_right: Callable) -> GardenHeader:
@@ -35,6 +36,7 @@ func setup(top: float, title: String, right_text: String, on_back: Callable, on_
 	box.shadow_size = 6
 	box.shadow_offset = Vector2(0, 3)
 	var plank := Panel.new()
+	_plank_box = box
 	plank.add_theme_stylebox_override("panel", box)
 	plank.position = Vector2(PLANK_X, 26 + top)
 	plank.size = Vector2(PLANK_W, 74)
@@ -52,6 +54,13 @@ func setup(top: float, title: String, right_text: String, on_back: Callable, on_
 	_title.size = Vector2(PLANK_W - 140.0, 70)
 	add_child(_title)
 	return self
+
+
+## Recolours the plank (a cosmetic): fill and outline.
+func set_plank(fill: Color, edge: Color) -> void:
+	_plank_box.bg_color = fill
+	_plank_box.border_color = edge
+	_title.add_theme_color_override("font_outline_color", edge)
 
 
 func set_title(text: String) -> void:

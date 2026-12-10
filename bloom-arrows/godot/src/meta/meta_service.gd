@@ -263,6 +263,65 @@ func buy_hint() -> bool:
 	return true
 
 
+# --- Coin sinks ---------------------------------------------------------------------------------------------------
+# Coin revive on the fail/timeout card: each use within one attempt costs more.   All prices [추정].
+const REVIVE_COIN_PRICES := [300, 600, 1200]
+
+
+## Price of the next coin revive after `uses` earlier ones in this attempt; -1 when the limit is reached.
+func revive_price(uses: int) -> int:
+	if uses < 0 or uses >= REVIVE_COIN_PRICES.size():
+		return -1
+	return int(REVIVE_COIN_PRICES[uses])
+
+
+func can_afford(price: int) -> bool:
+	return price > 0 and profile.coins >= price
+
+
+## Takes `price` coins. False (and nothing changes) when there are not enough.
+func spend_coins(price: int) -> bool:
+	if not can_afford(price):
+		return false
+	profile.coins -= price
+	save()
+	return true
+
+
+# --- Cosmetics ----------------------------------------------------------------------------------------------------
+func is_owned(id: String) -> bool:
+	var it := Cosmetics.get_item(id)
+	return not it.is_empty() and (int(it["price"]) == 0 or profile.owned.has(id))
+
+
+## Id of the equipped item of a category (the free default when nothing was chosen).
+func equipped_id(cat: String) -> String:
+	var id := str(profile.equipped.get(cat, ""))
+	return id if is_owned(id) else Cosmetics.default_id(cat)
+
+
+func equipped_value(cat: String) -> String:
+	return str(Cosmetics.get_item(equipped_id(cat)).get("value", ""))
+
+
+## Buys a cosmetic (coins are taken, it is NOT equipped automatically). False when unknown, owned or too expensive.
+func buy_cosmetic(id: String) -> bool:
+	var it := Cosmetics.get_item(id)
+	if it.is_empty() or is_owned(id) or not spend_coins(int(it["price"])):
+		return false
+	profile.owned.append(id)
+	save()
+	return true
+
+
+func equip(id: String) -> bool:
+	if not is_owned(id):
+		return false
+	profile.equipped[Cosmetics.get_item(id)["cat"]] = id
+	save()
+	return true
+
+
 ## Spends one hint. False when none are left.
 func use_hint() -> bool:
 	if profile.hints <= 0:

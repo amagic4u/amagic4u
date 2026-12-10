@@ -25,6 +25,8 @@ var seen_tips: Dictionary = {}   # tutorial card id -> true once shown
 var hints: int = 2               # hint items in stock (new players start with a couple) [추정]
 ## day_key, free (non-ad grants today), bought (coin purchases today), mission_progress (bonus missions toward the next hint)
 var hint_state: Dictionary = {"day_key": "", "free": 0, "bought": 0, "mission_progress": 0}
+var owned: Array[String] = []         # bought cosmetic ids (the free defaults are implicit)
+var equipped: Dictionary = {}         # cosmetic category -> id
 
 
 func to_dict() -> Dictionary:
@@ -34,7 +36,7 @@ func to_dict() -> Dictionary:
 		"vibration_level": vibration_level, "reduced_effects": reduced_effects, "language": language,
 		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
 		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats, "seen_tips": seen_tips,
-		"hints": hints, "hint_state": hint_state,
+		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped,
 	}
 
 
@@ -74,6 +76,18 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 			"day_key": str(hs.get("day_key", "")), "free": maxi(0, int(hs.get("free", 0))),
 			"bought": maxi(0, int(hs.get("bought", 0))), "mission_progress": clampi(int(hs.get("mission_progress", 0)), 0, 100),
 		}
+	var ow: Variant = d.get("owned")
+	if typeof(ow) == TYPE_ARRAY:
+		for id in ow:
+			var item := Cosmetics.get_item(str(id))
+			if not item.is_empty() and int(item["price"]) > 0 and not p.owned.has(str(id)):
+				p.owned.append(str(id))
+	var eq: Variant = d.get("equipped")
+	if typeof(eq) == TYPE_DICTIONARY:
+		for cat in eq:
+			var item := Cosmetics.get_item(str(eq[cat]))
+			if not item.is_empty() and item["cat"] == str(cat) and (int(item["price"]) == 0 or p.owned.has(item["id"])):
+				p.equipped[str(cat)] = item["id"]
 	var st: Variant = d.get("stats")
 	if typeof(st) == TYPE_DICTIONARY:
 		for k in p.stats:

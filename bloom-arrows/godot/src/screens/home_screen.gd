@@ -348,7 +348,7 @@ func _show_how_to() -> void:
 
 
 func _show_settings() -> void:
-	const SETTINGS_H := 760.0   # tall enough for every row incl. the language button
+	const SETTINGS_H := 820.0   # tall enough for every row incl. the language button
 	var ov := _panel(Loc.t("설정"), SETTINGS_H)
 	var card_y := (float(_lay["h"]) - SETTINGS_H) / 2.0
 	SettingsPanel.build(ov, audio, meta, PopupStyle.INNER_X + 4, card_y + 130.0, PopupStyle.INNER_W - 8, true, func(): language_changed.emit())

@@ -239,8 +239,9 @@ func _build_ui() -> void:
 	add_child(_toast)
 
 	mascot = Mascot.new()
-	mascot.position = Vector2(112, 1168 + _by)
-	mascot.scale = Vector2(1.12, 1.12)
+	mascot.auto_hide = true   # only appears while it has something to say
+	mascot.position = Vector2(125, 1155 + _by)
+	mascot.scale = Vector2(1.45, 1.45)
 	mascot.z_index = 5
 	add_child(mascot)
 	mascot.react(Mascot.Mood.HAPPY, "이어 볼까요?", 2.4)
@@ -315,7 +316,7 @@ func _refresh_hud() -> void:
 
 
 static func _glyph_word(color_id: int) -> String:
-	return ["●", "◆", "▲", "★", "✿"][posmod(color_id, 5)]
+	return ["씨앗", "새싹", "잎", "꽃", "열매"][posmod(color_id, 5)]   # same order as the tile items (TileArt._draw_item)
 
 
 func _input(event: InputEvent) -> void:

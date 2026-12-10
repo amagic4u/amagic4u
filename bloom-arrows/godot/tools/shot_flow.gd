@@ -58,6 +58,8 @@ func _init() -> void:
 		var gs2 := GameScreen.new()
 		root.add_child(gs2)
 		var stage := 1 if what == "demo" else (4 if what == "story4" else 6)
+		if a.size() > 2:
+			stage = int(a[2])   # optional 3rd arg: stage number
 		gs2.start(LevelLoader.load_stage(stage)["level"], audio, m)
 		for i in 40:
 			await process_frame

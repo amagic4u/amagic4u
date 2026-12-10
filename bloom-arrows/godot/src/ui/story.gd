@@ -6,7 +6,7 @@ extends RefCounted
 ## mood = Mascot.Mood value (SAD 5, HAPPY 1, CHEER 2).
 const INTRO := [
 	{"text": "오래된 정원이\n시들어 버렸어요.", "mood": 5},
-	{"text": "정원사가 화살표 길에서\n꽃씨를 찾았어요!", "mood": 1},
+	{"text": "정원사가 꽃길에서\n꽃씨를 찾았어요!", "mood": 1},
 	{"text": "같은 색을 이어\n정원을 되살려 주세요.", "mood": 2},
 ]
 

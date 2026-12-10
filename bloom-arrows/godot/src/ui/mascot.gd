@@ -15,9 +15,13 @@ var _bubble_left := 0.0
 var bubble_above := false   # true: bubble sits above the head (home/garden), false: to the right
 var _pending_text := ""
 var bloom := 0.0    # 0..1 flower on the head
+var auto_hide := false   # true: invisible until react() is called, fades out again shortly after the line ends
+var _hold := 0.0
 
 
 func _ready() -> void:
+	if auto_hide:
+		modulate.a = 0.0
 	_bubble_panel = _BubbleBox.new()
 	_bubble_panel.above = bubble_above
 	_bubble_panel.size = Vector2(300, 64)
@@ -36,6 +40,7 @@ func _ready() -> void:
 func react(new_mood: int, text: String = "", seconds: float = 1.6) -> void:
 	mood = new_mood
 	_mood_left = seconds
+	_hold = maxf(seconds, 1.4) + 1.0   # stays visible a moment after the line ends (auto_hide only)
 	if new_mood in [Mood.HAPPY, Mood.CHEER]:
 		_hop = 1.0
 	if new_mood == Mood.CHEER:
@@ -66,6 +71,9 @@ func _place_bubble() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if auto_hide:
+		_hold = maxf(0.0, _hold - delta)
+		modulate.a = move_toward(modulate.a, 1.0 if _hold > 0.0 else 0.0, delta * 4.0)
 	_hop = maxf(0.0, _hop - delta * 2.2)
 	bloom = maxf(0.0, bloom - delta * 0.12) if mood != Mood.CHEER else bloom
 	if _mood_left > 0.0:

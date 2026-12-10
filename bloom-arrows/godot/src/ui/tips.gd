@@ -50,7 +50,7 @@ const TIPS := {
 	},
 	"color_change": {
 		"title": "색 변환",
-		"body": "색 변환 칸을 이으면\n옆에 있는 화살표 칸의 색이 바뀌어요.",
+		"body": "색 변환 칸을 이으면\n옆에 있는 칸의 색이 바뀌어요.",
 		"tiles": [{"t": "color_change"}],
 	},
 }

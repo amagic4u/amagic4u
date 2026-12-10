@@ -87,7 +87,7 @@ func build(stage: int, stars: int, score: int) -> void:
 	sc.position = Vector2(90, 770)
 	sc.size = Vector2(900, 100)
 	add_child(sc)
-	var tag := UIKit.label("화살표를 이어 정원을 가꿔요", 44, Color("FFF8E6"))
+	var tag := UIKit.label("같은 꽃씨를 이어 정원을 가꿔요", 44, Color("FFF8E6"))
 	tag.add_theme_color_override("font_outline_color", Color("3A2814"))
 	tag.add_theme_constant_override("outline_size", 8)
 	tag.position = Vector2(90, 1230)

@@ -44,7 +44,7 @@ func _build() -> void:
 	title.position = Vector2(30, 150 + _top + _mid * 0.6)
 	title.size = Vector2(660, 110)
 	add_child(title)
-	var sub := UIKit.label("화살표를 이어 정원을 가꿔요", 30, Palette.INK)
+	var sub := UIKit.label("같은 꽃씨를 이어 정원을 가꿔요", 30, Palette.INK)
 	sub.position = Vector2(30, 262 + _top + _mid * 0.6)
 	sub.size = Vector2(660, 44)
 	add_child(sub)
@@ -84,8 +84,8 @@ func _build() -> void:
 	add_child(gear)
 
 	mascot = Mascot.new()
-	mascot.position = Vector2(360, 695 + _mid)
-	mascot.scale = Vector2(2.2, 2.2)
+	mascot.position = Vector2(360, 700 + _mid)
+	mascot.scale = Vector2(2.5, 2.5)
 	mascot.z_index = 3
 	mascot.bubble_above = true
 	add_child(mascot)

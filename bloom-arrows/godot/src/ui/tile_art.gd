@@ -112,8 +112,8 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## Illustrated tile: the picture is only the body. Arrow and colour-shape badge stay code-drawn on top,
-## so direction and the colour-blind-safe shape cue are exactly the same as in the code-drawn version.
+## Illustrated tile: the picture is only the body. The garden item stays code-drawn on top,
+## so the colour-blind-safe shape cue is exactly the same as in the code-drawn version.
 static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: float, t: Tile, art: Texture2D, alpha: float, opts: Dictionary) -> void:
 	var s := cell * sc
 	if opts.get("shadow", true):
@@ -123,8 +123,7 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 	ci.draw_set_transform(c, 0.0, Vector2(s, s))
 	ci.draw_texture_rect(art, Rect2(-0.49, -0.49, 0.98, 0.98), false, Color(1, 1, 1, alpha))
 	if t.type == Tile.Type.ARROW:
-		var base := Palette.tile_color(t.color_id)
-		_draw_arrow_glyphs(ci, c, s, t, base, alpha)
+		_draw_item(ci, c, s, t.color_id, Palette.tile_color(t.color_id), alpha)
 	elif t.type == Tile.Type.PORTAL:   # portal: the pair is told apart by a small tinted dot
 		var tint := Palette.PORTAL_TINTS[posmod(t.portal_pair - 1, Palette.PORTAL_TINTS.size())]
 		ci.draw_set_transform(c + Vector2(0.3, 0.3) * s, 0.0, Vector2(s, s))
@@ -154,49 +153,73 @@ static func _base_color(t: Tile) -> Color:
 			return Palette.CREAM_TILE
 
 
-## Direction arrow in the middle + a small white badge with the colour-shape in the corner.
-## The shape badge is what makes colours distinguishable without colour vision; the arrow is the visual theme.
 static func _draw_arrow_tile(ci: CanvasItem, center: Vector2, s: float, t: Tile, base: Color, alpha: float) -> void:
-	_draw_arrow_glyphs(ci, center, s, t, base, alpha)
-	# little leaf sprig in the free bottom-right corner (garden touch, never overlaps arrow or badge)
-	ci.draw_set_transform(center + Vector2(0.31, 0.32) * s, 0.0, Vector2(s, s))
-	var leaf_col := Color(0.90, 0.97, 0.84, 0.92 * alpha)
-	ci.draw_colored_polygon(_translated(_scaled(_poly("leaf"), 1.0), Vector2(-0.02, 0.0)), leaf_col)
-	ci.draw_colored_polygon(_translated(_scaled(_poly("leaf"), 0.8), Vector2(0.05, -0.04)), Color(leaf_col, leaf_col.a * 0.75))
+	_draw_item(ci, center, s, t.color_id, base, alpha)
 
 
-static func _draw_arrow_glyphs(ci: CanvasItem, center: Vector2, s: float, t: Tile, base: Color, alpha: float) -> void:
+## Garden item in the middle of a plain tile. Five different silhouettes (seed, sprout, leaf, flower, berry)
+## tell the colours apart without colour vision, so no corner badge is needed.
+static func _draw_item(ci: CanvasItem, center: Vector2, s: float, color_id: int, base: Color, alpha: float) -> void:
 	var ink := Palette.glyph_color(base)
 	if ArtLib.has("tile_c0") and ink == Palette.INK:
 		ink = Color("2B1E16")   # warm dark brown instead of blue-black, matches the painted wood
-	ci.draw_set_transform(center + Vector2(0.05, 0.06) * s, t.dir * PI / 2.0, Vector2(s, s) * 0.62)
-	ci.draw_colored_polygon(_poly("arrow"), _a(ink, alpha * 0.93))
-	ci.draw_set_transform(center + Vector2(-0.285, -0.285) * s, 0.0, Vector2(s, s) * 0.23)
-	ci.draw_colored_polygon(_circle(0.74, 22), _a(Color(1, 1, 1, 0.92), alpha))
-	_shape(ci, t.color_id, Palette.INK, alpha)
-
-
-static func _shape(ci: CanvasItem, color_id: int, ink: Color, alpha: float) -> void:
+	var ink_a := _a(ink, alpha * 0.95)
+	var cut := _a(base, alpha)   # detail lines are cut out in the tile colour
+	ci.draw_set_transform(center + Vector2(0.0, 0.02) * s, 0.0, Vector2(s, s) * 1.0)
 	match posmod(color_id, 5):
-		0:
-			ci.draw_colored_polygon(_poly("circle"), _a(ink, alpha * 0.95))
-		1:
-			ci.draw_colored_polygon(_poly("diamond"), _a(ink, alpha * 0.95))
-		2:
-			ci.draw_colored_polygon(_poly("triangle"), _a(ink, alpha * 0.95))
-		3:
-			ci.draw_colored_polygon(_poly("star"), _a(ink, alpha * 0.95))
-		4:
-			for p in [Vector2(0, -0.2), Vector2(0.2, 0), Vector2(0, 0.2), Vector2(-0.2, 0)]:
-				ci.draw_colored_polygon(_circle(0.17, 14, p), _a(ink, alpha * 0.95))
-			ci.draw_colored_polygon(_circle(0.1, 10), _a(Color(1, 1, 1, 0.92), alpha))
+		0:   # seed: plump round seed with a highlight (no point, so it never looks like the leaf)
+			ci.draw_colored_polygon(_ellipse(0.2, 0.26, deg_to_rad(30.0), Vector2.ZERO), ink_a)
+			ci.draw_colored_polygon(_ellipse(0.045, 0.09, deg_to_rad(30.0), Vector2(-0.07, -0.08)), cut)
+		1:   # sprout: stem and two leaves
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-0.035, 0.32), Vector2(-0.035, -0.04), Vector2(0.035, -0.04), Vector2(0.035, 0.32)]), ink_a)
+			ci.draw_colored_polygon(_blob(0.36, 0.2, deg_to_rad(-25.0), Vector2(-0.17, -0.1)), ink_a)
+			ci.draw_colored_polygon(_blob(0.36, 0.2, deg_to_rad(25.0), Vector2(0.17, -0.22)), ink_a)
+		2:   # leaf: one tall pointed leaf with a vein and side veins
+			ci.draw_colored_polygon(_blob(0.74, 0.46, deg_to_rad(-90.0), Vector2.ZERO), ink_a)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-0.015, -0.28), Vector2(-0.015, 0.3), Vector2(0.015, 0.3), Vector2(0.015, -0.28)]), cut)
+			for k in [-1.0, 1.0]:
+				ci.draw_colored_polygon(PackedVector2Array([Vector2(0.0, 0.02), Vector2(k * 0.14, -0.1), Vector2(k * 0.15, -0.075), Vector2(0.0, 0.05)]), cut)
+		3:   # flower: five petals around a hole
+			for i in 5:
+				var a := TAU * i / 5.0 - PI / 2.0
+				ci.draw_colored_polygon(_circle(0.135, 14, Vector2(cos(a), sin(a)) * 0.2), ink_a)
+			ci.draw_colored_polygon(_circle(0.085, 12), cut)
+		_:   # berry: round fruit with stem and a small leaf
+			ci.draw_colored_polygon(_circle(0.25, 20, Vector2(0.0, 0.07)), ink_a)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-0.03, -0.16), Vector2(-0.01, -0.32), Vector2(0.04, -0.32), Vector2(0.03, -0.16)]), ink_a)
+			ci.draw_colored_polygon(_blob(0.24, 0.12, deg_to_rad(-20.0), Vector2(0.14, -0.27)), ink_a)
+			ci.draw_colored_polygon(_circle(0.05, 8, Vector2(-0.09, 0.0)), cut)
+
+
+static func _ellipse(rx: float, ry: float, rot: float, center: Vector2) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 20:
+		var a := TAU * i / 20.0
+		pts.append(Vector2(cos(a) * rx, sin(a) * ry).rotated(rot) + center)
+	return pts
+
+
+## Pointed leaf/almond shape: `length` tip to tip, `width` at the middle, rotated by `rot` radians.
+static func _blob(length: float, width: float, rot: float, center: Vector2) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var n := 10
+	for i in range(n + 1):
+		var t := float(i) / n
+		pts.append(Vector2((t - 0.5) * length, -sin(PI * t) * width * 0.5))
+	for i in range(n - 1, 0, -1):
+		var t := float(i) / n
+		pts.append(Vector2((t - 0.5) * length, sin(PI * t) * width * 0.5))
+	var out := PackedVector2Array()
+	for v in pts:
+		out.append(v.rotated(rot) + center)
+	return out
 
 
 static func _draw_symbol(ci: CanvasItem, t: Tile, base: Color, alpha: float) -> void:
 	var ink := Palette.glyph_color(base)
 	match t.type:
 		Tile.Type.ARROW:
-			_shape(ci, t.color_id, ink, alpha)
+			pass   # plain tiles are drawn by _draw_item
 		Tile.Type.BOMB:
 			ci.draw_colored_polygon(_circle(0.3, 24, Vector2(0, 0.06)), _a(Palette.INK, alpha))
 			ci.draw_colored_polygon(_circle(0.07, 10, Vector2(-0.1, -0.04)), _a(Color.WHITE, alpha * 0.6))

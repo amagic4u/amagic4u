@@ -45,3 +45,52 @@ static func story(level: int) -> String:
 		8: return Loc.t("달이 뜨면 은은하게 빛나요\n조용한 밤 정원을 지켜 주는 꽃이에요\n오늘 밤은 푹 쉬어요")
 		9: return Loc.t("새벽 하늘 색을 꼭 닮은 꽃이에요\n이 꽃이 피면 새 하루가 시작돼요\n어떤 길이 기다릴까요?")
 		_: return Loc.t("모든 길이 이 꽃으로 이어져요\n걸어온 걸음마다 꽃이 피었어요\n꽃길만 걸어요, 우리 함께")
+
+
+## Variant flowers (found by luck when merging): one per level from 2 up, each in a different tint of the base flower.
+static func variant_name(level: int) -> String:
+	match clampi(level, 2, 10):
+		2: return Loc.t("주홍 햇살꽃")
+		3: return Loc.t("푸른 노을꽃")
+		4: return Loc.t("자줏 솜사탕꽃")
+		5: return Loc.t("자줏 비단꽃")
+		6: return Loc.t("푸른 별빛꽃")
+		7: return Loc.t("주홍 해맞이꽃")
+		8: return Loc.t("푸른 달빛꽃")
+		9: return Loc.t("자줏 아침노을꽃")
+		_: return Loc.t("자줏 꽃길꽃")
+
+
+static func variant_keyword(level: int) -> String:
+	match clampi(level, 2, 10):
+		2: return Loc.t("따뜻한 용기")
+		3: return Loc.t("맑은 약속")
+		4: return Loc.t("깊은 사랑")
+		5: return Loc.t("숨겨둔 설렘")
+		6: return Loc.t("소원의 약속")
+		7: return Loc.t("뜨거운 응원")
+		8: return Loc.t("고요한 위로")
+		9: return Loc.t("새로운 시작")
+		_: return Loc.t("나만의 꽃길")
+
+
+static func variant_story(level: int) -> String:
+	match clampi(level, 2, 10):
+		2: return Loc.t("같은 햇살 아래 다르게 물든 꽃\n수줍게 붉어진 얼굴이 사랑스러워요\n만나면 하루가 따뜻해져요")
+		3: return Loc.t("노을 대신 푸른 저녁을 닮은 꽃\n조용히 피어 마음을 가라앉혀요\n오늘 밤은 푹 잘 수 있어요")
+		4: return Loc.t("폭신함 속에 짙은 향을 숨겨요\n흔히 볼 수 없는 빛깔이에요\n만난 것만으로 행운이에요")
+		5: return Loc.t("비단 결 속에 자줏빛이 스며들었어요\n오래 가꾼 사람에게만 보여요\n정성이 만든 선물이에요")
+		6: return Loc.t("푸른 별빛이 꽃잎에 내려앉았어요\n밤하늘 같은 빛이 길을 밝혀요\n소원을 하나 빌어 봐요")
+		7: return Loc.t("해보다 먼저 일어난 붉은 꽃이에요\n뜨거운 응원을 한가득 품었어요\n힘내라고 고개를 끄덕여요")
+		8: return Loc.t("달빛이 스며든 푸른 꽃이에요\n밤에 더 환하게 빛나요\n고요한 위로가 필요할 때 와요")
+		9: return Loc.t("아침 하늘이 자줏빛인 날 피어요\n새로운 하루의 첫 장이에요\n오늘은 뭐든 할 수 있어요")
+		_: return Loc.t("꽃길 끝에서 만나는 단 한 송이예요\n모든 정성이 모여 자줏빛이 되었어요\n당신만의 꽃길이에요")
+
+
+static func rarity_label(stars: int) -> String:
+	match clampi(stars, 1, 5):
+		1: return Loc.t("흔함")
+		2: return Loc.t("평범")
+		3: return Loc.t("희귀")
+		4: return Loc.t("매우 희귀")
+		_: return Loc.t("전설")

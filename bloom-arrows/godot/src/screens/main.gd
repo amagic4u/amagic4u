@@ -169,11 +169,10 @@ func _show_garden_now() -> void:
 	g.start(meta, audio)
 	g.set_boost_handler(
 		func():
-			var slot := g.growing_slot()
-			if slot < 0:
+			if g.growing_slot() < 0:
 				return
 			ads.request(AdPolicy.Placement.GARDEN_BOOST, "", func():
-				meta.boost_after_ad(slot)
+				meta.boost_after_ad()
 				g.on_boost_done()),
 		func() -> Dictionary: return ads.status(AdPolicy.Placement.GARDEN_BOOST))
 	g.closed.connect(func(): _show_home())

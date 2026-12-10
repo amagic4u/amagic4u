@@ -88,7 +88,7 @@ func test_garden_button_follows_the_status() -> void:
 	m.profile.garden.plant(0, m.now())
 	gs._refresh()
 	check(gs._boost_btn.visible and not gs._boost_btn.disabled, "growing flower + ready = enabled button")
-	check(gs._boost_btn.text.contains("3:00"), "ready label shows the time saved, got '%s'" % gs._boost_btn.text)
+	check(gs._boost_btn.text.contains("2배") and gs._boost_btn.text.contains("10"), "ready label shows x2 and the minutes, got '%s'" % gs._boost_btn.text)
 	m.ad_policy.record_watched(GB)
 	gs._refresh()
 	check(gs._boost_btn.visible and gs._boost_btn.disabled, "cooldown = visible but disabled")

@@ -96,11 +96,22 @@ const BOOK_COINS_PER_LEVEL := 50      # one-time coins for the first flower of e
 var last_book_reward := {"level": 0, "coins": 0}   # set by merge(): the new flower-book entry, if any
 
 
+const VARIANT_COINS_PER_LEVEL := 80   # one-time coins for the first variant of each level [추정]
+var last_variant := {"level": 0, "new": false, "coins": 0}   # set by merge(): the variant it produced, if any
+
+
 func merge(slots: Array) -> bool:
 	var before := profile.garden.best_level
 	var ok := profile.garden.merge(slots, now())
 	last_book_reward = {"level": 0, "coins": 0}
+	last_variant = {"level": 0, "new": false, "coins": 0}
 	if ok:
+		var g := profile.garden
+		var res_level := int(g.slots[slots[0]]["level"])
+		if g.last_variant > 0:
+			var vc := VARIANT_COINS_PER_LEVEL * res_level if g.last_variant_new else 0
+			profile.coins += vc
+			last_variant = {"level": res_level, "new": g.last_variant_new, "coins": vc}
 		var after := profile.garden.best_level
 		if after > before:
 			var coins := 0
@@ -112,10 +123,9 @@ func merge(slots: Array) -> bool:
 	return ok
 
 
-## Only call after the rewarded ad completed.
-func boost_after_ad(slot: int) -> bool:
-	if not profile.garden.boost(slot, now()):
-		return false
+## Starts / extends the 2x growth buff. Only call after the rewarded ad completed.
+func boost_after_ad() -> bool:
+	profile.garden.activate_buff(now())
 	ad_policy.record_watched(AdPolicy.Placement.GARDEN_BOOST)
 	save()
 	return true

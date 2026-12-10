@@ -151,7 +151,7 @@ func set_boost_handler(cb: Callable, state: Callable) -> void:
 ## Called by Main after the ad was watched and the slot was boosted.
 func on_boost_done() -> void:
 	audio.play("bloom")
-	mascot.react(Mascot.Mood.CHEER, Loc.t("쑥쑥 자랐어요!"), 2.0)
+	mascot.react(Mascot.Mood.CHEER, Loc.t("2배로 쑥쑥 자라요!"), 2.0)
 	_refresh()
 
 
@@ -232,6 +232,12 @@ func _on_merge() -> void:
 		if int(br["level"]) > 0:
 			audio.play("win")
 			mascot.react(Mascot.Mood.CHEER, Loc.t("도감에 Lv%d 추가! 코인 +%d") % [br["level"], br["coins"]], 3.0)
+		elif int(meta.last_variant["level"]) > 0:
+			audio.play("win")
+			if bool(meta.last_variant["new"]):
+				mascot.react(Mascot.Mood.CHEER, Loc.t("변종 발견! 코인 +%d") % int(meta.last_variant["coins"]), 3.0)
+			else:
+				mascot.react(Mascot.Mood.CHEER, Loc.t("또 변종이에요!"), 2.0)
 		else:
 			mascot.react(Mascot.Mood.CHEER, Loc.t("더 큰 꽃이 피었어요!"), 2.0)
 	_selected.clear()
@@ -290,9 +296,14 @@ func _refresh_boost() -> void:
 	_boost_btn.visible = state != AdPolicy.Status.HIDDEN
 	_boost_btn.disabled = state != AdPolicy.Status.READY
 	var text := ""
+	var mins := int(GardenState.BOOST_BUFF_SECONDS) / 60
+	var buff := int(ceil(meta.profile.garden.buff_left(meta.now())))
 	match state:
 		AdPolicy.Status.READY:
-			text = Loc.t("성장 가속\n-%d:%02d") % [int(GardenState.BOOST_SECONDS) / 60, int(GardenState.BOOST_SECONDS) % 60]
+			if buff > 0:
+				text = Loc.t("2배 %d:%02d\n+%d분 연장") % [buff / 60, buff % 60, mins]
+			else:
+				text = Loc.t("성장 2배\n%d분") % mins
 		AdPolicy.Status.COOLDOWN:
 			var left := int(ceil(float(st["left"])))
 			text = Loc.t("다시 보기\n%d:%02d") % [left / 60, left % 60]
@@ -368,13 +379,14 @@ class _Grid:
 				draw_line(c + Vector2(0, -6), c + Vector2(0, 18), Color(1, 1, 1, 0.5), 5.0, true)
 				continue
 			var mature := g.is_mature(i, now)
-			var growth := 1.0 if mature else clampf(1.0 - g.remaining(i, now) / GardenState.GROW_SECONDS, 0.0, 0.95)
-			FlowerArt.draw(self, c + Vector2(0, 14), r.size.x * 0.6, int(slot["level"]), growth, s._t)
+			var growth := 1.0 if mature else clampf(1.0 - g.work_left(i, now) / GardenState.GROW_SECONDS, 0.0, 0.95)
+			var variant := int(slot.get("variant", 0))
+			FlowerArt.draw(self, c + Vector2(0, 14), r.size.x * 0.6, int(slot["level"]), growth, s._t, variant)
 			if mature:
-				_pill(r, "Lv%d" % int(slot["level"]), false)
+				_pill(r, (Loc.t("Lv%d 변종") if variant > 0 else "Lv%d") % int(slot["level"]), false)
 			else:
 				var secs := int(ceil(g.remaining(i, now)))
-				_pill(r, "%d:%02d" % [secs / 60, secs % 60], true)
+				_pill(r, ("%d:%02d  x2" if g.buff_left(now) > 0.0 else "%d:%02d") % [secs / 60, secs % 60], true)
 			if s._selected.has(i):
 				var ring := PackedVector2Array()
 				for k in 25:

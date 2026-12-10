@@ -54,8 +54,8 @@ func test_garden_plant_grow_boost() -> void:
 	check(not g.plant(0, T0), "slot already used")
 	check(not g.is_mature(0, T0))
 	near(g.remaining(0, T0), GardenState.GROW_SECONDS)
-	check(g.boost(0, T0))
-	near(g.remaining(0, T0), GardenState.GROW_SECONDS - GardenState.BOOST_SECONDS)
+	g.activate_buff(T0)
+	near(g.remaining(0, T0), GardenState.GROW_SECONDS / GardenState.BOOST_SPEED)
 	check(g.is_mature(0, T0 + GardenState.GROW_SECONDS))
 	check(not g.plant(99, T0), "out of range")
 

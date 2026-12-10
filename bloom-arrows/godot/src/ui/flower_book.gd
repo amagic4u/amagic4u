@@ -118,11 +118,15 @@ func paint(c: Control) -> void:
 		var tx := r.position.x + 100.0
 		c.draw_string(f, Vector2(tx, r.position.y + 46), "Lv%d" % lv, HORIZONTAL_ALIGNMENT_LEFT, 140.0, 32, Palette.INK if got else Color(0.45, 0.4, 0.35))
 		var line := Loc.t("씨앗 %d개") % GardenState.seed_cost(lv) if got else Loc.t("도전 중")
-		c.draw_string(f, Vector2(tx, r.position.y + 82), line, HORIZONTAL_ALIGNMENT_LEFT, 146.0, PopupStyle.SMALL_MIN, Color(Palette.INK, 0.85))
+		c.draw_string(f, Vector2(tx, r.position.y + 98), line, HORIZONTAL_ALIGNMENT_LEFT, 146.0, PopupStyle.SMALL_MIN, Color(Palette.INK, 0.85))
 		if got:
+			StarRow.draw(c, tx, r.position.y + 66.0, GardenState.rarity(lv, 0), 5, 7.0)   # rarity
+			if lv >= 2:   # variant badge: lit once that variant has been found
+				StarRow.star(c, Vector2(r.end.x - 24, r.end.y - 26), 11.0, Color("E0559B") if _meta.profile.garden.variants_seen.has(str(lv)) else Color(0.45, 0.38, 0.3, 0.25))
 			c.draw_string(f, Vector2(r.end.x - 34, r.position.y + 30), "›", HORIZONTAL_ALIGNMENT_CENTER, 28.0, 32, Color(Palette.INK, 0.55))
 	var y := _card_y + 140 + 5 * STEP.y + 28
-	c.draw_string(f, Vector2(PopupStyle.INNER_X + 4, y), Loc.t("달성 %d / %d") % [best, GardenState.MAX_LEVEL], HORIZONTAL_ALIGNMENT_LEFT, 500.0, 30, Palette.INK)
+	c.draw_string(f, Vector2(PopupStyle.INNER_X + 4, y), Loc.t("달성 %d / %d") % [best, GardenState.MAX_LEVEL], HORIZONTAL_ALIGNMENT_LEFT, 250.0, 30, Palette.INK)
+	c.draw_string(f, Vector2(PopupStyle.INNER_X + 270, y), Loc.t("변종 %d / %d") % [_meta.profile.garden.variants_seen.size(), GardenState.MAX_LEVEL - 1], HORIZONTAL_ALIGNMENT_RIGHT, 246.0, 30, Color("C03C84"))
 	var sub := _note
 	if sub == "":
 		sub = Loc.t("꽃을 누르면 정원을 볼 수 있어요") if best > 0 else ""

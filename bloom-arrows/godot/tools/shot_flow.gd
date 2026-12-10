@@ -29,6 +29,11 @@ func _init() -> void:
 			meta.profile.garden.slots[2]["level"] = 4
 			meta.profile.garden.plant(8, now)
 			meta.profile.garden.plant(9, now - 100.0)
+			meta.profile.garden.slots[0]["variant"] = 1
+			for lv in ["3", "5"]:
+				meta.profile.garden.variants_seen[lv] = true
+			if what == "garden_full":
+				meta.profile.garden.activate_buff(now - 20.0)
 	if what == "garden_wait":
 		meta.ad_policy.record_watched(AdPolicy.Placement.GARDEN_BOOST)   # one ad just watched: cooldown running
 	elif what == "garden_cap":
@@ -190,6 +195,8 @@ func _init() -> void:
 				node._show_book()
 			if what == "showcase":
 				node._book.open_showcase(int(a[2]) if a.size() > 2 else 5)
+				if a.size() > 3 and int(a[3]) > 0:
+					node._book._showcase._toggle_variant()
 			if what == "garden_full":
 				node._selected.assign([3, 4, 5])
 				node._refresh()

@@ -12,12 +12,13 @@ const PLANT_CAP := 150
 const ARCH_X := 0.388        # where the backdrops' vine arch stands (share of the image width)
 const MIN_SCALE := 0.14     # stop adding rows when a flower would be smaller than this share of the front size
 const FRONT_SIZE := 170.0
-const CARD_H := 272.0
+const CARD_H := 316.0
 const BG_HORIZON := 0.24     # where the lawn starts in the showcase backdrops (share of the image height)
 const GOLD_FROM := 6         # levels from here on use the golden-hour backdrop (and stronger light effects)
 const FADE_TIME := 0.3
 
 var level := 1
+var variant := 0             # 1 = showing the variant flower of this level
 var _meta: MetaService
 var _lay: Dictionary
 var _t := 0.0
@@ -30,16 +31,19 @@ var _lv_label: Label
 var _prev: Button
 var _next: Button
 var _field: _Field
+var _info: Control
+var _var_btn: Button
 var field_rect := Rect2()
 var horizon_y := 0.0         # screen y where the lawn starts (aligned with the backdrop image)
 var _bg: _Bg
 var _screen := Vector2(720, 1280)
 
 
-func setup(meta: MetaService, lay: Dictionary, start_level: int) -> void:
+func setup(meta: MetaService, lay: Dictionary, start_level: int, start_variant: int = 0) -> void:
 	_meta = meta
 	_lay = lay
 	level = clampi(start_level, 1, maxi(1, meta.profile.garden.best_level))
+	variant = start_variant if (level >= 2 and meta.profile.garden.variants_seen.has(str(level))) else 0
 	var h := float(lay["h"])
 	size = Vector2(Layout.COLUMN_W, h)
 	z_index = 5
@@ -74,6 +78,10 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int) -> void:
 	back.size = Vector2(72, 72)
 	back.pressed.connect(func(): closed.emit())
 	add_child(back)
+	_var_btn = UIKit.button("", Vector2(160, 64), Palette.PAPER, Palette.INK, 28)
+	_var_btn.position = Vector2(720.0 - Metrics.EDGE - 160.0, 40.0 + top + 4.0)
+	_var_btn.pressed.connect(_toggle_variant)
+	add_child(_var_btn)
 
 	var card := Panel.new()
 	card.add_theme_stylebox_override("panel", UIKit.box(Color(0.99, 0.96, 0.88, 0.92), 30, Color("C9A66B"), 4))
@@ -98,6 +106,12 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int) -> void:
 	_cost_label.position = card.position + Vector2(Metrics.GAP_S, 222)
 	_cost_label.size = Vector2(inner.x, 40)
 	add_child(_cost_label)
+	_info = _InfoRow.new()
+	_info.owner_node = self
+	_info.position = card.position + Vector2(Metrics.GAP_S, 266)
+	_info.size = Vector2(inner.x, 40)
+	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_info)
 
 	_prev = UIKit.button("◀", Vector2(110, 90), Palette.PAPER, Palette.INK, 36)
 	_prev.position = Vector2(Metrics.EDGE + Metrics.GAP_S, nav_y)
@@ -125,6 +139,14 @@ static func _outlined(l: Label, outline: int) -> Label:
 
 func _go(d: int) -> void:
 	level = clampi(level + d, 1, maxi(1, _meta.profile.garden.best_level))
+	_refresh()
+
+
+func _toggle_variant() -> void:
+	if variant > 0:
+		variant = 0
+	elif level >= 2 and _meta.profile.garden.variants_seen.has(str(level)):
+		variant = 1
 	_refresh()
 
 
@@ -159,9 +181,16 @@ func _refresh() -> void:
 	var best := _meta.profile.garden.best_level
 	_title.text = Loc.t("Lv%d 꽃밭") % level
 	_lv_label.text = "Lv %d" % level
-	_name_label.text = FlowerLore.flower_name(level)
-	_key_label.text = Loc.t("꽃말: %s") % FlowerLore.keyword(level)
-	_story_label.text = FlowerLore.story(level)
+	var seen_var: bool = level >= 2 and _meta.profile.garden.variants_seen.has(str(level))
+	if variant > 0 and not seen_var:
+		variant = 0
+	_var_btn.visible = level >= 2
+	_var_btn.text = Loc.t("일반종") if variant > 0 else (Loc.t("변종") if seen_var else Loc.t("변종 ?"))
+	_var_btn.disabled = variant == 0 and not seen_var
+	_name_label.text = FlowerLore.variant_name(level) if variant > 0 else FlowerLore.flower_name(level)
+	_key_label.text = Loc.t("꽃말: %s") % (FlowerLore.variant_keyword(level) if variant > 0 else FlowerLore.keyword(level))
+	_story_label.text = FlowerLore.variant_story(level) if variant > 0 else FlowerLore.story(level)
+	_info.queue_redraw()
 	_story_label.remove_theme_font_size_override("font_size")
 	_story_label.set_meta("base_px", 26)
 	UIKit.fit(_story_label, Metrics.FONT_SMALL)
@@ -263,6 +292,29 @@ func plants() -> Array:
 	cand.sort_custom(func(p, q): return p["base_y"] < q["base_y"])
 	return cand
 
+
+
+## Rarity and difficulty stars under the story.
+class _InfoRow extends Control:
+	var owner_node: GardenShowcase
+
+	func _draw() -> void:
+		var o := owner_node
+		var f := UIKit.font()
+		var px := 24
+		var base := (size.y - f.get_height(px)) * 0.5 + f.get_ascent(px)
+		var ink := Color(Palette.INK, 0.9)
+		var rar := GardenState.rarity(o.level, o.variant)
+		var lab := Loc.t("희귀도")
+		var w := f.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		draw_string(f, Vector2(0, base), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
+		var sw := StarRow.draw(self, w + 8.0, size.y * 0.5, rar, 5, 10.0)
+		draw_string(f, Vector2(w + 8.0 + sw + 6.0, base), FlowerLore.rarity_label(rar), HORIZONTAL_ALIGNMENT_LEFT, 110.0, px, Color("9A5B1F"))
+		var x2 := size.x * 0.58
+		var dl := Loc.t("난이도")
+		var dw := f.get_string_size(dl, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		draw_string(f, Vector2(x2, base), dl, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
+		StarRow.draw(self, x2 + dw + 8.0, size.y * 0.5, GardenState.difficulty(o.level), 5, 10.0, Color("6FA84A"))
 
 
 class _XButton extends Button:
@@ -397,7 +449,7 @@ class _Field extends Control:
 			elif o.level >= 6:
 				var warm := Color(1.0, 0.86, 0.42, 0.14 + 0.05 * sin(o._t * 2.0 + x)) if gold else Color(1.0, 0.9, 0.5, 0.12 + 0.05 * sin(o._t * 2.0 + x))
 				draw_circle(centre, s * 0.5, warm)
-			FlowerArt.draw(self, centre, s, o.level, 1.0, o._t + float(pl["phase"]) + x * 0.01)
+			FlowerArt.draw(self, centre, s, o.level, 1.0, o._t + float(pl["phase"]) + x * 0.01, o.variant)
 			if gold and s > 60.0:   # back-light rim: a thin bright arc on the sun side of the bloom
 				draw_arc(base - Vector2(0, s * 0.55), s * 0.34, PI * 1.05, PI * 1.55, 10, Color(1.0, 0.93, 0.62, 0.35), maxf(2.0, s * 0.03), true)
 			if pl["rare"]:   # twinkling four-point sparkles orbiting the rare bloom

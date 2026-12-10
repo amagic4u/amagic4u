@@ -18,8 +18,16 @@ const LEVEL_ART := [
 ]   # levels 6-10 reuse the painted flowers and add glow, sparkles, a gold ring and a crown in code
 
 
+## Tint that turns a painted flower into its variant (multiplies the picture, so it shifts the hue).
+static func variant_tint(colour: String) -> Color:
+	match colour:
+		"yellow": return Color(1.0, 0.55, 0.45)
+		"purple": return Color(0.55, 0.75, 1.0)
+		_: return Color(0.75, 0.85, 1.0)
+
+
 ## Illustrated version. Returns false (nothing drawn) when the images are missing, so the caller falls back to code.
-static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float) -> bool:
+static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float, variant: int = 0) -> bool:
 	var lv := clampi(level, 1, LEVEL_ART.size())
 	var spec: Array = LEVEL_ART[lv - 1]
 	var stage: String = spec[1]
@@ -43,16 +51,31 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 	var sway := sin(t * 1.6 + center.x * 0.01) * 0.04 if stage != "seed" else 0.0
 	var bloom := base + Vector2(0, -h * 0.72)
 	var mature := growth >= 0.999
+	var tint := variant_tint(spec[0]) if variant > 0 else Color.WHITE
+	var aura := variant_tint(spec[0]).lerp(Color(1, 0.95, 0.7), 0.55)
 	if lv >= 6 and mature:   # soft golden glow behind the flower
 		ci.draw_circle(bloom, size * (0.46 + 0.02 * (lv - 6)), Color(1.0, 0.88, 0.4, 0.14 + 0.03 * (lv - 6)))
+	if variant > 0 and mature:   # pulsing halo behind a variant
+		var pulse := 0.5 + 0.5 * sin(t * 2.2 + center.x * 0.02)
+		ci.draw_circle(bloom, size * 0.6, Color(aura.r, aura.g, aura.b, 0.12 + 0.07 * pulse))
+		ci.draw_circle(bloom, size * 0.4, Color(aura.r, aura.g, aura.b, 0.16 + 0.1 * pulse))
 	ci.draw_set_transform(base, sway, Vector2.ONE)
-	ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false)
+	ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, tint)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if lv >= 5 and mature:
 		var n := 6 + maxi(0, lv - 5) * 2
 		for i in n:
 			var sa := TAU * i / float(n) + t * (1.0 + 0.1 * (lv - 5))
 			ci.draw_circle(bloom + Vector2(cos(sa), sin(sa)) * size * 0.42, 3.5, Color(1, 1, 1, 0.85))
+	if variant > 0 and mature:   # four-point twinkles circling a variant
+		for q in 3:
+			var ang := float(q) * 2.09 + t * 0.7
+			var sp := bloom + Vector2(cos(ang), sin(ang) * 0.85) * size * 0.46
+			var tw := maxf(0.0, sin(t * 3.0 + float(q) * 2.1))
+			var rr := size * 0.07 * (0.4 + tw)
+			var sc := Color(1, 0.97, 0.8, 0.3 + 0.7 * tw)
+			ci.draw_line(sp - Vector2(rr, 0), sp + Vector2(rr, 0), sc, 2.0, true)
+			ci.draw_line(sp - Vector2(0, rr), sp + Vector2(0, rr), sc, 2.0, true)
 	if lv >= 8 and mature:   # gold ring
 		ci.draw_arc(bloom, size * 0.5, 0.0, TAU, 40, Color(1.0, 0.84, 0.3, 0.8), 3.0, false)
 	if lv >= 10 and mature:  # crown mark
@@ -62,8 +85,8 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 
 
 ## growth 0..1 (sprout -> flower). `t` is time in seconds for a gentle sway.
-static func draw(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float) -> void:
-	if draw_art(ci, center, size, level, growth, t):
+static func draw(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float, variant: int = 0) -> void:
+	if draw_art(ci, center, size, level, growth, t, variant):
 		return
 	var lv := clampi(level, 1, 5)
 	var sway := sin(t * 1.6 + center.x * 0.01) * 0.05

@@ -50,30 +50,38 @@ func _build() -> void:
 	sub.size = Vector2(660, 44)
 	add_child(sub)
 
-	var top := SignPanel.new()
-	top.position = Vector2(14, 12 + _top)
-	top.size = Vector2(692, 100)
-	top.frame = 9.0
-	top.radius = 36.0
-	top.leaves = false
+	# resource res_box: same height and baseline as the two round buttons on its right
+	var top := Panel.new()
+	var res_box := StyleBoxFlat.new()
+	res_box.bg_color = Color(Color("FBF3DF"), 0.94)
+	res_box.border_color = Color("A86F3E")
+	res_box.set_border_width_all(6)
+	res_box.set_corner_radius_all(38)
+	res_box.anti_aliasing = true
+	res_box.shadow_color = Color(0, 0, 0, 0.18)
+	res_box.shadow_size = 6
+	res_box.shadow_offset = Vector2(0, 3)
+	top.add_theme_stylebox_override("panel", res_box)
+	top.position = Vector2(20, 24 + _top)
+	top.size = Vector2(424, 76)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
+	var row_y := 24.0 + _top
 	_coins = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_coins.position = Vector2(70, 32 + _top)
-	var ci := UIKit.icon("coin", 44.0)
+	_coins.position = Vector2(90, row_y)
+	var ci := UIKit.icon("coin", 46.0)
 	if ci != null:
-		ci.position = Vector2(62, 36 + _top)
+		ci.position = Vector2(34, row_y + 15)
 		add_child(ci)
-		_coins.position.x = 112
-	_coins.size = Vector2(200, 52)
+	_coins.size = Vector2(130, 76)
 	add_child(_coins)
 	_seeds = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_seeds.position = Vector2(270, 32 + _top)
-	var si := UIKit.icon("seed", 44.0)
+	_seeds.position = Vector2(292, row_y)
+	var si := UIKit.icon("seed", 46.0)
 	if si != null:
-		si.position = Vector2(262, 36 + _top)
+		si.position = Vector2(236, row_y + 15)
 		add_child(si)
-		_seeds.position.x = 312
-	_seeds.size = Vector2(200, 52)
+	_seeds.size = Vector2(140, 76)
 	add_child(_seeds)
 	var how := UIKit.button("?", Vector2(76, 76), Palette.PAPER, Palette.INK, 36)
 	how.position = Vector2(462, 24 + _top)

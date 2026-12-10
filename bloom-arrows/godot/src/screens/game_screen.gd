@@ -147,9 +147,21 @@ func _show_tip(id: String) -> void:
 	var tip := Tips.tip(id)
 	_paused = true
 	_dragging = false
-	var ov := _overlay_base(tip["title"], Palette.INK, 370.0, 580.0, func():
+	var dismiss := func():
 		meta.mark_seen(id)
-		_resume())
+		_resume()
+	var ov := _overlay_base(tip["title"], Palette.INK, 370.0, 580.0, dismiss)
+	# A tip card appears by itself right before play, so a tap ANYWHERE (card included) closes it.
+	var catcher := Control.new()
+	catcher.name = "TipCatcher"
+	catcher.size = _overlay.size
+	catcher.mouse_filter = Control.MOUSE_FILTER_STOP
+	catcher.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed):
+			dismiss.call())
+	_overlay.add_child(catcher)
+	var hint := PopupStyle.line(ov, Loc.t("화면을 누르면 닫혀요"), 896, 24, Color(Palette.INK, 0.6))
+	hint.size.y = 40
 	var sample := TileSample.new()
 	sample.position = Vector2(80, 540)
 	sample.size = Vector2(560, 140)

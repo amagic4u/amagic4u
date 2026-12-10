@@ -100,6 +100,13 @@ func test_tip_is_acknowledged_by_outside_tap() -> void:
 	d[0].gui_input.emit(_press(Vector2(6, 6)))
 	check(gs.meta.has_seen("bomb") and not gs._paused, "outside tap marks the tip seen and resumes")
 	gs.free()
+	gs = _game(15)
+	gs._show_tip("bomb")
+	var catcher: Control = gs._overlay.find_child("TipCatcher", true, false)
+	check(catcher != null, "tip has a full-screen tap catcher")
+	catcher.gui_input.emit(_press(Vector2(360, 600)))   # on the card itself
+	check(gs.meta.has_seen("bomb") and not gs._paused and gs._overlay == null, "a tap on the card closes the tip too")
+	gs.free()
 
 
 func test_how_to_returns_to_pause_and_hint_shop_resumes() -> void:

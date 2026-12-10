@@ -186,7 +186,7 @@ func _build_ui() -> void:
 	var portrait := Gardener.new()
 	portrait.position = HudLayout.PORTRAIT_CENTER + Vector2(0, _top)
 	add_child(portrait)
-	var pause := UIKit.button("II", Vector2(84, 84), Palette.PAPER, Palette.INK, 34)
+	var pause := UIKit.button("", Vector2(84, 84), Palette.PAPER, Palette.INK, 34)
 	if ArtLib.has("btn_round"):
 		for st in ["normal", "hover", "pressed", "disabled"]:
 			var sb := ArtLib.nine("btn_round", 0, 0, 0, 0)
@@ -194,6 +194,7 @@ func _build_ui() -> void:
 				sb.modulate_color = Color(0.86, 0.86, 0.86)
 			pause.add_theme_stylebox_override(st, sb)
 	pause.position = Vector2(620, 1130 + _by)
+	Glyph.attach(pause, Glyph.Kind.PAUSE)
 	pause.pressed.connect(_on_pause)
 	add_child(pause)
 

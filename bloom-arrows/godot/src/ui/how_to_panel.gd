@@ -51,11 +51,15 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	note.size = Vector2(rect.size.x, 70)
 	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	holder.add_child(note)
-	var prev := UIKit.button(Loc.t("이전"), Vector2(150, 72), Palette.PAPER, Palette.INK, 28)
+	var prev := UIKit.button("", Vector2(150, 72), Palette.PAPER, Palette.INK, 28)
 	prev.position = Vector2(0, row_y)
+	prev.name = "PrevButton"
+	Glyph.attach(prev, Glyph.Kind.CHEV_L)
 	holder.add_child(prev)
-	var next := UIKit.button(Loc.t("다음"), Vector2(150, 72), Palette.PAPER, Palette.INK, 28)
+	var next := UIKit.button("", Vector2(150, 72), Palette.PAPER, Palette.INK, 28)
 	next.position = Vector2(rect.size.x - 150, row_y)
+	next.name = "NextButton"
+	Glyph.attach(next, Glyph.Kind.CHEV_R)
 	holder.add_child(next)
 	var dots := _Dots.new()
 	dots.position = Vector2(150, row_y)

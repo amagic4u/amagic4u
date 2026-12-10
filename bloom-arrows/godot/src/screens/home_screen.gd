@@ -86,11 +86,12 @@ func _build() -> void:
 	_seeds.size = Vector2(140, 76)
 	add_child(_seeds)
 	var how := UIKit.button("?", Vector2(76, 76), Palette.PAPER, Palette.INK, 36)
-	how.position = Vector2(720.0 - Metrics.EDGE - 150.0 - Metrics.GAP_S - 76.0, 24 + _top)
+	how.position = Vector2(720.0 - Metrics.EDGE - 84.0 - Metrics.GAP_S - 76.0, 24 + _top)
 	how.pressed.connect(_show_how_to)
 	add_child(how)
-	var gear := UIKit.button(Loc.t("설정"), Vector2(150, 76), Palette.PAPER, Palette.INK, 28)
-	gear.position = Vector2(720.0 - Metrics.EDGE - 150.0, 24 + _top)
+	var gear := Glyph.picture_button("btn_settings", 84.0)   # painted gear, round like the "?" next to it
+	gear.name = "SettingsButton"
+	gear.position = Vector2(720.0 - Metrics.EDGE - 84.0, 20 + _top)
 	gear.pressed.connect(_show_settings)
 	add_child(gear)
 

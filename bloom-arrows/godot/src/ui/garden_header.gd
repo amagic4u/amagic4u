@@ -17,8 +17,9 @@ func setup(top: float, title: String, right_text: String, on_back: Callable, on_
 	position = Vector2.ZERO
 	size = Vector2(720, 120 + top)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var back := UIKit.button("‹", Vector2(BTN, BTN), Palette.PAPER, Palette.INK, 44)
+	var back := UIKit.button("", Vector2(BTN, BTN), Palette.PAPER, Palette.INK, 44)
 	back.position = Vector2(20, 24 + top)
+	Glyph.attach(back, Glyph.Kind.CHEV_L)
 	back.pressed.connect(on_back)
 	add_child(back)
 	right = UIKit.button(right_text, Vector2(RIGHT_W, BTN), Palette.PAPER, Palette.INK, 28)

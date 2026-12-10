@@ -103,12 +103,14 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int, start_variant: 
 	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_info)
 
-	_prev = UIKit.button("◀", Vector2(110, 90), Palette.PAPER, Palette.INK, 36)
+	_prev = UIKit.button("", Vector2(110, 90), Palette.PAPER, Palette.INK, 36)
 	_prev.position = Vector2(Metrics.EDGE + Metrics.GAP_S, nav_y)
+	Glyph.attach(_prev, Glyph.Kind.CHEV_L)
 	_prev.pressed.connect(func(): _go(-1))
 	add_child(_prev)
-	_next = UIKit.button("▶", Vector2(110, 90), Palette.PAPER, Palette.INK, 36)
+	_next = UIKit.button("", Vector2(110, 90), Palette.PAPER, Palette.INK, 36)
 	_next.position = Vector2(720.0 - Metrics.EDGE - Metrics.GAP_S - 110.0, nav_y)
+	Glyph.attach(_next, Glyph.Kind.CHEV_R)
 	_next.pressed.connect(func(): _go(1))
 	add_child(_next)
 	_lv_label = _outlined(UIKit.label("", 44, Color("FFF8E6")), 8)

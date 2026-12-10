@@ -143,9 +143,9 @@ func test_how_to_buttons_share_one_look() -> void:
 	TestCase.tree.root.add_child(holder)
 	HowToPanel.build(holder, Rect2(0, 0, 520, 700))
 	var btns: Array[Button] = []
-	for c in holder.find_children("*", "Button", true, false):
-		if (c as Button).text in ["이전", "다음"]:
-			btns.append(c)
+	for n in ["PrevButton", "NextButton"]:
+		btns.append(holder.find_child(n, true, false) as Button)
+	check(btns[0].get_child_count() > 0 and btns[0].text == "", "prev is a symbol button")
 	eq(btns.size(), 2)
 	if btns.size() == 2:
 		var a := btns[0].get_theme_stylebox("normal")

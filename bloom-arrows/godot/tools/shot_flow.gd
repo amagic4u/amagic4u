@@ -16,6 +16,8 @@ func _init() -> void:
 		meta.profile.seeds = 5
 		meta.profile.coins = 340
 		meta.profile.highest_cleared = 7
+		if what == "home_box":
+			meta.profile.highest_cleared = 14
 	match what:
 		"garden_full":
 			for i in 7:

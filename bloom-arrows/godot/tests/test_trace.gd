@@ -20,6 +20,13 @@ func test_normal_end_reports_nothing() -> void:
 	check(Trace.previous_crash_tail() == "", "quit is a normal end")
 
 
+func test_background_kill_is_not_a_crash() -> void:
+	_write_prev("1 start\n2 notif 2017 paused=true\n3 pause\n4 notif 2015 paused=true\n")
+	check(Trace.previous_crash_tail() == "", "notifs after pause are normal")
+	_write_prev("1 start\n2 snd rm post\n3 notif 1005 paused=false\n")
+	check(Trace.previous_crash_tail() != "", "no pause mark means abnormal")
+
+
 func test_tail_is_limited() -> void:
 	var s := ""
 	for i in 100:

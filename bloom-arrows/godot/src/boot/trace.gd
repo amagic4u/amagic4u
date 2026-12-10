@@ -52,7 +52,12 @@ static func previous_crash_tail() -> String:
 	var lines := FileAccess.get_file_as_string(PREV).strip_edges().split("\n")
 	if lines.size() < 2:
 		return ""
-	var last: String = lines[lines.size() - 1]
+	# the app may be killed while in the background (e.g. an update install): focus "notif" lines after
+	# a pause mark are not a crash
+	var idx := lines.size() - 1
+	while idx > 0 and (lines[idx] as String).contains(" notif "):
+		idx -= 1
+	var last: String = lines[idx]
 	if last.ends_with(" pause") or last.ends_with(" quit"):
 		return ""
 	return "\n".join(lines.slice(maxi(0, lines.size() - TAIL_LINES)))

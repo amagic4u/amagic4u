@@ -415,7 +415,8 @@ func _drag_to(pt: Vector2) -> void:
 	if _path.size() >= 2 and c == _path[-2]:
 		_path.pop_back()  # backtrack cancels the last step
 		audio.play_step(_path.size() - 1, _path_color())
-	elif not _path.has(c) and PathRules.is_step_allowed(session.board, _path[-1], c):
+	elif not _path.has(c) and PathRules.is_step_allowed(session.board, _path[-1], c) \
+			and PathRules.validate_path(session.board, _path + [c], false) == PathRules.Result.VALID:
 		_path.append(c)
 		if _path.size() == Combo.BLOOM_LENGTH:
 			mascot.react(Mascot.Mood.HAPPY, "블룸 간다!", 1.0)

@@ -72,6 +72,7 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	view.setup(session.board, Vector2(24, BOARD_ORIGIN_Y + _board_dy), 672.0)
 	fx = Fx.new()
 	fx.reduced = meta != null and meta.profile.reduced_effects
+	view.reduced = fx.reduced
 	add_child(fx)
 	_flash = ColorRect.new()
 	_flash.color = Color(1, 1, 1, 0)

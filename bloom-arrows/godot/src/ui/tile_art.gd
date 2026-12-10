@@ -108,7 +108,8 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 		ci.draw_set_transform(center, 0.0, Vector2(s * 1.04, s * 1.04))
 		var ring := _poly("tile").duplicate()
 		ring.append(ring[0])
-		ci.draw_polyline(ring, _a(Palette.PAPER, alpha), 0.035, false)
+		ci.draw_polyline(ring, _a(Color("FFD54A"), alpha), 0.085, false)   # bright gold rim + white edge: unmistakable selection
+		ci.draw_polyline(ring, _a(Color.WHITE, alpha), 0.03, false)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -135,7 +136,8 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 		ci.draw_set_transform(center, 0.0, Vector2(s * 1.04, s * 1.04))
 		var ring := _poly("tile").duplicate()
 		ring.append(ring[0])
-		ci.draw_polyline(ring, _a(Palette.PAPER, alpha), 0.035, false)
+		ci.draw_polyline(ring, _a(Color("FFD54A"), alpha), 0.085, false)   # bright gold rim + white edge: unmistakable selection
+		ci.draw_polyline(ring, _a(Color.WHITE, alpha), 0.03, false)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -157,38 +159,60 @@ static func _draw_arrow_tile(ci: CanvasItem, center: Vector2, s: float, t: Tile,
 	_draw_item(ci, center, s, t.color_id, base, alpha)
 
 
+const ITEM_FILL := Color("FFF4D6")      # bright cream body: reads on every tile colour and matches the painted wood
+const ITEM_OUTLINE := Color("4A2E1C")   # warm dark brown outline instead of a black silhouette
+
+
+## Draws the polygons as one merged shape: outline pass first (so overlapping parts share a single outline), then the fill.
+static func _item_shape(ci: CanvasItem, polys: Array, fill: Color, outline: Color, alpha: float) -> void:
+	var line := _a(outline, alpha)
+	for p in polys:
+		ci.draw_colored_polygon(p, line)
+		ci.draw_polyline(_closed(p), line, 0.07, false)   # no AA: feathering would be scaled up with the transform
+	var body := _a(fill, alpha)
+	for p in polys:
+		ci.draw_colored_polygon(p, body)
+
+
 ## Garden item in the middle of a plain tile. Five different silhouettes (seed, sprout, leaf, flower, berry)
 ## tell the colours apart without colour vision, so no corner badge is needed.
-static func _draw_item(ci: CanvasItem, center: Vector2, s: float, color_id: int, base: Color, alpha: float) -> void:
-	var ink := Palette.glyph_color(base)
-	if ArtLib.has("tile_c0") and ink == Palette.INK:
-		ink = Color("2B1E16")   # warm dark brown instead of blue-black, matches the painted wood
-	var ink_a := _a(ink, alpha * 0.95)
-	var cut := _a(base, alpha)   # detail lines are cut out in the tile colour
+## Look: dark-brown outline, bright cream fill, small white highlight, brown detail lines.
+static func _draw_item(ci: CanvasItem, center: Vector2, s: float, color_id: int, _base: Color, alpha: float) -> void:
+	var line := _a(ITEM_OUTLINE, alpha)
+	var shine := _a(Color.WHITE, alpha * 0.9)
 	ci.draw_set_transform(center + Vector2(0.0, 0.02) * s, 0.0, Vector2(s, s) * 1.0)
 	match posmod(color_id, 5):
 		0:   # seed: plump round seed with a highlight (no point, so it never looks like the leaf)
-			ci.draw_colored_polygon(_ellipse(0.2, 0.26, deg_to_rad(30.0), Vector2.ZERO), ink_a)
-			ci.draw_colored_polygon(_ellipse(0.045, 0.09, deg_to_rad(30.0), Vector2(-0.07, -0.08)), cut)
+			_item_shape(ci, [_ellipse(0.2, 0.26, deg_to_rad(30.0), Vector2.ZERO)], ITEM_FILL, ITEM_OUTLINE, alpha)
+			ci.draw_polyline(PackedVector2Array([Vector2(0.02, -0.17), Vector2(0.0, 0.0), Vector2(0.03, 0.17)]), line, 0.03, false)   # seam
+			ci.draw_colored_polygon(_ellipse(0.04, 0.085, deg_to_rad(30.0), Vector2(-0.09, -0.09)), shine)
 		1:   # sprout: stem and two leaves
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(-0.035, 0.32), Vector2(-0.035, -0.04), Vector2(0.035, -0.04), Vector2(0.035, 0.32)]), ink_a)
-			ci.draw_colored_polygon(_blob(0.36, 0.2, deg_to_rad(-25.0), Vector2(-0.17, -0.1)), ink_a)
-			ci.draw_colored_polygon(_blob(0.36, 0.2, deg_to_rad(25.0), Vector2(0.17, -0.22)), ink_a)
+			_item_shape(ci, [
+				PackedVector2Array([Vector2(-0.04, 0.32), Vector2(-0.04, -0.04), Vector2(0.04, -0.04), Vector2(0.04, 0.32)]),
+				_blob(0.36, 0.2, deg_to_rad(-25.0), Vector2(-0.17, -0.1)),
+				_blob(0.36, 0.2, deg_to_rad(25.0), Vector2(0.17, -0.22)),
+			], ITEM_FILL, ITEM_OUTLINE, alpha)
+			ci.draw_colored_polygon(_ellipse(0.045, 0.02, deg_to_rad(-25.0), Vector2(-0.22, -0.12)), shine)
 		2:   # leaf: one tall pointed leaf with a vein and side veins
-			ci.draw_colored_polygon(_blob(0.74, 0.46, deg_to_rad(-90.0), Vector2.ZERO), ink_a)
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(-0.015, -0.28), Vector2(-0.015, 0.3), Vector2(0.015, 0.3), Vector2(0.015, -0.28)]), cut)
+			_item_shape(ci, [_blob(0.74, 0.46, deg_to_rad(-90.0), Vector2.ZERO)], ITEM_FILL, ITEM_OUTLINE, alpha)
+			ci.draw_line(Vector2(0.0, -0.28), Vector2(0.0, 0.3), line, 0.03, false)
 			for k in [-1.0, 1.0]:
-				ci.draw_colored_polygon(PackedVector2Array([Vector2(0.0, 0.02), Vector2(k * 0.14, -0.1), Vector2(k * 0.15, -0.075), Vector2(0.0, 0.05)]), cut)
-		3:   # flower: five petals around a hole
+				ci.draw_line(Vector2(0.0, 0.04), Vector2(k * 0.14, -0.09), line, 0.025, false)
+		3:   # flower: five petals around a golden centre
+			var petals: Array = []
 			for i in 5:
 				var a := TAU * i / 5.0 - PI / 2.0
-				ci.draw_colored_polygon(_circle(0.135, 14, Vector2(cos(a), sin(a)) * 0.2), ink_a)
-			ci.draw_colored_polygon(_circle(0.085, 12), cut)
+				petals.append(_circle(0.135, 14, Vector2(cos(a), sin(a)) * 0.2))
+			_item_shape(ci, petals, ITEM_FILL, ITEM_OUTLINE, alpha)
+			ci.draw_colored_polygon(_circle(0.095, 14), line)
+			ci.draw_colored_polygon(_circle(0.07, 14), _a(Color("FFC83D"), alpha))
 		_:   # berry: round fruit with stem and a small leaf
-			ci.draw_colored_polygon(_circle(0.25, 20, Vector2(0.0, 0.07)), ink_a)
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(-0.03, -0.16), Vector2(-0.01, -0.32), Vector2(0.04, -0.32), Vector2(0.03, -0.16)]), ink_a)
-			ci.draw_colored_polygon(_blob(0.24, 0.12, deg_to_rad(-20.0), Vector2(0.14, -0.27)), ink_a)
-			ci.draw_colored_polygon(_circle(0.05, 8, Vector2(-0.09, 0.0)), cut)
+			_item_shape(ci, [
+				_circle(0.25, 20, Vector2(0.0, 0.07)),
+				PackedVector2Array([Vector2(-0.035, -0.12), Vector2(-0.01, -0.32), Vector2(0.045, -0.32), Vector2(0.035, -0.12)]),
+				_blob(0.24, 0.12, deg_to_rad(-20.0), Vector2(0.14, -0.27)),
+			], ITEM_FILL, ITEM_OUTLINE, alpha)
+			ci.draw_colored_polygon(_circle(0.05, 8, Vector2(-0.09, 0.0)), shine)
 
 
 static func _ellipse(rx: float, ry: float, rot: float, center: Vector2) -> PackedVector2Array:

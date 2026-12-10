@@ -10,6 +10,9 @@ var origin := Vector2.ZERO   # top-left of the board panel
 var cell := 104.0
 var pad := 14.0
 var hint_cells: Array[Vector2i] = []
+var reduced := false         # reduced effects: no pulsing candidates
+var _next: Dictionary = {}   # Vector2i -> true: cells the current drag may step to next
+var _clock := 0.0
 var _ghosts: Array = []    # {pos: Vector2, tile: Tile, t: float}
 var _pop_in: Dictionary = {}  # Vector2i -> elapsed seconds
 const GHOST_TIME := 0.28
@@ -43,7 +46,8 @@ func _process(delta: float) -> void:
 		_pop_in[k] += delta
 		if _pop_in[k] >= POP_TIME + GHOST_TIME * 0.5:
 			_pop_in.erase(k)
-	alive = not _ghosts.is_empty() or not _pop_in.is_empty()
+	_clock += delta
+	alive = not _ghosts.is_empty() or not _pop_in.is_empty() or (not path.is_empty() and not reduced)
 	queue_redraw()
 	if not alive:
 		set_process(false)
@@ -86,6 +90,18 @@ func point_to_cell(pt: Vector2) -> Vector2i:
 
 func set_path(p: Array[Vector2i]) -> void:
 	path = p
+	_next.clear()
+	if not path.is_empty() and board != null:
+		var last: Vector2i = path[path.size() - 1]
+		for n in PathRules.next_candidates(board, last):
+			if path.has(n) or board.get_tile(n).type == Tile.Type.EMPTY:
+				continue
+			var trial: Array = path.duplicate()
+			trial.append(n)
+			if PathRules.validate_path(board, trial, false) == PathRules.Result.VALID:
+				_next[n] = true
+		if not reduced:
+			set_process(true)
 	queue_redraw()
 
 
@@ -109,14 +125,19 @@ func _draw() -> void:
 			var p := Vector2i(x, y)
 			var t := board.get_tile(p)
 			var scale := 1.0
+			var alpha := 1.0
 			if _pop_in.has(p):
 				var k := clampf((_pop_in[p] - GHOST_TIME * 0.5) / POP_TIME, 0.0, 1.0)
 				scale = 0.2 + 0.8 * (1.0 - pow(1.0 - k, 3.0)) if _pop_in[p] > GHOST_TIME * 0.5 else 0.0
 			elif on_path.has(p):
-				scale = 1.08
+				scale = 1.1
 			elif not path.is_empty():
-				scale = 0.94
-			TileArt.draw_tile(self, cell_center(p), cell * 0.94, t, {"scale": scale, "selected": on_path.has(p)})
+				if _next.has(p):   # the tiles the finger may go to next stay bright and breathe a little
+					scale = 1.0 if reduced else 1.0 + 0.035 * sin(_clock * 7.0)
+				else:
+					scale = 0.92
+					alpha = 0.6
+			TileArt.draw_tile(self, cell_center(p), cell * 0.94, t, {"scale": scale, "alpha": alpha, "selected": on_path.has(p)})
 	for g in _ghosts:
 		var k: float = maxf(0.0, g["t"]) / GHOST_TIME
 		TileArt.draw_tile(self, g["pos"], cell * 0.94, g["tile"], {"scale": 1.0 + 0.25 * k, "alpha": 1.0 - k, "shadow": false})
@@ -125,26 +146,38 @@ func _draw() -> void:
 		draw_arc(cell_center(h), cell * 0.5, 0.0, TAU, 28, Color(1, 1, 1, 0.9), 4.0, true)
 
 
+func _path_color() -> Color:
+	var id := PathRules.resolve_path_color(board, path) if board != null else -1
+	return Palette.tile_color(id) if id >= 0 else Palette.PAPER
+
+
+## Thick ribbon: dark-brown outline, white halo, tile-coloured core. Readable on every tile colour and the wood frame.
 func _draw_path() -> void:
 	if path.size() < 1:
 		return
-	var w := cell * 0.11
+	var w := cell * 0.17
+	var core := _path_color()
 	if path.size() >= 2:
 		var pts := PackedVector2Array()
 		for p in path:
 			pts.append(cell_center(p))
-		draw_polyline(pts, Color(Palette.INK, 0.85), w + 7.0, true)
-		for q in pts:
-			draw_circle(q, (w + 7.0) * 0.5, Color(Palette.INK, 0.85))
-		draw_polyline(pts, Palette.PAPER, w, true)
-		for q in pts:
-			draw_circle(q, w * 0.5, Palette.PAPER)
-	var s0 := cell_center(path[0])
-	draw_circle(s0, cell * 0.11, Palette.INK)
-	draw_circle(s0, cell * 0.075, Palette.PAPER)
-	var last := cell_center(path[path.size() - 1])
-	draw_circle(last, cell * 0.13, Palette.INK)
-	draw_circle(last, cell * 0.095, Palette.PAPER)
+		_stroke(pts, w + 12.0, Color(TileArt.ITEM_OUTLINE, 0.9))
+		_stroke(pts, w + 3.0, Color.WHITE)
+		_stroke(pts, w * 0.5, core)
+	var s0 := cell_center(path[0])   # start: ring
+	draw_circle(s0, cell * 0.17, TileArt.ITEM_OUTLINE)
+	draw_circle(s0, cell * 0.14, Color.WHITE)
+	draw_circle(s0, cell * 0.075, core)
+	var last := cell_center(path[path.size() - 1])   # end: bigger solid dot, the finger tip
+	draw_circle(last, cell * 0.2, TileArt.ITEM_OUTLINE)
+	draw_circle(last, cell * 0.17, Color.WHITE)
+	draw_circle(last, cell * 0.11, core)
+
+
+func _stroke(pts: PackedVector2Array, width: float, col: Color) -> void:
+	draw_polyline(pts, col, width, true)
+	for q in pts:
+		draw_circle(q, width * 0.5, col)
 
 
 func _rounded(r: Rect2, radius: float, col: Color) -> void:

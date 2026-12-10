@@ -77,6 +77,14 @@ func _init() -> void:
 			b.set_tile(c, Tile.arrow(1))
 		gs4.view.queue_redraw()
 		await process_frame
+		if a.size() > 3 and a[3] == "drag":   # a half-drawn path: shows ribbon, dimmed tiles and next candidates
+			var part: Array[Vector2i] = []
+			part.assign(cells.slice(0, 3))
+			gs4._dragging = true
+			gs4._path.assign(part)
+			gs4.view.set_path(gs4._path)
+			for i in 6:
+				await process_frame
 		if a.size() > 3 and a[3] == "do":
 			gs4._path.assign(cells)
 			gs4._commit()

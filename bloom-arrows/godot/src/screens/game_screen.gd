@@ -320,8 +320,19 @@ static func _glyph_word(color_id: int) -> String:
 
 
 func _input(event: InputEvent) -> void:
+	if _paused and not _ended and (_overlay == null or not is_instance_valid(_overlay)):
+		# Self-heal: paused with no menu on screen means the flag got stuck (phone report: touch dead until pause > resume).
+		Trace.mark("heal stuck pause")
+		_paused = false
+		audio.duck(false)
 	if _paused or _ended or view == null:
+		if event is InputEventMouseButton and event.pressed:
+			Trace.mark("press ignored paused=%s ended=%s view=%s" % [_paused, _ended, view != null])
 		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and _dragging:
+		_dragging = false   # a release was lost (touch cancelled by a screen change): start clean
+		_path = []
+		view.set_path(_path)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			var c := view.point_to_cell(event.position - position)

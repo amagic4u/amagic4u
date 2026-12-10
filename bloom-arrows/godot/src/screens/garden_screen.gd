@@ -25,6 +25,8 @@ var _lay: Dictionary = {}
 var _top := 0.0
 var _by := 0.0
 var _dy := 0.0   # grid shift
+var _bed := BED  # plot size, shrunk on short screens so 4 rows fit between the header and the buttons
+var _gx := 40.0  # grid left edge
 
 
 func start(p_meta: MetaService, p_audio: GameAudio) -> void:
@@ -34,7 +36,14 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_lay = Layout.apply(self)
 	_top = _lay["top"]
 	_by = float(_lay["h"]) - Layout.MIN_H - float(_lay["bottom"])
-	_dy = (float(_lay["h"]) - Layout.MIN_H) * 0.4 + _top
+	# rows must fit between the header band (bottom = 206 + top) and the button row (top = 1130 + _by)
+	var grid_top := 222.0 + _top
+	var grid_bottom := 1130.0 + _by - 16.0
+	_bed = clampf((grid_bottom - grid_top - 3.0 * GAP) / 4.0, 120.0, BED)
+	var grid_h := 4.0 * _bed + 3.0 * GAP
+	var spare := maxf(0.0, grid_bottom - grid_top - grid_h)
+	_dy = grid_top - ORIGIN.y + spare * 0.5
+	_gx = (720.0 - (3.0 * _bed + 2.0 * GAP)) * 0.5
 	add_child(Backdrop.new())
 	var band := SignPanel.new()
 	band.position = Vector2(14, 12 + _top)
@@ -117,7 +126,7 @@ func _process(delta: float) -> void:
 
 
 func slot_rect(i: int) -> Rect2:
-	return Rect2(ORIGIN + Vector2(0, _dy) + Vector2((i % COLS) * (BED + GAP), (i / COLS) * (BED + GAP)), Vector2(BED, BED))
+	return Rect2(Vector2(_gx, ORIGIN.y + _dy) + Vector2((i % COLS) * (_bed + GAP), (i / COLS) * (_bed + GAP)), Vector2(_bed, _bed))
 
 
 func _input(event: InputEvent) -> void:
@@ -236,7 +245,7 @@ class _Grid:
 				continue
 			var mature := g.is_mature(i, now)
 			var growth := 1.0 if mature else clampf(1.0 - g.remaining(i, now) / GardenState.GROW_SECONDS, 0.0, 0.95)
-			FlowerArt.draw(self, c + Vector2(0, 14), BED * 0.6, int(slot["level"]), growth, s._t)
+			FlowerArt.draw(self, c + Vector2(0, 14), r.size.x * 0.6, int(slot["level"]), growth, s._t)
 			if mature:
 				var lvl := UIKit.font()
 				var pos := r.position + Vector2(0, r.size.y - 9)
@@ -251,5 +260,5 @@ class _Grid:
 				var ring := PackedVector2Array()
 				for k in 25:
 					var a := TAU * k / 24.0
-					ring.append(c + Vector2(cos(a), sin(a)) * (BED * 0.47))
+					ring.append(c + Vector2(cos(a), sin(a)) * (r.size.x * 0.47))
 				draw_polyline(ring, Color.WHITE, 5.0, true)

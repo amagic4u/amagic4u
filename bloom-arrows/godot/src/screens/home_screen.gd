@@ -13,6 +13,7 @@ var audio: GameAudio
 var mascot: Mascot
 var _overlay: Control
 var _lay: Dictionary = {}
+var _card_y := 0.0   # top of the open popup card (content is positioned relative to it)
 var _top := 0.0
 var _mid := 0.0   # vertical shift of centre content
 var _by := 0.0    # vertical shift of bottom content
@@ -217,6 +218,7 @@ func _panel(title: String, height: float) -> Control:
 	_overlay.add_child(dim)
 	var card := SignPanel.new()
 	card.position = Vector2(40, (float(_lay["h"]) - height) / 2.0)
+	_card_y = card.position.y
 	card.size = Vector2(640, height)
 	card.ropes = true
 	card.ribbon_y = 14.0
@@ -255,8 +257,8 @@ func close_overlay() -> void:
 
 
 func _show_missions() -> void:
-	var ov := _panel("오늘의 미션", 760)
-	var y := 400.0
+	var ov := _panel("오늘의 미션", 800)
+	var y := _card_y + 140.0
 	var items: Array = meta.profile.missions["items"]
 	for idx in items.size():
 		var it: Dictionary = items[idx]
@@ -288,7 +290,7 @@ func _show_missions() -> void:
 
 
 func _show_attendance() -> void:
-	var ov := _panel("7일 출석", 820)
+	var ov := _panel("7일 출석", 870)
 	var today := meta.today()
 	var next := Attendance.next_day(meta.profile.attendance, today)
 	var can := Attendance.can_claim(meta.profile.attendance, today)
@@ -297,7 +299,7 @@ func _show_attendance() -> void:
 		var col := d % 4
 		var row := d / 4
 		var r := Panel.new()
-		r.position = Vector2(66 + col * 150, 410 + row * 190)
+		r.position = Vector2(66 + col * 150, _card_y + 180.0 + row * 190)
 		r.size = Vector2(136, 170)
 		var got := d < done
 		var cur := can and d == next - 1
@@ -311,11 +313,11 @@ func _show_attendance() -> void:
 		ov.add_child(l)
 		if got:
 			var ck := UIKit.label("✓", 44, Palette.GOOD)
-			ck.position = r.position + Vector2(0, -6)
-			ck.size = Vector2(136, 50)
+			ck.position = r.position + Vector2(92, 2)
+			ck.size = Vector2(40, 40)
 			ov.add_child(ck)
 	var claim := UIKit.button("오늘 출석 받기" if can else "내일 또 만나요", Vector2(420, 100), Palette.ACCENT, Palette.INK, 34)
-	claim.position = Vector2(150, 820)
+	claim.position = Vector2(150, _card_y + 590.0)
 	claim.disabled = not can
 	claim.pressed.connect(func():
 		Trace.mark("attendance claim pre")

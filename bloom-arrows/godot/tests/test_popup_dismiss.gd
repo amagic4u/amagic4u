@@ -83,6 +83,7 @@ func test_pause_resumes_on_outside_tap() -> void:
 	var gs := _game(15)
 	gs._on_pause()
 	_no_close_buttons(gs._overlay, "pause")
+	check(gs._overlay.mouse_filter == Control.MOUSE_FILTER_IGNORE and gs._overlay.get_child(1).mouse_filter == Control.MOUSE_FILTER_IGNORE, "the 720x1280 content box must not swallow taps meant for the dim")
 	var d := _outside_and_inside(gs)
 	d[0].gui_input.emit(_press(d[1]))
 	check(gs._paused, "tap on the card keeps the pause menu")

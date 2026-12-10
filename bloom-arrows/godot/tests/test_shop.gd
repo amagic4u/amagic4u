@@ -159,6 +159,20 @@ func test_how_to_buttons_share_one_look() -> void:
 	holder.free()
 
 
+func test_how_to_dots_stay_between_the_buttons() -> void:
+	for w in [484.0, 520.0, 540.0]:
+		var holder := Control.new()
+		TestCase.tree.root.add_child(holder)
+		HowToPanel.build(holder, Rect2(0, 0, w, 600))
+		var prev := holder.find_child("PrevButton", true, false) as Control
+		var next := holder.find_child("NextButton", true, false) as Control
+		var dots: Control = prev.get_parent().get_children().filter(func(c): return c.has_method("set_page"))[0]
+		check(dots != null and prev.position.x + prev.size.x <= dots.position.x, "dots start right of prev (w %d) %s %s %s" % [int(w), str(prev.position), str(prev.size), str(dots)])
+		check(dots.position.x + dots.size.x <= next.position.x, "dots end left of next (w %d)" % int(w))
+		check(HowToPanel.page_count() * 22.0 <= dots.size.x, "all dots fit at a readable step (w %d)" % int(w))
+		holder.free()
+
+
 func _settings(meta: MetaService) -> Control:
 	var host := Control.new()
 	TestCase.tree.root.add_child(host)

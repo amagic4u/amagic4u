@@ -19,6 +19,10 @@ static func page(i: int) -> Dictionary:
 	}
 
 
+const BTN_W := 112.0   # prev / next buttons
+const DOT_GAP := 8.0
+
+
 static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: Callable = Callable()) -> void:
 	var holder := Control.new()
 	holder.position = rect.position
@@ -51,19 +55,19 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	note.size = Vector2(rect.size.x, 70)
 	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	holder.add_child(note)
-	var prev := UIKit.button("", Vector2(150, 72), Palette.PAPER, Palette.INK, 28)
+	var prev := UIKit.button("", Vector2(BTN_W, 72), Palette.PAPER, Palette.INK, 28)
 	prev.position = Vector2(0, row_y)
 	prev.name = "PrevButton"
 	Glyph.attach(prev, Glyph.Kind.CHEV_L)
 	holder.add_child(prev)
-	var next := UIKit.button("", Vector2(150, 72), Palette.PAPER, Palette.INK, 28)
-	next.position = Vector2(rect.size.x - 150, row_y)
+	var next := UIKit.button("", Vector2(BTN_W, 72), Palette.PAPER, Palette.INK, 28)
+	next.position = Vector2(rect.size.x - BTN_W, row_y)
 	next.name = "NextButton"
 	Glyph.attach(next, Glyph.Kind.CHEV_R)
 	holder.add_child(next)
 	var dots := _Dots.new()
-	dots.position = Vector2(150, row_y)
-	dots.size = Vector2(rect.size.x - 300.0, 72)
+	dots.position = Vector2(BTN_W + DOT_GAP, row_y)
+	dots.size = Vector2(rect.size.x - 2.0 * (BTN_W + DOT_GAP), 72)
 	dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(dots)
 	var story_btn := UIKit.button(Loc.t("이야기 보기"), Vector2(260, 72), Palette.PAPER, Palette.INK, 28)
@@ -118,7 +122,7 @@ class _Dots extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		var step := 30.0
+		var step := minf(30.0, size.x / float(maxi(count, 1)))   # shrinks so the dots never reach the buttons
 		var x0 := size.x * 0.5 - step * (count - 1) * 0.5
 		for k in count:
 			var c := Vector2(x0 + step * k, size.y * 0.5)

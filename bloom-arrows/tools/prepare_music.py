@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Turns the user-supplied music file into a seamless, loudness-normalised OGG loop for the game.
+Note: the game plays the loop as pre-decoded WAV (see godot/assets/audio/LICENSES.md for the ffmpeg conversion step after this script).
 Usage: tools/prepare_music.py <input.mp3> <output.ogg> [--bpm B] [--phase S] [--intro-bars N] [--loop-bars N] [--start S]
   Defaults reproduce bgm_marbles.ogg. --start cuts the source at S seconds (output begins there); --phase is the
   source time of a beat that begins a bar. Sunbeams: --bpm 96 --phase 97.53 --start 95.03 --intro-bars 0 --loop-bars 16

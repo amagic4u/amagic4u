@@ -5,7 +5,8 @@ extends RefCounted
 
 const BAND_X := Metrics.GAP_XS + 6.0   # 14
 const BAND_W := 692.0
-const BAND_H := 262.0
+const BAND_RISE := 28.0   # the paper starts this far above the first text row: its art has a soft top margin
+const BAND_H := 262.0 + BAND_RISE
 const PORTRAIT_CENTER := Vector2(70.0, 66.0)   # centre of the round portrait (radius ~60 with its frame)
 const TEXT_X := 136.0                           # left edge of the text column, right of the portrait
 const MOVES_X := 480.0                          # left edge of the moves block
@@ -14,7 +15,7 @@ const TEXT_W := MOVES_X - TEXT_X - Metrics.GAP_XS   # 336
 
 static func rects(top: float) -> Dictionary:
 	return {
-		"band": Rect2(BAND_X, 12.0 + top, BAND_W, BAND_H),
+		"band": Rect2(BAND_X, 12.0 + top - BAND_RISE, BAND_W, BAND_H),
 		"stage": Rect2(TEXT_X, 30.0 + top, TEXT_W, 40.0),
 		"score": Rect2(TEXT_X, 72.0 + top, TEXT_W, 36.0),
 		"goal": Rect2(TEXT_X, 112.0 + top, TEXT_W, 40.0),

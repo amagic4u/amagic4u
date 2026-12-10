@@ -172,7 +172,7 @@ func _show_tip(id: String) -> void:
 
 func _show_how_to() -> void:
 	var ov := _overlay_base(Loc.t("게임 방법"), Palette.INK, 310.0, 790.0, _on_pause)
-	HowToPanel.build(ov, Rect2(110, 480, 500, 580))
+	HowToPanel.build(ov, Rect2(118, 480, 484, 548))
 
 
 func _hud_label(text: String, px: int, col: Color, r: Rect2, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
@@ -734,6 +734,7 @@ func _overlay_base(title: String, _title_color: Color, card_y: float = 310.0, ca
 	if _overlay != null:
 		_overlay.queue_free()
 	_overlay = Control.new()
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.z_index = 6   # above mascot (5) and HUD, below effects (8)
 	_overlay.position = Vector2(-float(_lay["ox"]), 0)
 	_overlay.size = Vector2(_lay["w"], _lay["h"])
@@ -744,6 +745,7 @@ func _overlay_base(title: String, _title_color: Color, card_y: float = 310.0, ca
 	var content := Control.new()   # 720-wide column, vertically centred
 	content.position = Vector2(_lay["ox"], (float(_lay["h"]) - Layout.MIN_H) * 0.5)
 	content.size = Vector2(Layout.COLUMN_W, Layout.MIN_H)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE   # else this 720x1280 box eats taps meant for the dim (outside-tap dismiss)
 	_overlay.add_child(content)
 	var card := SignPanel.new()
 	card.position = Vector2(60, card_y)

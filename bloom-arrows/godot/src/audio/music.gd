@@ -32,8 +32,9 @@ const TRACKS := {
 
 # Imported/licensed-by-user music files. Loop points come from tools/prepare_music.py.
 const FILE_TRACKS := {
-	"marbles": {"path": "res://assets/audio/bgm_marbles.ogg", "loop_offset": 10.385},
-	"sunbeams": {"path": "res://assets/audio/bgm_sunbeams.ogg", "loop_offset": 2.5},   # 96 BPM, 16-bar loop
+	# Pre-decoded WAV (imported as QOA) with sample-exact loop points: no Ogg seek/decode at the loop restart.
+	"marbles": {"path": "res://assets/audio/bgm_marbles.wav", "loop_offset": 10.385, "length_frames": 1126453},
+	"sunbeams": {"path": "res://assets/audio/bgm_sunbeams.wav", "loop_offset": 2.5, "length_frames": 1874250},   # 96 BPM, 16-bar loop
 }
 # Per-track playback gain (linear) so every track sits at about -21 LUFS in game; SFX stay on top.
 const TRACK_GAIN := {"marbles": 0.71, "sunbeams": 0.71, "garden": 0.51, "calm": 0.40}
@@ -54,10 +55,11 @@ static func gain_for(name: String) -> float:
 
 static func get_stream(name: String) -> AudioStream:
 	if FILE_TRACKS.has(name):
-		var s := load(FILE_TRACKS[name]["path"]) as AudioStreamOggVorbis
+		var s := load(FILE_TRACKS[name]["path"]) as AudioStreamWAV
 		if s != null:
-			s.loop = true
-			s.loop_offset = FILE_TRACKS[name]["loop_offset"]
+			s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			s.loop_begin = roundi(float(FILE_TRACKS[name]["loop_offset"]) * float(s.mix_rate))
+			s.loop_end = int(FILE_TRACKS[name]["length_frames"])
 			return s
 		return get_track("garden")
 	return get_track(name)

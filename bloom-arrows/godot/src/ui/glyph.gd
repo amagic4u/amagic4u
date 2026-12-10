@@ -55,7 +55,7 @@ func _draw() -> void:
 	match kind:
 		Kind.CHEV_L, Kind.CHEV_R:
 			var d := -1.0 if kind == Kind.CHEV_L else 1.0
-			var h := u * 0.22
+			var h := u * 0.28
 			var pts := PackedVector2Array([c + Vector2(-d * h * 0.55, -h), c + Vector2(d * h * 0.55, 0), c + Vector2(-d * h * 0.55, h)])
 			draw_polyline(pts, col, w, true)
 			for p in [pts[0], pts[2]]:

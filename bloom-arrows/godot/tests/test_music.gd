@@ -11,9 +11,12 @@ func test_resolve_routes_imported_tracks() -> void:
 func test_imported_streams_loop() -> void:
 	for n in ["sunbeams", "marbles"]:
 		var s := Music.get_stream(n)
-		check(s is AudioStreamOggVorbis, n + " loads as Ogg Vorbis")
-		check(s.loop, n + " loops")
-		check(s.loop_offset > 0.0 and s.loop_offset < s.get_length(), n + " loop offset inside the file")
+		check(s is AudioStreamWAV, n + " loads as a pre-decoded WAV stream")
+		var w := s as AudioStreamWAV
+		check(w.loop_mode == AudioStreamWAV.LOOP_FORWARD, n + " loops")
+		check(w.loop_begin > 0 and w.loop_begin < w.loop_end, n + " loop begin inside the loop end")
+		var secs := float(w.loop_end) / float(w.mix_rate)
+		check(absf(secs - s.get_length()) < 0.05, n + " loop end is the end of the file (%.3f vs %.3f)" % [secs, s.get_length()])
 
 
 func test_track_gain_defined() -> void:

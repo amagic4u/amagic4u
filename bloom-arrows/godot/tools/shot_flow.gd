@@ -220,8 +220,11 @@ func _init() -> void:
 		"pause":
 			var gp := GameScreen.new()
 			root.add_child(gp)
-			gp.start(LevelLoader.load_stage(3)["level"], audio, meta)
-			gp._on_pause()
+			gp.start(LevelLoader.load_stage(int(a[2]) if a.size() > 2 else 3)["level"], audio, meta)
+			if a.size() > 3 and a[3] == "howto":
+				gp._show_how_to()
+			else:
+				gp._on_pause()
 			node = gp
 		"result", "fail", "timeout":
 			var gs := GameScreen.new()

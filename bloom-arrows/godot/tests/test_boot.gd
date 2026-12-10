@@ -6,7 +6,7 @@ func test_asset_paths_cover_art_and_music() -> void:
 	var paths := Preloader.asset_paths()
 	check(paths.size() > 40, "art png count %d" % paths.size())
 	check("res://assets/art/bg_full.png" in paths, "background listed")
-	check("res://assets/audio/bgm_marbles.ogg" in paths, "marbles listed")
+	check("res://assets/audio/bgm_marbles.wav" in paths, "marbles listed")
 	var seen := {}
 	for p in paths:
 		check(not seen.has(p), "duplicate " + p)

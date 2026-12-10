@@ -60,3 +60,30 @@ func test_first_puzzle_demo_path_is_valid() -> void:
 		var p := GreedyBot.choose_path(session, r, 400)
 		check(p.size() >= 3, "stage %d has a demo path" % stage)
 		eq(PathRules.validate_path(session.board, p), PathRules.Result.VALID)
+
+
+func test_how_to_text_fits_in_both_languages() -> void:
+	for lang in ["ko", "en"]:
+		Loc.set_pref(lang)
+		for i in HowToPanel.page_count():
+			var holder := Control.new()
+			HowToPanel.build(holder, Rect2(0, 0, 512, 580), i)
+			var body: Label = null
+			for ch in holder.get_child(0).get_children():
+				if ch is Label and ch.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART:
+					body = ch
+			check(body != null)
+			if body != null:
+				var px := body.get_theme_font_size("font_size")
+				var h := float(body.get_line_count()) * (UIKit.font().get_height(px) + 6.0)
+				check(h <= body.size.y + 1.0, "%s page %d: text %.0f px fits %.0f px" % [lang, i, h, body.size.y])
+			holder.free()
+	Loc.set_pref("ko")
+
+
+func test_timed_stage_page_is_in_the_how_to() -> void:
+	var found := false
+	for i in HowToPanel.page_count():
+		if HowToPanel.page(i)["title"] == "시간 제한 판":
+			found = true
+	check(found)

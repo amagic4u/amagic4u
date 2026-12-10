@@ -23,4 +23,16 @@ func _draw() -> void:
 		var c := Vector2(x0 + step * (i + 0.5), size.y * 0.5)
 		var half := step * 0.5 - 3.0   # one cream plate under every sample so wooden and flat tile art match
 		draw_style_box(UIKit.box(Color("FFF3D6"), 18, Color("C9A66B"), 3), Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0))
-		TileArt.draw_tile(self, c, step * 0.82, Tips.make_tile(specs[i]), {})
+		if str(specs[i].get("t", "")) == "clock":
+			clock(self, c, step * 0.34)
+		else:
+			TileArt.draw_tile(self, c, step * 0.82, Tips.make_tile(specs[i]), {})
+
+
+## Clock icon (cream face, orange rim, two hands): the timed-stage mark on the start button and in the how-to pages.
+static func clock(ci: CanvasItem, c: Vector2, r: float) -> void:
+	ci.draw_circle(c, r, Palette.WARN)
+	ci.draw_circle(c, r - maxf(2.5, r * 0.12), Color("FFF6DE"))
+	var w := maxf(2.2, r * 0.1)
+	ci.draw_line(c, c + Vector2(0, -r * 0.6), Palette.INK, w, true)
+	ci.draw_line(c, c + Vector2(r * 0.45, r * 0.25), Palette.INK, w, true)

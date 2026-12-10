@@ -166,17 +166,13 @@ func _init() -> void:
 	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:
-		"home", "home_box", "missions", "attendance", "howto", "howto_info", "settings", "stage_map", "home_timed":
-			if what == "stage_map":
-				meta.profile.highest_cleared = 22
+		"home", "home_box", "missions", "attendance", "howto", "howto_info", "settings", "home_timed":
 			if what == "home_timed":
 				meta.profile.highest_cleared = 14
 			node = HomeScreen.new()
 			node.ads = ads
 			root.add_child(node)
 			node.start(meta, audio)
-			if what == "stage_map":
-				node._show_stage_map()
 			if what == "settings":
 				node._show_settings()
 			elif what == "howto":
@@ -184,7 +180,7 @@ func _init() -> void:
 			elif what == "howto_info":
 				var ov: Control = node._panel("게임 방법", 900)
 				var cy := (float(node._lay["h"]) - 900.0) / 2.0
-				HowToPanel.build(ov, Rect2(90, cy + 130, 540, 580), HowToPanel.page_count() - 1, func(): pass)
+				HowToPanel.build(ov, Rect2(90, cy + 130, 540, 580), int(a[2]) if a.size() > 2 else HowToPanel.page_count() - 1, func(): pass)
 			elif what == "missions":
 				var it: Dictionary = meta.profile.missions["items"][0]
 				it["progress"] = it["target"]

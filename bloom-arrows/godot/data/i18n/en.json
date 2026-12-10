@@ -35,7 +35,7 @@
 	"같은 꽃씨를 이어 정원을 가꿔요": "Match seeds, grow a garden",
 	"스테이지 %d 시작": "Play Stage %d",
 	"선물 상자": "Gift box",
-	"시간 제한 판": "Timed stage",
+	"시간 제한 판": "Timed stages",
 	"정원": "Garden",
 	"미션": "Missions",
 	"출석": "Daily",
@@ -283,9 +283,5 @@
 	"변종 %d / %d": "Variants %d / %d",
 	"  성장 2배": "  Growth x2",
 	"\n성장 2배": "\nGrowth x2",
-	"지도": "Map",
-	"스테이지 지도": "Stage map",
-	"스테이지 %d / %d": "Stage %d / %d",
-	"보스": "Boss",
-	"시간 제한": "Timed"
+	"시작 버튼에 시계 표시가 있는 판은\n제한 시간 안에 끝내야 해요.\n15판부터 5판마다 나와요.\n시간이 다 되면 실패예요.": "Stages with a clock on the start button\nmust be finished before time runs out.\nThey appear every 5 stages from stage 15.\nWhen the time is up, the stage is lost."
 }

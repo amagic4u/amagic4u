@@ -91,6 +91,65 @@ func test_garden_max_level_and_score() -> void:
 	check(h.bloom_score() >= before, "merge never lowers the garden score")
 
 
+func test_merge_need_and_seed_cost() -> void:
+	eq(GardenState.merge_need(1), 3)
+	eq(GardenState.merge_need(3), 3)
+	eq(GardenState.merge_need(4), 2)
+	eq(GardenState.seed_cost(1), 1)
+	eq(GardenState.seed_cost(2), 3)
+	eq(GardenState.seed_cost(4), 27)
+	eq(GardenState.seed_cost(5), 54)
+	eq(GardenState.seed_cost(GardenState.MAX_LEVEL), 1728)
+
+
+func test_two_flower_merge_from_level_four() -> void:
+	var g := GardenState.new()
+	g.slots[0] = {"level": 4, "ready_at": T0}
+	g.slots[1] = {"level": 4, "ready_at": T0}
+	check(g.merge([0, 1], T0), "two level-4 flowers merge")
+	eq(g.slots[0]["level"], 5)
+	eq(g.best_level, 5)
+	var h := GardenState.new()
+	h.slots[0] = {"level": 2, "ready_at": T0}
+	h.slots[1] = {"level": 2, "ready_at": T0}
+	check(not h.merge([0, 1], T0), "level 2 still needs three")
+
+
+func test_best_level_roundtrip_and_old_save() -> void:
+	var g := GardenState.new()
+	g.slots[0] = {"level": 3, "ready_at": T0}
+	g.best_level = 7
+	eq(GardenState.from_dict(g.to_dict()).best_level, 7)
+	var old := GardenState.from_dict({"slots": [{"level": 4, "ready_at": 1}]})
+	eq(old.best_level, 4)
+
+
+func test_book_reward_once_per_new_level() -> void:
+	var path := "user://_test_book.json"
+	for e in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(path + e):
+			DirAccess.remove_absolute(path + e)
+	var m := MetaService.new(path, func() -> float: return T0)
+	m.load_or_new()
+	var g: GardenState = m.profile.garden
+	g.slots[0] = {"level": 4, "ready_at": T0}
+	g.slots[1] = {"level": 4, "ready_at": T0}
+	g.best_level = 4
+	var coins := m.profile.coins
+	check(m.merge([0, 1]))
+	eq(m.last_book_reward["level"], 5)
+	eq(m.profile.coins, coins + MetaService.BOOK_COINS_PER_LEVEL * 5)
+	g.slots[2] = {"level": 4, "ready_at": T0}
+	g.slots[3] = {"level": 4, "ready_at": T0}
+	coins = m.profile.coins
+	check(m.merge([2, 3]))
+	eq(m.last_book_reward["level"], 0)
+	eq(m.profile.coins, coins)
+	for e in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(path + e):
+			DirAccess.remove_absolute(path + e)
+
+
 func test_garden_from_dict_sanitises() -> void:
 	var g := GardenState.from_dict({"slots": [{"level": 99, "ready_at": 5}, "junk", null, {"level": -3, "ready_at": 1}]})
 	eq(g.slots[0]["level"], GardenState.MAX_LEVEL)

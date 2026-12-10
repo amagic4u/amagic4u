@@ -13,6 +13,7 @@ var meta: MetaService
 var audio: GameAudio
 var mascot: Mascot
 var _selected: Array[int] = []
+var _book: FlowerBook
 var _t := 0.0
 var _coins_label: Label
 var _seeds_label: Label
@@ -56,6 +57,10 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	back.pressed.connect(func():
 		closed.emit())
 	add_child(back)
+	var book := UIKit.button("도감", Vector2(104, 88), Palette.PAPER, Palette.INK, 28)
+	book.position = Vector2(590, 30 + _top)
+	book.pressed.connect(_show_book)
+	add_child(book)
 	var title := UIKit.label("나의 정원", 44, Palette.INK)
 	title.position = Vector2(140, 30 + _top)
 	title.size = Vector2(440, 70)
@@ -115,6 +120,9 @@ func on_boost_done() -> void:
 
 
 func handle_back() -> bool:
+	if _book != null:
+		_book.closed.emit()
+		return true
 	closed.emit()
 	return true
 
@@ -151,8 +159,11 @@ func _tap(i: int) -> void:
 	elif g.is_mature(i, now):
 		if _selected.has(i):
 			_selected.erase(i)
+		elif int(g.slots[i]["level"]) >= GardenState.MAX_LEVEL:
+			mascot.react(Mascot.Mood.CHEER, "최고 단계예요!", 1.6)
 		else:
-			if _selected.size() >= 3 or (not _selected.is_empty() and g.slots[_selected[0]]["level"] != g.slots[i]["level"]):
+			var need := GardenState.merge_need(int(g.slots[i]["level"]))
+			if _selected.size() >= need or (not _selected.is_empty() and g.slots[_selected[0]]["level"] != g.slots[i]["level"]):
 				_selected.clear()
 			_selected.append(i)
 		audio.play("button")
@@ -161,11 +172,20 @@ func _tap(i: int) -> void:
 	_refresh()
 
 
-func _on_merge() -> void:
-	if _selected.size() != 3:
+func _selected_need() -> int:
+	if _selected.is_empty():
 		var found := meta.profile.garden.find_merge(meta.now())
 		if found.is_empty():
-			mascot.react(Mascot.Mood.OOPS, "같은 꽃 3개가 필요해요", 1.8)
+			return 3
+		return found.size()
+	return GardenState.merge_need(int(meta.profile.garden.slots[_selected[0]]["level"]))
+
+
+func _on_merge() -> void:
+	if _selected.size() != _selected_need() or _selected.is_empty():
+		var found := meta.profile.garden.find_merge(meta.now())
+		if found.is_empty():
+			mascot.react(Mascot.Mood.OOPS, "같은 꽃이 %d개 필요해요" % _selected_need(), 1.8)
 			return
 		_selected.clear()
 		for i in found:
@@ -173,9 +193,25 @@ func _on_merge() -> void:
 	if meta.merge(_selected.duplicate()):
 		audio.play("bloom")
 		audio.haptic(30)
-		mascot.react(Mascot.Mood.CHEER, "더 큰 꽃이 피었어요!", 2.0)
+		var br: Dictionary = meta.last_book_reward
+		if int(br["level"]) > 0:
+			audio.play("win")
+			mascot.react(Mascot.Mood.CHEER, "도감에 Lv%d 추가! 코인 +%d" % [br["level"], br["coins"]], 3.0)
+		else:
+			mascot.react(Mascot.Mood.CHEER, "더 큰 꽃이 피었어요!", 2.0)
 	_selected.clear()
 	_refresh()
+
+
+func _show_book() -> void:
+	if _book != null:
+		return
+	_book = FlowerBook.new()
+	_book.setup(meta, float(_lay["h"]), _lay)
+	_book.closed.connect(func():
+		_book.queue_free()
+		_book = null)
+	add_child(_book)
 
 
 func _on_boost() -> void:
@@ -202,7 +238,8 @@ func _hint_for_state() -> void:
 func _refresh() -> void:
 	_coins_label.text = "코인 %d" % meta.profile.coins
 	_seeds_label.text = "씨앗 %d" % meta.profile.seeds
-	var can_merge := _selected.size() == 3 or not meta.profile.garden.find_merge(meta.now()).is_empty()
+	_merge_btn.text = "합치기 (같은 꽃 %d개)" % _selected_need()
+	var can_merge := (not _selected.is_empty() and _selected.size() == _selected_need()) or not meta.profile.garden.find_merge(meta.now()).is_empty()
 	_merge_btn.disabled = not can_merge
 	_boost_btn.visible = _on_boost_request.is_valid() and _boost_allowed.is_valid() and _boost_allowed.call() and growing_slot() >= 0
 	_grid.queue_redraw()

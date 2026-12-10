@@ -14,12 +14,13 @@ static func petal_count(level: int) -> int:
 ## by colour and by size, so they stay readable without colour.
 const LEVEL_ART := [
 	["yellow", "half", 0.78], ["yellow", "full", 0.88], ["purple", "full", 0.96], ["pink", "full", 1.0], ["pink", "full", 1.1],
-]
+	["purple", "full", 1.12], ["yellow", "full", 1.15], ["purple", "full", 1.18], ["pink", "full", 1.2], ["pink", "full", 1.24],
+]   # levels 6-10 reuse the painted flowers and add glow, sparkles, a gold ring and a crown in code
 
 
 ## Illustrated version. Returns false (nothing drawn) when the images are missing, so the caller falls back to code.
 static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float) -> bool:
-	var lv := clampi(level, 1, 5)
+	var lv := clampi(level, 1, LEVEL_ART.size())
 	var spec: Array = LEVEL_ART[lv - 1]
 	var stage: String = spec[1]
 	var k := spec[2] as float
@@ -40,13 +41,23 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 	var h := tex.get_height() * scale
 	var base := center + Vector2(0, size * 0.52)
 	var sway := sin(t * 1.6 + center.x * 0.01) * 0.04 if stage != "seed" else 0.0
+	var bloom := base + Vector2(0, -h * 0.72)
+	var mature := growth >= 0.999
+	if lv >= 6 and mature:   # soft golden glow behind the flower
+		ci.draw_circle(bloom, size * (0.46 + 0.02 * (lv - 6)), Color(1.0, 0.88, 0.4, 0.14 + 0.03 * (lv - 6)))
 	ci.draw_set_transform(base, sway, Vector2.ONE)
 	ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if lv >= 5 and growth >= 0.999:
-		for i in 6:
-			var sa := TAU * i / 6.0 + t
-			ci.draw_circle(base + Vector2(0, -h * 0.72) + Vector2(cos(sa), sin(sa)) * size * 0.42, 3.5, Color(1, 1, 1, 0.85))
+	if lv >= 5 and mature:
+		var n := 6 + maxi(0, lv - 5) * 2
+		for i in n:
+			var sa := TAU * i / float(n) + t * (1.0 + 0.1 * (lv - 5))
+			ci.draw_circle(bloom + Vector2(cos(sa), sin(sa)) * size * 0.42, 3.5, Color(1, 1, 1, 0.85))
+	if lv >= 8 and mature:   # gold ring
+		ci.draw_arc(bloom, size * 0.5, 0.0, TAU, 40, Color(1.0, 0.84, 0.3, 0.8), 3.0, false)
+	if lv >= 10 and mature:  # crown mark
+		var tip := bloom + Vector2(0, -size * 0.56)
+		ci.draw_colored_polygon(PackedVector2Array([tip + Vector2(-14, 8), tip + Vector2(-9, -8), tip + Vector2(-3, 2), tip + Vector2(0, -12), tip + Vector2(3, 2), tip + Vector2(9, -8), tip + Vector2(14, 8)]), Color("FFD54A"))
 	return true
 
 

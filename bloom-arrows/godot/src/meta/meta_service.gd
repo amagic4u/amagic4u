@@ -92,9 +92,22 @@ func plant(slot: int) -> bool:
 	return true
 
 
+const BOOK_COINS_PER_LEVEL := 50      # one-time coins for the first flower of each new level [추정]
+var last_book_reward := {"level": 0, "coins": 0}   # set by merge(): the new flower-book entry, if any
+
+
 func merge(slots: Array) -> bool:
+	var before := profile.garden.best_level
 	var ok := profile.garden.merge(slots, now())
+	last_book_reward = {"level": 0, "coins": 0}
 	if ok:
+		var after := profile.garden.best_level
+		if after > before:
+			var coins := 0
+			for l in range(before + 1, after + 1):
+				coins += BOOK_COINS_PER_LEVEL * l
+			profile.coins += coins
+			last_book_reward = {"level": after, "coins": coins}
 		save()
 	return ok
 

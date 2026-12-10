@@ -38,7 +38,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_top = _lay["top"]
 	_by = float(_lay["h"]) - Layout.MIN_H - float(_lay["bottom"])
 	# rows must fit between the header band (bottom = 206 + top) and the button row (top = 1130 + _by)
-	var grid_top := 222.0 + _top
+	var grid_top := 208.0 + _top
 	var grid_bottom := 1130.0 + _by - 16.0
 	_bed = clampf((grid_bottom - grid_top - 3.0 * GAP) / 4.0, 120.0, BED)
 	var grid_h := 4.0 * _bed + 3.0 * GAP
@@ -46,42 +46,74 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_dy = grid_top - ORIGIN.y + spare * 0.5
 	_gx = (720.0 - (3.0 * _bed + 2.0 * GAP)) * 0.5
 	add_child(Backdrop.new())
-	var band := SignPanel.new()
-	band.position = Vector2(14, 12 + _top)
-	band.size = Vector2(692, 194)
-	band.frame = 10.0
-	band.radius = 34.0
-	add_child(band)
-	var back := UIKit.button("‹", Vector2(88, 88), Palette.PAPER, Palette.INK, 44)
-	back.position = Vector2(30, 30 + _top)
+	# header in the same style as the home screen: round buttons + cream resource pill, wooden title plank
+	var res_box := StyleBoxFlat.new()
+	res_box.bg_color = Color(Color("FBF3DF"), 0.94)
+	res_box.border_color = Color("A86F3E")
+	res_box.set_border_width_all(6)
+	res_box.set_corner_radius_all(38)
+	res_box.anti_aliasing = true
+	res_box.shadow_color = Color(0, 0, 0, 0.18)
+	res_box.shadow_size = 6
+	res_box.shadow_offset = Vector2(0, 3)
+	var pill := Panel.new()
+	pill.add_theme_stylebox_override("panel", res_box)
+	pill.position = Vector2(20, 112 + _top)
+	pill.size = Vector2(680, 76)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pill)
+	var back := UIKit.button("‹", Vector2(76, 76), Palette.PAPER, Palette.INK, 44)
+	back.position = Vector2(20, 24 + _top)
 	back.pressed.connect(func():
 		closed.emit())
 	add_child(back)
-	var book := UIKit.button("도감", Vector2(104, 88), Palette.PAPER, Palette.INK, 28)
-	book.position = Vector2(590, 30 + _top)
+	var book := UIKit.button("도감", Vector2(120, 76), Palette.PAPER, Palette.INK, 28)
+	book.position = Vector2(580, 24 + _top)
 	book.pressed.connect(_show_book)
 	add_child(book)
-	var title := UIKit.label("나의 정원", 44, Palette.INK)
-	title.position = Vector2(140, 30 + _top)
-	title.size = Vector2(440, 70)
+	var plank_box := StyleBoxFlat.new()
+	plank_box.bg_color = Color("9C6A3C")
+	plank_box.border_color = Color("5A3A1E")
+	plank_box.set_border_width_all(5)
+	plank_box.border_width_bottom = 9
+	plank_box.set_corner_radius_all(22)
+	plank_box.anti_aliasing = true
+	plank_box.shadow_color = Color(0, 0, 0, 0.22)
+	plank_box.shadow_size = 6
+	plank_box.shadow_offset = Vector2(0, 3)
+	var plank := Panel.new()
+	plank.add_theme_stylebox_override("panel", plank_box)
+	plank.position = Vector2(112, 26 + _top)
+	plank.size = Vector2(456, 74)
+	plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(plank)
+	var deco := _TitleDeco.new()
+	deco.position = plank.position
+	deco.size = plank.size
+	deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(deco)
+	var title := UIKit.label("나의 정원", 40, Color("FFF8E6"))
+	title.add_theme_color_override("font_outline_color", Color("5A3A1E"))
+	title.add_theme_constant_override("outline_size", 8)
+	title.position = Vector2(112, 26 + _top)
+	title.size = Vector2(456, 70)
 	add_child(title)
+	var row_y := 112.0 + _top
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_coins_label.position = Vector2(70, 120 + _top)
-	var gci := UIKit.icon("coin", 40.0)
+	_coins_label.position = Vector2(90, row_y)
+	_coins_label.size = Vector2(260, 76)
+	var gci := UIKit.icon("coin", 46.0)
 	if gci != null:
-		gci.position = Vector2(66, 126 + _top)
+		gci.position = Vector2(34, row_y + 15)
 		add_child(gci)
-		_coins_label.position.x = 112
-	_coins_label.size = Vector2(300, 50)
 	add_child(_coins_label)
-	_seeds_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	_seeds_label.position = Vector2(350, 120 + _top)
-	_seeds_label.size = Vector2(300, 50)
-	var gsi := UIKit.icon("seed", 40.0)
+	_seeds_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	_seeds_label.position = Vector2(440, row_y)
+	_seeds_label.size = Vector2(200, 76)
+	var gsi := UIKit.icon("seed", 46.0)
 	if gsi != null:
-		gsi.position = Vector2(612, 126 + _top)
+		gsi.position = Vector2(384, row_y + 15)
 		add_child(gsi)
-		_seeds_label.position.x = 306
 	add_child(_seeds_label)
 
 	_grid = _Grid.new()
@@ -248,6 +280,12 @@ func _refresh() -> void:
 func _refresh_timers() -> void:
 	if Engine.get_process_frames() % 30 == 0:
 		_refresh()
+
+
+class _TitleDeco extends Control:
+	func _draw() -> void:
+		FlowerArt.draw(self, Vector2(40, 52), 44.0, 2, 1.0, 0.0)
+		FlowerArt.draw(self, Vector2(size.x - 40, 52), 44.0, 3, 1.0, 0.0)
 
 
 class _Grid:

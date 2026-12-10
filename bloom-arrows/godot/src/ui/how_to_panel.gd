@@ -13,7 +13,8 @@ static func page(i: int) -> Dictionary:
 	var url: String = Tips.PRIVACY_URL if Tips.PRIVACY_URL != "" else "준비 중"
 	return {
 		"title": "정보",
-		"body": "Bloom Arrows  v%s\n개인정보 처리방침\n%s" % [Tips.INFO_VERSION, url.replace("https://", "")],
+		"body": "Bloom Arrows  v%s" % Tips.INFO_VERSION,
+		"url": Tips.PRIVACY_URL,
 		"tiles": [],
 	}
 
@@ -37,6 +38,18 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	holder.add_child(body)
+	var privacy := UIKit.button("개인정보 처리방침", Vector2(380, 76), Palette.PAPER, Palette.INK, 28)
+	privacy.position = Vector2((rect.size.x - 380.0) / 2.0, 180)
+	privacy.visible = false
+	privacy.pressed.connect(func():
+		if Tips.PRIVACY_URL != "":
+			OS.shell_open(Tips.PRIVACY_URL))
+	holder.add_child(privacy)
+	var note := UIKit.label("", 22, Color(Palette.INK, 0.75))
+	note.position = Vector2(0, 268)
+	note.size = Vector2(rect.size.x, 70)
+	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	holder.add_child(note)
 	var dots := UIKit.label("", 30, Palette.INK)
 	dots.position = Vector2(0, rect.size.y - 150)
 	dots.size = Vector2(rect.size.x, 40)
@@ -48,7 +61,7 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	next.position = Vector2(rect.size.x - 200, rect.size.y - 96)
 	holder.add_child(next)
 	var story_btn := UIKit.button("이야기 보기", Vector2(260, 72), Palette.PAPER, Palette.INK, 28)
-	story_btn.position = Vector2((rect.size.x - 260.0) / 2.0, 340)
+	story_btn.position = Vector2((rect.size.x - 260.0) / 2.0, rect.size.y - 262.0)
 	story_btn.visible = false
 	if on_story.is_valid():
 		story_btn.pressed.connect(on_story)
@@ -61,6 +74,10 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 		var plain: bool = p["tiles"].is_empty()
 		title.position.y = 60.0 if plain else 150.0
 		body.position.y = 130.0 if plain else 226.0
+		var is_info: bool = p.has("url")
+		privacy.visible = is_info and Tips.PRIVACY_URL != ""
+		note.text = Tips.PRIVACY_URL.replace("https://", "") if is_info else ""
+		body.size.y = 60.0 if is_info else 250.0
 		story_btn.visible = plain and on_story.is_valid() and state["i"] == page_count() - 1
 		sample.setup(p["tiles"], 110.0)
 		var s := ""

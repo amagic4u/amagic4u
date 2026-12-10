@@ -446,5 +446,6 @@
 		"shape": "l",
 		"count": 2
 	},
-	"time_limit": 90
+	"time_limit": 90,
+	"star_moves": 5
 }

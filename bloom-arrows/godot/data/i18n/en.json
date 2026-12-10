@@ -277,11 +277,16 @@
 	"Lv%d 변종": "Lv%d Variant",
 	"일반종": "Normal",
 	"변종": "Variant",
-	"변종 ?": "Variant ?",
 	"희귀도": "Rarity",
 	"난이도": "Difficulty",
 	"변종 %d / %d": "Variants %d / %d",
 	"  성장 2배": "  Growth x2",
 	"\n성장 2배": "\nGrowth x2",
-	"시작 버튼에 시계 표시가 있는 판은\n제한 시간 안에 끝내야 해요.\n15판부터 5판마다 나와요.\n시간이 다 되면 실패예요.": "Stages with a clock on the start button\nmust be finished before time runs out.\nThey appear every 5 stages from stage 15.\nWhen the time is up, the stage is lost."
+	"시작 버튼에 시계 표시가 있는 판은\n제한 시간 안에 끝내야 해요.\n15판부터 5판마다 나와요.\n시간이 다 되면 실패예요.": "Stages with a clock on the start button\nmust be finished before time runs out.\nThey appear every 5 stages from stage 15.\nWhen the time is up, the stage is lost.",
+	"별 받기": "Earning stars",
+	"클리어하면 별 1개!\n보너스 모양을 만들면 별 1개 더.\n이동을 넉넉히 남기면 마지막 별이에요.\n판마다 필요한 남은 이동 수가 달라요.": "Clear the stage for 1 star!\nMake the bonus shape for 1 more.\nKeep enough moves left for the last star.\nThe moves you need differ per stage.",
+	"미발견": "Not found",
+	"씨앗 %d개 · 변종은 가끔 나타나요": "%d seeds · variants sometimes appear",
+	"씨앗 %d개 · 이 꽃은 변종이 없어요": "%d seed · no variant for this flower",
+	"없음": "None"
 }

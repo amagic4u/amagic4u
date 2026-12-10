@@ -174,9 +174,8 @@ func _refresh() -> void:
 	var seen_var: bool = level >= 2 and _meta.profile.garden.variants_seen.has(str(level))
 	if variant > 0 and not seen_var:
 		variant = 0
-	_var_btn.visible = level >= 2
-	_var_btn.text = Loc.t("일반종") if variant > 0 else (Loc.t("변종") if seen_var else Loc.t("변종 ?"))
-	_var_btn.disabled = variant == 0 and not seen_var
+	_var_btn.text = Loc.t("일반종") if variant > 0 else (Loc.t("변종") if seen_var else (Loc.t("미발견") if level >= 2 else Loc.t("없음")))
+	_var_btn.disabled = variant == 0 and not seen_var   # never an empty corner: Lv1 shows a greyed "없음"
 	_name_label.text = FlowerLore.variant_name(level) if variant > 0 else FlowerLore.flower_name(level)
 	_key_label.text = Loc.t("꽃말: %s") % (FlowerLore.variant_keyword(level) if variant > 0 else FlowerLore.keyword(level))
 	_story_label.text = FlowerLore.variant_story(level) if variant > 0 else FlowerLore.story(level)
@@ -185,6 +184,11 @@ func _refresh() -> void:
 	_story_label.set_meta("base_px", 26)
 	UIKit.fit(_story_label, Metrics.FONT_SMALL)
 	_cost_label.text = Loc.t("씨앗 %d개로 키운 꽃이에요") % GardenState.seed_cost(level)
+	if level == 1:
+		_cost_label.text = Loc.t("씨앗 %d개 · 이 꽃은 변종이 없어요") % GardenState.seed_cost(level)
+	elif not seen_var:   # explains the greyed-out button
+		_cost_label.text = Loc.t("씨앗 %d개 · 변종은 가끔 나타나요") % GardenState.seed_cost(level)
+	UIKit.fit(_cost_label, Metrics.FONT_SMALL - 6)
 	_prev.disabled = level <= 1
 	_next.disabled = level >= best
 

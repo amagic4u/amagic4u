@@ -15,6 +15,7 @@ var meta: Dictionary = {}
 var mission_shape: int = Shapes.Kind.NONE   # optional bonus goal (see Shapes)
 var mission_count: int = 0
 var time_limit: int = 0   # seconds, 0 = no time limit
+var star_moves: int = 0   # moves left needed for the third star (0 = half of the moves); calibrated by tools/calibrate_stars.gd
 
 
 func build_board() -> Board:

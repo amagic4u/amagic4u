@@ -182,7 +182,7 @@ func test_showcase_variant_toggle() -> void:
 	eq(sc.variant, 0)
 	sc.level = 1
 	sc._refresh()
-	check(not sc._var_btn.visible, "level 1 has no variant")
+	check(sc._var_btn.visible and sc._var_btn.disabled, "level 1 has no variant: greyed button, not an empty corner")
 	sc.free()
 
 

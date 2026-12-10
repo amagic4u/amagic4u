@@ -885,10 +885,9 @@ func _revive() -> void:
 	mascot.react(Mascot.Mood.CHEER, Loc.t("이동 +%d! 힘내요") % REVIVE_MOVES if session.time_limit <= 0.0 else Loc.t("시간 +%d초! 힘내요") % int(TimeLimit.REVIVE_SECONDS), 2.5)
 
 
-## 1 star = clear, 2 = at least 25% of the moves left, 3 = at least 50% left. [추정] thresholds, tune with playtests.
+## See Stars: clear, bonus shape made, enough moves left (per-stage threshold from the bot calibration).
 func _star_count() -> int:
-	var ratio := float(session.moves_left) / float(_start_moves)
-	return 3 if ratio >= 0.5 else (2 if ratio >= 0.25 else 1)
+	return Stars.count(session.moves_left, _start_moves, level.star_moves, session.mission_target if session.mission_shape != Shapes.Kind.NONE else 0, session.mission_count)
 
 
 func _reveal_stars(ov: Control, earned: int, top_y: float) -> void:

@@ -383,5 +383,6 @@
 	"mission": {
 		"shape": "square",
 		"count": 1
-	}
+	},
+	"star_moves": 7
 }

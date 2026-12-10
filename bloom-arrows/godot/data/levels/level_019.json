@@ -444,5 +444,6 @@
 	"mission": {
 		"shape": "line",
 		"count": 1
-	}
+	},
+	"star_moves": 7
 }

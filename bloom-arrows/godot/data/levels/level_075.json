@@ -446,5 +446,6 @@
 		}
 	],
 	"width": 6,
-	"time_limit": 130
+	"time_limit": 130,
+	"star_moves": 7
 }

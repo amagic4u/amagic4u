@@ -102,12 +102,14 @@ func _play_stream(s: AudioStream, key: String, gain: float = 1.0) -> void:
 	if now - int(_last_play.get(key, -1000)) < 30:  # de-duplicate same sound within 30 ms
 		return
 	_last_play[key] = now
+	Trace.mark("snd %s pre" % key)
 	var p := _players[_next]
 	_next = (_next + 1) % VOICES
 	p.stream = s
 	p.volume_db = linear_to_db(maxf(0.0001, volume * gain))
 	p.pitch_scale = 1.0 + randf_range(-0.03, 0.03) if key == "pop" else 1.0   # tiny variation avoids ear fatigue
 	p.play()
+	Trace.mark("snd %s post" % key)
 
 
 ## Vibration strength: 0 off, 1 weak, 2 normal, 3 strong. Scales the duration and amplitude of every haptic.
@@ -117,7 +119,9 @@ func haptic(ms: int = 15) -> void:
 	if not vibration_on or vibration_level <= 0 or not OS.has_feature("mobile"):
 		return
 	var k: float = [0.0, 0.6, 1.0, 1.6][clampi(vibration_level, 0, 3)]
+	Trace.mark("haptic %d pre" % ms)
 	Input.vibrate_handheld(maxi(5, int(ms * k)), clampf(0.5 * k, 0.2, 1.0))
+	Trace.mark("haptic post")
 
 
 func set_sfx_volume(v: float) -> void:

@@ -294,10 +294,14 @@ func _show_attendance() -> void:
 	claim.position = Vector2(150, 820)
 	claim.disabled = not can
 	claim.pressed.connect(func():
+		Trace.mark("attendance claim pre")
 		var res := meta.claim_attendance()
+		Trace.mark("attendance claim saved ok=%s" % str(res["ok"]))
 		if res["ok"]:
 			audio.play("win")
-			_show_attendance())
+			Trace.mark("attendance rebuild pre")
+			_show_attendance()
+			Trace.mark("attendance rebuild post"))
 	ov.add_child(claim)
 
 

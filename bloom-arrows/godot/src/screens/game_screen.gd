@@ -325,6 +325,7 @@ func _input(event: InputEvent) -> void:
 		if event.pressed:
 			var c := view.point_to_cell(event.position - position)
 			if c.x >= 0 and session.board.get_tile(c).type != Tile.Type.EMPTY:
+				Trace.mark("press cell %d,%d" % [c.x, c.y])
 				_dragging = true
 				_path = [c]
 				audio.play_step(0, _path_color())
@@ -363,6 +364,7 @@ func _drag_to(pt: Vector2) -> void:
 
 
 func _commit() -> void:
+	Trace.mark("commit pre len=%d" % _path.size())
 	var path := _path.duplicate()
 	_path = []
 	view.set_path(_path)
@@ -396,6 +398,7 @@ func _commit() -> void:
 		_show_toast(_reason_text(r.validation), Palette.WARN, 44)
 		mascot.react(Mascot.Mood.OOPS, "앗, 안 이어져요", 1.4)
 		return
+	Trace.mark("commit applied")
 	var delays: Array[float] = Cascade.delays(snap.size(), fx.reduced)
 	view.play_removal(snap, delays)
 	var per_tile := 3 if r.tier == Combo.Tier.NONE else (5 if r.tier == Combo.Tier.BLOOM else 7)
@@ -413,6 +416,7 @@ func _commit() -> void:
 	var end_pos := view.cell_center(path[-1])
 	var gold := r.combo >= 3
 	fx.ring(end_pos, Color("FFD36B") if gold else Palette.PAPER, 30, 150, 0.45)
+	Trace.mark("commit fx queued")
 	_special_effects(has_bomb, has_rainbow, ice_cracked, portals, snap, path_color)
 	if r.tier != Combo.Tier.NONE:
 		bloom_paths += 1

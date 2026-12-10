@@ -15,6 +15,7 @@ var _loading: LoadingView
 
 
 func _ready() -> void:
+	Trace.begin()
 	_boot()
 
 
@@ -60,6 +61,33 @@ func _init_app() -> void:
 	_show_home(offline)
 	if not meta.has_seen("intro"):
 		_show_intro()
+	Trace.mark("boot ready")
+	_show_crash_report()
+
+
+## Device-test aid: when the last run ended without a pause/quit mark, show where it stopped.
+func _show_crash_report() -> void:
+	var tail := Trace.previous_crash_tail()
+	if tail == "":
+		return
+	var ov := Control.new()
+	ov.z_index = 90
+	ov.size = Vector2(720, 1280)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.85)
+	dim.size = Vector2(720, 1280)
+	ov.add_child(dim)
+	var t := UIKit.label("지난 실행이 비정상 종료됐어요.\n마지막 기록(화면을 캡처해 보내 주세요):\n\n" + tail, 22, Palette.PAPER)
+	t.position = Vector2(30, 60)
+	t.size = Vector2(660, 1000)
+	t.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	ov.add_child(t)
+	var ok := UIKit.button("확인", Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
+	ok.position = Vector2(210, 1120)
+	ok.pressed.connect(func(): ov.queue_free())
+	ov.add_child(ok)
+	add_child(ov)
 
 
 func _show_intro() -> void:
@@ -83,8 +111,13 @@ func _notification(what: int) -> void:
 			return
 		if _screen != null and _screen.has_method("handle_back") and _screen.handle_back():
 			return
+		Trace.mark("quit")
 		get_tree().quit()   # back on the home screen leaves the app
 		return
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		Trace.mark("pause")
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		Trace.mark("quit")
 	# Save when the app goes to the background or closes (Android may kill it without warning afterwards).
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if meta != null:

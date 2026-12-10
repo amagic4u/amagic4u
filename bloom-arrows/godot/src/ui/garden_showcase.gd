@@ -73,13 +73,12 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int, start_variant: 
 	_title.position = Vector2(60, 40 + top)
 	_title.size = Vector2(600, 80)
 	add_child(_title)
-	var back := _XButton.new()   # visible way out (tapping the header strip and the back key still work)
-	back.position = Vector2(Metrics.EDGE, 36.0 + top)
-	back.size = Vector2(72, 72)
+	var back := UIKit.button("‹", Vector2(76, 76), Palette.PAPER, Palette.INK, 44)   # same round back button as the garden screen
+	back.position = Vector2(20.0, 24.0 + top)
 	back.pressed.connect(func(): closed.emit())
 	add_child(back)
-	_var_btn = UIKit.button("", Vector2(160, 64), Palette.PAPER, Palette.INK, 28)
-	_var_btn.position = Vector2(720.0 - Metrics.EDGE - 160.0, 40.0 + top + 4.0)
+	_var_btn = UIKit.button("", Vector2(140, 76), Palette.PAPER, Palette.INK, 28)
+	_var_btn.position = Vector2(720.0 - 20.0 - 140.0, 24.0 + top)
 	_var_btn.pressed.connect(_toggle_variant)
 	add_child(_var_btn)
 
@@ -315,20 +314,6 @@ class _InfoRow extends Control:
 		var dw := f.get_string_size(dl, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		draw_string(f, Vector2(x2, base), dl, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
 		StarRow.draw(self, x2 + dw + 8.0, size.y * 0.5, GardenState.difficulty(o.level), 5, 10.0, Color("6FA84A"))
-
-
-class _XButton extends Button:
-	func _init() -> void:
-		flat = true
-		focus_mode = Control.FOCUS_NONE
-
-	func _draw() -> void:
-		var c := size * 0.5
-		draw_circle(c, 32.0, Color(0.23, 0.15, 0.08, 0.62 if is_pressed() else 0.45))
-		draw_arc(c, 32.0, 0.0, TAU, 32, Color(1, 0.97, 0.9, 0.9), 3.0, true)
-		var d := 12.0
-		draw_line(c + Vector2(-d, -d), c + Vector2(d, d), Color(1, 0.97, 0.9), 5.0, true)
-		draw_line(c + Vector2(-d, d), c + Vector2(d, -d), Color(1, 0.97, 0.9), 5.0, true)
 
 
 class _Bg extends Control:

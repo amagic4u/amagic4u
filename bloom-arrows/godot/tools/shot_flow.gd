@@ -155,12 +155,14 @@ func _init() -> void:
 	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:
-		"home", "home_box", "missions", "attendance", "howto", "howto_info":
+		"home", "home_box", "missions", "attendance", "howto", "howto_info", "settings":
 			node = HomeScreen.new()
 			node.ads = ads
 			root.add_child(node)
 			node.start(meta, audio)
-			if what == "howto":
+			if what == "settings":
+				node._show_settings()
+			elif what == "howto":
 				node._show_how_to()
 			elif what == "howto_info":
 				var ov: Control = node._panel("게임 방법", 900)

@@ -5,7 +5,7 @@ extends Control
 signal closed
 
 const COLS := 3
-const BED := 200.0
+const BED := 176.0   # leaves a free strip above the buttons for the mascot bubble
 const GAP := 20.0
 const ORIGIN := Vector2(40, 250)
 
@@ -43,7 +43,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_bed = clampf((grid_bottom - grid_top - 3.0 * GAP) / 4.0, 120.0, BED)
 	var grid_h := 4.0 * _bed + 3.0 * GAP
 	var spare := maxf(0.0, grid_bottom - grid_top - grid_h)
-	_dy = grid_top - ORIGIN.y + spare * 0.5
+	_dy = grid_top - ORIGIN.y + spare * 0.3   # bias upward: the strip above the button row hosts the bubble
 	_gx = (720.0 - (3.0 * _bed + 2.0 * GAP)) * 0.5
 	add_child(Backdrop.new())
 	# header in the same style as the home screen: round buttons + cream resource pill, wooden title plank

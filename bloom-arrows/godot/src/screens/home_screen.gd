@@ -222,7 +222,7 @@ func _panel(title: String, height: float) -> Control:
 	_overlay = Control.new()
 	_overlay.size = Vector2(Layout.COLUMN_W, _lay["h"])
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
+	dim.color = Color(0, 0, 0, 0.66)
 	dim.position = Vector2(-float(_lay["ox"]), 0)
 	dim.size = Vector2(_lay["w"], _lay["h"])
 	_overlay.add_child(dim)
@@ -348,6 +348,7 @@ func _show_how_to() -> void:
 
 
 func _show_settings() -> void:
-	var ov := _panel(Loc.t("설정"), 900)
-	var card_y := (float(_lay["h"]) - 900.0) / 2.0
+	const SETTINGS_H := 850.0   # tall enough for every row incl. the language button without touching Close
+	var ov := _panel(Loc.t("설정"), SETTINGS_H)
+	var card_y := (float(_lay["h"]) - SETTINGS_H) / 2.0
 	SettingsPanel.build(ov, audio, meta, PopupStyle.INNER_X + 4, card_y + 130.0, PopupStyle.INNER_W - 8, true, func(): language_changed.emit())

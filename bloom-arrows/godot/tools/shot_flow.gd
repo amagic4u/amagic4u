@@ -52,6 +52,40 @@ func _init() -> void:
 		print("saved ", out)
 		quit()
 		return
+	if what == "mission":
+		var mm := MetaService.new("user://_shot_mission.json", func() -> float: return now)
+		mm.load_or_new()
+		mm.mark_seen("basic")
+		mm.mark_seen("mission")
+		var gs4 := GameScreen.new()
+		root.add_child(gs4)
+		var st := int(a[2]) if a.size() > 2 else 7
+		gs4.start(LevelLoader.load_stage(st)["level"], audio, mm)
+		for i in 30:
+			await process_frame
+		var b: Board = gs4.session.board
+		var shape: int = gs4.session.mission_shape
+		var cells: Array = []
+		match shape:
+			Shapes.Kind.LINE:
+				cells = [Vector2i(0, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3)]
+			Shapes.Kind.L:
+				cells = [Vector2i(1, 1), Vector2i(1, 2), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3)]
+			_:
+				cells = [Vector2i(1, 2), Vector2i(2, 2), Vector2i(2, 3), Vector2i(1, 3)]
+		for c in cells:
+			b.set_tile(c, Tile.arrow(1))
+		gs4.view.queue_redraw()
+		await process_frame
+		if a.size() > 3 and a[3] == "do":
+			gs4._path.assign(cells)
+			gs4._commit()
+			for i in 22:
+				await process_frame
+		root.get_texture().get_image().save_png(out)
+		print("saved ", out, " shape=", shape)
+		quit()
+		return
 	if what in ["tip", "demo", "story4"]:
 		var m := MetaService.new("user://_shot_tip.json", func() -> float: return now)
 		m.load_or_new()

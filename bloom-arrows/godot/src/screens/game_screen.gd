@@ -50,6 +50,7 @@ var _start_moves := 1
 var _shown_score := 0
 var _last_moves := -1
 var _bar_tw: Tween
+var _mission_chip: MissionChip
 
 
 func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) -> void:
@@ -103,6 +104,9 @@ func _start_tutorial() -> void:
 		return
 	if level.intro != "" and Tips.TIPS.has(level.intro) and not meta.has_seen(level.intro):
 		_show_tip(level.intro)
+		return
+	if session.mission_shape != Shapes.Kind.NONE and not meta.has_seen("mission"):
+		_show_tip("mission")
 		return
 	var line := Story.line_for(level.stage_id)
 	if line != "" and not meta.has_seen(Story.seen_key(level.stage_id)):
@@ -245,6 +249,12 @@ func _build_ui() -> void:
 	mascot.z_index = 5
 	add_child(mascot)
 	mascot.react(Mascot.Mood.HAPPY, "이어 볼까요?", 2.4)
+	if session.mission_shape != Shapes.Kind.NONE:
+		_mission_chip = MissionChip.new()
+		_mission_chip.position = Vector2(452, 1132 + _by)
+		_mission_chip.z_index = 4
+		add_child(_mission_chip)
+		_mission_chip.setup(session.mission_shape, session.mission_target)
 
 
 func _exit_tree() -> void:
@@ -392,6 +402,7 @@ func _commit() -> void:
 	var has_bomb := false
 	var has_rainbow := false
 	var portals: Array = []
+	var rakes: Array = []
 	for p in path:
 		match session.board.get_tile(p).type:
 			Tile.Type.BOMB:
@@ -400,6 +411,8 @@ func _commit() -> void:
 				has_rainbow = true
 			Tile.Type.PORTAL:
 				portals.append(p)
+			Tile.Type.RAKE:
+				rakes.append(p)
 	var snap := view.snapshot_removed(removed_preview)
 	var r := session.try_apply_path(path)
 	if r.applied:
@@ -429,7 +442,7 @@ func _commit() -> void:
 	var gold := r.combo >= 3
 	fx.ring(end_pos, Color("FFD36B") if gold else Palette.PAPER, 30, 150, 0.45)
 	Trace.mark("commit fx queued")
-	_special_effects(has_bomb, has_rainbow, ice_cracked, portals, snap, path_color)
+	_special_effects(has_bomb, has_rainbow, ice_cracked, portals, snap, path_color, rakes)
 	if r.tier != Combo.Tier.NONE:
 		bloom_paths += 1
 	match r.tier:
@@ -462,6 +475,8 @@ func _commit() -> void:
 		_flash_screen(0.18, Color("FFE9A8"))
 	if r.soft_refreshed and r.state == PuzzleSession.State.IN_PROGRESS:
 		_show_toast("보드를 섞었어요", Palette.PAPER, 40)
+	if r.mission_done:
+		_mission_complete(r)
 	_refresh_hud()
 	if r.state == PuzzleSession.State.IN_PROGRESS and session.moves_left <= 3:
 		mascot.react(Mascot.Mood.WORRIED, "이동이 얼마 안 남았어요", 2.0)
@@ -480,8 +495,75 @@ func _after(delay: float, fn: Callable) -> void:
 
 
 ## Extra flair for special tiles in the path: bomb shockwave, rainbow sweep, ice cracks, portal swirls.
-func _special_effects(has_bomb: bool, has_rainbow: bool, ice_cracked: Array, portals: Array, snap: Array, path_color: int) -> void:
+## Bonus shape completed: ribbon + petals, score text, and the reward item that now sits on the path's last cell.
+func _mission_complete(r: PuzzleSession.MoveResult) -> void:
+	if _mission_chip != null:
+		_mission_chip.set_progress(session.mission_count)
+	audio.play("star")
+	audio.haptic(40)
+	var rib := ArtLib.tex("mission_ribbon")
+	var holder := Control.new()
+	holder.z_index = 9
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.size = Vector2(560, 135)
+	holder.position = Vector2((720.0 - 560.0) * 0.5, 380 + _board_dy)
+	holder.pivot_offset = holder.size * 0.5
+	holder.scale = Vector2(0.4, 0.4)
+	holder.modulate.a = 0.0
+	if rib != null:
+		var tr := TextureRect.new()
+		tr.texture = rib
+		tr.size = holder.size
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_SCALE
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(tr)
+	var txt := UIKit.label("보너스 +%d" % r.mission_bonus, 44, Palette.INK)
+	txt.size = holder.size
+	txt.position = Vector2(0, -4)
+	holder.add_child(txt)
+	var pet := ArtLib.tex("mission_petals")
+	if pet != null and not fx.reduced:
+		var pr := TextureRect.new()
+		pr.texture = pet
+		pr.size = Vector2(420, 365)
+		pr.position = Vector2(70, -115)
+		pr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pr.stretch_mode = TextureRect.STRETCH_SCALE
+		pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pr.pivot_offset = pr.size * 0.5
+		pr.scale = Vector2(0.55, 0.55)
+		holder.add_child(pr)
+		holder.move_child(pr, 0)
+		var pt := pr.create_tween().set_parallel(true)
+		pt.tween_property(pr, "scale", Vector2(1.0, 1.0), 1.1).set_ease(Tween.EASE_OUT)
+		pt.tween_property(pr, "rotation", 0.25, 1.1)
+	add_child(holder)
+	var tw := holder.create_tween()
+	tw.tween_property(holder, "modulate:a", 1.0, 0.15)
+	tw.parallel().tween_property(holder, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.0)
+	tw.tween_property(holder, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(holder.queue_free)
+	if r.mission_reward_cell.x >= 0:
+		var at := view.cell_center(r.mission_reward_cell)
+		fx.ring(at, Color("FFD36B"), 24, view.cell * 1.6, 0.5)
+		fx.burst(at, Color("FFE9A8"), 8, 260.0, 3)
+	mascot.react(Mascot.Mood.CHEER, "보너스 성공!", 1.8)
+
+
+func _special_effects(has_bomb: bool, has_rainbow: bool, ice_cracked: Array, portals: Array, snap: Array, path_color: int, rakes: Array = []) -> void:
 	var cell_px: float = view.cell
+	for rc: Vector2i in rakes:
+		# The rake sweeps its row and column outward from itself.
+		for x in session.board.width:
+			var at := view.cell_center(Vector2i(x, rc.y))
+			_after(0.05 * absi(x - rc.x), func(): fx.burst(at, Color("E8D7A8"), 3, 200.0, 0))
+		for y in session.board.height:
+			var at2 := view.cell_center(Vector2i(rc.x, y))
+			_after(0.05 * absi(y - rc.y), func(): fx.burst(at2, Color("E8D7A8"), 3, 200.0, 0))
+		audio.play("sweep")
+		_shake = maxf(_shake, 6.0)
 	if has_bomb:
 		var centre := Vector2.ZERO
 		for g in snap:

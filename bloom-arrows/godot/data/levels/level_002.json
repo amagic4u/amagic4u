@@ -13,9 +13,7 @@
 		"count": 8,
 		"type": "collect_color"
 	},
-	"spawn": {
-
-	},
+	"spawn": {},
 	"stage_id": 2,
 	"tiles": [
 		{

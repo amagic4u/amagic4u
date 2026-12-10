@@ -1,7 +1,7 @@
 extends TestCase
 ## Validates the shipped level files.
 
-const LEVEL_COUNT := 40
+const LEVEL_COUNT := 100
 
 
 func test_all_levels_load_without_warnings_and_have_a_move() -> void:

@@ -12,7 +12,7 @@ func test_intro_has_three_complete_panels() -> void:
 
 func test_stage_lines_avoid_tutorial_stages() -> void:
 	for s in Story.STAGE_LINES:
-		check(int(s) >= 3 and int(s) <= 40, "stage %s in range" % s)
+		check(int(s) >= 3 and int(s) <= 100, "stage %s in range" % s)
 		check(Story.line_for(int(s)).length() <= 24, "line %s short" % s)
 		var res := LevelLoader.load_stage(int(s))
 		if res.has("level"):

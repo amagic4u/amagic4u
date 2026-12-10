@@ -8,7 +8,7 @@ const REPLAY_FACTOR := 0.4   # replays of an already cleared stage pay less [추
 
 ## Returns {coins, seeds}. `double` is the rewarded-ad "x2" (applied by the caller only after the ad finished).
 static func for_clear(stage_id: int, score: int, first_clear: bool, double: bool = false) -> Dictionary:
-	var coins := 20 + mini(stage_id, 40) * 2 + score / 50
+	var coins := 20 + mini(stage_id, 100) * 2 + score / 50
 	var seeds := 2 if stage_id <= TUTORIAL_STAGES else 1
 	if not first_clear:
 		coins = int(round(coins * REPLAY_FACTOR))

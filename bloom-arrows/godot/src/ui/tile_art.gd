@@ -240,6 +240,18 @@ static func _draw_symbol(ci: CanvasItem, t: Tile, base: Color, alpha: float) -> 
 			for i in 3:
 				ci.draw_arc(Vector2.ZERO, 0.34 - i * 0.1, i * 0.9, i * 0.9 + PI * 1.5, 20, _a(tint, alpha), 0.06, true)
 			ci.draw_colored_polygon(_circle(0.06, 8), _a(tint, alpha))
+		Tile.Type.RAKE:
+			var rk := ArtLib.tex("mission_rake")
+			if rk != null:
+				var w := 0.84
+				var h := w * float(rk.get_height()) / float(rk.get_width())
+				ci.draw_texture_rect(rk, Rect2(-w * 0.5, -h * 0.5, w, h), false, Color(1, 1, 1, alpha))
+			else:
+				ci.draw_polyline(PackedVector2Array([Vector2(0.3, -0.32), Vector2(-0.02, 0.04)]), _a(Palette.INK, alpha), 0.07, true)
+				ci.draw_polyline(PackedVector2Array([Vector2(-0.3, -0.02), Vector2(0.14, 0.2)]), _a(Palette.INK, alpha), 0.09, true)
+				for i in 4:
+					var o := Vector2(-0.28 + i * 0.14, 0.0 + i * 0.065)
+					ci.draw_polyline(PackedVector2Array([o, o + Vector2(0.0, 0.2)]), _a(Palette.INK, alpha), 0.045, true)
 		Tile.Type.ROTATE:
 			ci.draw_arc(Vector2.ZERO, 0.28, -0.4, PI * 1.4, 22, _a(Palette.INK, alpha), 0.07, true)
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(0.34, -0.02), Vector2(0.14, -0.02), Vector2(0.27, 0.18)]), _a(Palette.INK, alpha))

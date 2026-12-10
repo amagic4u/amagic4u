@@ -380,5 +380,9 @@
 			"y": 5
 		}
 	],
-	"width": 6
+	"width": 6,
+	"mission": {
+		"shape": "l",
+		"count": 1
+	}
 }

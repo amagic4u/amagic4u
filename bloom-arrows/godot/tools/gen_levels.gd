@@ -3,7 +3,8 @@ extends SceneTree
 ## Usage: godot --headless --path godot -s tools/gen_levels.gd -- [first_stage] [last_stage] [bot_seeds]
 ## Bot win-rate targets are [추정]; real tuning must use playtest data.
 
-const LEVEL_COUNT := 40
+const LEVEL_COUNT := 100
+const MISSION_FIRST_STAGE := 7
 
 
 func _init() -> void:
@@ -14,6 +15,13 @@ func _init() -> void:
 	for stage in range(first, last + 1):
 		_generate(stage, seeds)
 	quit(0)
+
+
+## Optional bonus goal: shape cycles line, L, square; two completions are asked from stage 30.
+static func mission_for(stage: int) -> Dictionary:
+	if stage < MISSION_FIRST_STAGE:
+		return {}
+	return {"shape": ["line", "l", "square"][(stage - MISSION_FIRST_STAGE) % 3], "count": 1 if stage < 30 else 2}
 
 
 static func spec(stage: int) -> Dictionary:
@@ -30,13 +38,15 @@ static func spec(stage: int) -> Dictionary:
 		s["rainbows"] = 1
 		s["spawn"]["rainbow"] = 15
 	if stage >= 14:
-		s["jumps"] = 2
+		s["jumps"] = 2 if stage < 60 else 3
 	if stage >= 17:
 		s["portal_pairs"] = 1 if stage < 30 else 2
 	if stage >= 20:
-		s["thorns"] = 2 + mini((stage - 20) / 5, 3)
+		s["thorns"] = 2 + mini((stage - 20) / 5, 3 if stage < 60 else 4)
 	if stage >= 22:
 		s["spawn"]["color_change"] = 20
+	if stage > 40 and stage % 10 == 0:
+		s["objective"] = "score"   # boss stages: a score race
 	var intro := {6: "bomb", 8: "ice", 10: "rainbow", 11: "score", 14: "jump", 17: "portal", 20: "thorn", 22: "color_change"}
 	s["intro"] = intro.get(stage, "")
 	s["target_win"] = clampf(0.9 - (stage - 1) * 0.0075, 0.6, 0.9) - (0.15 if stage % 5 == 0 else 0.0)
@@ -83,10 +93,14 @@ func _generate(stage: int, seeds: int) -> void:
 		# Even 30 moves is not enough for the heuristic bot: make the goal smaller instead of the level endless.
 		if chosen_rate >= sp["target_win"] - 0.1 or lv.objective.target_count <= 6:
 			break
-		lv.objective.target_count -= 2
+		# Collect goals shrink by 2; score goals are in the thousands, so they shrink by 5% (stage 62+ would otherwise loop for minutes).
+		lv.objective.target_count -= 2 if sp["objective"] == "collect_color" or stage <= 61 else maxi(25, lv.objective.target_count / 20)
 		d["objective"]["count"] = lv.objective.target_count
 	d["objective"]["count"] = lv.objective.target_count
 	d["moves"] = chosen_moves
+	var mission := mission_for(stage)
+	if not mission.is_empty():
+		d["mission"] = mission   # added after tuning: the bot ignores missions, so moves stay as tuned
 	d["meta"] = {"bot_win_rate": snappedf(chosen_rate, 0.01), "bot_seeds": seeds, "target_win": snappedf(sp["target_win"], 0.01)}
 	var path := ProjectSettings.globalize_path("res://data/levels/level_%03d.json" % stage)
 	var f := FileAccess.open(path, FileAccess.WRITE)

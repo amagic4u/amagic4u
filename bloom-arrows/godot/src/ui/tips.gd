@@ -1,7 +1,7 @@
 class_name Tips
 extends RefCounted
 ## All tutorial text in one place. Wording follows src/core/path_rules.gd and combo.gd; update both together.
-## Sample tiles use compact specs: {"t": "arrow"|"bomb"|"rainbow"|"jump"|"portal"|"color_change", "c": colour 0-4, "ob": "ice"|"thorn"}.
+## Sample tiles use compact specs: {"t": "arrow"|"bomb"|"rainbow"|"jump"|"portal"|"color_change"|"rake", "c": colour 0-4, "ob": "ice"|"thorn"}.
 
 const INFO_VERSION := "0.1.0"
 const PRIVACY_URL := "https://leeeshub-droid.github.io/bloom-arrows-privacy/"   # empty would show "준비 중"
@@ -48,6 +48,16 @@ const TIPS := {
 		"body": "가시 칸은 지나갈 수 없어요.\n옆에서 폭탄이나 무지개가 터지면 없앨 수 있어요.",
 		"tiles": [{"t": "arrow", "c": 2, "ob": "thorn"}],
 	},
+	"mission": {
+		"title": "보너스 미션",
+		"body": "아래 표시된 모양으로 길을 이으면 보너스예요!\n직선 5칸은 갈퀴, L자 5칸은 폭탄,\n네모 4칸은 무지개가 생겨요.\n못 해도 클리어할 수 있어요.",
+		"tiles": [{"t": "rake"}, {"t": "bomb"}, {"t": "rainbow"}],
+	},
+	"rake": {
+		"title": "갈퀴",
+		"body": "갈퀴를 이으면 가로줄과 세로줄이 모두 사라져요.\n줄 위의 다른 특별한 칸은 터지지 않고 사라지기만 해요.",
+		"tiles": [{"t": "rake"}],
+	},
 	"color_change": {
 		"title": "색 변환",
 		"body": "색 변환 칸을 이으면\n옆에 있는 칸의 색이 바뀌어요.",
@@ -61,8 +71,8 @@ const PAGES := [
 		"tiles": [{"t": "arrow", "c": 0}, {"t": "arrow", "c": 0}, {"t": "arrow", "c": 0}]},
 	{"title": "블룸과 콤보", "body": "5칸 이상은 블룸, 8칸 이상은 풀 블룸!\n4칸 이상을 계속 이으면 콤보가 쌓여\n점수 배율이 올라가요.\n3칸만 이으면 콤보가 끊겨요.",
 		"tiles": [{"t": "arrow", "c": 3}, {"t": "arrow", "c": 3}, {"t": "arrow", "c": 3}, {"t": "arrow", "c": 3}, {"t": "arrow", "c": 3}]},
-	{"title": "특별한 칸", "body": "폭탄은 주변을 터뜨리고, 무지개는 같은 색을 모두 지워요.\n점프는 한 칸 건너뛰고, 포탈은 짝으로 이어져요.\n얼음은 두 번, 가시는 지나갈 수 없어요.",
-		"tiles": [{"t": "bomb"}, {"t": "rainbow"}, {"t": "jump"}, {"t": "portal", "c": 0}]},
+	{"title": "특별한 칸", "body": "폭탄은 주변을 터뜨리고, 무지개는 같은 색을 모두 지워요.\n갈퀴는 가로줄과 세로줄을 쓸어요.\n점프는 한 칸 건너뛰고, 포탈은 짝으로 이어져요.\n얼음은 두 번, 가시는 지나갈 수 없어요.",
+		"tiles": [{"t": "bomb"}, {"t": "rainbow"}, {"t": "rake"}, {"t": "jump"}, {"t": "portal", "c": 0}]},
 	{"title": "정원 가꾸기", "body": "클리어하면 씨앗을 받아요.\n정원에서 빈 화단을 눌러 심으면 5분 뒤 자라요.\n같은 꽃 3개를 합치면 더 큰 꽃이 돼요.",
 		"tiles": []},
 	{"title": "광고는 선택이에요", "body": "광고는 TV 표시가 있는 버튼을 눌렀을 때만 나와요.\n보지 않아도 게임은 끝까지 할 수 있어요.\n끝까지 보면 보상을 받아요.",
@@ -77,6 +87,8 @@ static func tip(id: String) -> Dictionary:
 static func make_tile(spec: Dictionary) -> Tile:
 	var t: Tile
 	match str(spec.get("t", "arrow")):
+		"rake":
+			t = Tile.of(Tile.Type.RAKE)
 		"bomb":
 			t = Tile.of(Tile.Type.BOMB)
 		"rainbow":

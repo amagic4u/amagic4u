@@ -1,7 +1,7 @@
 extends Control
 ## App shell: home <-> game <-> garden. Owns MetaService, audio and saving.
 
-const LAST_STAGE := 40
+const LAST_STAGE := 100
 const SAVE_PATH := "user://bloom_save.json"
 
 var audio := GameAudio.new()

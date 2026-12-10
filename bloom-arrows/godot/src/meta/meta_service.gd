@@ -141,10 +141,15 @@ func grant_offline_double(seeds: int) -> void:
 
 func claim_mission(index: int) -> Dictionary:
 	DailyMissions.ensure_today(profile.missions, today())
+	var kind := -1
+	var items: Array = profile.missions.get("items", [])
+	if index >= 0 and index < items.size():
+		kind = int(items[index]["kind"])
 	var r := DailyMissions.claim(profile.missions, index)
 	if r["ok"]:
 		profile.coins += r["coins"]
 		profile.seeds += r["seeds"]
+		r["hint"] = 1 if (kind in HINT_MISSION_KINDS and grant_hint("daily")) else 0
 		save()
 	return r
 
@@ -154,8 +159,85 @@ func claim_attendance() -> Dictionary:
 	if r["ok"]:
 		profile.coins += r["coins"]
 		profile.seeds += r["seeds"]
+		r["hint"] = 1 if (int(r["day"]) in HINT_ATTENDANCE_DAYS and grant_hint("attendance")) else 0
 		save()
 	return r
+
+
+# --- Hint items -------------------------------------------------------------------------------------------------
+# Free sources (bonus missions, daily missions, attendance) share one daily cap so hints stay a help, not a currency.
+# Rewarded ads are limited by AdPolicy (Placement.HINT), coin purchases by HINT_BUY_PER_DAY.   All numbers [추정].
+const HINT_CAP := 9
+const HINT_FREE_PER_DAY := 3
+const HINT_PRICE := 300
+const HINT_BUY_PER_DAY := 3
+const HINT_USES_PER_ATTEMPT := 3
+const HINT_MISSIONS_PER_REWARD := 3
+const HINT_MISSION_KINDS := [DailyMissions.Kind.CLEAR_STAGES, DailyMissions.Kind.SCORE_TOTAL]
+const HINT_ATTENDANCE_DAYS := [3, 7]
+
+
+func _roll_hint_day() -> void:
+	var st: Dictionary = profile.hint_state
+	if st["day_key"] != today():
+		st["day_key"] = today()
+		st["free"] = 0
+		st["bought"] = 0
+
+
+## Free grant (reason: "mission" | "daily" | "attendance"). False when the daily free cap or the stock cap is reached.
+func grant_hint(_reason: String) -> bool:
+	_roll_hint_day()
+	if profile.hints >= HINT_CAP or int(profile.hint_state["free"]) >= HINT_FREE_PER_DAY:
+		return false
+	profile.hints += 1
+	profile.hint_state["free"] += 1
+	return true
+
+
+## Rewarded ad finished: +1 (the ad limits live in AdPolicy; only the stock cap applies here).
+func grant_hint_from_ad() -> bool:
+	if profile.hints >= HINT_CAP:
+		return false
+	profile.hints += 1
+	return true
+
+
+## Every HINT_MISSIONS_PER_REWARD completed bonus missions give one hint. Returns true when this call granted one.
+func on_bonus_mission_done() -> bool:
+	_roll_hint_day()
+	profile.hint_state["mission_progress"] += 1
+	if int(profile.hint_state["mission_progress"]) < HINT_MISSIONS_PER_REWARD:
+		return false
+	if not grant_hint("mission"):
+		profile.hint_state["mission_progress"] = HINT_MISSIONS_PER_REWARD - 1   # keep the progress, try again next time
+		return false
+	profile.hint_state["mission_progress"] = 0
+	return true
+
+
+func can_buy_hint() -> bool:
+	_roll_hint_day()
+	return profile.hints < HINT_CAP and profile.coins >= HINT_PRICE and int(profile.hint_state["bought"]) < HINT_BUY_PER_DAY
+
+
+func buy_hint() -> bool:
+	if not can_buy_hint():
+		return false
+	profile.coins -= HINT_PRICE
+	profile.hints += 1
+	profile.hint_state["bought"] += 1
+	save()
+	return true
+
+
+## Spends one hint. False when none are left.
+func use_hint() -> bool:
+	if profile.hints <= 0:
+		return false
+	profile.hints -= 1
+	save()
+	return true
 
 
 ## Tutorial: after the first clear a player with seeds and an empty garden is guided to the garden.

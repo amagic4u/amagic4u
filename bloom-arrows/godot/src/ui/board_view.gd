@@ -10,6 +10,7 @@ var origin := Vector2.ZERO   # top-left of the board panel
 var cell := 104.0
 var pad := 14.0
 var hint_cells: Array[Vector2i] = []
+var hint_path: Array[Vector2i] = []   # path shown by the hint item
 var reduced := false         # reduced effects: no pulsing candidates
 var _next: Dictionary = {}   # Vector2i -> true: cells the current drag may step to next
 var _clock := 0.0
@@ -47,7 +48,7 @@ func _process(delta: float) -> void:
 		if _pop_in[k] >= POP_TIME + GHOST_TIME * 0.5:
 			_pop_in.erase(k)
 	_clock += delta
-	alive = not _ghosts.is_empty() or not _pop_in.is_empty() or (not path.is_empty() and not reduced)
+	alive = not _ghosts.is_empty() or not _pop_in.is_empty() or (not path.is_empty() and not reduced) or not hint_path.is_empty()
 	queue_redraw()
 	if not alive:
 		set_process(false)
@@ -86,6 +87,13 @@ func point_to_cell(pt: Vector2) -> Vector2i:
 	if absf(off.x) > cell * 0.42 or absf(off.y) > cell * 0.42:
 		return Vector2i(-1, -1)
 	return p
+
+
+func set_hint_path(p: Array[Vector2i]) -> void:
+	hint_path = p
+	if not p.is_empty():
+		set_process(true)
+	queue_redraw()
 
 
 func set_path(p: Array[Vector2i]) -> void:
@@ -141,9 +149,30 @@ func _draw() -> void:
 	for g in _ghosts:
 		var k: float = maxf(0.0, g["t"]) / GHOST_TIME
 		TileArt.draw_tile(self, g["pos"], cell * 0.94, g["tile"], {"scale": 1.0 + 0.25 * k, "alpha": 1.0 - k, "shadow": false})
+	_draw_hint_path()
 	_draw_path()
 	for h in hint_cells:
 		draw_arc(cell_center(h), cell * 0.5, 0.0, TAU, 28, Color(1, 1, 1, 0.9), 4.0, true)
+
+
+## Hint: a pulsing gold trail with numbered steps, drawn under the player's own path.
+func _draw_hint_path() -> void:
+	if hint_path.size() < 2:
+		return
+	var pulse := 0.75 + 0.25 * sin(_clock * 6.0)
+	var pts := PackedVector2Array()
+	for p in hint_path:
+		pts.append(cell_center(p))
+	var gold := Color("FFD54A", pulse)
+	_stroke(pts, cell * 0.2 + 10.0, Color(TileArt.ITEM_OUTLINE, 0.85 * pulse))
+	_stroke(pts, cell * 0.2, gold)
+	var font := UIKit.font()
+	for i in pts.size():
+		draw_circle(pts[i], cell * 0.15, Color(TileArt.ITEM_OUTLINE, pulse))
+		draw_circle(pts[i], cell * 0.125, Color.WHITE)
+		var txt := str(i + 1)
+		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		draw_string(font, pts[i] + Vector2(-w * 0.5, 9.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, TileArt.ITEM_OUTLINE)
 
 
 func _path_color() -> Color:

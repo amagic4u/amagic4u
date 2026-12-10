@@ -247,9 +247,10 @@ func _show_missions() -> void:
 		txt.position = Vector2(92, y + 12)
 		txt.size = Vector2(380, 50)
 		ov.add_child(txt)
-		var prog := UIKit.label("%d / %d   코인 +%d 씨앗 +%d" % [it["progress"], it["target"], it["coins"], it["seeds"]], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		var extra := "  힌트 +1" if int(it["kind"]) in MetaService.HINT_MISSION_KINDS else ""
+		var prog := UIKit.label("%d / %d   코인 +%d 씨앗 +%d%s" % [it["progress"], it["target"], it["coins"], it["seeds"], extra], 22, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		prog.position = Vector2(92, y + 70)
-		prog.size = Vector2(380, 40)
+		prog.size = Vector2(400, 40)
 		ov.add_child(prog)
 		var claim := UIKit.button("받기" if not it["claimed"] else "완료", Vector2(130, 80), Palette.ACCENT, Palette.INK, 28)
 		claim.position = Vector2(500, y + 36)
@@ -281,7 +282,8 @@ func _show_attendance() -> void:
 		r.add_theme_stylebox_override("panel", UIKit.box(Palette.ACCENT if cur else (Color("CFE8C4") if got else Color(1, 1, 1, 0.85)), 24, Palette.WARN if cur else Color(0, 0, 0, 0), 4))
 		ov.add_child(r)
 		var rw: Array = Attendance.REWARDS[d]
-		var l := UIKit.label("%d일\n코인 %d\n씨앗 %d" % [d + 1, rw[0], rw[1]], 24, Palette.INK)
+		var hint_line := "\n힌트 1" if (d + 1) in MetaService.HINT_ATTENDANCE_DAYS else ""
+		var l := UIKit.label("%d일\n코인 %d\n씨앗 %d%s" % [d + 1, rw[0], rw[1], hint_line], 24, Palette.INK)
 		l.position = r.position
 		l.size = r.size
 		ov.add_child(l)

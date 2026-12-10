@@ -85,6 +85,12 @@ func _init() -> void:
 			gs4.view.set_path(gs4._path)
 			for i in 6:
 				await process_frame
+		if a.size() > 3 and (a[3] == "hint" or a[3] == "shop"):   # hint trail / out-of-hints sheet
+			if a[3] == "shop":
+				mm.profile.hints = 0
+			gs4._on_hint()
+			for i in 10:
+				await process_frame
 		if a.size() > 3 and a[3] == "do":
 			gs4._path.assign(cells)
 			gs4._commit()

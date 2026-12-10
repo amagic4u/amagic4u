@@ -51,6 +51,9 @@ var _shown_score := 0
 var _last_moves := -1
 var _bar_tw: Tween
 var _mission_chip: MissionChip
+var _hint_btn: Button
+var _hints_used := 0
+var _hint_token := 0   # invalidates the auto-hide timer of an older hint
 
 
 func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) -> void:
@@ -256,6 +259,19 @@ func _build_ui() -> void:
 		_mission_chip.z_index = 4
 		add_child(_mission_chip)
 		_mission_chip.setup(session.mission_shape, session.mission_target)
+	if meta != null:
+		_hint_btn = UIKit.button("", Vector2(118, 84), Palette.PAPER, Palette.INK, 28)
+		if ArtLib.has("btn_round"):
+			for st in ["normal", "hover", "pressed", "disabled"]:
+				var sb := ArtLib.nine("btn_round", 0, 0, 0, 0)
+				if st == "pressed":
+					sb.modulate_color = Color(0.86, 0.86, 0.86)
+				_hint_btn.add_theme_stylebox_override(st, sb)
+		_hint_btn.position = Vector2(318, 1130 + _by)
+		_hint_btn.z_index = 4
+		_hint_btn.pressed.connect(_on_hint)
+		add_child(_hint_btn)
+		_refresh_hint_button()
 
 
 func _exit_tree() -> void:
@@ -497,9 +513,88 @@ func _after(delay: float, fn: Callable) -> void:
 
 ## Extra flair for special tiles in the path: bomb shockwave, rainbow sweep, ice cracks, portal swirls.
 ## Bonus shape completed: ribbon + petals, score text, and the reward item that now sits on the path's last cell.
+func _refresh_hint_button() -> void:
+	if _hint_btn == null or meta == null:
+		return
+	var n: int = meta.profile.hints
+	_hint_btn.text = "힌트 %d" % n if n > 0 else "힌트 +"
+
+
+## Shows one valid path for a few seconds. Costs one hint; an empty stock opens the "get hints" sheet instead.
+func _on_hint() -> void:
+	if _paused or _ended or meta == null or view == null:
+		return
+	if _hints_used >= MetaService.HINT_USES_PER_ATTEMPT:
+		mascot.react(Mascot.Mood.WORRIED, "이번 판의 힌트를 다 썼어요", 2.0)
+		return
+	if meta.profile.hints <= 0:
+		_show_hint_shop()
+		return
+	var pending := session.mission_shape if session.mission_count < session.mission_target else Shapes.Kind.NONE
+	var path := Hint.find(session.board, pending)
+	if path.is_empty():
+		mascot.react(Mascot.Mood.WORRIED, "이을 수 있는 길이 안 보여요", 2.0)
+		return
+	meta.use_hint()
+	_hints_used += 1
+	_refresh_hint_button()
+	view.set_hint_path(path)
+	audio.play("star")
+	var shows_mission := pending != Shapes.Kind.NONE and Shapes.detect(path) == pending
+	mascot.react(Mascot.Mood.HAPPY, "보너스 모양이에요!" if shows_mission else "이 길을 이어 봐요!", 2.0)
+	_hint_token += 1
+	var token := _hint_token
+	await get_tree().create_timer(3.5).timeout
+	if token == _hint_token and view != null:
+		view.set_hint_path([] as Array[Vector2i])
+
+
+func _clear_hint() -> void:
+	if view != null and not view.hint_path.is_empty():
+		_hint_token += 1
+		view.set_hint_path([] as Array[Vector2i])
+
+
+## Out of hints: watch an ad (+1) or spend coins (+1). Both are optional, the game never needs a hint.
+func _show_hint_shop() -> void:
+	_paused = true
+	audio.duck(true)
+	var ov := _overlay_base("힌트가 없어요", Palette.INK, 400.0, 470.0)
+	var y := 520.0
+	var ad_ok := ads != null and ads.can_offer(AdPolicy.Placement.HINT, _attempt_id)
+	if ad_ok:
+		var ad_btn := UIKit.ad_button("힌트 +1", Vector2(480, 92), Palette.ACCENT, 34)
+		ad_btn.position = Vector2(120, y)
+		ad_btn.pressed.connect(func():
+			ads.request(AdPolicy.Placement.HINT, _attempt_id, func():
+				if meta.grant_hint_from_ad():
+					audio.play("star")
+				_refresh_hint_button()
+				_resume()))
+		ov.add_child(ad_btn)
+		y += 102.0
+	var buy := UIKit.button("코인 %d  힌트 +1" % MetaService.HINT_PRICE, Vector2(480, 92), Palette.PAPER, Palette.INK, 32)
+	buy.position = Vector2(120, y)
+	buy.disabled = not meta.can_buy_hint()
+	buy.pressed.connect(func():
+		if meta.buy_hint():
+			audio.play("star")
+		_refresh_hint_button()
+		_resume())
+	ov.add_child(buy)
+	y += 102.0
+	var close := UIKit.button("닫기", Vector2(480, 84), Palette.PAPER, Palette.INK, 30)
+	close.position = Vector2(120, y)
+	close.pressed.connect(_resume)
+	ov.add_child(close)
+
+
 func _mission_complete(r: PuzzleSession.MoveResult) -> void:
 	if _mission_chip != null:
 		_mission_chip.set_progress(session.mission_count)
+	if meta != null and meta.on_bonus_mission_done():
+		_refresh_hint_button()
+		mascot.react(Mascot.Mood.CHEER, "힌트 +1 받았어요!", 2.5)
 	audio.play("star")
 	audio.haptic(40)
 	var rib := ArtLib.tex("mission_ribbon")

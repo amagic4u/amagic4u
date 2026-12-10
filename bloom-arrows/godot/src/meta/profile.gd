@@ -21,6 +21,9 @@ var ads_removed: bool = false
 var first_flower_planted: bool = false
 var stats: Dictionary = {"clears": 0, "blooms": 0, "total_score": 0}
 var seen_tips: Dictionary = {}   # tutorial card id -> true once shown
+var hints: int = 2               # hint items in stock (new players start with a couple) [추정]
+## day_key, free (non-ad grants today), bought (coin purchases today), mission_progress (bonus missions toward the next hint)
+var hint_state: Dictionary = {"day_key": "", "free": 0, "bought": 0, "mission_progress": 0}
 
 
 func to_dict() -> Dictionary:
@@ -30,6 +33,7 @@ func to_dict() -> Dictionary:
 		"vibration_level": vibration_level, "reduced_effects": reduced_effects,
 		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
 		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats, "seen_tips": seen_tips,
+		"hints": hints, "hint_state": hint_state,
 	}
 
 
@@ -61,6 +65,13 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 	if typeof(tips) == TYPE_DICTIONARY:
 		for k in tips:
 			p.seen_tips[str(k)] = true
+	p.hints = clampi(int(d.get("hints", 2)), 0, MetaService.HINT_CAP)
+	var hs: Variant = d.get("hint_state")
+	if typeof(hs) == TYPE_DICTIONARY:
+		p.hint_state = {
+			"day_key": str(hs.get("day_key", "")), "free": maxi(0, int(hs.get("free", 0))),
+			"bought": maxi(0, int(hs.get("bought", 0))), "mission_progress": clampi(int(hs.get("mission_progress", 0)), 0, 100),
+		}
 	var st: Variant = d.get("stats")
 	if typeof(st) == TYPE_DICTIONARY:
 		for k in p.stats:

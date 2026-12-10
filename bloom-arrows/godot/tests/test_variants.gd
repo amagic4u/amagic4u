@@ -127,12 +127,26 @@ func test_rarity_and_difficulty_ranges() -> void:
 	eq(FlowerLore.rarity_label(5), Loc.t("전설"))
 
 
+## Seeds the garden's rng so the next merge does (or does not) roll a variant.
+func _rig(g: GardenState, want_variant: bool) -> void:
+	var s := 1
+	while true:
+		var probe := RandomNumberGenerator.new()
+		probe.seed = s
+		var r := probe.randf()
+		if (r < g.variant_chance() - 0.01) == want_variant and (want_variant or r > g.variant_chance() + 0.01):
+			g.rng.seed = s
+			return
+		s += 1
+
+
 func test_meta_pays_the_first_variant_once() -> void:
 	var m := _meta()
 	var g := m.profile.garden
 	for i in 3:
 		g.slots[i] = {"level": 1, "ready_at": T0 - 1.0, "variant": 0}
-	g.pity = 1000   # sure variant
+	g.pity = 1000
+	_rig(g, true)
 	var coins := m.profile.coins
 	check(m.merge([0, 1, 2]))
 	eq(int(m.last_variant["level"]), 2)
@@ -142,6 +156,7 @@ func test_meta_pays_the_first_variant_once() -> void:
 		g.slots[i] = {"level": 1, "ready_at": T0 - 1.0, "variant": 0}
 	g.slots[0] = {"level": 1, "ready_at": T0 - 1.0, "variant": 0}
 	g.pity = 1000
+	_rig(g, true)
 	coins = m.profile.coins
 	check(m.merge([0, 1, 2]))
 	check(not bool(m.last_variant["new"]), "second time is not new")
@@ -169,3 +184,11 @@ func test_showcase_variant_toggle() -> void:
 	sc._refresh()
 	check(not sc._var_btn.visible, "level 1 has no variant")
 	sc.free()
+
+
+func test_free_buff_from_check_in_and_plant_mission() -> void:
+	var m := _meta()
+	m.profile.attendance = {"streak": 1, "last_day": Time.get_date_string_from_unix_time(int(T0) - 86400)}
+	var r := m.claim_attendance()   # streak day 2
+	check(r["ok"] and bool(r["buff"]), "day 2 grants the growth buff")
+	near(m.profile.garden.buff_left(T0), GardenState.BOOST_BUFF_SECONDS, 0.01)

@@ -275,6 +275,8 @@ func _show_missions() -> void:
 		txt.size = Vector2(350, 50)
 		ov.add_child(txt)
 		var extra := Loc.t("  힌트 +1") if int(it["kind"]) in MetaService.HINT_MISSION_KINDS else ""
+		if int(it["kind"]) in MetaService.BUFF_MISSION_KINDS:
+			extra = Loc.t("  성장 2배")
 		var prog := UIKit.label(Loc.t("진행 %d / %d") % [it["progress"], it["target"]], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		prog.position = Vector2(124, y + 66)
 		prog.size = Vector2(350, 34)
@@ -315,6 +317,8 @@ func _show_attendance() -> void:
 		ov.add_child(r)
 		var rw: Array = Attendance.REWARDS[d]
 		var hint_line := Loc.t("\n힌트 1") if (d + 1) in MetaService.HINT_ATTENDANCE_DAYS else ""
+		if (d + 1) in MetaService.BUFF_ATTENDANCE_DAYS:
+			hint_line = Loc.t("\n성장 2배")
 		var l := UIKit.label(Loc.t("%d일\n코인 %d\n씨앗 %d%s") % [d + 1, rw[0], rw[1], hint_line], 24, Palette.INK)
 		l.position = r.position
 		l.size = r.size

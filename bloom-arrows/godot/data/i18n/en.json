@@ -280,5 +280,7 @@
 	"변종 ?": "Variant ?",
 	"희귀도": "Rarity",
 	"난이도": "Difficulty",
-	"변종 %d / %d": "Variants %d / %d"
+	"변종 %d / %d": "Variants %d / %d",
+	"  성장 2배": "  Growth x2",
+	"\n성장 2배": "\nGrowth x2"
 }

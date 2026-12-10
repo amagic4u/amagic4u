@@ -173,6 +173,9 @@ func claim_mission(index: int) -> Dictionary:
 		profile.coins += r["coins"]
 		profile.seeds += r["seeds"]
 		r["hint"] = 1 if (kind in HINT_MISSION_KINDS and grant_hint("daily")) else 0
+		r["buff"] = kind in BUFF_MISSION_KINDS
+		if r["buff"]:
+			profile.garden.activate_buff(now())
 		save()
 	return r
 
@@ -183,6 +186,9 @@ func claim_attendance() -> Dictionary:
 		profile.coins += r["coins"]
 		profile.seeds += r["seeds"]
 		r["hint"] = 1 if (int(r["day"]) in HINT_ATTENDANCE_DAYS and grant_hint("attendance")) else 0
+		r["buff"] = int(r["day"]) in BUFF_ATTENDANCE_DAYS
+		if r["buff"]:
+			profile.garden.activate_buff(now())
 		save()
 	return r
 
@@ -198,6 +204,9 @@ const HINT_USES_PER_ATTEMPT := 3
 const HINT_MISSIONS_PER_REWARD := 3
 const HINT_MISSION_KINDS := [DailyMissions.Kind.CLEAR_STAGES, DailyMissions.Kind.SCORE_TOTAL]
 const HINT_ATTENDANCE_DAYS := [3, 7]
+# Free growth buff (10 min of x2, same as one rewarded ad) from these check-in days and the plant-seeds mission [추정]
+const BUFF_ATTENDANCE_DAYS := [2, 5]
+const BUFF_MISSION_KINDS := [DailyMissions.Kind.PLANT_SEEDS]
 
 
 func _roll_hint_day() -> void:

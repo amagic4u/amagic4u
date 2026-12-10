@@ -170,12 +170,14 @@ func _refresh() -> void:
 		_bg.show_texture(ArtLib.tex(backdrop_name(level)), _meta.profile.reduced_effects)
 	var best := _meta.profile.garden.best_level
 	header.set_title(Loc.t("Lv%d 꽃밭") % level)
-	_lv_label.text = "Lv %d" % level
+	_lv_label.text = "Lv %d · %s" % [level, Loc.t("변종") if variant > 0 else Loc.t("일반종")]   # always says which kind is shown
 	var seen_var: bool = level >= 2 and _meta.profile.garden.variants_seen.has(str(level))
 	if variant > 0 and not seen_var:
 		variant = 0
-	_var_btn.text = Loc.t("일반종") if variant > 0 else (Loc.t("변종") if seen_var else (Loc.t("미발견") if level >= 2 else Loc.t("없음")))
-	_var_btn.disabled = variant == 0 and not seen_var   # never an empty corner: Lv1 shows a greyed "없음"
+	# the button names the kind it switches TO (first line) and why it may be unavailable (second line)
+	_var_btn.text = Loc.t("일반종\n보기") if variant > 0 else (Loc.t("변종\n보기") if seen_var else (Loc.t("변종\n미발견") if level >= 2 else Loc.t("변종\n없음")))
+	_var_btn.add_theme_font_size_override("font_size", 22)
+	_var_btn.disabled = variant == 0 and not seen_var   # never an empty corner: Lv1 shows a greyed
 	_name_label.text = FlowerLore.variant_name(level) if variant > 0 else FlowerLore.flower_name(level)
 	_key_label.text = Loc.t("꽃말: %s") % (FlowerLore.variant_keyword(level) if variant > 0 else FlowerLore.keyword(level))
 	_story_label.text = FlowerLore.variant_story(level) if variant > 0 else FlowerLore.story(level)

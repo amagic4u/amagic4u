@@ -776,13 +776,7 @@ func _overlay_base(title: String, _title_color: Color, card_y: float = 310.0, ca
 	card.ribbon_y = 40.0
 	card.ribbon_h = 100.0
 	content.add_child(card)
-	var t := UIKit.label(title, 60, Palette.PAPER)
-	t.add_theme_color_override("font_outline_color", SignPanel.RIBBON_DARK)
-	t.add_theme_constant_override("outline_size", 8)
-	t.position = Vector2(60, card_y + 60.0)
-	t.size = Vector2(600, 100)
-	content.add_child(t)
-	SignPanel.style_title(t, card_y + 68.0)
+	PopupStyle.add_title(content, title, 60.0, card_y, 600.0)
 	add_child(_overlay)
 	return content
 
@@ -982,16 +976,16 @@ func _on_pause() -> void:
 	_path = []
 	view.set_path(_path)
 	var ov := _overlay_base("일시정지", Palette.INK)
-	var resume := UIKit.button("계속하기", Vector2(480, 110), Palette.ACCENT)
-	resume.position = Vector2(120, 490)
+	var resume := UIKit.button("계속하기", Vector2(440, 110), Palette.ACCENT)
+	resume.position = Vector2(140, 490)
 	resume.pressed.connect(_resume)
 	ov.add_child(resume)
 	SettingsPanel.build(ov, audio, meta, 140.0, 625.0, 440.0, false)
-	var how := UIKit.button("방법", Vector2(190, 96), Palette.PAPER, Palette.INK, 30)
-	how.position = Vector2(410, 1010)
+	var how := UIKit.button("방법", Vector2(210, 96), Palette.PAPER, Palette.INK, 30)
+	how.position = Vector2(370, 1010)
 	how.pressed.connect(_show_how_to)
 	ov.add_child(how)
-	var quit := UIKit.button("메뉴로", Vector2(270, 96), Palette.PAPER, Palette.INK, 32)
-	quit.position = Vector2(120, 1010)
+	var quit := UIKit.button("메뉴로", Vector2(210, 96), Palette.PAPER, Palette.INK, 32)
+	quit.position = Vector2(140, 1010)
 	quit.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(quit)

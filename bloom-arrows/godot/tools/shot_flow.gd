@@ -19,7 +19,7 @@ func _init() -> void:
 		if what == "home_box":
 			meta.profile.highest_cleared = 14
 	match what:
-		"garden_full", "book":
+		"garden_full", "book", "showcase":
 			meta.profile.garden.best_level = 7
 			for i in 7:
 				meta.profile.garden.plant(i, now, true)
@@ -172,16 +172,24 @@ func _init() -> void:
 			elif what == "attendance":
 				meta.profile.attendance = {"streak": 2, "last_day": "2027-01-14"}
 				node._show_attendance()
-		"garden", "garden_full", "book":
+		"garden", "garden_full", "book", "showcase":
 			node = GardenScreen.new()
 			root.add_child(node)
 			node.start(meta, audio)
 			node.set_boost_handler(func(): pass, func() -> bool: return ads.can_offer(AdPolicy.Placement.GARDEN_BOOST))
-			if what == "book":
+			if what == "book" or what == "showcase":
 				node._show_book()
+			if what == "showcase":
+				node._book.open_showcase(int(a[2]) if a.size() > 2 else 5)
 			if what == "garden_full":
 				node._selected.assign([3, 4, 5])
 				node._refresh()
+		"pause":
+			var gp := GameScreen.new()
+			root.add_child(gp)
+			gp.start(LevelLoader.load_stage(3)["level"], audio, meta)
+			gp._on_pause()
+			node = gp
 		"result", "fail":
 			var gs := GameScreen.new()
 			gs.ads = ads

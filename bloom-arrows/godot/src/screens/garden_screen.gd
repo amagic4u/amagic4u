@@ -153,8 +153,7 @@ func on_boost_done() -> void:
 
 func handle_back() -> bool:
 	if _book != null:
-		_book.closed.emit()
-		return true
+		return _book.back()
 	closed.emit()
 	return true
 

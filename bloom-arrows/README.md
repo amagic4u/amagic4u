@@ -1,4 +1,4 @@
-# Petal Path (Android, Godot 4.4.1 GDScript, offline-first, rewarded-ads BM)
+# 꽃길 정원 (Android, Godot 4.4.1 GDScript, offline-first, rewarded-ads BM)
 
 - `godot/` : game project (`src/core` pure rules, `tests/` headless tests)
 - `tools/setup-android-build.sh` : one-time build environment install (JDK17, Godot, templates, Android SDK)

@@ -1,21 +1,25 @@
 class_name FlowerBook
 extends Control
-## Flower book: every merge level with its flower. Reached levels are shown in colour, the rest as "?".
+## Flower book: every merge level with its flower. Reached levels are shown in colour and open a garden showcase.
 
 signal closed
 
 const COLS := 2
 const CELL := Vector2(252, 108)
-const STEP := Vector2(264, 120)
+const STEP := Vector2(268, 120)
 
 var _meta: MetaService
+var _lay: Dictionary
 var _card_y := 0.0
 var _t := 0.0
 var _tiles: Control
+var _note := ""
+var _showcase: GardenShowcase
 
 
 func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
 	_meta = meta
+	_lay = lay
 	size = Vector2(Layout.COLUMN_W, view_h)
 	z_index = 30
 	var dim := ColorRect.new()
@@ -26,17 +30,13 @@ func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
 	var h := 940.0
 	_card_y = (view_h - h) / 2.0
 	var card := SignPanel.new()
-	card.position = Vector2(40, _card_y)
-	card.size = Vector2(640, h)
+	card.position = Vector2(PopupStyle.CARD_X, _card_y)
+	card.size = Vector2(PopupStyle.CARD_W, h)
 	card.ropes = true
 	card.ribbon_y = 14.0
 	card.ribbon_h = 100.0
 	add_child(card)
-	var title := UIKit.label("꽃 도감", 52, Palette.PAPER)
-	title.size = Vector2(640, 80)
-	title.position = Vector2(40, _card_y + 24)
-	add_child(title)
-	SignPanel.style_title(title, _card_y + 48.0)
+	PopupStyle.add_title(self, "꽃 도감", PopupStyle.CARD_X, _card_y, PopupStyle.CARD_W)
 	var close := UIKit.button("닫기", Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
 	close.position = Vector2(210, _card_y + h - 114)
 	close.pressed.connect(func(): closed.emit())
@@ -47,6 +47,44 @@ func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
 	tiles.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tiles)
 	_tiles = tiles
+	for lv in range(1, GardenState.MAX_LEVEL + 1):
+		var b := Button.new()
+		b.flat = true
+		b.focus_mode = Control.FOCUS_NONE
+		var r := cell_rect(lv)
+		b.position = r.position
+		b.size = r.size
+		var level := lv
+		b.pressed.connect(func(): _tap(level))
+		add_child(b)
+
+
+func _tap(level: int) -> void:
+	if level > _meta.profile.garden.best_level:
+		_note = "Lv%d 은 아직 못 만났어요" % level
+		return
+	_note = ""
+	open_showcase(level)
+
+
+func open_showcase(level: int) -> void:
+	if _showcase != null:
+		return
+	_showcase = GardenShowcase.new()
+	_showcase.setup(_meta, _lay, level)
+	_showcase.closed.connect(func():
+		_showcase.queue_free()
+		_showcase = null)
+	add_child(_showcase)
+
+
+## Back button: closes the showcase first, then the book. Always handled.
+func back() -> bool:
+	if _showcase != null:
+		_showcase.closed.emit()
+		return true
+	closed.emit()
+	return true
 
 
 func _process(delta: float) -> void:
@@ -57,7 +95,7 @@ func _process(delta: float) -> void:
 
 func cell_rect(level: int) -> Rect2:
 	var i := level - 1
-	return Rect2(Vector2(96, _card_y + 140) + Vector2((i % COLS) * STEP.x, (i / COLS) * STEP.y), CELL)
+	return Rect2(Vector2(PopupStyle.INNER_X, _card_y + 140) + Vector2((i % COLS) * STEP.x, (i / COLS) * STEP.y), CELL)
 
 
 class _Tiles extends Control:
@@ -81,11 +119,16 @@ func paint(c: Control) -> void:
 		else:
 			c.draw_string(f, r.position + Vector2(0, 70), "?", HORIZONTAL_ALIGNMENT_CENTER, 96.0, 52, Color(0.5, 0.45, 0.4, 0.8))
 		var tx := r.position.x + 100.0
-		c.draw_string(f, Vector2(tx, r.position.y + 46), "Lv%d" % lv, HORIZONTAL_ALIGNMENT_LEFT, 140.0, 30, Palette.INK if got else Color(0.45, 0.4, 0.35))
-		var line := "씨앗 %d개 분량" % GardenState.seed_cost(lv) if got else "아직 못 만났어요"
-		c.draw_string(f, Vector2(tx, r.position.y + 80), line, HORIZONTAL_ALIGNMENT_LEFT, 146.0, 19, Color(Palette.INK, 0.8))
-	var info := "달성 %d / %d" % [best, GardenState.MAX_LEVEL]
-	var nxt := best + 1
-	var sub := "" if best >= GardenState.MAX_LEVEL else "다음: 꽃 %d개 합치기 → Lv%d (코인 +%d)" % [GardenState.merge_need(best), nxt, MetaService.BOOK_COINS_PER_LEVEL * nxt]
-	c.draw_string(f, Vector2(100, _card_y + 140 + 5 * STEP.y + 26), info, HORIZONTAL_ALIGNMENT_LEFT, 500.0, 28, Palette.INK)
-	c.draw_string(f, Vector2(100, _card_y + 140 + 5 * STEP.y + 56), sub, HORIZONTAL_ALIGNMENT_LEFT, 520.0, 19, Color(Palette.INK, 0.85))
+		c.draw_string(f, Vector2(tx, r.position.y + 46), "Lv%d" % lv, HORIZONTAL_ALIGNMENT_LEFT, 140.0, 32, Palette.INK if got else Color(0.45, 0.4, 0.35))
+		var line := "씨앗 %d개" % GardenState.seed_cost(lv) if got else "도전 중"
+		c.draw_string(f, Vector2(tx, r.position.y + 82), line, HORIZONTAL_ALIGNMENT_LEFT, 146.0, PopupStyle.SMALL_MIN, Color(Palette.INK, 0.85))
+		if got:
+			c.draw_string(f, Vector2(r.end.x - 34, r.position.y + 30), "›", HORIZONTAL_ALIGNMENT_CENTER, 28.0, 32, Color(Palette.INK, 0.55))
+	var y := _card_y + 140 + 5 * STEP.y + 28
+	c.draw_string(f, Vector2(PopupStyle.INNER_X + 4, y), "달성 %d / %d" % [best, GardenState.MAX_LEVEL], HORIZONTAL_ALIGNMENT_LEFT, 500.0, 30, Palette.INK)
+	var sub := _note
+	if sub == "":
+		sub = "꽃을 누르면 정원을 볼 수 있어요" if best > 0 else ""
+		if best < GardenState.MAX_LEVEL:
+			sub = "다음: 꽃 %d개 → Lv%d  코인 +%d" % [GardenState.merge_need(best), best + 1, MetaService.BOOK_COINS_PER_LEVEL * (best + 1)]
+	c.draw_string(f, Vector2(PopupStyle.INNER_X + 4, y + 34), sub, HORIZONTAL_ALIGNMENT_LEFT, 516.0, PopupStyle.SMALL_MIN, Color(Palette.INK, 0.85))

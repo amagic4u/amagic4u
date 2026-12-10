@@ -224,13 +224,7 @@ func _panel(title: String, height: float) -> Control:
 	card.ribbon_y = 14.0
 	card.ribbon_h = 100.0
 	_overlay.add_child(card)
-	var t := UIKit.label(title, 52, Palette.PAPER)
-	t.add_theme_color_override("font_outline_color", SignPanel.RIBBON_DARK)
-	t.add_theme_constant_override("outline_size", 8)
-	t.position = Vector2(40, card.position.y + 24)   # centred on the ribbon
-	t.size = Vector2(640, 80)
-	_overlay.add_child(t)
-	SignPanel.style_title(t, card.position.y + 48.0)
+	PopupStyle.add_title(_overlay, title, 40.0, card.position.y, 640.0)
 	var close := UIKit.button("닫기", Vector2(300, 90), Palette.PAPER, Palette.INK, 32)
 	close.position = Vector2(210, card.position.y + height - 114)
 	close.pressed.connect(func():
@@ -257,27 +251,31 @@ func close_overlay() -> void:
 
 
 func _show_missions() -> void:
-	var ov := _panel("오늘의 미션", 800)
+	var ov := _panel("오늘의 미션", 840)
 	var y := _card_y + 140.0
 	var items: Array = meta.profile.missions["items"]
 	for idx in items.size():
 		var it: Dictionary = items[idx]
 		var row := Panel.new()
-		row.position = Vector2(70, y)
-		row.size = Vector2(580, 150)
+		row.position = Vector2(PopupStyle.INNER_X, y)
+		row.size = Vector2(PopupStyle.INNER_W, 160)
 		row.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.85), 28))
 		ov.add_child(row)
-		var txt := UIKit.label(DailyMissions.title(it), 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		txt.position = Vector2(92, y + 12)
-		txt.size = Vector2(380, 50)
+		var txt := UIKit.label(DailyMissions.title(it), 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		txt.position = Vector2(124, y + 12)
+		txt.size = Vector2(350, 50)
 		ov.add_child(txt)
 		var extra := "  힌트 +1" if int(it["kind"]) in MetaService.HINT_MISSION_KINDS else ""
-		var prog := UIKit.label("%d / %d   코인 +%d 씨앗 +%d%s" % [it["progress"], it["target"], it["coins"], it["seeds"], extra], 22, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		prog.position = Vector2(92, y + 70)
-		prog.size = Vector2(400, 40)
+		var prog := UIKit.label("진행 %d / %d" % [it["progress"], it["target"]], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		prog.position = Vector2(124, y + 66)
+		prog.size = Vector2(350, 34)
 		ov.add_child(prog)
-		var claim := UIKit.button("받기" if not it["claimed"] else "완료", Vector2(130, 80), Palette.ACCENT, Palette.INK, 28)
-		claim.position = Vector2(500, y + 36)
+		var rew := UIKit.label("코인 +%d  씨앗 +%d%s" % [it["coins"], it["seeds"], extra], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		rew.position = Vector2(124, y + 104)
+		rew.size = Vector2(350, 34)
+		ov.add_child(rew)
+		var claim := UIKit.button("받기" if not it["claimed"] else "완료", Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
+		claim.position = Vector2(490, y + 42)
 		claim.disabled = it["claimed"] or not DailyMissions.is_complete(it)
 		var i := idx
 		claim.pressed.connect(func():
@@ -286,7 +284,7 @@ func _show_missions() -> void:
 				audio.play("bloom")
 				_show_missions())
 		ov.add_child(claim)
-		y += 170.0
+		y += 176.0
 
 
 func _show_attendance() -> void:
@@ -299,8 +297,8 @@ func _show_attendance() -> void:
 		var col := d % 4
 		var row := d / 4
 		var r := Panel.new()
-		r.position = Vector2(66 + col * 150, _card_y + 180.0 + row * 190)
-		r.size = Vector2(136, 170)
+		r.position = Vector2(PopupStyle.INNER_X + col * 134, _card_y + 180.0 + row * 190)
+		r.size = Vector2(118, 170)
 		var got := d < done
 		var cur := can and d == next - 1
 		r.add_theme_stylebox_override("panel", UIKit.box(Palette.ACCENT if cur else (Color("CFE8C4") if got else Color(1, 1, 1, 0.85)), 24, Palette.WARN if cur else Color(0, 0, 0, 0), 4))
@@ -313,7 +311,7 @@ func _show_attendance() -> void:
 		ov.add_child(l)
 		if got:
 			var ck := UIKit.label("✓", 44, Palette.GOOD)
-			ck.position = r.position + Vector2(92, 2)
+			ck.position = r.position + Vector2(76, 2)
 			ck.size = Vector2(40, 40)
 			ov.add_child(ck)
 	var claim := UIKit.button("오늘 출석 받기" if can else "내일 또 만나요", Vector2(420, 100), Palette.ACCENT, Palette.INK, 34)
@@ -334,7 +332,7 @@ func _show_attendance() -> void:
 func _show_how_to() -> void:
 	var ov := _panel("게임 방법", 900)
 	var card_y := (float(_lay["h"]) - 900.0) / 2.0
-	HowToPanel.build(ov, Rect2(90, card_y + 130, 540, 580), 0, func():
+	HowToPanel.build(ov, Rect2(PopupStyle.INNER_X + 4, card_y + 130, PopupStyle.INNER_W - 8, 580), 0, func():
 		close_overlay()
 		story_requested.emit())
 
@@ -342,4 +340,4 @@ func _show_how_to() -> void:
 func _show_settings() -> void:
 	var ov := _panel("설정", 900)
 	var card_y := (float(_lay["h"]) - 900.0) / 2.0
-	SettingsPanel.build(ov, audio, meta, 90.0, card_y + 130.0, 540.0, true)
+	SettingsPanel.build(ov, audio, meta, PopupStyle.INNER_X + 4, card_y + 130.0, PopupStyle.INNER_W - 8, true)

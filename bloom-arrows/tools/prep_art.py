@@ -12,7 +12,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 IN = ROOT / "art" / "incoming"
 OUT = ROOT / "godot" / "assets" / "art"
-BUDGET_BYTES = 8 * 1024 * 1024
+BUDGET_BYTES = 12 * 1024 * 1024   # was 8: two 720x1280 meadow backdrops for the flower showcase
 
 # name -> max (width, height). Anything not listed is skipped with a warning.
 SPEC = {
@@ -20,7 +20,7 @@ SPEC = {
     "tile_bomb": (256, 256), "tile_rainbow": (256, 256), "tile_portal": (256, 256), "tile_ice": (256, 256),
     "tile_thorn": (256, 256), "tile_thorn2": (256, 256),
     "hud_portrait": (256, 256), "hud_bar": (640, 260), "hud_sign": (720, 400), "panel_popup": (720, 480),
-    "bg_full": (1080, 2400),
+    "bg_full": (1080, 2400), "showcase_bg_day": (720, 1280), "showcase_bg_gold": (720, 1280),
     "gardener_idle": (360, 520), "gardener_happy": (360, 520), "gardener_cheer": (360, 520),
     "gardener_oops": (360, 520), "gardener_worried": (360, 520), "gardener_sad": (360, 520),
     "btn_round": (160, 160), "btn_settings": (160, 160),
@@ -73,7 +73,7 @@ def main() -> int:
         img = Image.open(f)
         if key and img.mode != "RGBA":
             img = key_green(img)
-        img = img.convert("RGBA") if name not in ("bg_full", "app_icon", "feature_graphic") else img.convert("RGB")
+        img = img.convert("RGBA") if name not in ("bg_full", "showcase_bg_day", "showcase_bg_gold", "app_icon", "feature_graphic") else img.convert("RGB")
         mw, mh = SPEC[name]
         if img.width > mw or img.height > mh:
             img.thumbnail((mw, mh), Image.LANCZOS)

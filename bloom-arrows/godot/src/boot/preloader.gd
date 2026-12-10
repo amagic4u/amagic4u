@@ -22,7 +22,7 @@ static func asset_paths() -> Array[String]:
 		files.sort()
 		for f in files:
 			var n := f.trim_suffix(".import").trim_suffix(".remap")
-			if n.ends_with(".png") and not seen.has(n):
+			if n.ends_with(".png") and not n.begins_with("showcase_bg") and not seen.has(n):   # big backdrops load on demand
 				seen[n] = true
 				out.append(ArtLib.DIR + n)
 	for p in AUDIO:

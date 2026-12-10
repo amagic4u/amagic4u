@@ -5,6 +5,7 @@ extends RefCounted
 
 const CARD_W := 640.0
 const CARD_X := 40.0
+const CENTER_X := 360.0   # one vertical axis: plaque title, body text and buttons all centre on it
 const INNER_X := 100.0   # safe content column (screen x, card at CARD_X)
 const INNER_W := 520.0
 const TITLE_CENTER := 45.0   # plaque centre below the card top

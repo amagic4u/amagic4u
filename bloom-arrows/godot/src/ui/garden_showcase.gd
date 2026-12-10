@@ -5,17 +5,21 @@ extends Control
 
 signal closed
 
-const ROWS := 7
-const GROUND_START := 0.30   # share of the meadow height left empty above the first row (sky/trees)
-const CARD_H := 176.0
+const HORIZON := 0.22        # share of the meadow height above the horizon line (sky / trees)
+const ROW_SHRINK := 1.2     # each row further back is this much smaller (perspective)
+const MIN_SCALE := 0.2      # stop adding rows when a flower would be smaller than this share of the front size
+const FRONT_SIZE := 170.0
+const WORLD_SPACING := 175.0 # distance between flowers in the world; on screen it shrinks with depth
+const CARD_H := 272.0
 
 var level := 1
 var _meta: MetaService
 var _lay: Dictionary
 var _t := 0.0
 var _title: Label
+var _name_label: Label
 var _key_label: Label
-var _line_label: Label
+var _story_label: Label
 var _cost_label: Label
 var _lv_label: Label
 var _prev: Button
@@ -62,17 +66,22 @@ func setup(meta: MetaService, lay: Dictionary, start_level: int) -> void:
 	card.size = Vector2(720.0 - 2.0 * (Metrics.EDGE + Metrics.GAP_S), CARD_H)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(card)
-	_key_label = UIKit.label("", 40, Palette.INK)
-	_key_label.position = card.position + Vector2(Metrics.GAP_S, 12)
-	_key_label.size = Vector2(card.size.x - 2.0 * Metrics.GAP_S, 56)
+	var inner := Vector2(card.size.x - 2.0 * Metrics.GAP_S, 0.0)
+	_name_label = UIKit.label("", 40, Palette.INK)
+	_name_label.position = card.position + Vector2(Metrics.GAP_S, 8)
+	_name_label.size = Vector2(inner.x, 50)
+	add_child(_name_label)
+	_key_label = UIKit.label("", 28, Color("9A5B1F"))
+	_key_label.position = card.position + Vector2(Metrics.GAP_S, 58)
+	_key_label.size = Vector2(inner.x, 38)
 	add_child(_key_label)
-	_line_label = UIKit.label("", 28, Palette.INK)
-	_line_label.position = card.position + Vector2(Metrics.GAP_S, 70)
-	_line_label.size = Vector2(card.size.x - 2.0 * Metrics.GAP_S, 44)
-	add_child(_line_label)
-	_cost_label = UIKit.label("", Metrics.FONT_SMALL, Color("7A5C3E"))
-	_cost_label.position = card.position + Vector2(Metrics.GAP_S, 122)
-	_cost_label.size = Vector2(card.size.x - 2.0 * Metrics.GAP_S, 40)
+	_story_label = UIKit.label("", 26, Palette.INK)
+	_story_label.position = card.position + Vector2(Metrics.GAP_S, 100)
+	_story_label.size = Vector2(inner.x, 104)
+	add_child(_story_label)
+	_cost_label = UIKit.label("", Metrics.FONT_SMALL - 2, Color("7A5C3E"))
+	_cost_label.position = card.position + Vector2(Metrics.GAP_S, 222)
+	_cost_label.size = Vector2(inner.x, 40)
 	add_child(_cost_label)
 
 	_prev = UIKit.button("◀", Vector2(110, 90), Palette.PAPER, Palette.INK, 36)
@@ -109,9 +118,12 @@ func _refresh() -> void:
 	var best := _meta.profile.garden.best_level
 	_title.text = Loc.t("Lv%d 꽃밭") % level
 	_lv_label.text = "Lv %d" % level
-	_key_label.text = FlowerLore.keyword(level)
-	_line_label.text = FlowerLore.line(level)
-	UIKit.fit(_line_label, Metrics.FONT_SMALL)
+	_name_label.text = FlowerLore.flower_name(level)
+	_key_label.text = Loc.t("꽃말: %s") % FlowerLore.keyword(level)
+	_story_label.text = FlowerLore.story(level)
+	_story_label.remove_theme_font_size_override("font_size")
+	_story_label.set_meta("base_px", 26)
+	UIKit.fit(_story_label, Metrics.FONT_SMALL)
 	_cost_label.text = Loc.t("씨앗 %d개로 키운 꽃이에요") % GardenState.seed_cost(level)
 	_prev.disabled = level <= 1
 	_next.disabled = level >= best
@@ -123,21 +135,25 @@ func _process(delta: float) -> void:
 	_field.queue_redraw()
 
 
-## Flower positions for the meadow, back row first: [centre, size, phase]. Deterministic (no RNG) so it never jumps.
-func meadow() -> Array:
+## Perspective meadow, farthest row first. Each row: {"base_y", "size", "xs": [x...], "phase0"}.
+## Row k sits at depth z = ROW_SHRINK^k: its size and its distance below the horizon both scale by 1/z, so
+## far rows are small, dense and close to the horizon while near rows are large and spaced out.
+func rows() -> Array:
+	var horizon := field_rect.position.y + field_rect.size.y * HORIZON
+	var ground := field_rect.end.y - 6.0
 	var out := []
-	for r in ROWS:
-		var k := float(r) / float(ROWS - 1)
-		var y := lerpf(field_rect.position.y + field_rect.size.y * GROUND_START, field_rect.end.y - 24.0, pow(k, 0.85))
-		var sz := lerpf(70.0, 170.0, k)
-		var n := int(round(lerpf(9.0, 4.0, k)))
-		var step := 720.0 / float(n)
+	var k := 0
+	var scale := 1.0
+	while scale >= MIN_SCALE:
+		var spacing := WORLD_SPACING * scale
+		var n := int(ceil(720.0 / spacing)) + 1
+		var xs := []
 		for i in n:
-			var jitter := sin(float(r * 31 + i * 17)) * step * 0.18
-			var x := step * (float(i) + 0.5 + (0.5 if r % 2 == 1 else 0.0)) + jitter
-			if x > 720.0 + sz * 0.2:
-				x -= 720.0   # wrap the staggered row so both screen edges stay full
-			out.append([Vector2(x, y + sin(float(i * 13 + r * 7)) * 8.0), sz, float(r * 5 + i) * 0.37])
+			var jitter := sin(float(k * 31 + i * 17)) * spacing * 0.28
+			xs.append(spacing * (float(i) + (0.5 if k % 2 == 1 else 0.0)) + jitter)
+		out.push_front({"base_y": horizon + (ground - horizon) * scale, "size": FRONT_SIZE * scale, "xs": xs, "phase0": float(k) * 1.7})
+		scale /= ROW_SHRINK
+		k += 1
 	return out
 
 
@@ -158,19 +174,34 @@ class _Field extends Control:
 	func _draw() -> void:
 		var o := owner_node
 		var fr := o.field_rect
-		# soft grass floor so the front flowers have something to stand on
-		for i in 10:
-			var a := 0.05 + 0.02 * i
-			draw_rect(Rect2(0.0, fr.position.y + fr.size.y * (GROUND_START - 0.02 + 0.07 * i), 720.0, fr.size.y), Color(0.26, 0.42, 0.18, a))
-		for f in o.meadow():
-			var c: Vector2 = f[0]
-			var s: float = f[1]
-			if o.level >= 6:
-				draw_circle(c + Vector2(0, -s * 0.25), s * 0.55, Color(1.0, 0.9, 0.5, 0.14 + 0.05 * sin(o._t * 2.0 + float(f[2]))))
-			FlowerArt.draw(self, c, s, o.level, 1.0, o._t + float(f[2]))
+		var horizon := fr.position.y + fr.size.y * GardenShowcase.HORIZON
+		# grass floor: gets denser towards the viewer
+		for i in 12:
+			var a := 0.015 + 0.012 * i
+			draw_rect(Rect2(0.0, horizon + (fr.end.y - horizon) * float(i) / 12.0, 720.0, (fr.end.y - horizon) / 12.0 + 2.0), Color(0.2, 0.38, 0.14, a))
+		var rows := o.rows()
+		for r in rows:
+			var s: float = r["size"]
+			var by: float = r["base_y"]
+			for x in r["xs"]:
+				var base := Vector2(x, by)
+				draw_set_transform(base, 0.0, Vector2(1.0, 0.22))
+				draw_circle(Vector2.ZERO, s * 0.3, Color(0.08, 0.14, 0.04, 0.22))   # contact shadow
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				for b in 3:   # grass blades at the stem foot
+					var dx := (float(b) - 1.0) * s * 0.11
+					draw_line(base + Vector2(dx, 2.0), base + Vector2(dx * 1.8, -s * (0.13 + 0.03 * float(b % 2))), Color(0.22, 0.45, 0.2), maxf(1.5, s * 0.025), true)
+				if o.level >= 6:
+					draw_circle(base + Vector2(0, -s * 0.5), s * 0.5, Color(1.0, 0.9, 0.5, 0.12 + 0.05 * sin(o._t * 2.0 + x)))
+				FlowerArt.draw(self, base - Vector2(0, s * 0.52), s, o.level, 1.0, o._t + float(r["phase0"]) + x * 0.01)
+			# haze over everything behind the row just drawn: far rows fade into the garden
+			var top_y := horizon - 140.0   # fades in from nothing, so the haze has no visible edge
+			var hz := Color(0.82, 0.92, 0.78, 0.06)
+			var clear := Color(hz.r, hz.g, hz.b, 0.0)
+			draw_polygon(PackedVector2Array([Vector2(0, top_y), Vector2(720, top_y), Vector2(720, by), Vector2(0, by)]), PackedColorArray([clear, clear, hz, hz]))
 		var n := 8 + o.level * 2
 		for k in n:
 			var ph := fmod(o._t * 0.12 + k * 0.618, 1.0)
 			var px := fmod(k * 97.0, 700.0) + 10.0
-			var py := fr.end.y - ph * fr.size.y
+			var py := fr.end.y - ph * (fr.size.y * 0.8)
 			draw_circle(Vector2(px, py), 3.0 + (k % 3), Color(1, 0.95, 0.7, 0.6 * (1.0 - ph)))

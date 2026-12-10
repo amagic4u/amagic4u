@@ -14,6 +14,7 @@ var tiles: Array[Dictionary] = []  # normalised: {x,y,type,color,dir,obstacle,du
 var meta: Dictionary = {}
 var mission_shape: int = Shapes.Kind.NONE   # optional bonus goal (see Shapes)
 var mission_count: int = 0
+var time_limit: int = 0   # seconds, 0 = no time limit
 
 
 func build_board() -> Board:
@@ -34,4 +35,5 @@ func new_session(rng: RandomNumberGenerator) -> PuzzleSession:
 	var s := PuzzleSession.new(build_board(), o, moves, spawn, rng)
 	s.mission_shape = mission_shape
 	s.mission_target = mission_count
+	s.set_time_limit(time_limit)
 	return s

@@ -41,6 +41,7 @@ static func parse(data: Variant) -> Dictionary:
 		lv.width = mini(lv.width, MAX_SIZE)
 		lv.height = mini(lv.height, MAX_SIZE)
 	lv.colors = clampi(_int(d.get("colors"), 4), 1, MAX_COLORS)
+	lv.time_limit = clampi(_int(d.get("time_limit"), 0), 0, 600)
 	lv.intro = str(d.get("intro", ""))
 	lv.meta = d.get("meta", {}) if typeof(d.get("meta")) == TYPE_DICTIONARY else {}
 

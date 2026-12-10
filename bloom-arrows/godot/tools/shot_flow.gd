@@ -57,6 +57,7 @@ func _init() -> void:
 		mm.load_or_new()
 		mm.mark_seen("basic")
 		mm.mark_seen("mission")
+		mm.mark_seen("time")
 		var gs4 := GameScreen.new()
 		root.add_child(gs4)
 		var st := int(a[2]) if a.size() > 2 else 7
@@ -84,6 +85,10 @@ func _init() -> void:
 			gs4._path.assign(part)
 			gs4.view.set_path(gs4._path)
 			for i in 6:
+				await process_frame
+		if a.size() > 3 and a[3] == "warn":   # last seconds of a time-limited stage
+			gs4.session.time_left = 9.4
+			for i in 8:
 				await process_frame
 		if a.size() > 3 and (a[3] == "hint" or a[3] == "shop"):   # hint trail / out-of-hints sheet
 			if a[3] == "shop":

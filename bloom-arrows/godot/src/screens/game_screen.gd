@@ -52,6 +52,8 @@ var _last_moves := -1
 var _bar_tw: Tween
 var _mission_chip: MissionChip
 var _hint_btn: Button
+var _time_bar: TimeBar
+var _last_tick := -1
 var _hints_used := 0
 var _hint_token := 0   # invalidates the auto-hide timer of an older hint
 
@@ -111,6 +113,9 @@ func _start_tutorial() -> void:
 		return
 	if session.mission_shape != Shapes.Kind.NONE and not meta.has_seen("mission"):
 		_show_tip("mission")
+		return
+	if level.time_limit > 0 and not meta.has_seen("time"):
+		_show_tip("time")
 		return
 	var line := Story.line_for(level.stage_id)
 	if line != "" and not meta.has_seen(Story.seen_key(level.stage_id)):
@@ -259,6 +264,13 @@ func _build_ui() -> void:
 		_mission_chip.z_index = 4
 		add_child(_mission_chip)
 		_mission_chip.setup(session.mission_shape, session.mission_target)
+	if session.time_limit > 0.0:
+		_time_bar = TimeBar.new()
+		_time_bar.size = Vector2(440, 46)
+		_time_bar.position = Vector2(140, 232 + _top)
+		_time_bar.z_index = 3
+		add_child(_time_bar)
+		_time_bar.setup(session.time_limit, meta != null and meta.profile.reduced_effects)
 	if meta != null:
 		_hint_btn = UIKit.button("", Vector2(118, 84), Palette.PAPER, Palette.INK, 28)
 		if ArtLib.has("btn_round"):
@@ -279,6 +291,19 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if _time_bar != null and not _paused and not _ended and session.state == PuzzleSession.State.IN_PROGRESS:
+		var expired := session.tick(delta)
+		_time_bar.set_time(session.time_left)
+		var whole := ceili(session.time_left)
+		if whole != _last_tick and whole <= TimeLimit.TICK_SECONDS and whole > 0:
+			audio.play("warn")
+		_last_tick = whole
+		if expired:
+			_dragging = false
+			_path = []
+			view.set_path(_path)
+			mascot.react(Mascot.Mood.OOPS, "시간이 다 됐어요", 3.0)
+			_end(false)
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - 70.0 * delta)
 		var o := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
@@ -770,7 +795,8 @@ func _show_result(cleared: bool) -> void:
 	ov.add_child(stat)
 	var count := create_tween()
 	count.tween_interval(0.25)
-	count.tween_method(func(v: float): stat.text = "점수 %d   남은 이동 %d" % [int(v), session.moves_left], 0.0, float(session.score), 0.8)
+	var stat_prefix := "시간이 다 됐어요   " if session.timed_out else ""
+	count.tween_method(func(v: float): stat.text = "%s점수 %d   남은 이동 %d" % [stat_prefix, int(v), session.moves_left], 0.0, float(session.score), 0.8)
 	if cleared:
 		_reveal_stars(ov, _star_count())
 	if cleared and not _reward.is_empty():
@@ -785,8 +811,9 @@ func _show_result(cleared: bool) -> void:
 	if cleared and not _reward.is_empty() and ads != null and ads.can_offer(AdPolicy.Placement.DOUBLE_REWARD, _attempt_id):
 		ad_btn = UIKit.ad_button("×2 보상", Vector2(480, 92), Palette.ACCENT, 34)
 		primary_used = true
-	elif not cleared and session.moves_left <= 0 and ads != null and ads.can_offer(AdPolicy.Placement.REVIVE_MOVES, _attempt_id):
-		ad_btn = UIKit.ad_button("이동 +%d 이어하기" % REVIVE_MOVES, Vector2(480, 92), Palette.ACCENT, 32)
+	elif not cleared and (session.moves_left <= 0 or session.timed_out) and ads != null and ads.can_offer(AdPolicy.Placement.REVIVE_MOVES, _attempt_id):
+		var revive_text := "시간 +%d초 이어하기" % int(TimeLimit.REVIVE_SECONDS) if session.timed_out else "이동 +%d 이어하기" % REVIVE_MOVES
+		ad_btn = UIKit.ad_button(revive_text, Vector2(480, 92), Palette.ACCENT, 32)
 		primary_used = true
 	if ad_btn != null:
 		ad_btn.position = Vector2(120, y)
@@ -847,17 +874,20 @@ func _save_share_card(btn: Button) -> void:
 
 ## Rewarded revive: a few extra moves on the same board, then play continues.
 func _revive() -> void:
-	if not session.try_revive(REVIVE_MOVES):
+	if not session.try_revive(REVIVE_MOVES, TimeLimit.REVIVE_SECONDS):
 		return
 	_ended = false
 	_last_moves = -1
+	_last_tick = -1
+	if _time_bar != null:
+		_time_bar.set_time(session.time_left)
 	if _overlay != null:
 		_overlay.queue_free()
 		_overlay = null
 	audio.play_music("garden")
 	audio.play("bloom")
 	_refresh_hud()
-	mascot.react(Mascot.Mood.CHEER, "이동 +%d! 힘내요" % REVIVE_MOVES, 2.5)
+	mascot.react(Mascot.Mood.CHEER, "이동 +%d! 힘내요" % REVIVE_MOVES if session.time_limit <= 0.0 else "시간 +%d초! 힘내요" % int(TimeLimit.REVIVE_SECONDS), 2.5)
 
 
 ## 1 star = clear, 2 = at least 25% of the moves left, 3 = at least 50% left. [추정] thresholds, tune with playtests.

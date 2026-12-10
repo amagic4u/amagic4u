@@ -46,6 +46,9 @@ class MoveResult:
 var board: Board
 var objective: Objective
 var moves_left: int
+var time_limit: float = 0.0   # seconds, 0 = no time limit
+var time_left: float = 0.0
+var timed_out := false
 var score: int = 0
 var collected: int = 0
 var state: int = State.IN_PROGRESS
@@ -142,11 +145,37 @@ func try_apply_path(path: Array) -> MoveResult:
 	return _emit(result)
 
 
-## Rewarded-ad revive: only valid after FAILED caused by running out of moves.
-func try_revive(extra_moves: int) -> bool:
-	if state != State.FAILED or extra_moves <= 0 or moves_left > 0:
+## Starts the clock of a time-limited level (call once after construction).
+func set_time_limit(seconds: float) -> void:
+	time_limit = maxf(0.0, seconds)
+	time_left = time_limit
+
+
+## Advances the clock. The caller must not call it while paused or ended. Returns true on the tick that fails the attempt.
+func tick(delta: float) -> bool:
+	if time_limit <= 0.0 or state != State.IN_PROGRESS:
 		return false
-	moves_left = extra_moves
+	time_left = maxf(0.0, time_left - maxf(0.0, delta))
+	if time_left > 0.0:
+		return false
+	state = State.FAILED
+	timed_out = true
+	return true
+
+
+## Rewarded-ad revive: only valid after FAILED caused by running out of moves or time.
+## After a timeout it also restores `extra_seconds` (and the extra moves are added on top of what is left).
+func try_revive(extra_moves: int, extra_seconds: float = 0.0) -> bool:
+	if state != State.FAILED or extra_moves <= 0:
+		return false
+	if timed_out:
+		time_left = maxf(1.0, extra_seconds)
+		moves_left += extra_moves
+		timed_out = false
+	elif moves_left > 0:
+		return false
+	else:
+		moves_left = extra_moves
 	state = State.IN_PROGRESS
 	return true
 

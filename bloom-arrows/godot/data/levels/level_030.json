@@ -445,5 +445,6 @@
 	"mission": {
 		"shape": "square",
 		"count": 2
-	}
+	},
+	"time_limit": 150
 }

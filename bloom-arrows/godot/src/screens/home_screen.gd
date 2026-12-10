@@ -4,6 +4,7 @@ extends Control
 
 signal play_requested
 signal garden_requested
+signal story_requested
 
 var meta: MetaService
 var ads: AdGate
@@ -303,7 +304,9 @@ func _show_attendance() -> void:
 func _show_how_to() -> void:
 	var ov := _panel("게임 방법", 900)
 	var card_y := (float(_lay["h"]) - 900.0) / 2.0
-	HowToPanel.build(ov, Rect2(90, card_y + 130, 540, 580))
+	HowToPanel.build(ov, Rect2(90, card_y + 130, 540, 580), 0, func():
+		close_overlay()
+		story_requested.emit())
 
 
 func _show_settings() -> void:

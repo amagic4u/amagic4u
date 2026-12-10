@@ -8,6 +8,7 @@ var audio := GameAudio.new()
 var meta: MetaService
 var ads: AdGate
 var _screen: Control
+var _intro: IntroStory
 
 
 func _ready() -> void:
@@ -25,10 +26,27 @@ func _ready() -> void:
 	var offline := meta.apply_offline_reward()
 	meta.save()
 	_show_home(offline)
+	if not meta.has_seen("intro"):
+		_show_intro()
+
+
+func _show_intro() -> void:
+	if _intro != null:
+		return
+	_intro = IntroStory.new()
+	add_child(_intro)
+	_intro.start()
+	_intro.finished.connect(func():
+		meta.mark_seen("intro")
+		_intro.queue_free()
+		_intro = null)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _intro != null:
+			_intro.handle_back()
+			return
 		if _screen != null and _screen.has_method("handle_back") and _screen.handle_back():
 			return
 		get_tree().quit()   # back on the home screen leaves the app
@@ -65,6 +83,7 @@ func _show_home(offline: Dictionary = {}) -> void:
 	h.start(meta, audio)
 	h.play_requested.connect(func(): _start_game(meta.next_stage()))
 	h.garden_requested.connect(_show_garden)
+	h.story_requested.connect(_show_intro)
 	if int(offline.get("seeds", 0)) > 0:
 		h.mascot.react(Mascot.Mood.CHEER, "자는 동안 씨앗 %d개를 모았어요!" % offline["seeds"], 5.0)
 		h.offer_offline_double(int(offline["seeds"]))

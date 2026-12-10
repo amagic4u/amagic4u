@@ -18,7 +18,7 @@ static func page(i: int) -> Dictionary:
 	}
 
 
-static func build(parent: Control, rect: Rect2, start_page: int = 0) -> void:
+static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: Callable = Callable()) -> void:
 	var holder := Control.new()
 	holder.position = rect.position
 	holder.size = rect.size
@@ -47,6 +47,12 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0) -> void:
 	var next := UIKit.button("다음", Vector2(200, 84), Palette.ACCENT, Palette.INK, 30)
 	next.position = Vector2(rect.size.x - 200, rect.size.y - 96)
 	holder.add_child(next)
+	var story_btn := UIKit.button("이야기 보기", Vector2(260, 72), Palette.PAPER, Palette.INK, 28)
+	story_btn.position = Vector2((rect.size.x - 260.0) / 2.0, 340)
+	story_btn.visible = false
+	if on_story.is_valid():
+		story_btn.pressed.connect(on_story)
+	holder.add_child(story_btn)
 	var state := {"i": clampi(start_page, 0, page_count() - 1)}
 	var refresh := func() -> void:
 		var p := page(state["i"])
@@ -55,6 +61,7 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0) -> void:
 		var plain: bool = p["tiles"].is_empty()
 		title.position.y = 60.0 if plain else 150.0
 		body.position.y = 130.0 if plain else 226.0
+		story_btn.visible = plain and on_story.is_valid() and state["i"] == page_count() - 1
 		sample.setup(p["tiles"], 110.0)
 		var s := ""
 		for k in page_count():

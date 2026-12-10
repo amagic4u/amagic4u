@@ -31,14 +31,29 @@ func _init() -> void:
 		print("saved ", out)
 		quit()
 		return
-	if what in ["tip", "demo"]:
+	if what in ["tip", "demo", "story4"]:
 		var m := MetaService.new("user://_shot_tip.json", func() -> float: return now)
 		m.load_or_new()
 		var gs2 := GameScreen.new()
 		root.add_child(gs2)
-		var stage := 1 if what == "demo" else 6
+		var stage := 1 if what == "demo" else (4 if what == "story4" else 6)
 		gs2.start(LevelLoader.load_stage(stage)["level"], audio, m)
 		for i in 40:
+			await process_frame
+		root.get_texture().get_image().save_png(out)
+		print("saved ", out)
+		quit()
+		return
+	if what.begins_with("intro"):
+		var hs := HomeScreen.new()
+		root.add_child(hs)
+		hs.start(meta, audio)
+		var intro := IntroStory.new()
+		root.add_child(intro)
+		intro.start()
+		for i in int(what.trim_prefix("intro")):
+			intro._advance()
+		for i in 30:
 			await process_frame
 		root.get_texture().get_image().save_png(out)
 		print("saved ", out)
@@ -57,7 +72,7 @@ func _init() -> void:
 			elif what == "howto_info":
 				var ov: Control = node._panel("게임 방법", 900)
 				var cy := (float(node._lay["h"]) - 900.0) / 2.0
-				HowToPanel.build(ov, Rect2(90, cy + 130, 540, 580), HowToPanel.page_count() - 1)
+				HowToPanel.build(ov, Rect2(90, cy + 130, 540, 580), HowToPanel.page_count() - 1, func(): pass)
 			elif what == "missions":
 				var it: Dictionary = meta.profile.missions["items"][0]
 				it["progress"] = it["target"]

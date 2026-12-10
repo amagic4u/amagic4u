@@ -103,6 +103,11 @@ func _start_tutorial() -> void:
 		return
 	if level.intro != "" and Tips.TIPS.has(level.intro) and not meta.has_seen(level.intro):
 		_show_tip(level.intro)
+		return
+	var line := Story.line_for(level.stage_id)
+	if line != "" and not meta.has_seen(Story.seen_key(level.stage_id)):
+		mascot.react(Mascot.Mood.HAPPY, line, 4.5)
+		meta.mark_seen(Story.seen_key(level.stage_id))
 
 
 func _demo_path() -> Array:

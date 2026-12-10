@@ -1,0 +1,84 @@
+class_name IntroStory
+extends Control
+## Three-panel story shown on first launch (and replayable from the info page). Always skippable.
+
+signal finished
+
+var _i := 0
+var _mascot: Mascot
+var _text: Label
+var _dots: Label
+var _next: Button
+var _lay: Dictionary = {}
+
+
+func start() -> void:
+	theme = UIKit.make_theme()
+	_lay = Layout.apply(self)
+	z_index = 20
+	var h: float = _lay["h"]
+	var top: float = _lay["top"]
+	var dim := ColorRect.new()
+	dim.color = Color(0.05, 0.1, 0.05, 0.95)
+	dim.position = Vector2(-float(_lay["ox"]), 0)
+	dim.size = Vector2(_lay["w"], h)
+	add_child(dim)
+
+	_mascot = Mascot.new()
+	_mascot.position = Vector2(360, h * 0.34)
+	_mascot.scale = Vector2(1.8, 1.8)
+	add_child(_mascot)
+
+	var card := SignPanel.new()
+	card.position = Vector2(40, h * 0.5)
+	card.size = Vector2(640, 250)
+	add_child(card)
+	_text = UIKit.label("", 40, Palette.INK)
+	_text.position = Vector2(60, h * 0.5 + 40)
+	_text.size = Vector2(600, 170)
+	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_text)
+	_dots = UIKit.label("", 30, Palette.PAPER)
+	_dots.position = Vector2(0, h * 0.5 + 276)
+	_dots.size = Vector2(720, 40)
+	add_child(_dots)
+	_next = UIKit.button("다음", Vector2(300, 90), Palette.ACCENT, Palette.INK, 34)
+	_next.position = Vector2(210, h * 0.5 + 330)
+	_next.pressed.connect(_advance)
+	add_child(_next)
+	var skip := UIKit.button("건너뛰기", Vector2(200, 72), Palette.PAPER, Palette.INK, 28)
+	skip.position = Vector2(500, 24 + top)
+	skip.pressed.connect(_finish)
+	add_child(skip)
+	_show()
+
+
+func _show() -> void:
+	var p: Dictionary = Story.INTRO[_i]
+	_text.text = p["text"]
+	_mascot.react(int(p["mood"]), "", 999.0)
+	var d := ""
+	for k in Story.INTRO.size():
+		d += "●" if k == _i else "○"
+		if k < Story.INTRO.size() - 1:
+			d += " "
+	_dots.text = d
+	_next.text = "시작" if _i == Story.INTRO.size() - 1 else "다음"
+
+
+func _advance() -> void:
+	if _i >= Story.INTRO.size() - 1:
+		_finish()
+		return
+	_i += 1
+	_show()
+
+
+func _finish() -> void:
+	finished.emit()
+
+
+func handle_back() -> bool:
+	_finish()
+	return true

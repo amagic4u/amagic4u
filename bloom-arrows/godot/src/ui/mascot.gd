@@ -56,7 +56,7 @@ func _place_bubble() -> void:
 	_bubble_panel.size = Vector2(w, 64)
 	_bubble.size = _bubble_panel.size
 	_bubble_panel.scale = Vector2(1.0 / scale.x, 1.0 / scale.y)
-	var screen := global_position + (Vector2(0, -150.0 * scale.y) if bubble_above else Vector2(100.0 * scale.x, -70.0 * scale.y))
+	var screen := global_position + (Vector2(0, -172.0 * scale.y) if bubble_above else Vector2(100.0 * scale.x, -70.0 * scale.y))
 	if bubble_above:
 		screen.x -= w * 0.5
 		screen.y -= 40.0

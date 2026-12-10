@@ -84,8 +84,8 @@ func _build() -> void:
 	add_child(gear)
 
 	mascot = Mascot.new()
-	mascot.position = Vector2(360, 640 + _mid)
-	mascot.scale = Vector2(1.6, 1.6)
+	mascot.position = Vector2(360, 695 + _mid)
+	mascot.scale = Vector2(2.2, 2.2)
 	mascot.z_index = 3
 	mascot.bubble_above = true
 	add_child(mascot)

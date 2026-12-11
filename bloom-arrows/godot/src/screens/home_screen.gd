@@ -22,6 +22,10 @@ var _badges := {}
 var _coins: Label
 var _seeds: Label
 var _play: Button
+## Clock on the start button: as tall as the label glyphs (about 44 px) and centred on the glyphs, which sit above the
+## geometric centre of the thick-bottomed button.
+const CLOCK_PX := 48.0
+const CLOCK_CY := 62.5
 var _time_clock: Control
 
 
@@ -123,8 +127,8 @@ func _build() -> void:
 		play_requested.emit())
 	add_child(_play)
 	_time_clock = _PlayClock.new()   # clock on the start button marks a timed stage
-	_time_clock.position = Vector2(34, 132.0 * 0.5 - 28.0)
-	_time_clock.size = Vector2(56, 56)
+	_time_clock.position = Vector2(34, CLOCK_CY - CLOCK_PX * 0.5)
+	_time_clock.size = Vector2(CLOCK_PX, CLOCK_PX)
 	_time_clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_time_clock.visible = false
 	_play.add_child(_time_clock)
@@ -165,7 +169,7 @@ func _refresh() -> void:
 	_time_clock.visible = _lv["ok"] and _lv["level"].time_limit > 0
 	# keep the clock right next to the (centered) label instead of at the far left edge
 	var tw := UIKit.font().get_string_size(_play.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
-	_time_clock.position.x = (_play.size.x - tw) * 0.5 - 56.0 - 14.0
+	_time_clock.position.x = (_play.size.x - tw) * 0.5 - CLOCK_PX - 14.0
 	DailyMissions.ensure_today(meta.profile.missions, meta.today())
 	var claimable := false
 	for it in meta.profile.missions["items"]:
@@ -360,5 +364,5 @@ func _show_settings() -> void:
 
 class _PlayClock extends Control:
 	func _draw() -> void:
-		TileSample.clock(self, size * 0.5, 26.0)
+		TileSample.clock(self, size * 0.5, size.x * 0.46)
 

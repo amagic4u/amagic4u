@@ -152,6 +152,7 @@ func _show_home(offline: Dictionary = {}) -> void:
 	h.start(meta, audio)
 	h.play_requested.connect(func(): _start_game(meta.next_stage()))
 	h.challenge_requested.connect(func(): _start_challenge())
+	h.daily_requested.connect(func(): _start_daily())
 	h.garden_requested.connect(_show_garden)
 	h.story_requested.connect(_show_intro)
 	h.language_changed.connect(func(): _show_home())
@@ -205,7 +206,13 @@ func _start_challenge() -> void:
 		_start_game_now(meta.challenge_stage(), true))
 
 
-func _start_game_now(stage_id: int, challenge := false) -> void:
+## Today's fixed board; a finished attempt offers the same board again.
+func _start_daily() -> void:
+	await _with_loading(Loc.t("스테이지를 불러오는 중"), func():
+		_start_game_now(meta.daily_stage(), true, true))
+
+
+func _start_game_now(stage_id: int, challenge := false, daily := false) -> void:
 	stage_id = maxi(stage_id, 1)   # past LAST_STAGE the stages are generated (EndlessLevels)
 	var res := LevelLoader.load_stage(stage_id)
 	if not res["ok"]:
@@ -216,9 +223,12 @@ func _start_game_now(stage_id: int, challenge := false) -> void:
 	_swap(gs)
 	gs.ads = ads
 	gs.challenge = challenge
+	gs.daily = daily
 	gs.start(res["level"], audio, meta)
 	gs.finished.connect(func(cleared: bool, _id: int, _score: int, _collected: int):
-		if challenge:
+		if daily:
+			_start_daily()
+		elif challenge:
 			_start_challenge()
 		else:
 			_start_game(stage_id + 1 if cleared else stage_id))

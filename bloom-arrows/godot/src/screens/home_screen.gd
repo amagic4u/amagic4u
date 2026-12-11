@@ -4,6 +4,7 @@ extends Control
 
 signal play_requested
 signal challenge_requested
+signal daily_requested
 signal garden_requested
 signal story_requested
 signal language_changed
@@ -193,7 +194,7 @@ func _refresh() -> void:
 	_box_btn.visible = ads != null and ads.can_offer(AdPolicy.Placement.DAILY_BOX)
 	WeeklyGoals.ensure_week(meta.profile.weekly, meta.today())
 	_badges["missions"].visible = claimable or WeeklyGoals.any_claimable(meta.profile.weekly) or Streak.claimable(meta.profile.streak, meta.today()) > 0
-	_challenge_dot.visible = WeeklyChallenge.any_claimable(meta.challenge_state())
+	_challenge_dot.visible = WeeklyChallenge.any_claimable(meta.challenge_state()) or DailyBoard.claimable(meta.daily_state())
 	_badges["attendance"].visible = Attendance.can_claim(meta.profile.attendance, meta.today())
 	_badges["garden"].visible = meta.should_prompt_garden() or not meta.profile.garden.find_merge(meta.now()).is_empty()
 
@@ -345,7 +346,7 @@ func _add_mission_switch(ov: Control, to_weekly: bool, y_off: float) -> void:
 ## This week's fixed board: best result, star-tier rewards, and the start button.
 func _show_challenge() -> void:
 	var st := meta.challenge_state()
-	var ov := _panel(Loc.t("이번 주 챌린지"), 930)
+	var ov := _panel(Loc.t("이번 주 챌린지"), 1080)
 	var y := _card_y + 124.0
 	var days := PopupStyle.line(ov, Loc.t("남은 기간 %d일") % WeeklyChallenge.days_left(meta.today()), y, 28, Palette.INK)
 	days.size.y = 44
@@ -396,6 +397,66 @@ func _show_challenge() -> void:
 	go.pressed.connect(func():
 		close_overlay()
 		challenge_requested.emit())
+	ov.add_child(go)
+	var dbtn := UIKit.button(Loc.t("오늘의 보드"), Vector2(440, 80), Palette.PAPER, Palette.INK, 30)
+	dbtn.name = "DailyOpen"
+	dbtn.position = Vector2(PopupStyle.center_x(440.0), y + 124.0)
+	dbtn.pressed.connect(_show_daily)
+	if DailyBoard.claimable(meta.daily_state()):
+		dbtn.text = Loc.t("오늘의 보드  보상!")
+	ov.add_child(dbtn)
+
+
+func _show_daily() -> void:
+	var st := meta.daily_state()
+	var ov := _panel(Loc.t("오늘의 보드"), 740)
+	var y := _card_y + 130.0
+	var info := PopupStyle.line(ov, Loc.t("하루에 한 판, 모두 같은 보드예요"), y, 26, Palette.INK)
+	info.size.y = 40
+	y += 52.0
+	var best_text := Loc.t("오늘 최고 점수 %d") % int(st["best_score"]) if int(st["best_stars"]) > 0 else Loc.t("아직 기록이 없어요")
+	var best := PopupStyle.line(ov, best_text, y, 34, Palette.INK)
+	best.size.y = 52
+	y += 56.0
+	var sub := PopupStyle.line(ov, Loc.t("도전 %d회") % int(st["attempts"]), y, 24, Palette.INK)
+	sub.size.y = 36
+	y += 54.0
+	var row := Panel.new()
+	row.position = Vector2(PopupStyle.INNER_X + 8.0, y)
+	row.size = Vector2(PopupStyle.INNER_W - 16.0, 146)
+	row.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.85), 28))
+	ov.add_child(row)
+	var name_l := UIKit.label(Loc.t("오늘의 보상"), 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	name_l.position = Vector2(124, y + 14)
+	name_l.size = Vector2(350, 50)
+	ov.add_child(name_l)
+	var rew := UIKit.label(Loc.t("코인 +%d  씨앗 +%d") % [DailyBoard.COINS, DailyBoard.SEEDS], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	rew.position = Vector2(124, y + 66)
+	rew.size = Vector2(350, 30)
+	ov.add_child(rew)
+	var rew3 := UIKit.label(Loc.t("별 3개면 힌트 +%d") % DailyBoard.HINTS_AT_3, 22, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	rew3.position = Vector2(124, y + 100)
+	rew3.size = Vector2(350, 28)
+	ov.add_child(rew3)
+	var done: bool = st["claimed"] == true
+	var claim := UIKit.button(Loc.t("완료") if done else Loc.t("받기"), Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
+	claim.name = "DailyClaim"
+	claim.position = Vector2(482, y + 27)
+	claim.set_meta("axis", "row")
+	claim.disabled = not DailyBoard.claimable(st)
+	claim.pressed.connect(func():
+		var r := meta.claim_daily_board()
+		if r["ok"]:
+			audio.play("bloom")
+			_show_daily())
+	ov.add_child(claim)
+	y += 162.0
+	var go := UIKit.button(Loc.t("도전하기"), Vector2(440, 92), Palette.ACCENT, Palette.INK, 34)
+	go.name = "DailyGo"
+	go.position = Vector2(PopupStyle.center_x(440.0), y + 8.0)
+	go.pressed.connect(func():
+		close_overlay()
+		daily_requested.emit())
 	ov.add_child(go)
 
 

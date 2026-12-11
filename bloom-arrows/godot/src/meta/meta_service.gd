@@ -37,6 +37,7 @@ func load_or_new() -> void:
 	DailyMissions.ensure_today(profile.missions, today())
 	WeeklyGoals.ensure_week(profile.weekly, today())
 	WeeklyChallenge.ensure(profile.challenge, today())
+	DailyBoard.ensure(profile.daily_board, today())
 
 
 func save() -> bool:
@@ -280,6 +281,40 @@ func claim_challenge(tier: int) -> Dictionary:
 		var granted := 0
 		for i in int(r["hints"]):
 			if grant_hint("challenge"):
+				granted += 1
+		r["hint"] = granted
+		save()
+	return r
+
+
+## Today's fixed board state (rolls the day over first).
+func daily_state() -> Dictionary:
+	DailyBoard.ensure(profile.daily_board, today())
+	return profile.daily_board
+
+
+func daily_stage() -> int:
+	return DailyBoard.stage_for(daily_state()["day_key"])
+
+
+## Result of one daily-board attempt. Same isolation as on_challenge_result. Returns true on a new best score.
+func on_daily_result(cleared: bool, score: int, stars: int, extra: Dictionary = {}) -> bool:
+	var improved := DailyBoard.record(daily_state(), cleared, score, stars)
+	profile.stats["longest_path"] = maxi(int(profile.stats["longest_path"]), int(extra.get("longest_path", 0)))
+	profile.stats["max_combo"] = maxi(int(profile.stats["max_combo"]), int(extra.get("max_combo", 0)))
+	unlock_badges()
+	save()
+	return improved
+
+
+func claim_daily_board() -> Dictionary:
+	var r := DailyBoard.claim(daily_state())
+	if r["ok"]:
+		profile.coins += r["coins"]
+		profile.seeds += r["seeds"]
+		var granted := 0
+		for i in int(r["hints"]):
+			if grant_hint("daily_board"):
 				granted += 1
 		r["hint"] = granted
 		save()

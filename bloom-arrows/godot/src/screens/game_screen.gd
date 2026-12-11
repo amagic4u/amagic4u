@@ -61,6 +61,7 @@ var _last_tick := -1
 var _hints_used := 0
 var _hint_token := 0   # invalidates the auto-hide timer of an older hint
 var challenge := false   # weekly challenge board: own record and rewards, no stage progress (set before start())
+var daily := false   # with challenge: today's board instead of the weekly one
 var challenge_best := false   # the finished challenge attempt beat the week's best score
 
 
@@ -206,7 +207,7 @@ func _build_ui() -> void:
 	band.radius = 34.0
 	add_child(band)
 
-	_stage_label = _hud_label(Loc.t("이번 주 챌린지") if challenge else Loc.t("스테이지 %d") % level.stage_id, 32, Palette.INK, hud["stage"])
+	_stage_label = _hud_label((Loc.t("오늘의 보드") if daily else Loc.t("이번 주 챌린지")) if challenge else Loc.t("스테이지 %d") % level.stage_id, 32, Palette.INK, hud["stage"])
 
 	var portrait := Gardener.new()
 	portrait.position = HudLayout.PORTRAIT_CENTER + Vector2(0, _top)
@@ -751,7 +752,11 @@ func _badge_text() -> String:
 func _end(cleared: bool) -> void:
 	_ended = true
 	if meta != null and challenge:
-		challenge_best = meta.on_challenge_result(cleared, session.score, _star_count() if cleared else 0, {"longest_path": _longest_path, "max_combo": _max_combo})
+		var ex := {"longest_path": _longest_path, "max_combo": _max_combo}
+		if daily:
+			challenge_best = meta.on_daily_result(cleared, session.score, _star_count() if cleared else 0, ex)
+		else:
+			challenge_best = meta.on_challenge_result(cleared, session.score, _star_count() if cleared else 0, ex)
 	elif meta != null:
 		if cleared:
 			_reward = meta.on_stage_cleared(level.stage_id, session.score, bloom_paths, false, {

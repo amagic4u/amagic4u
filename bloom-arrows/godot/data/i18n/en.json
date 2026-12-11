@@ -388,5 +388,12 @@
 	" 힌트 +%d": " Hints +%d",
 	"수집 %d / %d": "Collected %d / %d",
 	"  다음 보상 %d개": "  Next reward at %d",
-	"  모두 모았어요!": "  All collected!"
+	"  모두 모았어요!": "  All collected!",
+	"오늘의 보드": "Today's Board",
+	"오늘의 보드  보상!": "Today's Board  Reward!",
+	"하루에 한 판, 모두 같은 보드예요": "One board a day, the same for everyone",
+	"오늘 최고 점수 %d": "Today's best score %d",
+	"오늘의 보상": "Today's reward",
+	"별 3개면 힌트 +%d": "3 stars: Hints +%d",
+	"코인 +%d  씨앗 +%d": "Coins +%d  Seeds +%d"
 }

@@ -47,7 +47,7 @@ func _report(label: String, v: Array[String]) -> void:
 func test_home_popups() -> void:
 	for lang in ["ko", "en"]:
 		Loc.set_pref(lang)
-		for popup in ["_show_missions", "_show_weekly", "_show_attendance", "_show_how_to", "_show_settings"]:
+		for popup in ["_show_missions", "_show_weekly", "_show_challenge", "_show_attendance", "_show_how_to", "_show_settings"]:
 			var hs := _home()
 			hs.call(popup)
 			_report("%s %s" % [lang, popup], PopupAudit.run(hs, hs._overlay))

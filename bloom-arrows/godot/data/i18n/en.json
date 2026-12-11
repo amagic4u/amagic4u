@@ -370,5 +370,14 @@
 	"모은 배지 %d / %d": "Badges %d / %d",
 	"배지를 눌러 보세요": "Tap a badge",
 	"보상 코인 %d%s": "Reward: %d coins%s",
-	"배지 획득! %s": "Badge earned! %s"
+	"배지 획득! %s": "Badge earned! %s",
+	"이번 주 챌린지": "This week's challenge",
+	"새 기록!": "New record!",
+	"남은 기간 %d일": "%d days left",
+	"내 최고 점수 %d": "My best score %d",
+	"아직 기록이 없어요": "No record yet",
+	"도전 %d회": "%d tries",
+	"지난주 최고 %d": "Last week's best %d",
+	"별 %d개": "%d stars",
+	"도전하기": "Play"
 }

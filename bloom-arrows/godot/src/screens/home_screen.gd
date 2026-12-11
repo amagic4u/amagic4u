@@ -3,6 +3,7 @@ extends Control
 ## Title/home: play next stage, garden, daily missions, attendance, settings. Red dots show claimable rewards.
 
 signal play_requested
+signal challenge_requested
 signal garden_requested
 signal story_requested
 signal language_changed
@@ -19,6 +20,8 @@ var _top := 0.0
 var _mid := 0.0   # vertical shift of centre content
 var _by := 0.0    # vertical shift of bottom content
 var _badges := {}
+var _challenge_btn: Button
+var _challenge_dot: ColorRect
 var _coins: Label
 var _seeds: Label
 var _play: Button
@@ -121,6 +124,18 @@ func _build() -> void:
 	_box_btn.pressed.connect(_on_box)
 	add_child(_box_btn)
 
+	_challenge_btn = UIKit.button(Loc.t("이번 주 챌린지"), Vector2(250, 84), Palette.PAPER, Palette.INK, 28)
+	_challenge_btn.name = "ChallengeButton"
+	_challenge_btn.position = Vector2(Metrics.EDGE, 880.0 + _mid - Metrics.GAP_S - 84.0)
+	_challenge_btn.pressed.connect(_show_challenge)
+	add_child(_challenge_btn)
+	_challenge_dot = ColorRect.new()
+	_challenge_dot.color = Palette.WARN
+	_challenge_dot.size = Vector2(22, 22)
+	_challenge_dot.position = Vector2(250 - 30, 8)
+	_challenge_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_challenge_btn.add_child(_challenge_dot)
+
 	_play = UIKit.button("", Vector2(720.0 - 2.0 * Metrics.EDGE, 132), Palette.ACCENT, Palette.INK, 48)
 	_play.position = Vector2(Metrics.EDGE, 880 + _mid)
 	_play.pressed.connect(func():
@@ -178,6 +193,7 @@ func _refresh() -> void:
 	_box_btn.visible = ads != null and ads.can_offer(AdPolicy.Placement.DAILY_BOX)
 	WeeklyGoals.ensure_week(meta.profile.weekly, meta.today())
 	_badges["missions"].visible = claimable or WeeklyGoals.any_claimable(meta.profile.weekly) or Streak.claimable(meta.profile.streak, meta.today()) > 0
+	_challenge_dot.visible = WeeklyChallenge.any_claimable(meta.challenge_state())
 	_badges["attendance"].visible = Attendance.can_claim(meta.profile.attendance, meta.today())
 	_badges["garden"].visible = meta.should_prompt_garden() or not meta.profile.garden.find_merge(meta.now()).is_empty()
 
@@ -324,6 +340,63 @@ func _add_mission_switch(ov: Control, to_weekly: bool, y_off: float) -> void:
 		dot.position = sw.position + Vector2(250 - 30, 8)
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ov.add_child(dot)
+
+
+## This week's fixed board: best result, star-tier rewards, and the start button.
+func _show_challenge() -> void:
+	var st := meta.challenge_state()
+	var ov := _panel(Loc.t("이번 주 챌린지"), 930)
+	var y := _card_y + 124.0
+	var days := PopupStyle.line(ov, Loc.t("남은 기간 %d일") % WeeklyChallenge.days_left(meta.today()), y, 28, Palette.INK)
+	days.size.y = 44
+	y += 48.0
+	var best_text := Loc.t("내 최고 점수 %d") % int(st["best_score"]) if int(st["best_stars"]) > 0 else Loc.t("아직 기록이 없어요")
+	var best := PopupStyle.line(ov, best_text, y, 34, Palette.INK)
+	best.size.y = 52
+	y += 54.0
+	var sub := Loc.t("도전 %d회") % int(st["attempts"])
+	if int(st["prev_best"]) > 0:
+		sub += "   " + Loc.t("지난주 최고 %d") % int(st["prev_best"])
+	var meta_line := PopupStyle.line(ov, sub, y, 24, Palette.INK)
+	meta_line.size.y = 36
+	y += 54.0
+	for tier in [1, 2, 3]:
+		var row := Panel.new()
+		row.position = Vector2(PopupStyle.INNER_X + 8.0, y)
+		row.size = Vector2(PopupStyle.INNER_W - 16.0, 130)
+		row.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.85), 28))
+		ov.add_child(row)
+		var cfg: Array = WeeklyChallenge.TIERS[tier]
+		var name_l := UIKit.label(Loc.t("별 %d개") % tier, 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		name_l.position = Vector2(124, y + 14)
+		name_l.size = Vector2(350, 50)
+		ov.add_child(name_l)
+		var hint_extra := Loc.t("  힌트 +%d") % int(cfg[2]) if int(cfg[2]) > 0 else ""
+		var rew := UIKit.label(Loc.t("코인 +%d  씨앗 +%d%s") % [cfg[0], cfg[1], hint_extra], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		rew.position = Vector2(124, y + 74)
+		rew.size = Vector2(350, 34)
+		ov.add_child(rew)
+		var done := WeeklyChallenge.is_claimed(st, tier)
+		var claim := UIKit.button(Loc.t("완료") if done else Loc.t("받기"), Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
+		claim.name = "Claim%d" % tier
+		claim.position = Vector2(482, y + 27)
+		claim.set_meta("axis", "row")
+		claim.disabled = not WeeklyChallenge.claimable(st, tier)
+		var t: int = tier
+		claim.pressed.connect(func():
+			var r := meta.claim_challenge(t)
+			if r["ok"]:
+				audio.play("bloom")
+				_show_challenge())
+		ov.add_child(claim)
+		y += 146.0
+	var go := UIKit.button(Loc.t("도전하기"), Vector2(440, 92), Palette.ACCENT, Palette.INK, 34)
+	go.name = "ChallengeGo"
+	go.position = Vector2(PopupStyle.center_x(440.0), y + 8.0)
+	go.pressed.connect(func():
+		close_overlay()
+		challenge_requested.emit())
+	ov.add_child(go)
 
 
 func _show_badges() -> void:

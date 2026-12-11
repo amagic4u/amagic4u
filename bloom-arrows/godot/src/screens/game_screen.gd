@@ -60,6 +60,8 @@ var _time_bar: TimeBar
 var _last_tick := -1
 var _hints_used := 0
 var _hint_token := 0   # invalidates the auto-hide timer of an older hint
+var challenge := false   # weekly challenge board: own record and rewards, no stage progress (set before start())
+var challenge_best := false   # the finished challenge attempt beat the week's best score
 
 
 func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) -> void:
@@ -100,7 +102,7 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 
 ## First puzzle: a looping finger demo. Later puzzles: a one-time card when a new mechanic appears.
 func _start_tutorial() -> void:
-	if meta == null:
+	if meta == null or challenge:
 		return
 	if level.stage_id <= 2 and not meta.has_seen("basic"):
 		var path := _demo_path()
@@ -195,7 +197,7 @@ func _build_ui() -> void:
 	band.radius = 34.0
 	add_child(band)
 
-	_stage_label = _hud_label(Loc.t("스테이지 %d") % level.stage_id, 32, Palette.INK, hud["stage"])
+	_stage_label = _hud_label(Loc.t("이번 주 챌린지") if challenge else Loc.t("스테이지 %d") % level.stage_id, 32, Palette.INK, hud["stage"])
 
 	var portrait := Gardener.new()
 	portrait.position = HudLayout.PORTRAIT_CENTER + Vector2(0, _top)
@@ -735,7 +737,9 @@ func _badge_text() -> String:
 
 func _end(cleared: bool) -> void:
 	_ended = true
-	if meta != null:
+	if meta != null and challenge:
+		challenge_best = meta.on_challenge_result(cleared, session.score, _star_count() if cleared else 0, {"longest_path": _longest_path, "max_combo": _max_combo})
+	elif meta != null:
 		if cleared:
 			_reward = meta.on_stage_cleared(level.stage_id, session.score, bloom_paths, false, {
 				"longest_path": _longest_path, "max_combo": _max_combo, "three_stars": _star_count() >= 3, "timed": level.time_limit > 0.0})
@@ -745,6 +749,8 @@ func _end(cleared: bool) -> void:
 			_rec_bloom = bloom_paths
 	audio.play("win" if cleared else "lose")
 	var said := Loc.t("해냈어요!") if cleared else Loc.t("다시 해 봐요")
+	if challenge and challenge_best:
+		said = Loc.t("새 기록!")
 	var badge_text := _badge_text()
 	if badge_text != "":
 		said = badge_text
@@ -795,7 +801,7 @@ func _show_result(cleared: bool) -> void:
 		ad_kind = AdPolicy.Placement.DOUBLE_REWARD
 	elif not cleared and (session.moves_left <= 0 or session.timed_out) and ads != null and ads.can_offer(AdPolicy.Placement.REVIVE_MOVES, _attempt_id):
 		ad_kind = AdPolicy.Placement.REVIVE_MOVES
-	var has_garden := cleared and meta != null and meta.should_prompt_garden()
+	var has_garden := cleared and not challenge and meta != null and meta.should_prompt_garden()
 	var coin_price := -1
 	if not cleared and (session.moves_left <= 0 or session.timed_out) and meta != null:
 		coin_price = meta.revive_price(_coin_revives)
@@ -880,17 +886,17 @@ func _show_result(cleared: bool) -> void:
 		mascot.react(Mascot.Mood.CHEER, Loc.t("씨앗을 심어 꽃을 피워요!"), 6.0)
 		y += BTN_H + Metrics.GAP_S
 		primary_used = true
-	var main_btn := UIKit.button(Loc.t("다음 스테이지") if cleared else Loc.t("다시 도전"), Vector2(480, BTN_H), Palette.ACCENT if not primary_used else Palette.PAPER)
+	var main_btn := UIKit.button(Loc.t("다음 스테이지") if cleared and not challenge else Loc.t("다시 도전"), Vector2(480, BTN_H), Palette.ACCENT if not primary_used else Palette.PAPER)
 	main_btn.position = Vector2(120, y)
 	main_btn.pressed.connect(func(): finished.emit(cleared, level.stage_id, session.score, session.collected))
 	ov.add_child(main_btn)
 	y += BTN_H + Metrics.GAP_S
 	var half_w := (480.0 - Metrics.GAP_S) * 0.5
-	var menu := UIKit.button(Loc.t("메뉴"), Vector2(half_w if cleared else 480.0, SMALL_H), Palette.PAPER, Palette.INK, 30)
+	var menu := UIKit.button(Loc.t("메뉴"), Vector2(half_w if cleared and not challenge else 480.0, SMALL_H), Palette.PAPER, Palette.INK, 30)
 	menu.position = Vector2(120, y)
 	menu.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(menu)
-	if cleared:
+	if cleared and not challenge:
 		var share := UIKit.button(Loc.t("카드 저장"), Vector2(half_w, SMALL_H), Palette.PAPER, Palette.INK, 28)
 		share.position = Vector2(120.0 + half_w + Metrics.GAP_S, y)
 		share.pressed.connect(func(): _save_share_card(share))

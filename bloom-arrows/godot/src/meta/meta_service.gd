@@ -36,6 +36,7 @@ func load_or_new() -> void:
 	ad_policy.ads_removed = profile.ads_removed
 	DailyMissions.ensure_today(profile.missions, today())
 	WeeklyGoals.ensure_week(profile.weekly, today())
+	WeeklyChallenge.ensure(profile.challenge, today())
 
 
 func save() -> bool:
@@ -220,6 +221,42 @@ func pop_new_badges() -> Array[String]:
 	var out := _new_badges.duplicate()
 	_new_badges.clear()
 	return out
+
+
+## Weekly challenge state for today (rolls the week over first).
+func challenge_state() -> Dictionary:
+	WeeklyChallenge.ensure(profile.challenge, today())
+	return profile.challenge
+
+
+func challenge_stage() -> int:
+	return WeeklyChallenge.stage_for(challenge_state()["week_key"])
+
+
+## Result of one challenge attempt. Touches only the challenge record and play-record badge stats, never stage progress.
+## Returns true when the score is a new best.
+func on_challenge_result(cleared: bool, score: int, stars: int, extra: Dictionary = {}) -> bool:
+	var improved := WeeklyChallenge.record(challenge_state(), cleared, score, stars)
+	profile.stats["longest_path"] = maxi(int(profile.stats["longest_path"]), int(extra.get("longest_path", 0)))
+	profile.stats["max_combo"] = maxi(int(profile.stats["max_combo"]), int(extra.get("max_combo", 0)))
+	unlock_badges()
+	save()
+	return improved
+
+
+## Claims one star tier. Returns WeeklyChallenge.claim()'s dictionary plus "hint" (hints actually granted).
+func claim_challenge(tier: int) -> Dictionary:
+	var r := WeeklyChallenge.claim(challenge_state(), tier)
+	if r["ok"]:
+		profile.coins += r["coins"]
+		profile.seeds += r["seeds"]
+		var granted := 0
+		for i in int(r["hints"]):
+			if grant_hint("challenge"):
+				granted += 1
+		r["hint"] = granted
+		save()
+	return r
 
 
 func claim_weekly(index: int) -> Dictionary:

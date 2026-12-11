@@ -57,7 +57,7 @@ func _init_app() -> void:
 	audio.music_volume = meta.profile.music_volume
 	audio.vibration_level = meta.profile.vibration_level
 	UIKit.press_hook = func(): audio.play("button")
-	ads = AdGate.new(meta, MockRewardedAds.new(self))   # development provider; swap for the SDK provider at release
+	ads = AdGate.new(meta, _make_ads())
 	var offline := meta.apply_offline_reward()
 	meta.save()
 	_show_home(offline)
@@ -90,6 +90,15 @@ func _show_crash_report() -> void:
 	ok.pressed.connect(func(): ov.queue_free())
 	ov.add_child(ok)
 	add_child(ov)
+
+
+## Real AdMob on an Android build that carries the plugin; the labelled fake ad everywhere else (editor, tests, desktop).
+func _make_ads() -> RewardedAds:
+	if AdmobRewardedAds.plugin_present():
+		var real := AdmobRewardedAds.new(self)
+		real.start()
+		return real
+	return MockRewardedAds.new(self)
 
 
 func _show_intro() -> void:

@@ -506,5 +506,17 @@ func should_prompt_garden() -> bool:
 	return profile.seeds > 0 and profile.garden.flower_count() == 0 and profile.highest_cleared >= 1
 
 
+## What is waiting in the garden after a clear: "first" (first flower), "merge" (a mergeable group is ripe),
+## "plant" (a seed and a free bed) or "" (nothing to do).
+func garden_cue() -> String:
+	if should_prompt_garden():
+		return "first"
+	if not profile.garden.find_merge(now()).is_empty():
+		return "merge"
+	if profile.seeds > 0 and profile.garden.first_empty() >= 0:
+		return "plant"
+	return ""
+
+
 func next_stage() -> int:
 	return profile.highest_cleared + 1

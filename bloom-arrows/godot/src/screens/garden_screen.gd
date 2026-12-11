@@ -16,6 +16,7 @@ var audio: GameAudio
 var mascot: Mascot
 var _selected: Array[int] = []
 var _book: FlowerBook
+var _book_dot: ColorRect   # a flower-book milestone is waiting
 var _t := 0.0
 var _coins_label: Label
 var _seeds_label: Label
@@ -74,6 +75,13 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	add_child(pill)
 	_header = GardenHeader.new().setup(_top, Loc.t("나의 정원"), Loc.t("도감"), func(): closed.emit(), _show_book)
 	add_child(_header)
+	_book_dot = ColorRect.new()
+	_book_dot.name = "BookDot"
+	_book_dot.color = Palette.WARN
+	_book_dot.size = Vector2(22, 22)
+	_book_dot.position = Vector2(GardenHeader.RIGHT_W - 28.0, 6)
+	_book_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header.right.add_child(_book_dot)
 	var row_y := 112.0 + _top
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins_label.position = Vector2(90, row_y)
@@ -242,7 +250,8 @@ func _show_book() -> void:
 	_book.setup(meta, float(_lay["h"]), _lay)
 	_book.closed.connect(func():
 		_book.queue_free()
-		_book = null)
+		_book = null
+		_refresh())
 	add_child(_book)
 
 
@@ -312,6 +321,7 @@ func _refresh() -> void:
 	var can_merge := (not _selected.is_empty() and _selected.size() == _selected_need()) or not meta.profile.garden.find_merge(meta.now()).is_empty()
 	_merge_btn.disabled = not can_merge
 	_refresh_boost()
+	_book_dot.visible = BookRewards.claimable(meta.profile.garden, meta.profile.book_claimed) >= 0
 	_grid.queue_redraw()
 
 

@@ -55,3 +55,42 @@ func test_claim_book_pays_once_and_persists() -> void:
 	for p in [SAVE, SAVE + ".bak", SAVE + ".tmp"]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
+
+
+func test_garden_cue_priority() -> void:
+	for p in [SAVE, SAVE + ".bak", SAVE + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	var m := MetaService.new(SAVE, func() -> float: return 1_800_000_000.0)
+	m.load_or_new()
+	eq(m.garden_cue(), "")   # no seeds, nothing cleared
+	m.profile.highest_cleared = 1
+	m.profile.seeds = 2
+	eq(m.garden_cue(), "first")   # no flower yet
+	m.profile.first_flower_planted = true
+	m.profile.garden.plant(0, m.now(), true)
+	eq(m.garden_cue(), "plant")   # seeds and a free bed
+	m.profile.seeds = 0
+	eq(m.garden_cue(), "")
+	for p in [SAVE, SAVE + ".bak", SAVE + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+
+
+func test_garden_screen_book_dot_follows_claimable() -> void:
+	var m := MetaService.new(SAVE, func() -> float: return 1_800_000_000.0)
+	m.load_or_new()
+	var gs := GardenScreen.new()
+	TestCase.tree.root.add_child(gs)
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	gs.start(m, audio)
+	check(not gs._book_dot.visible)
+	m.profile.garden.best_level = 5
+	gs._refresh()
+	check(gs._book_dot.visible)
+	gs.queue_free()
+	audio.queue_free()
+	for p in [SAVE, SAVE + ".bak", SAVE + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)

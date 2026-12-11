@@ -826,7 +826,8 @@ func _show_result(cleared: bool) -> void:
 		ad_kind = AdPolicy.Placement.DOUBLE_REWARD
 	elif not cleared and (session.moves_left <= 0 or session.timed_out) and ads != null and ads.can_offer(AdPolicy.Placement.REVIVE_MOVES, _attempt_id):
 		ad_kind = AdPolicy.Placement.REVIVE_MOVES
-	var has_garden := cleared and not challenge and meta != null and meta.should_prompt_garden()
+	var garden_cue := meta.garden_cue() if cleared and not challenge and meta != null else ""
+	var has_garden := garden_cue != ""
 	var coin_price := -1
 	if not cleared and (session.moves_left <= 0 or session.timed_out) and meta != null:
 		coin_price = meta.revive_price(_coin_revives)
@@ -904,15 +905,24 @@ func _show_result(cleared: bool) -> void:
 		ov.add_child(cb)
 		y += BTN_H + Metrics.GAP_S
 	if has_garden:
-		var g := UIKit.button(Loc.t("정원에 심으러 가기"), Vector2(480, BTN_H), Palette.ACCENT if not primary_used else Palette.PAPER)
+		var g_text := Loc.t("정원에 심으러 가기")
+		if garden_cue == "merge":
+			g_text = Loc.t("정원에서 꽃 합치기")
+		elif garden_cue == "plant":
+			g_text = Loc.t("씨앗 %d개 심으러 가기") % int(meta.profile.seeds)
+		var g := UIKit.button(g_text, Vector2(480, BTN_H), Palette.ACCENT if (garden_cue == "first" and not primary_used) else Palette.PAPER)
 		g.position = Vector2(120, y)
 		g.pressed.connect(func(): open_garden.emit())
 		ov.add_child(g)
 		if rw_label != null:
 			_fly_seeds(ov, rw_label.position + rw_label.size * 0.5, g.position + g.size * 0.5, int(_reward.get("seeds", 0)))
-		mascot.react(Mascot.Mood.CHEER, Loc.t("씨앗을 심어 꽃을 피워요!"), 6.0)
+		if garden_cue == "first":
+			mascot.react(Mascot.Mood.CHEER, Loc.t("씨앗을 심어 꽃을 피워요!"), 6.0)
+		elif garden_cue == "merge":
+			mascot.react(Mascot.Mood.CHEER, Loc.t("다 자란 꽃을 합칠 수 있어요!"), 5.0)
 		y += BTN_H + Metrics.GAP_S
-		primary_used = true
+		if garden_cue == "first":
+			primary_used = true
 	var main_btn := UIKit.button(Loc.t("다음 스테이지") if cleared and not challenge else Loc.t("다시 도전"), Vector2(480, BTN_H), Palette.ACCENT if not primary_used else Palette.PAPER)
 	main_btn.position = Vector2(120, y)
 	main_btn.pressed.connect(func(): finished.emit(cleared, level.stage_id, session.score, session.collected))

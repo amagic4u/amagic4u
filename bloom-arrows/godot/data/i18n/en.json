@@ -395,5 +395,8 @@
 	"오늘 최고 점수 %d": "Today's best score %d",
 	"오늘의 보상": "Today's reward",
 	"별 3개면 힌트 +%d": "3 stars: Hints +%d",
-	"코인 +%d  씨앗 +%d": "Coins +%d  Seeds +%d"
+	"코인 +%d  씨앗 +%d": "Coins +%d  Seeds +%d",
+	"정원에서 꽃 합치기": "Merge flowers in the garden",
+	"씨앗 %d개 심으러 가기": "Plant %d seeds",
+	"다 자란 꽃을 합칠 수 있어요!": "Grown flowers are ready to merge!"
 }

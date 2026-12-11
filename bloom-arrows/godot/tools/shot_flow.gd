@@ -272,6 +272,9 @@ func _init() -> void:
 			gs._reward = {"coins": 62, "seeds": 2}
 			meta.profile.seeds = 2
 			meta.profile.highest_cleared = 8
+			if OS.get_environment("SHOT_PLANT") != "":
+				meta.profile.first_flower_planted = true
+				meta.profile.garden.plant(0, meta.now(), true)
 			gs.session.score = 480
 			if what == "fail":
 				gs.session.moves_left = 0

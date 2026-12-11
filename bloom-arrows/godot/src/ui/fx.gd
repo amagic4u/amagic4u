@@ -19,6 +19,14 @@ func _ready() -> void:
 	set_process(false)
 
 
+## 0..1 strength of a move's feedback from its path length and the combo it reached: longer paths and higher combos
+## give more petals, harder shakes and stronger haptics. 0 at a minimal path without combo, 1 at 10+ tiles and combo 10+.
+static func intensity(path_len: int, combo: int) -> float:
+	var l := clampf(float(path_len - 3) / 7.0, 0.0, 1.0)
+	var c := clampf(float(combo) / 10.0, 0.0, 1.0)
+	return clampf(l * 0.6 + c * 0.4, 0.0, 1.0)
+
+
 static var PETAL := PackedVector2Array([Vector2(-1, 0), Vector2(-0.45, -0.5), Vector2(0.4, -0.42), Vector2(1.0, 0),
 	Vector2(0.4, 0.42), Vector2(-0.45, 0.5)])
 static var SPARKLE := PackedVector2Array([Vector2(0, -1), Vector2(0.22, -0.22), Vector2(1, 0), Vector2(0.22, 0.22),

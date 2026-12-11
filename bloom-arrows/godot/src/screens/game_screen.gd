@@ -104,6 +104,8 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 func _start_tutorial() -> void:
 	if meta == null or challenge:
 		return
+	if Boss.is_boss(level.stage_id) and level.intro == "" and meta.has_seen("basic"):
+		mascot.react(Mascot.Mood.WORRIED, Loc.t("보스 정원이에요! 힘내요"), 3.0)
 	if level.stage_id <= 2 and not meta.has_seen("basic"):
 		var path := _demo_path()
 		if path.size() >= 3:
@@ -189,6 +191,13 @@ func _hud_label(text: String, px: int, col: Color, r: Rect2, align := HORIZONTAL
 
 func _build_ui() -> void:
 	add_child(Backdrop.new())
+	if Boss.is_boss(level.stage_id) and not challenge:
+		var tint := ColorRect.new()   # warmer light on boss stages
+		tint.color = Color(1.0, 0.55, 0.25, 0.10)
+		tint.position = Vector2(-1000, -1000)
+		tint.size = Vector2(Layout.COLUMN_W + 2000, 6000)
+		tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(tint)
 	var hud := HudLayout.rects(_top)
 	var band := SignPanel.new()
 	band.position = hud["band"].position
@@ -461,7 +470,8 @@ func _commit() -> void:
 	_max_combo = maxi(_max_combo, r.combo)
 	var delays: Array[float] = Cascade.delays(snap.size(), fx.reduced)
 	view.play_removal(snap, delays)
-	var per_tile := 3 if r.tier == Combo.Tier.NONE else (5 if r.tier == Combo.Tier.BLOOM else 7)
+	var power := Fx.intensity(path.size(), r.combo)
+	var per_tile := (3 if r.tier == Combo.Tier.NONE else (5 if r.tier == Combo.Tier.BLOOM else 7)) + int(round(power * 4.0))
 	var sparkle: bool = r.tier != Combo.Tier.NONE
 	for i in snap.size():
 		var g: Dictionary = snap[i]
@@ -502,6 +512,9 @@ func _commit() -> void:
 			audio.haptic(18)
 			fx.float_text(end_pos - Vector2(0, 40), "+%d" % r.score_gained, Palette.PAPER, 44)
 			mascot.react(Mascot.Mood.HAPPY, Loc.t("좋아요!"), 1.0)
+	_shake = maxf(_shake, power * 12.0)
+	if power > 0.5:
+		audio.haptic(int(18.0 + power * 50.0))
 	if r.combo >= 2:
 		audio.play_combo(r.combo - 2)
 	if r.combo >= 3:
@@ -748,6 +761,11 @@ func _end(cleared: bool) -> void:
 			_rec_score = session.score
 			_rec_bloom = bloom_paths
 	audio.play("win" if cleared else "lose")
+	if cleared and Boss.is_boss(level.stage_id) and not challenge:
+		audio.play("full_bloom")
+		for i in 3:
+			_after(0.45 * i, func(): fx.confetti(float(_lay["w"]), 40))
+		_flash_screen(0.4, Color("FFE9A8"))
 	var said := Loc.t("해냈어요!") if cleared else Loc.t("다시 해 봐요")
 	if challenge and challenge_best:
 		said = Loc.t("새 기록!")
@@ -883,6 +901,8 @@ func _show_result(cleared: bool) -> void:
 		g.position = Vector2(120, y)
 		g.pressed.connect(func(): open_garden.emit())
 		ov.add_child(g)
+		if rw_label != null:
+			_fly_seeds(ov, rw_label.position + rw_label.size * 0.5, g.position + g.size * 0.5, int(_reward.get("seeds", 0)))
 		mascot.react(Mascot.Mood.CHEER, Loc.t("씨앗을 심어 꽃을 피워요!"), 6.0)
 		y += BTN_H + Metrics.GAP_S
 		primary_used = true
@@ -901,6 +921,25 @@ func _show_result(cleared: bool) -> void:
 		share.position = Vector2(120.0 + half_w + Metrics.GAP_S, y)
 		share.pressed.connect(func(): _save_share_card(share))
 		ov.add_child(share)
+
+
+## A few seeds hop from the reward line to the "go plant" button, so the reward visibly points at the garden.
+func _fly_seeds(ov: Control, from: Vector2, to: Vector2, count: int) -> void:
+	if fx != null and fx.reduced:
+		return
+	for i in clampi(count, 1, 5):
+		var seed_dot := Panel.new()
+		seed_dot.size = Vector2(22, 30)
+		seed_dot.add_theme_stylebox_override("panel", UIKit.box(Color("8B5A2B"), 11))
+		seed_dot.position = from + Vector2(-60.0 + i * 30.0, 0.0) - seed_dot.size * 0.5
+		seed_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seed_dot.modulate.a = 0.0
+		ov.add_child(seed_dot)
+		var tw := create_tween()
+		tw.tween_interval(0.9 + i * 0.12)
+		tw.tween_property(seed_dot, "modulate:a", 1.0, 0.05)
+		tw.tween_property(seed_dot, "position", to - seed_dot.size * 0.5, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(seed_dot.queue_free)
 
 
 ## Counting score label of the result card; `_finish_result_text` jumps to the final number (used by tests).

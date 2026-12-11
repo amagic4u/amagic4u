@@ -133,8 +133,11 @@ static func combo_chime(level: int) -> AudioStreamWAV:
 	if not _cache.has(key):
 		var scale := [0, 2, 4, 7, 9]
 		var semis: int = scale[k % 5] + 12 * (k / 5) + 12
-		_cache[key] = _mix([[0.0, tone(440.0 * pow(2.0, semis / 12.0), 0.22, 0.4, "sine")],
-			[0.06, tone(440.0 * pow(2.0, (semis + 7) / 12.0), 0.25, 0.3, "sine")]])
+		var notes := [[0.0, tone(440.0 * pow(2.0, semis / 12.0), 0.22, 0.4, "sine")],
+			[0.06, tone(440.0 * pow(2.0, (semis + 7) / 12.0), 0.25, 0.3, "sine")]]
+		if k >= 6:   # combo 8+: a third voice makes it a chord
+			notes.append([0.12, tone(440.0 * pow(2.0, (semis + 12) / 12.0), 0.3, 0.26, "sine")])
+		_cache[key] = _mix(notes)
 	return _cache[key]
 
 

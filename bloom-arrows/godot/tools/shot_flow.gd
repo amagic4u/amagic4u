@@ -161,6 +161,21 @@ func _init() -> void:
 		print("saved ", out)
 		quit()
 		return
+	if what.begins_with("ending"):
+		meta.profile.garden.best_level = 7
+		var en := IntroStory.new()
+		en.pages = Story.ENDING
+		en.backdrop_meta = meta
+		root.add_child(en)
+		en.start()
+		for i in int(what.trim_prefix("ending")):
+			en._advance()
+		for i in 130:
+			await process_frame
+		root.get_texture().get_image().save_png(out)
+		print("saved ", out)
+		quit()
+		return
 	if what.begins_with("intro"):
 		var hs := HomeScreen.new()
 		root.add_child(hs)

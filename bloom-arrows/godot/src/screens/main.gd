@@ -119,6 +119,7 @@ func _replay_ending() -> void:
 		return
 	_intro = IntroStory.new()
 	_intro.pages = Story.ENDING
+	_intro.backdrop_meta = meta
 	_intro.last_label = Loc.t("닫기")
 	add_child(_intro)
 	_intro.start()
@@ -133,6 +134,7 @@ func _show_ending(then: Callable) -> void:
 		return
 	_intro = IntroStory.new()
 	_intro.pages = Story.ENDING
+	_intro.backdrop_meta = meta
 	_intro.last_label = Loc.t("정원 계속 가꾸기")
 	add_child(_intro)
 	_intro.start()

@@ -112,3 +112,26 @@ func test_info_page_shows_story_and_ending_buttons_side_by_side() -> void:
 	check(not first.get_child(0).get_node("EndingButton").visible, "hidden on page 1")
 	first.free()
 	Loc.set_pref("ko")
+
+
+func test_ending_has_meadow_backdrop_and_slides() -> void:
+	var m := MetaService.new("user://_test_ending.json", func() -> float: return 1_800_000_000.0)
+	m.load_or_new()
+	m.profile.garden.best_level = 3
+	var s := IntroStory.new()
+	s.pages = Story.ENDING
+	s.backdrop_meta = m
+	TestCase.tree.root.add_child(s)
+	s.start()
+	check(s._scenery != null, "ending shows the player's meadow behind the cards")
+	m.profile.reduced_effects = true
+	s._advance()
+	near(s._scenery.position.x, IntroStory.SLIDE_X[1], 0.01, "reduced effects: jumps to the page's slide position")
+	s._advance()
+	near(s._scenery.position.x, IntroStory.SLIDE_X[2], 0.01, "next card slides the meadow sideways")
+	s.queue_free()
+	var plain := IntroStory.new()
+	TestCase.tree.root.add_child(plain)
+	plain.start()
+	check(plain._scenery == null, "intro keeps the plain dark backdrop")
+	plain.queue_free()

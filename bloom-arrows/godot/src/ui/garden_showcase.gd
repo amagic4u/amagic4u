@@ -129,6 +129,14 @@ static func _outlined(l: Label, outline: int) -> Label:
 	return l
 
 
+## Backdrop-only mode (ending cards): hides every control, keeps the lawn, flowers and light effects, ignores taps.
+func scenery_only() -> void:
+	for c in get_children():
+		if c != _bg and c != _field:
+			c.visible = false
+	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
 func _go(d: int) -> void:
 	level = clampi(level + d, 1, maxi(1, _meta.profile.garden.best_level))
 	_refresh()

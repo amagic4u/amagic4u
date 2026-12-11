@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Magenta chroma-key + trim + resize for the 3D-render tile item icons.
-usage: make_tile_items.py [--special] seed.png sprout.png leaf.png flower.png fruit.png   (in colour_id order 0..4)
+usage: make_tile_items.py [--special] seed.png sprout.png leaf.png flower.png fruit.png   (--special: bomb rainbow jump well rake [color_change])   (in colour_id order 0..4)
 Sources are copied to art/source/items/; output godot/assets/art/tile_item_{0..4}.png (RGBA, 192 px)."""
 import sys, shutil, pathlib
 import numpy as np
@@ -11,10 +11,10 @@ SRC = ROOT / "art/source/items"
 SIZE = 192
 special = "--special" in sys.argv
 args = [a for a in sys.argv[1:] if a != "--special"]
-names = ["bomb", "rainbow", "jump", "well", "rake"] if special else ["seed", "sprout", "leaf", "flower", "fruit"]
+names = ["bomb", "rainbow", "jump", "well", "rake", "color_change"] if special else ["seed", "sprout", "leaf", "flower", "fruit"]
 prefix = "tile_special_" if special else "tile_item_"
 SRC.mkdir(parents=True, exist_ok=True)
-for i, p in enumerate(args[:5]):
+for i, p in enumerate(args[:len(names)]):
     shutil.copy(p, SRC / (("special_" if special else "") + f"{names[i]}.png"))
     a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]

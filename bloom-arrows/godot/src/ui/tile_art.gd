@@ -160,6 +160,8 @@ static func _special_icon(t: Tile) -> Texture2D:
 			return ArtLib.tex("tile_special_well")
 		Tile.Type.RAKE:
 			return ArtLib.tex("tile_special_rake")
+		Tile.Type.COLOR_CHANGE:
+			return ArtLib.tex("tile_special_color_change")
 	return null
 
 

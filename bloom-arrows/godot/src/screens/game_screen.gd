@@ -960,6 +960,9 @@ func _reveal_stars(ov: Control, earned: int, top_y: float) -> void:
 
 func _resume() -> void:
 	_paused = false
+	if meta != null and fx != null:   # the pause menu can switch reduced effects
+		fx.reduced = meta.profile.reduced_effects
+		view.reduced = fx.reduced
 	_reset_input_state()
 	audio.duck(false)
 	if _overlay != null:
@@ -1013,13 +1016,13 @@ func _on_pause() -> void:
 	_dragging = false
 	_path = []
 	view.set_path(_path)
-	var ov := _overlay_base(Loc.t("일시정지"), Palette.INK, 310.0, 770.0, _resume)
-	SettingsPanel.build(ov, audio, meta, 140.0, 515.0, 440.0, false)
+	var ov := _overlay_base(Loc.t("일시정지"), Palette.INK, 90.0, 1060.0, _resume)
+	var by := SettingsPanel.build(ov, audio, meta, 140.0, 295.0, 440.0, true) + 15.0   # incl. tile depth and reduced effects
 	var how := UIKit.button(Loc.t("방법"), Vector2(210, 96), Palette.PAPER, Palette.INK, 30)
-	how.position = Vector2(370, 900)
+	how.position = Vector2(370, by)
 	how.pressed.connect(_show_how_to)
 	ov.add_child(how)
 	var quit := UIKit.button(Loc.t("메뉴로"), Vector2(210, 96), Palette.PAPER, Palette.INK, 32)
-	quit.position = Vector2(140, 900)
+	quit.position = Vector2(140, by)
 	quit.pressed.connect(func(): quit_requested.emit())
 	ov.add_child(quit)

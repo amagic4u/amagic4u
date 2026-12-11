@@ -23,7 +23,7 @@ const BTN_W := 84.0   # prev / next buttons
 const DOT_GAP := 8.0
 
 
-static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: Callable = Callable()) -> void:
+static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: Callable = Callable(), on_ending: Callable = Callable()) -> void:
 	var holder := Control.new()
 	holder.position = rect.position
 	holder.size = rect.size
@@ -70,12 +70,23 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	dots.size = Vector2(rect.size.x - 2.0 * (BTN_W + DOT_GAP), 72)
 	dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(dots)
-	var story_btn := UIKit.button(Loc.t("이야기 보기"), Vector2(260, 72), Palette.PAPER, Palette.INK, 28)
-	story_btn.position = Vector2((rect.size.x - 260.0) / 2.0, row_y - 88.0)
+	var two := on_ending.is_valid()
+	var btn_w := 244.0 if two else 260.0
+	var btn_x := (rect.size.x - (2.0 * btn_w + 16.0 if two else btn_w)) / 2.0
+	var story_btn := UIKit.button(Loc.t("이야기 보기"), Vector2(btn_w, 72), Palette.PAPER, Palette.INK, 28)
+	story_btn.name = "StoryButton"
+	story_btn.position = Vector2(btn_x, row_y - 98.0)
 	story_btn.visible = false
 	if on_story.is_valid():
 		story_btn.pressed.connect(on_story)
 	holder.add_child(story_btn)
+	var ending_btn := UIKit.button(Loc.t("엔딩 보기"), Vector2(btn_w, 72), Palette.PAPER, Palette.INK, 28)
+	ending_btn.name = "EndingButton"
+	ending_btn.position = Vector2(btn_x + btn_w + 16.0, row_y - 98.0)
+	ending_btn.visible = false
+	if two:
+		ending_btn.pressed.connect(on_ending)
+	holder.add_child(ending_btn)
 	var state := {"i": clampi(start_page, 0, page_count() - 1)}
 	var refresh := func() -> void:
 		var p := page(state["i"])
@@ -85,7 +96,7 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 		var is_info: bool = p.has("url")
 		title.position.y = 24.0 if plain else 136.0
 		body.position.y = title.position.y + 66.0
-		var bottom := row_y - 12.0 - (88.0 if (plain and on_story.is_valid() and state["i"] == page_count() - 1) else 0.0)
+		var bottom := row_y - 12.0 - (98.0 if (plain and on_story.is_valid() and state["i"] == page_count() - 1) else 0.0)
 		body.size.y = 60.0 if is_info else bottom - body.position.y
 		var px := 28
 		var f := UIKit.font()
@@ -98,6 +109,7 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 		privacy.visible = is_info and Tips.PRIVACY_URL != ""
 		note.text = (Tips.PRIVACY_URL.replace("https://", "")) if is_info else ""
 		story_btn.visible = plain and on_story.is_valid() and state["i"] == page_count() - 1
+		ending_btn.visible = story_btn.visible and two
 		sample.setup(p["tiles"], 110.0)
 		dots.set_page(state["i"], page_count())
 		prev.disabled = state["i"] == 0

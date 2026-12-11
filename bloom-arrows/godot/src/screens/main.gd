@@ -104,6 +104,20 @@ func _show_intro() -> void:
 		_intro = null)
 
 
+## Replay from the info page: same cards, never pays the reward.
+func _replay_ending() -> void:
+	if _intro != null:
+		return
+	_intro = IntroStory.new()
+	_intro.pages = Story.ENDING
+	_intro.last_label = Loc.t("닫기")
+	add_child(_intro)
+	_intro.start()
+	_intro.finished.connect(func():
+		_intro.queue_free()
+		_intro = null)
+
+
 ## Ending cards after the last stage; pays the one-time reward, then continues with `then`.
 func _show_ending(then: Callable) -> void:
 	if _intro != null:
@@ -171,6 +185,7 @@ func _show_home(offline: Dictionary = {}) -> void:
 	h.daily_requested.connect(func(): _start_daily())
 	h.garden_requested.connect(_show_garden)
 	h.story_requested.connect(_show_intro)
+	h.ending_requested.connect(_replay_ending)
 	h.language_changed.connect(func(): _show_home())
 	if int(offline.get("seeds", 0)) > 0:
 		h.mascot.react(Mascot.Mood.CHEER, Loc.t("자는 동안 씨앗 %d개를 모았어요!") % offline["seeds"], 5.0)

@@ -87,3 +87,28 @@ func test_timed_stage_page_is_in_the_how_to() -> void:
 		if HowToPanel.page(i)["title"] == "시간 제한 판":
 			found = true
 	check(found)
+
+
+func test_info_page_shows_story_and_ending_buttons_side_by_side() -> void:
+	for lang in ["ko", "en"]:
+		Loc.set_pref(lang)
+		var holder := Control.new()
+		var hits := {"story": 0, "ending": 0}
+		HowToPanel.build(holder, Rect2(0, 0, 512, 580), HowToPanel.page_count() - 1,
+			func(): hits["story"] += 1, func(): hits["ending"] += 1)
+		var root := holder.get_child(0)
+		var s: Button = root.get_node("StoryButton")
+		var e: Button = root.get_node("EndingButton")
+		check(s.visible and e.visible, "%s both buttons shown on the info page" % lang)
+		check(not Rect2(s.position, s.size).intersects(Rect2(e.position, e.size)), "buttons do not overlap")
+		check(s.position.x >= 0.0 and e.position.x + e.size.x <= 512.0, "buttons inside the panel")
+		e.pressed.emit()
+		s.pressed.emit()
+		eq(hits["ending"], 1)
+		eq(hits["story"], 1)
+		holder.free()
+	var first := Control.new()
+	HowToPanel.build(first, Rect2(0, 0, 512, 580), 0, func(): pass, func(): pass)
+	check(not first.get_child(0).get_node("EndingButton").visible, "hidden on page 1")
+	first.free()
+	Loc.set_pref("ko")

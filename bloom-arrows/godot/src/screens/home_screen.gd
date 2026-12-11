@@ -7,6 +7,7 @@ signal challenge_requested
 signal daily_requested
 signal garden_requested
 signal story_requested
+signal ending_requested
 signal language_changed
 
 var meta: MetaService
@@ -617,7 +618,9 @@ func _show_how_to() -> void:
 	var card_y := (float(_lay["h"]) - 780.0) / 2.0
 	HowToPanel.build(ov, Rect2(PopupStyle.INNER_X + 4, card_y + 130, PopupStyle.INNER_W - 8, 580), 0, func():
 		close_overlay()
-		story_requested.emit())
+		story_requested.emit(), func():
+		close_overlay()
+		ending_requested.emit())
 
 
 func _show_settings() -> void:

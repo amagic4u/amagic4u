@@ -191,9 +191,10 @@ func _init() -> void:
 			elif what == "howto":
 				node._show_how_to()
 			elif what == "howto_info":
-				var ov: Control = node._panel("게임 방법", 900)
-				var cy := (float(node._lay["h"]) - 900.0) / 2.0
-				HowToPanel.build(ov, Rect2(90, cy + 130, 540, 580), int(a[2]) if a.size() > 2 else HowToPanel.page_count() - 1, func(): pass)
+				node._show_how_to()
+				for n in node.find_children("NextButton", "Button", true, false):
+					for _i in HowToPanel.page_count():
+						n.pressed.emit()
 			elif what == "missions":
 				var it: Dictionary = meta.profile.missions["items"][0]
 				it["progress"] = it["target"]

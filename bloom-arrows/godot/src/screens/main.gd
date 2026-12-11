@@ -61,6 +61,7 @@ func _init_app() -> void:
 	audio.music_volume = meta.profile.music_volume
 	audio.vibration_level = meta.profile.vibration_level
 	UIKit.press_hook = func(): audio.play("button")
+	HowToPanel.debug_audio = audio
 	ads = AdGate.new(meta, MockRewardedAds.new(self))   # development provider; swap for the SDK provider at release
 	var offline := meta.apply_offline_reward()
 	meta.save()

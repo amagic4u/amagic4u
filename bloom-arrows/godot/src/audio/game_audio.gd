@@ -50,6 +50,26 @@ func play_music(requested: String) -> void:
 	_apply_music_volume()
 
 
+## TEMPORARY diagnostic: restart a given track from 0 s ("A" sunbeams, "B" marbles, "C" synthesized calm).
+func debug_play(which: String) -> AudioStream:
+	var stream: AudioStream
+	match which:
+		"A":
+			stream = Music.get_stream("sunbeams")
+		"B":
+			stream = Music.get_stream("marbles")
+		_:
+			stream = Music.get_track("calm")
+	if _music == null:
+		_music = AudioStreamPlayer.new()
+		add_child(_music)
+	_music.stop()
+	_music.stream = stream
+	_music.volume_db = linear_to_db(music_volume * 0.5)
+	_music.play()
+	return stream
+
+
 ## Never let the engine shut down while a render thread is still running (caused heap corruption at exit).
 func _exit_tree() -> void:
 	for id in _tasks:

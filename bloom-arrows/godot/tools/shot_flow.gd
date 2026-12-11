@@ -229,6 +229,9 @@ func _init() -> void:
 		"board":
 			var gb := GameScreen.new()
 			gb.ads = ads
+			for k in Tips.TIPS.keys():
+				meta.profile.seen_tips[k] = true
+			meta.profile.seen_tips["mission"] = true
 			root.add_child(gb)
 			gb.start(LevelLoader.load_stage(int(OS.get_environment("SHOT_STAGE")) if OS.get_environment("SHOT_STAGE") != "" else 1)["level"], audio, meta)
 		"result", "fail", "timeout":

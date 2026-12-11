@@ -82,6 +82,8 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 		art = ArtLib.tex("tile_bomb")
 	elif t.type == Tile.Type.RAINBOW:
 		art = ArtLib.tex("tile_rainbow")
+	if _special_icon(t) != null and ArtLib.has("tile_blank"):   # 3D special icon on the plain cream tile body
+		art = ArtLib.tex("tile_blank")
 	if art != null:
 		_draw_art_tile(ci, center, cell, sc, t, art, alpha, opts)
 		return
@@ -123,6 +125,10 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 	var c := center + Vector2(0, -cell * 0.02 * sc)
 	ci.draw_set_transform(c, 0.0, Vector2(s, s))
 	ci.draw_texture_rect(art, Rect2(-0.49, -0.49, 0.98, 0.98), false, Color(1, 1, 1, alpha))
+	var sp := _special_icon(t)
+	if sp != null:
+		ci.draw_colored_polygon(_ellipse(0.25, 0.06, 0.0, Vector2(0.0, 0.34)), Color(0.2, 0.1, 0.05, 0.2 * alpha))
+		ci.draw_texture_rect(sp, Rect2(-0.42, -0.44, 0.84, 0.84), false, Color(1, 1, 1, alpha))
 	if t.type == Tile.Type.ARROW:
 		_draw_item(ci, c, s, t.color_id, Palette.tile_color(t.color_id), alpha)
 	elif t.type == Tile.Type.PORTAL:   # portal: the pair is told apart by a small tinted dot
@@ -139,6 +145,22 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 		ci.draw_polyline(ring, _a(Color("FFD54A"), alpha), 0.085, false)   # bright gold rim + white edge: unmistakable selection
 		ci.draw_polyline(ring, _a(Color.WHITE, alpha), 0.03, false)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## 3D-render icon for a special tile, or null (then the older painted/code-drawn tile is used).
+static func _special_icon(t: Tile) -> Texture2D:
+	match t.type:
+		Tile.Type.BOMB:
+			return ArtLib.tex("tile_special_bomb")
+		Tile.Type.RAINBOW:
+			return ArtLib.tex("tile_special_rainbow")
+		Tile.Type.JUMP:
+			return ArtLib.tex("tile_special_jump")
+		Tile.Type.PORTAL:
+			return ArtLib.tex("tile_special_well")
+		Tile.Type.RAKE:
+			return ArtLib.tex("tile_special_rake")
+	return null
 
 
 static func _a(c: Color, alpha: float) -> Color:

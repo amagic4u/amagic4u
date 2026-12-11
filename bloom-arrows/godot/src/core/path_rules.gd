@@ -31,10 +31,7 @@ static func next_candidates(board: Board, cur: Vector2i) -> Array[Vector2i]:
 			var j := cur + d * 2
 			if board.in_bounds(j):
 				out.append(j)
-	if t.type == Tile.Type.PORTAL:
-		var partner: Variant = board.find_portal_partner(cur)
-		if partner != null:
-			out.append(partner)
+	# Portals no longer teleport: a long-distance link was too easy to trigger by swiping across the board.
 	return out
 
 

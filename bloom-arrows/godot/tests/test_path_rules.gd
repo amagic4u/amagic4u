@@ -48,14 +48,15 @@ func test_jump_allows_two_cell_step_only_after_jump() -> void:
 	eq(PathRules.validate_path(b2, [v(0, 0), v(2, 0), v(3, 0)]), PathRules.Result.NOT_CONNECTED)
 
 
-func test_portal_connects_only_same_pair() -> void:
+func test_portal_is_an_adjacent_colourless_link_and_never_teleports() -> void:
 	var b := Board.new(5, 1)
 	b.set_tile(v(0, 0), Tile.arrow(1))
 	b.set_tile(v(1, 0), Tile.portal(7))
 	b.set_tile(v(2, 0), Tile.portal(9))
 	b.set_tile(v(3, 0), Tile.portal(7))
 	b.set_tile(v(4, 0), Tile.arrow(1))
-	eq(PathRules.validate_path(b, [v(0, 0), v(1, 0), v(3, 0), v(4, 0)]), PathRules.Result.VALID)
+	eq(PathRules.validate_path(b, [v(0, 0), v(1, 0), v(3, 0), v(4, 0)]), PathRules.Result.NOT_CONNECTED, "no jump to the matching portal")
+	eq(PathRules.validate_path(b, [v(0, 0), v(1, 0), v(2, 0), v(3, 0), v(4, 0)]), PathRules.Result.VALID, "walking through neighbouring portals works")
 	eq(PathRules.validate_path(b, [v(0, 0), v(1, 0), v(4, 0)]), PathRules.Result.NOT_CONNECTED)
 
 

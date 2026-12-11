@@ -233,6 +233,8 @@ func _init() -> void:
 				meta.profile.seen_tips[k] = true
 			meta.profile.seen_tips["mission"] = true
 			root.add_child(gb)
+			if OS.get_environment("SHOT_DEPTH") != "":
+				TileArt.depth = int(OS.get_environment("SHOT_DEPTH"))
 			gb.start(LevelLoader.load_stage(int(OS.get_environment("SHOT_STAGE")) if OS.get_environment("SHOT_STAGE") != "" else 1)["level"], audio, meta)
 		"result", "fail", "timeout":
 			var gs := GameScreen.new()

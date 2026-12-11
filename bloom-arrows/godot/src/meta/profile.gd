@@ -13,6 +13,7 @@ var sfx_volume: float = 0.8
 var music_volume: float = 1.0
 var vibration_level: int = 2   # 1 weak, 2 normal, 3 strong
 var reduced_effects: bool = false
+var tile_depth: int = 1               # 3D look of the tiles: 0 soft, 1 normal (default), 2 strong
 var language: String = "auto"   # "auto" (device language) or a code from Loc.LANGS
 var garden := GardenState.new()
 var missions: Dictionary = {}
@@ -33,7 +34,7 @@ func to_dict() -> Dictionary:
 	return {
 		"coins": coins, "seeds": seeds, "highest_cleared": highest_cleared, "last_seen": last_seen_unix,
 		"sound_on": sound_on, "music_on": music_on, "vibration_on": vibration_on, "sfx_volume": sfx_volume, "music_volume": music_volume,
-		"vibration_level": vibration_level, "reduced_effects": reduced_effects, "language": language,
+		"vibration_level": vibration_level, "reduced_effects": reduced_effects, "tile_depth": tile_depth, "language": language,
 		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
 		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats, "seen_tips": seen_tips,
 		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped,
@@ -53,6 +54,7 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 	p.music_volume = clampf(float(d.get("music_volume", 1.0)), 0.0, 1.0)
 	p.vibration_level = clampi(int(d.get("vibration_level", 2)), 1, 3)
 	p.reduced_effects = bool(d.get("reduced_effects", false))
+	p.tile_depth = clampi(int(d.get("tile_depth", 1)), 0, 2)
 	p.language = str(d.get("language", "auto")) if Loc.prefs().has(str(d.get("language", "auto"))) else "auto"
 	p.garden = GardenState.from_dict(d.get("garden"))
 	if typeof(d.get("missions")) == TYPE_DICTIONARY:

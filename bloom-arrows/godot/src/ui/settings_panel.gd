@@ -102,6 +102,7 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 	refresh.call()
 	y += 150.0
 	if with_effects_toggle and meta != null:
+		y = _depth_row(parent, meta, x, y, w)
 		var row := Panel.new()
 		row.name = "EffectsRow"
 		row.position = Vector2(x, y)
@@ -144,3 +145,31 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 		parent.add_child(lb)
 		y += 110.0
 	return y
+
+
+## "블록 입체감": three presets (soft / normal / strong) for the tile 3D look; applies and saves immediately.
+static func _depth_row(parent: Control, meta: MetaService, x: float, y: float, w: float) -> float:
+	var tl := UIKit.label(Loc.t("블록 입체감"), 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	tl.position = Vector2(x, y)
+	tl.size = Vector2(w, 40)
+	parent.add_child(tl)
+	var names := [Loc.t("약하게"), Loc.t("보통"), Loc.t("강하게")]
+	var btns: Array[Button] = []
+	var seg_w := (w - 2 * 10.0) / 3.0
+	var refresh := func():
+		for i in 3:
+			btns[i].add_theme_stylebox_override("normal", UIKit._chunky(Palette.BUTTON, Palette.BUTTON_EDGE, 8) if i == meta.profile.tile_depth else UIKit._chunky(Palette.BTN_CREAM, Palette.BTN_CREAM_EDGE, 8))
+	for i in 3:
+		var b := UIKit.button(names[i], Vector2(seg_w, 80), Palette.PAPER, Palette.INK, 30)
+		b.name = "Depth%d" % i
+		b.position = Vector2(x + i * (seg_w + 10.0), y + 46)
+		var idx := i
+		b.pressed.connect(func():
+			meta.profile.tile_depth = idx
+			TileArt.depth = idx
+			refresh.call()
+			meta.save())
+		parent.add_child(b)
+		btns.append(b)
+	refresh.call()
+	return y + 150.0

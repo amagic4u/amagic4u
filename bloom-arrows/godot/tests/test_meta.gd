@@ -318,3 +318,12 @@ func test_profile_audio_settings_sanitised() -> void:
 	var q := PlayerProfile.from_dict(p.to_dict())
 	eq(q.vibration_level, 3)
 	eq(PlayerProfile.from_dict({}).vibration_level, 2)
+
+
+func test_tile_depth_defaults_and_roundtrip() -> void:
+	check(PlayerProfile.new().tile_depth == 1, "default is the middle look")
+	var p := PlayerProfile.new()
+	p.tile_depth = 2
+	check(PlayerProfile.from_dict(p.to_dict()).tile_depth == 2, "saved and loaded")
+	check(PlayerProfile.from_dict({"tile_depth": 9}).tile_depth == 2, "clamped high")
+	check(PlayerProfile.from_dict({}).tile_depth == 1, "old saves get the default")

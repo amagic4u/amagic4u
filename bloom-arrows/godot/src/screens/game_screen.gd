@@ -392,9 +392,15 @@ func _drag_to(pt: Vector2) -> void:
 	var c := view.point_to_cell(pt)
 	if c.x < 0 or c == _path[-1]:
 		return
+	var hop := PathRules.resolve_jump_overshoot(session.board, _path, c)
 	if _path.size() >= 2 and c == _path[-2]:
 		_path.pop_back()  # backtrack cancels the last step
 		audio.play_step(_path.size() - 1, _path_color())
+	elif not hop.is_empty():   # sliding over the cell between a jump tile and its target: skip that cell
+		_path.assign(hop)
+		audio.play_step(_path.size() - 1, _path_color())
+		audio.haptic(8)
+		fx.ring(view.cell_center(c), Color.WHITE, 16, 52, 0.25)
 	elif not _path.has(c) and PathRules.is_step_allowed(session.board, _path[-1], c) \
 			and PathRules.validate_path(session.board, _path + [c], false) == PathRules.Result.VALID:
 		_path.append(c)

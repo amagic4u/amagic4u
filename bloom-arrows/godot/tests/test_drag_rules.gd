@@ -42,3 +42,32 @@ func test_mismatch_is_blocked_and_match_is_allowed() -> void:
 		gs._drag_to(gs.view.cell_center(same[1]))
 		check(gs._path.size() == 2, "same colour extends the line")
 	gs.free()
+
+
+func _jump_board(a_color: int, b_color: int) -> Board:
+	var b := Board.new(5, 1)
+	b.set_tile(v(0, 0), Tile.of(Tile.Type.JUMP))
+	b.set_tile(v(1, 0), Tile.arrow(a_color))
+	b.set_tile(v(2, 0), Tile.arrow(b_color))
+	b.set_tile(v(3, 0), Tile.arrow(b_color))
+	return b
+
+
+func test_jump_overshoot_swaps_middle_cell() -> void:
+	var b := _jump_board(0, 1)   # A and B differ: A then B is invalid, jump over A is valid
+	var r := PathRules.resolve_jump_overshoot(b, [v(0, 0), v(1, 0)], v(2, 0))
+	check(r == [v(0, 0), v(2, 0)], "A is replaced by B")
+	check(PathRules.validate_path(b, r + [v(3, 0)]) == PathRules.Result.VALID, "the jump path continues")
+
+
+func test_jump_overshoot_prefers_ordinary_move() -> void:
+	var b := _jump_board(1, 1)   # through A works already
+	check(PathRules.resolve_jump_overshoot(b, [v(0, 0), v(1, 0)], v(2, 0)).is_empty(), "no swap when A to B is valid")
+
+
+func test_jump_overshoot_needs_jump_tile_and_line() -> void:
+	var b := _jump_board(0, 1)
+	b.set_tile(v(0, 0), Tile.arrow(0))
+	check(PathRules.resolve_jump_overshoot(b, [v(0, 0), v(1, 0)], v(2, 0)).is_empty(), "plain tile never jumps")
+	var b2 := _jump_board(0, 1)
+	check(PathRules.resolve_jump_overshoot(b2, [v(0, 0), v(1, 0)], v(3, 0)).is_empty(), "three away is no jump")

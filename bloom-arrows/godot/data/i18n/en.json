@@ -158,7 +158,7 @@
 	"점수 목표": "Score goal",
 	"이번에는 점수가 목표예요.\n길게 이을수록, 콤보가 쌓일수록 점수가 커져요.": "This time the goal is a score.\nLonger paths and bigger combos score more.",
 	"점프": "Jump",
-	"점프 칸에서는 한 칸을 건너뛰어\n두 칸 앞의 칸으로 이을 수 있어요.": "From a jump tile you can skip one tile\nand connect two tiles ahead.",
+	"점프 칸에서 원하는 방향으로 쭉 밀면\n한 칸을 건너뛰어 두 칸 앞 칸에 이어져요.": "From a jump tile, slide in any direction\nto skip a tile and reach the one two ahead.",
 	"우물": "Well",
 	"어떤 색과도 이어지고, 지나가면\n주변 얼음이 한 단계 녹아요.": "Links with any color, and melts\none layer of ice around it.",
 	"가시": "Thorn",

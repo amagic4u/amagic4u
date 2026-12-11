@@ -35,6 +35,30 @@ static func next_candidates(board: Board, cur: Vector2i) -> Array[Vector2i]:
 	return out
 
 
+## A finger sliding from a jump tile J toward the cell two away passes the cell between first, so that middle cell A is already
+## on the path. When the path through A cannot take B (two cells from J, same line) but jumping over A can, return the path with
+## A replaced by B. Returns [] when no such swap applies (the ordinary move through A stays preferred when it is valid).
+static func resolve_jump_overshoot(board: Board, path: Array, b: Vector2i) -> Array:
+	if path.size() < 2:
+		return []
+	var a: Vector2i = path[-1]
+	var j: Vector2i = path[-2]
+	if board.get_tile(j).type != Tile.Type.JUMP:
+		return []
+	var d := a - j
+	if absi(d.x) + absi(d.y) != 1 or b != j + d * 2 or not board.in_bounds(b):
+		return []
+	if path.has(b):
+		return []
+	if validate_path(board, path + [b], false) == Result.VALID:
+		return []
+	var swapped := path.slice(0, path.size() - 1)
+	swapped.append(b)
+	if validate_path(board, swapped, false) == Result.VALID:
+		return swapped
+	return []
+
+
 static func is_step_allowed(board: Board, from: Vector2i, to: Vector2i) -> bool:
 	return to in next_candidates(board, from)
 

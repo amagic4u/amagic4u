@@ -15,6 +15,7 @@ var _t := 0.0
 var _tiles: Control
 var _note := ""
 var _showcase: GardenShowcase
+var _claim: Button
 
 
 func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
@@ -27,7 +28,7 @@ func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
 	dim.position = Vector2(-float(lay["ox"]), 0)
 	dim.size = Vector2(lay["w"], lay["h"])
 	add_child(dim)
-	var h := 860.0
+	var h := 990.0
 	_card_y = (view_h - h) / 2.0
 	var card := SignPanel.new()
 	card.position = Vector2(PopupStyle.CARD_X, _card_y)
@@ -54,6 +55,26 @@ func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
 		var level := lv
 		b.pressed.connect(func(): _tap(level))
 		add_child(b)
+	_claim = UIKit.button(Loc.t("보상 받기"), Vector2(300, 72), Palette.ACCENT, Palette.INK, 32)
+	_claim.name = "BookClaim"
+	_claim.position = Vector2(PopupStyle.CENTER_X - 150.0, _card_y + 140 + 5 * STEP.y + 112)
+	_claim.pressed.connect(_do_claim)
+	add_child(_claim)
+	_refresh_claim()
+
+
+func _refresh_claim() -> void:
+	_claim.visible = BookRewards.claimable(_meta.profile.garden, _meta.profile.book_claimed) >= 0
+
+
+func _do_claim() -> void:
+	var r := _meta.claim_book()
+	if not bool(r["ok"]):
+		return
+	_note = Loc.t("보상! 코인 +%d 씨앗 +%d") % [r["coins"], r["seeds"]]
+	if int(r["hint"]) > 0:
+		_note += Loc.t(" 힌트 +%d") % int(r["hint"])
+	_refresh_claim()
 
 
 func _tap(level: int) -> void:
@@ -133,3 +154,11 @@ func paint(c: Control) -> void:
 		if best < GardenState.MAX_LEVEL:
 			sub = Loc.t("다음: 꽃 %d개 → Lv%d  코인 +%d") % [GardenState.merge_need(best), best + 1, MetaService.BOOK_COINS_PER_LEVEL * (best + 1)]
 	c.draw_string(f, Vector2(PopupStyle.INNER_X + 4, y + 34), sub, HORIZONTAL_ALIGNMENT_LEFT, 516.0, PopupStyle.SMALL_MIN, Color(Palette.INK, 0.85))
+	var n := BookRewards.collected(_meta.profile.garden)
+	var ni := BookRewards.next_index(_meta.profile.garden)
+	var ml := Loc.t("수집 %d / %d") % [n, BookRewards.total()]
+	if BookRewards.claimable(_meta.profile.garden, _meta.profile.book_claimed) < 0 and ni >= 0:
+		ml += Loc.t("  다음 보상 %d개") % int(BookRewards.MILESTONES[ni][0])
+	elif ni < 0 and BookRewards.claimable(_meta.profile.garden, _meta.profile.book_claimed) < 0:
+		ml += Loc.t("  모두 모았어요!")
+	c.draw_string(f, Vector2(PopupStyle.INNER_X, y + 66), ml, HORIZONTAL_ALIGNMENT_CENTER, PopupStyle.INNER_W, UIKit.fit_font(ml, 30, PopupStyle.INNER_W, 24), Palette.INK)

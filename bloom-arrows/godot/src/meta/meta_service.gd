@@ -145,6 +145,24 @@ func merge(slots: Array) -> bool:
 	return ok
 
 
+## Flower-book completion milestone. Returns {ok, coins, seeds, hint, at} (hint = hints actually granted).
+func claim_book() -> Dictionary:
+	var i := BookRewards.claimable(profile.garden, profile.book_claimed)
+	if i < 0:
+		return {"ok": false, "coins": 0, "seeds": 0, "hint": 0, "at": 0}
+	var m: Array = BookRewards.MILESTONES[i]
+	profile.book_claimed.append(int(m[0]))
+	profile.coins += int(m[1])
+	profile.seeds += int(m[2])
+	var granted := 0
+	for k in int(m[3]):
+		if grant_hint("book"):
+			granted += 1
+	unlock_badges()
+	save()
+	return {"ok": true, "coins": int(m[1]), "seeds": int(m[2]), "hint": granted, "at": int(m[0])}
+
+
 ## Starts / extends the 2x growth buff. Only call after the rewarded ad completed.
 func boost_after_ad() -> bool:
 	profile.garden.activate_buff(now())

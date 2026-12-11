@@ -228,6 +228,9 @@ func _init() -> void:
 			if what == "shop":
 				node._show_shop()
 			if what == "book" or what == "showcase":
+				if what == "book":
+					meta.profile.garden.best_level = 7
+					meta.profile.garden.variants_seen = {"2": true, "3": true, "4": true}
 				node._show_book()
 			if what == "showcase":
 				node._book.open_showcase(int(a[2]) if a.size() > 2 else 5)

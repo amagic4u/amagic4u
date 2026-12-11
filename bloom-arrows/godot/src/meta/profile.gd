@@ -32,6 +32,7 @@ var weekly: Dictionary = {"week_key": "", "items": []}   # WeeklyGoals state
 var challenge: Dictionary = WeeklyChallenge.fresh()   # this week's fixed-board challenge
 var owned: Array[String] = []         # bought cosmetic ids (the free defaults are implicit)
 var equipped: Dictionary = {}         # cosmetic category -> id
+var book_claimed: Array = []          # claimed flower-book milestone thresholds (BookRewards)
 
 
 func to_dict() -> Dictionary:
@@ -41,7 +42,7 @@ func to_dict() -> Dictionary:
 		"vibration_level": vibration_level, "reduced_effects": reduced_effects, "tile_depth": tile_depth, "language": language,
 		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
 		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats, "seen_tips": seen_tips,
-		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped, "streak": streak, "weekly": weekly, "challenge": challenge, "badges": badges,
+		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped, "streak": streak, "weekly": weekly, "challenge": challenge, "badges": badges, "book_claimed": book_claimed,
 	}
 
 
@@ -90,6 +91,7 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 	p.streak = Streak.sanitize(d.get("streak"))
 	p.weekly = WeeklyGoals.sanitize(d.get("weekly"))
 	p.challenge = WeeklyChallenge.sanitize(d.get("challenge"))
+	p.book_claimed = BookRewards.sanitize(d.get("book_claimed"))
 	var ow: Variant = d.get("owned")
 	if typeof(ow) == TYPE_ARRAY:
 		for id in ow:

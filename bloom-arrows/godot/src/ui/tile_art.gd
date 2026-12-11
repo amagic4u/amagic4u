@@ -127,8 +127,7 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 	ci.draw_texture_rect(art, Rect2(-0.49, -0.49, 0.98, 0.98), false, Color(1, 1, 1, alpha))
 	var sp := _special_icon(t)
 	if sp != null:
-		ci.draw_colored_polygon(_ellipse(0.25, 0.06, 0.0, Vector2(0.0, 0.34)), Color(0.2, 0.1, 0.05, 0.2 * alpha))
-		ci.draw_texture_rect(sp, Rect2(-0.42, -0.44, 0.84, 0.84), false, Color(1, 1, 1, alpha))
+		_draw_icon(ci, sp, 0.43, alpha)
 	if t.type == Tile.Type.ARROW:
 		_draw_item(ci, c, s, t.color_id, Palette.tile_color(t.color_id), alpha)
 	elif t.type == Tile.Type.PORTAL:   # portal: the pair is told apart by a small tinted dot
@@ -198,6 +197,15 @@ static func _item_shape(ci: CanvasItem, polys: Array, fill: Color, outline: Colo
 		ci.draw_colored_polygon(p, body)
 
 
+## 3D icon with depth cues: soft contact shadow, a dark silhouette drop shadow (offset down-right) and the icon itself.
+## `half` is half the icon size in tile units (tile = 1.0). Needs the transform already set to the tile centre.
+static func _draw_icon(ci: CanvasItem, icon: Texture2D, half: float, alpha: float) -> void:
+	var r := Rect2(-half, -half - 0.02, half * 2.0, half * 2.0)
+	ci.draw_colored_polygon(_ellipse(half * 0.74, 0.07, 0.0, Vector2(0.0, 0.34)), Color(0.2, 0.1, 0.05, 0.24 * alpha))
+	ci.draw_texture_rect(icon, Rect2(r.position + Vector2(0.025, 0.045), r.size), false, Color(0.16, 0.08, 0.03, 0.34 * alpha))
+	ci.draw_texture_rect(icon, r, false, Color(1, 1, 1, alpha))
+
+
 ## Garden item in the middle of a plain tile. Five different silhouettes (seed, sprout, leaf, flower, berry)
 ## tell the colours apart without colour vision, so no corner badge is needed.
 ## Look: dark-brown outline, bright cream fill, small white highlight, brown detail lines.
@@ -207,8 +215,7 @@ static func _draw_item(ci: CanvasItem, center: Vector2, s: float, color_id: int,
 	ci.draw_set_transform(center + Vector2(0.0, 0.02) * s, 0.0, Vector2(s, s) * 1.0)
 	var icon := ArtLib.tex("tile_item_%d" % posmod(color_id, 5))
 	if icon != null:   # 3D-render icon; the code-drawn shapes below are the fallback
-		ci.draw_colored_polygon(_ellipse(0.27, 0.07, 0.0, Vector2(0.0, 0.33)), Color(0.2, 0.1, 0.05, 0.22 * alpha))   # soft contact shadow
-		ci.draw_texture_rect(icon, Rect2(-0.37, -0.39, 0.74, 0.74), false, Color(1, 1, 1, alpha))
+		_draw_icon(ci, icon, 0.41, alpha)
 		return
 	match posmod(color_id, 5):
 		0:   # seed: plump round seed with a highlight (no point, so it never looks like the leaf)

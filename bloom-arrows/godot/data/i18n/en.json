@@ -169,7 +169,7 @@
 	"갈퀴": "Rake",
 	"갈퀴를 이으면 가로줄과 세로줄이 모두 사라져요.\n줄 위의 다른 특별한 칸은 터지지 않고 사라지기만 해요.": "A rake clears its whole row and column.\nOther special tiles in them just disappear without triggering.",
 	"색 변환": "Color change",
-	"색 변환 칸을 이으면\n옆에 있는 칸의 색이 바뀌어요.": "Connect a color-change tile\nto recolor the tiles next to it.",
+	"색 변환 칸을 이으면\n위, 아래, 왼쪽, 오른쪽의 일반 칸이\n다음 색으로 바뀌어요.": "Connect a color-change tile and the\nnormal tiles next to it (up, down,\nleft, right) turn to the next color.",
 	"이어서 터뜨려요": "Connect and pop",
 	"같은 색, 같은 모양 칸을 3칸 이상 이어요.\n붙은 칸만 이을 수 있고,\n손가락을 떼면 사라져요.\n되돌아가면 한 칸이 취소돼요.": "Connect 3 or more tiles of the same color and shape.\nOnly touching tiles connect,\nand they pop when you lift your finger.\nGo back to undo one tile.",
 	"블룸과 콤보": "Bloom and combo",

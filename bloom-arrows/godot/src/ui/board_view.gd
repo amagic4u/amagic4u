@@ -144,7 +144,7 @@ func _draw() -> void:
 					scale = 1.0 if reduced else 1.0 + 0.035 * sin(_clock * 7.0)
 				else:
 					scale = 0.92
-					alpha = 0.6
+					alpha = 0.7
 			TileArt.draw_tile(self, cell_center(p), cell * 0.94, t, {"scale": scale, "alpha": alpha, "selected": on_path.has(p)})
 	for g in _ghosts:
 		var k: float = maxf(0.0, g["t"]) / GHOST_TIME
@@ -187,12 +187,16 @@ func _draw_path() -> void:
 	var w := cell * 0.17
 	var core := _path_color()
 	if path.size() >= 2:
-		var pts := PackedVector2Array()
-		for p in path:
-			pts.append(cell_center(p))
-		_stroke(pts, w + 12.0, Color(TileArt.ITEM_OUTLINE, 0.9))
-		_stroke(pts, w + 3.0, Color.WHITE)
-		_stroke(pts, w * 0.5, core)
+		var run := PackedVector2Array([cell_center(path[0])])
+		for i in range(1, path.size()):
+			var q := cell_center(path[i])
+			if is_jump_segment(path[i - 1], path[i]):   # jump: dotted arc over the skipped tile, not a line through it
+				_stroke_run(run, w, core)
+				_draw_jump_arc(cell_center(path[i - 1]), q, core)
+				run = PackedVector2Array([q])
+			else:
+				run.append(q)
+		_stroke_run(run, w, core)
 	var s0 := cell_center(path[0])   # start: ring
 	draw_circle(s0, cell * 0.17, TileArt.ITEM_OUTLINE)
 	draw_circle(s0, cell * 0.14, Color.WHITE)
@@ -201,6 +205,33 @@ func _draw_path() -> void:
 	draw_circle(last, cell * 0.2, TileArt.ITEM_OUTLINE)
 	draw_circle(last, cell * 0.17, Color.WHITE)
 	draw_circle(last, cell * 0.11, core)
+
+
+## True when two consecutive path cells are two apart in one direction (a jump tile skipping the cell between).
+static func is_jump_segment(a: Vector2i, b: Vector2i) -> bool:
+	return (absi(a.x - b.x) == 2 and a.y == b.y) or (absi(a.y - b.y) == 2 and a.x == b.x)
+
+
+func _stroke_run(pts: PackedVector2Array, w: float, core: Color) -> void:
+	if pts.size() < 2:
+		return
+	_stroke(pts, w + 12.0, Color(TileArt.ITEM_OUTLINE, 0.9))
+	_stroke(pts, w + 3.0, Color.WHITE)
+	_stroke(pts, w * 0.5, core)
+
+
+func _draw_jump_arc(a: Vector2, b: Vector2, core: Color) -> void:
+	var d := b - a
+	var n := Vector2(-d.y, d.x).normalized()
+	var lift := minf(d.length() * 0.28, cell * 0.5)
+	var dots := 9
+	for i in range(dots + 1):
+		var t := float(i) / dots
+		var pt := a.lerp(b, t) + n * sin(t * PI) * -lift
+		var r := cell * 0.065
+		draw_circle(pt, r + 4.0, Color(TileArt.ITEM_OUTLINE, 0.9))
+		draw_circle(pt, r + 1.5, Color.WHITE)
+		draw_circle(pt, r * 0.6, core)
 
 
 func _stroke(pts: PackedVector2Array, width: float, col: Color) -> void:

@@ -26,6 +26,8 @@ var seen_tips: Dictionary = {}   # tutorial card id -> true once shown
 var hints: int = 2               # hint items in stock (new players start with a couple) [추정]
 ## day_key, free (non-ad grants today), bought (coin purchases today), mission_progress (bonus missions toward the next hint)
 var hint_state: Dictionary = {"day_key": "", "free": 0, "bought": 0, "mission_progress": 0}
+var streak: Dictionary = Streak.fresh()   # consecutive days with a clear
+var weekly: Dictionary = {"week_key": "", "items": []}   # WeeklyGoals state
 var owned: Array[String] = []         # bought cosmetic ids (the free defaults are implicit)
 var equipped: Dictionary = {}         # cosmetic category -> id
 
@@ -37,7 +39,7 @@ func to_dict() -> Dictionary:
 		"vibration_level": vibration_level, "reduced_effects": reduced_effects, "tile_depth": tile_depth, "language": language,
 		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
 		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats, "seen_tips": seen_tips,
-		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped,
+		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped, "streak": streak, "weekly": weekly,
 	}
 
 
@@ -78,6 +80,8 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 			"day_key": str(hs.get("day_key", "")), "free": maxi(0, int(hs.get("free", 0))),
 			"bought": maxi(0, int(hs.get("bought", 0))), "mission_progress": clampi(int(hs.get("mission_progress", 0)), 0, 100),
 		}
+	p.streak = Streak.sanitize(d.get("streak"))
+	p.weekly = WeeklyGoals.sanitize(d.get("weekly"))
 	var ow: Variant = d.get("owned")
 	if typeof(ow) == TYPE_ARRAY:
 		for id in ow:

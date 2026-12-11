@@ -176,7 +176,8 @@ func _refresh() -> void:
 		if DailyMissions.is_complete(it) and not it["claimed"]:
 			claimable = true
 	_box_btn.visible = ads != null and ads.can_offer(AdPolicy.Placement.DAILY_BOX)
-	_badges["missions"].visible = claimable
+	WeeklyGoals.ensure_week(meta.profile.weekly, meta.today())
+	_badges["missions"].visible = claimable or WeeklyGoals.any_claimable(meta.profile.weekly) or Streak.claimable(meta.profile.streak, meta.today()) > 0
 	_badges["attendance"].visible = Attendance.can_claim(meta.profile.attendance, meta.today())
 	_badges["garden"].visible = meta.should_prompt_garden() or not meta.profile.garden.find_merge(meta.now()).is_empty()
 
@@ -262,8 +263,11 @@ func close_overlay() -> void:
 		_overlay = null
 
 
-func _show_missions() -> void:
-	var ov := _panel(Loc.t("오늘의 미션"), 720)
+func _show_missions(weekly: bool = false) -> void:
+	if weekly:
+		_show_weekly()
+		return
+	var ov := _panel(Loc.t("오늘의 미션"), 860)
 	var y := _card_y + 140.0
 	var items: Array = meta.profile.missions["items"]
 	for idx in items.size():
@@ -300,6 +304,99 @@ func _show_missions() -> void:
 				_show_missions())
 		ov.add_child(claim)
 		y += 176.0
+	_add_mission_switch(ov, true, 700.0)
+
+
+## Switch button at the bottom of the mission popups: today's missions <-> this week (streak + weekly goals).
+func _add_mission_switch(ov: Control, to_weekly: bool, y_off: float) -> void:
+	var sw := UIKit.button(Loc.t("이번 주 목표") if to_weekly else Loc.t("오늘의 미션"), Vector2(300, 80), Palette.PAPER, Palette.INK, 30)
+	sw.position = Vector2(PopupStyle.center_x(300.0), _card_y + y_off)
+	sw.pressed.connect(func(): _show_missions(to_weekly))
+	ov.add_child(sw)
+	if to_weekly and (WeeklyGoals.any_claimable(meta.profile.weekly) or Streak.claimable(meta.profile.streak, meta.today()) > 0):
+		var dot := ColorRect.new()
+		dot.color = Palette.WARN
+		dot.size = Vector2(22, 22)
+		dot.position = sw.position + Vector2(300 - 30, 8)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ov.add_child(dot)
+
+
+func _show_weekly() -> void:
+	var ov := _panel(Loc.t("이번 주 목표"), 1000)
+	var today := meta.today()
+	WeeklyGoals.ensure_week(meta.profile.weekly, today)
+	var y := _card_y + 140.0
+	# streak row
+	var count := Streak.current(meta.profile.streak, today)
+	var row := Panel.new()
+	row.position = Vector2(PopupStyle.INNER_X, y)
+	row.size = Vector2(PopupStyle.INNER_W, 160)
+	row.add_theme_stylebox_override("panel", UIKit.box(Color("FFF1C9"), 28))
+	ov.add_child(row)
+	var t := UIKit.label(Loc.t("연속 클리어 %d일") % count, 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	t.position = Vector2(124, y + 12)
+	t.size = Vector2(350, 50)
+	ov.add_child(t)
+	var nm := Streak.next_milestone(count)
+	var ready := Streak.claimable(meta.profile.streak, today)
+	var info := Loc.t("%d일 달성하면 보상") % nm if nm > 0 else Loc.t("모든 보상을 받았어요")
+	if ready > 0:
+		var rw: Array = Streak.MILESTONES[ready]
+		info = Loc.t("%d일 보상 받기") % ready
+		var extra := Loc.t("  힌트 +%d") % rw[2] if int(rw[2]) > 0 else ""
+		var rt := UIKit.label(Loc.t("코인 +%d  씨앗 +%d%s") % [rw[0], rw[1], extra], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		rt.position = Vector2(124, y + 104)
+		rt.size = Vector2(350, 34)
+		ov.add_child(rt)
+	var it := UIKit.label(info, 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	it.position = Vector2(124, y + 66)
+	it.size = Vector2(350, 34)
+	ov.add_child(it)
+	var sb := UIKit.button(Loc.t("받기"), Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
+	sb.position = Vector2(490, y + 42)
+	sb.set_meta("axis", "row")
+	sb.disabled = ready <= 0
+	sb.pressed.connect(func():
+		var r := meta.claim_streak()
+		if r["ok"]:
+			audio.play("bloom")
+			_show_weekly())
+	ov.add_child(sb)
+	y += 176.0
+	var items: Array = meta.profile.weekly["items"]
+	for idx in items.size():
+		var g: Dictionary = items[idx]
+		var gr := Panel.new()
+		gr.position = Vector2(PopupStyle.INNER_X, y)
+		gr.size = Vector2(PopupStyle.INNER_W, 160)
+		gr.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.85), 28))
+		ov.add_child(gr)
+		var gt := UIKit.label(WeeklyGoals.title(g), 28, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		gt.position = Vector2(124, y + 12)
+		gt.size = Vector2(350, 50)
+		ov.add_child(gt)
+		var gp := UIKit.label(Loc.t("진행 %d / %d") % [g["progress"], g["target"]], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		gp.position = Vector2(124, y + 66)
+		gp.size = Vector2(350, 34)
+		ov.add_child(gp)
+		var gw := UIKit.label(Loc.t("코인 +%d  씨앗 +%d%s") % [g["coins"], g["seeds"], ""], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		gw.position = Vector2(124, y + 104)
+		gw.size = Vector2(350, 34)
+		ov.add_child(gw)
+		var gb := UIKit.button(Loc.t("받기") if not g["claimed"] else Loc.t("완료"), Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
+		gb.position = Vector2(490, y + 42)
+		gb.set_meta("axis", "row")
+		gb.disabled = g["claimed"] or not WeeklyGoals.is_complete(g)
+		var gi := idx
+		gb.pressed.connect(func():
+			var r := meta.claim_weekly(gi)
+			if r["ok"]:
+				audio.play("bloom")
+				_show_weekly())
+		ov.add_child(gb)
+		y += 176.0
+	_add_mission_switch(ov, false, 840.0)
 
 
 func _show_attendance() -> void:

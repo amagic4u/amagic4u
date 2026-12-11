@@ -316,5 +316,14 @@
 	"꽃잎 날림": "Drifting petals",
 	"반딧불": "Fireflies",
 	"켜면 움직임이 줄어요. 느린 폰에 좋아요": "Less motion and sparkle. Good for slow phones.",
-	"화면을 누르면 닫혀요": "Tap anywhere to close"
+	"화면을 누르면 닫혀요": "Tap anywhere to close",
+	"이번 주 목표": "This week",
+	"연속 클리어 %d일": "%d-day clear streak",
+	"%d일 달성하면 보상": "Reward at %d days",
+	"모든 보상을 받았어요": "All rewards collected",
+	"%d일 보상 받기": "Claim the %d-day reward",
+	"  힌트 +%d": "  Hint +%d",
+	"스테이지 %d판 클리어": "Clear %d stages",
+	"5칸 이상 경로 %d번 만들기": "Make %d paths of 5+",
+	"보너스 미션 %d번 달성": "Do %d bonus missions"
 }

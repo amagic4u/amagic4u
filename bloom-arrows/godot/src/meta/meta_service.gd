@@ -35,6 +35,7 @@ func load_or_new() -> void:
 	ad_policy = AdPolicy.new(_now, profile.ads_state)
 	ad_policy.ads_removed = profile.ads_removed
 	DailyMissions.ensure_today(profile.missions, today())
+	WeeklyGoals.ensure_week(profile.weekly, today())
 
 
 func save() -> bool:
@@ -66,6 +67,10 @@ func on_stage_cleared(stage_id: int, score: int, bloom_paths: int, double: bool 
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.CLEAR_STAGES, 1)
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.BLOOM_PATHS, bloom_paths)
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.SCORE_TOTAL, maxi(0, score))
+	Streak.record_clear(profile.streak, today())
+	WeeklyGoals.ensure_week(profile.weekly, today())
+	WeeklyGoals.add_progress(profile.weekly, WeeklyGoals.Kind.CLEARS, 1)
+	WeeklyGoals.add_progress(profile.weekly, WeeklyGoals.Kind.BLOOMS, bloom_paths)
 	save()
 	return reward
 
@@ -75,6 +80,8 @@ func on_stage_failed(score: int, bloom_paths: int) -> void:
 	DailyMissions.ensure_today(profile.missions, today())
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.BLOOM_PATHS, bloom_paths)
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.SCORE_TOTAL, maxi(0, score))
+	WeeklyGoals.ensure_week(profile.weekly, today())
+	WeeklyGoals.add_progress(profile.weekly, WeeklyGoals.Kind.BLOOMS, bloom_paths)
 	save()
 
 
@@ -181,6 +188,31 @@ func claim_mission(index: int) -> Dictionary:
 	return r
 
 
+func claim_weekly(index: int) -> Dictionary:
+	WeeklyGoals.ensure_week(profile.weekly, today())
+	var r := WeeklyGoals.claim(profile.weekly, index)
+	if r["ok"]:
+		profile.coins += r["coins"]
+		profile.seeds += r["seeds"]
+		save()
+	return r
+
+
+## Streak milestone reward (coins, seeds, maybe hints). Returns Streak.claim()'s dictionary plus "hint" granted count.
+func claim_streak() -> Dictionary:
+	var r := Streak.claim(profile.streak, today())
+	if r["ok"]:
+		profile.coins += r["coins"]
+		profile.seeds += r["seeds"]
+		var granted := 0
+		for i in int(r["hints"]):
+			if grant_hint("streak"):
+				granted += 1
+		r["hint"] = granted
+		save()
+	return r
+
+
 func claim_attendance() -> Dictionary:
 	var r := Attendance.claim(profile.attendance, today())
 	if r["ok"]:
@@ -238,6 +270,8 @@ func grant_hint_from_ad() -> bool:
 
 ## Every HINT_MISSIONS_PER_REWARD completed bonus missions give one hint. Returns true when this call granted one.
 func on_bonus_mission_done() -> bool:
+	WeeklyGoals.ensure_week(profile.weekly, today())
+	WeeklyGoals.add_progress(profile.weekly, WeeklyGoals.Kind.BONUS_MISSIONS, 1)
 	_roll_hint_day()
 	profile.hint_state["mission_progress"] += 1
 	if int(profile.hint_state["mission_progress"]) < HINT_MISSIONS_PER_REWARD:

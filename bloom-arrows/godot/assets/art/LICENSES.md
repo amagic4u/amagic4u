@@ -43,3 +43,5 @@ Same unverified commercial-use terms apply; verify before store submission.
 - Which service produced them, generation date and account type: not recorded (owner to fill in). May carry invisible provenance marks (SynthID / C2PA); they are not removed.
 - Commercial use: NOT VERIFIED (see above). Owner must check the current terms and keep a copy before release.
 - Without these files the game falls back to the recoloured shared flowers (variants) and the code-decorated shared flowers (levels 6-10).
+
+| App icon (`assets/icon/*`, source `art/source/icon_girl_bouquet.png`) | Illustration supplied by the project owner, generated with an AI image tool from the prompt in the chat (tool and date to be recorded by the owner; the image had no visible watermark). Built into launcher sizes by `tools/make_icon_from_art.py`. | Commercial-use terms **not verified** (same open question as the other AI-generated art). |

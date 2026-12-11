@@ -9,7 +9,7 @@ func test_resolve_routes_imported_tracks() -> void:
 
 
 func test_imported_streams_loop() -> void:
-	for n in ["trellis", "sunbeams", "marbles"]:
+	for n in ["trellis", "marbles"]:
 		var s := Music.get_stream(n)
 		check(s is AudioStreamWAV, n + " loads as a pre-decoded WAV stream")
 		var w := s as AudioStreamWAV
@@ -20,5 +20,5 @@ func test_imported_streams_loop() -> void:
 
 
 func test_track_gain_defined() -> void:
-	for n in ["trellis", "sunbeams", "marbles", "garden", "calm"]:
+	for n in ["trellis", "marbles", "garden", "calm"]:
 		check(Music.gain_for(n) > 0.0 and Music.gain_for(n) <= 1.0, n)

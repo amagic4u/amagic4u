@@ -150,7 +150,7 @@ static func button(text: String, size: Vector2, fill: Color = Palette.ACCENT, te
 		b.add_theme_stylebox_override("disabled", _chunky(fill.lerp(Color("B9B29A"), 0.65), edge, 4))
 	else:
 		b.add_theme_stylebox_override("disabled", box(Palette.darken(fill, 0.35).lerp(Palette.BG, 0.5), 28))
-	var small := size.x <= 130.0 and size.y <= 130.0 and ArtLib.has("btn_round")
+	var small := size.x <= 130.0 and size.y <= 130.0 and absf(size.x - size.y) <= 6.0 and ArtLib.has("btn_round")   # round art only on squares, never stretched into an ellipse
 	if small:
 		art_name = "btn_round"
 	if art_name != "" and ArtLib.has(art_name):   # painted wooden button (9-slice), tinted for pressed / disabled

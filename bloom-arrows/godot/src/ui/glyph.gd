@@ -46,20 +46,25 @@ static func picture_button(art_name: String, px: float) -> Button:
 func _draw() -> void:
 	var c := size * 0.5
 	var u := minf(size.x, size.y)
-	var col := Palette.INK
+	var col := Color("6B4423")   # wood brown, matches the button rim
 	if _btn != null and _btn.disabled:
 		col.a = 0.35
 	if _btn != null and _btn.button_pressed:
 		c += Vector2(0, 2)
-	var w := maxf(6.0, u * 0.09)
+	var w := maxf(5.0, u * 0.07)
 	match kind:
 		Kind.CHEV_L, Kind.CHEV_R:
 			var d := -1.0 if kind == Kind.CHEV_L else 1.0
-			var h := u * 0.28
-			var pts := PackedVector2Array([c + Vector2(-d * h * 0.55, -h), c + Vector2(d * h * 0.55, 0), c + Vector2(-d * h * 0.55, h)])
-			draw_polyline(pts, col, w, true)
-			for p in [pts[0], pts[2]]:
-				draw_circle(p, w * 0.5, col)
+			var h := u * 0.22
+			var cc := c + Vector2(d * u * 0.03, 0)
+			var hi := Color(1.0, 0.96, 0.84, 0.75 * col.a / 1.0)
+			for pass_i in 2:   # first pass: cream highlight 1.5 px lower (engraved look), then the brown stroke
+				var o := Vector2(0, 1.5) if pass_i == 0 else Vector2.ZERO
+				var cl := hi if pass_i == 0 else col
+				var pts := PackedVector2Array([cc + o + Vector2(-d * h * 0.55, -h), cc + o + Vector2(d * h * 0.55, 0), cc + o + Vector2(-d * h * 0.55, h)])
+				draw_polyline(pts, cl, w, true)
+				for p in [pts[0], pts[2]]:
+					draw_circle(p, w * 0.5, cl)
 		Kind.PAUSE:
 			var bw := u * 0.12
 			var bh := u * 0.38

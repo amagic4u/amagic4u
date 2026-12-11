@@ -19,8 +19,7 @@ static func page(i: int) -> Dictionary:
 	}
 
 
-static var debug_audio: GameAudio   # TEMPORARY music A/B/C diagnostic
-const BTN_W := 112.0   # prev / next buttons
+const BTN_W := 84.0   # prev / next buttons
 const DOT_GAP := 8.0
 
 
@@ -56,24 +55,13 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	note.size = Vector2(rect.size.x, 70)
 	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	holder.add_child(note)
-	var abc: Array[Button] = []
-	for i in 5:
-		var which: String = ["T0", "T1", "S", "B", "C"][i]
-		var b := UIKit.button(which, Vector2(80, 64), Palette.PAPER, Palette.INK, 28)
-		b.position = Vector2((rect.size.x - 5.0 * 80.0 - 4.0 * 12.0) / 2.0 + i * 92.0, 346)
-		b.visible = false
-		b.pressed.connect(func():
-			if debug_audio != null:
-				debug_audio.debug_play(which))
-		holder.add_child(b)
-		abc.append(b)
-	var prev := UIKit.button("", Vector2(BTN_W, 72), Palette.PAPER, Palette.INK, 28)
-	prev.position = Vector2(0, row_y)
+	var prev := UIKit.button("", Vector2(BTN_W, BTN_W), Palette.PAPER, Palette.INK, 28)
+	prev.position = Vector2(0, row_y - 6.0)
 	prev.name = "PrevButton"
 	Glyph.attach(prev, Glyph.Kind.CHEV_L)
 	holder.add_child(prev)
-	var next := UIKit.button("", Vector2(BTN_W, 72), Palette.PAPER, Palette.INK, 28)
-	next.position = Vector2(rect.size.x - BTN_W, row_y)
+	var next := UIKit.button("", Vector2(BTN_W, BTN_W), Palette.PAPER, Palette.INK, 28)
+	next.position = Vector2(rect.size.x - BTN_W, row_y - 6.0)
 	next.name = "NextButton"
 	Glyph.attach(next, Glyph.Kind.CHEV_R)
 	holder.add_child(next)
@@ -107,10 +95,8 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 			if float(body.get_line_count()) * line_h <= body.size.y:
 				break
 			px -= 1   # long translations shrink instead of running into the buttons
-		for b in abc:
-			b.visible = is_info
 		privacy.visible = is_info and Tips.PRIVACY_URL != ""
-		note.text = (Tips.PRIVACY_URL.replace("https://", "") + "\n" + Hitch.summary()) if is_info else ""
+		note.text = (Tips.PRIVACY_URL.replace("https://", "")) if is_info else ""
 		story_btn.visible = plain and on_story.is_valid() and state["i"] == page_count() - 1
 		sample.setup(p["tiles"], 110.0)
 		dots.set_page(state["i"], page_count())

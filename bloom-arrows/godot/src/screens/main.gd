@@ -45,10 +45,6 @@ func _boot() -> void:
 	lv.dismiss()
 
 
-func _process(delta: float) -> void:
-	Hitch.feed(delta, Time.get_ticks_msec() / 1000.0)
-
-
 func _init_app() -> void:
 	add_child(audio)
 	meta = MetaService.new(SAVE_PATH, func() -> float: return Time.get_unix_time_from_system())
@@ -61,7 +57,6 @@ func _init_app() -> void:
 	audio.music_volume = meta.profile.music_volume
 	audio.vibration_level = meta.profile.vibration_level
 	UIKit.press_hook = func(): audio.play("button")
-	HowToPanel.debug_audio = audio
 	ads = AdGate.new(meta, MockRewardedAds.new(self))   # development provider; swap for the SDK provider at release
 	var offline := meta.apply_offline_reward()
 	meta.save()

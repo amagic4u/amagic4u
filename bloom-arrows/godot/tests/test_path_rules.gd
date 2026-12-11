@@ -60,6 +60,26 @@ func test_portal_is_an_adjacent_colourless_link_and_never_teleports() -> void:
 	eq(PathRules.validate_path(b, [v(0, 0), v(1, 0), v(4, 0)]), PathRules.Result.NOT_CONNECTED)
 
 
+func test_well_melts_adjacent_ice_once() -> void:
+	var b := Board.new(3, 3)
+	for x in 3:
+		for y in 3:
+			b.set_tile(v(x, y), Tile.arrow(1))
+	b.set_tile(v(1, 1), Tile.portal(1))
+	var ice := Tile.arrow(2)
+	ice.obstacle = Tile.Obstacle.ICE
+	ice.durability = 2
+	b.set_tile(v(1, 0), ice)   # beside the well, not on the path
+	var far := Tile.arrow(2)
+	far.obstacle = Tile.Obstacle.ICE
+	far.durability = 2
+	b.set_tile(v(2, 2), far)   # diagonal: untouched
+	var fx := PathRules.resolve_effects(b, [v(0, 1), v(1, 1), v(2, 1)])
+	check(fx.ice_cracked.has(v(1, 0)), "ice next to the well melts one layer")
+	eq(fx.ice_cracked.count(v(1, 0)), 1, "only once")
+	check(not fx.ice_cracked.has(v(2, 2)), "diagonal ice is not affected")
+
+
 func test_bomb_clears_3x3_and_chains() -> void:
 	var b := Board.new(5, 3)
 	for x in 5:

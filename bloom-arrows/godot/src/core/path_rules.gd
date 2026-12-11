@@ -31,7 +31,7 @@ static func next_candidates(board: Board, cur: Vector2i) -> Array[Vector2i]:
 			var j := cur + d * 2
 			if board.in_bounds(j):
 				out.append(j)
-	# Portals no longer teleport: a long-distance link was too easy to trigger by swiping across the board.
+	# The stone-ring tile ("well") never teleports: a long-distance link was too easy to trigger by swiping across the board.
 	return out
 
 
@@ -135,6 +135,16 @@ static func resolve_effects(board: Board, path: Array) -> EffectResult:
 								_mark(board, q, res, ice_seen)
 								if not processed.has(q):
 									queue.append(q)
+			Tile.Type.PORTAL:
+				# The stone-ring tile is a well: passing through waters the four neighbours, melting one layer of ice.
+				for d in DIRS4:
+					var q := c + d
+					if not board.in_bounds(q) or ice_seen.has(q):
+						continue
+					var o := board.get_tile(q)
+					if o.obstacle == Tile.Obstacle.ICE and o.durability > 0:
+						ice_seen[q] = true
+						res.ice_cracked.append(q)
 			Tile.Type.ROTATE, Tile.Type.COLOR_CHANGE:
 				for d in DIRS4:
 					var q := c + d

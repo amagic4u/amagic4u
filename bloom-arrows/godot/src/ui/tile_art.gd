@@ -256,7 +256,7 @@ static func _draw_symbol(ci: CanvasItem, t: Tile, base: Color, alpha: float) -> 
 		Tile.Type.JUMP:
 			# Stack of filled chevrons (a spring pointing up). Filled shapes stay crisp at small sizes.
 			for i in 3:
-				var y := -0.16 + i * 0.2
+				var y := -0.25 + i * 0.17
 				ci.draw_colored_polygon(PackedVector2Array([Vector2(-0.3, y + 0.14), Vector2(0, y - 0.12), Vector2(0.3, y + 0.14),
 					Vector2(0.3, y + 0.28), Vector2(0, y + 0.02), Vector2(-0.3, y + 0.28)]), _a(Palette.INK, alpha))
 		Tile.Type.PORTAL:

@@ -57,10 +57,10 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	holder.add_child(note)
 	var abc: Array[Button] = []
-	for i in 3:
-		var which: String = ["A", "B", "C"][i]
-		var b := UIKit.button(which, Vector2(96, 64), Palette.PAPER, Palette.INK, 28)
-		b.position = Vector2((rect.size.x - 3.0 * 96.0 - 2.0 * 16.0) / 2.0 + i * 112.0, 346)
+	for i in 5:
+		var which: String = ["A0", "A3", "A4", "B", "C"][i]
+		var b := UIKit.button(which, Vector2(80, 64), Palette.PAPER, Palette.INK, 28)
+		b.position = Vector2((rect.size.x - 5.0 * 80.0 - 4.0 * 12.0) / 2.0 + i * 92.0, 346)
 		b.visible = false
 		b.pressed.connect(func():
 			if debug_audio != null:

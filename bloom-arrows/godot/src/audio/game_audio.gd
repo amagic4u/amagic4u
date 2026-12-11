@@ -53,9 +53,16 @@ func play_music(requested: String) -> void:
 ## TEMPORARY diagnostic: restart a given track from 0 s ("A" sunbeams, "B" marbles, "C" synthesized calm).
 func debug_play(which: String) -> AudioStream:
 	var stream: AudioStream
+	var from := 0.0
 	match which:
-		"A":
+		"A", "A0":
 			stream = Music.get_stream("sunbeams")
+		"A3":
+			stream = Music.get_stream("sunbeams")
+			from = 3.0
+		"A4":
+			stream = Music.get_stream("sunbeams")
+			from = 4.2
 		"B":
 			stream = Music.get_stream("marbles")
 		_:
@@ -66,7 +73,7 @@ func debug_play(which: String) -> AudioStream:
 	_music.stop()
 	_music.stream = stream
 	_music.volume_db = linear_to_db(music_volume * 0.5)
-	_music.play()
+	_music.play(from)
 	return stream
 
 

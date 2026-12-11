@@ -267,14 +267,14 @@ func _show_missions(weekly: bool = false) -> void:
 	if weekly:
 		_show_weekly()
 		return
-	var ov := _panel(Loc.t("오늘의 미션"), 860)
+	var ov := _panel(Loc.t("오늘의 미션"), 870)
 	var y := _card_y + 140.0
 	var items: Array = meta.profile.missions["items"]
 	for idx in items.size():
 		var it: Dictionary = items[idx]
 		var row := Panel.new()
-		row.position = Vector2(PopupStyle.INNER_X, y)
-		row.size = Vector2(PopupStyle.INNER_W, 160)
+		row.position = Vector2(PopupStyle.INNER_X + 8.0, y)
+		row.size = Vector2(PopupStyle.INNER_W - 16.0, 160)
 		row.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.85), 28))
 		ov.add_child(row)
 		var txt := UIKit.label(DailyMissions.title(it), 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
@@ -293,7 +293,7 @@ func _show_missions(weekly: bool = false) -> void:
 		rew.size = Vector2(350, 34)
 		ov.add_child(rew)
 		var claim := UIKit.button(Loc.t("받기") if not it["claimed"] else Loc.t("완료"), Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
-		claim.position = Vector2(490, y + 42)
+		claim.position = Vector2(482, y + 42)
 		claim.set_meta("axis", "row")   # right end of a mission row, not a centred button
 		claim.disabled = it["claimed"] or not DailyMissions.is_complete(it)
 		var i := idx
@@ -307,31 +307,60 @@ func _show_missions(weekly: bool = false) -> void:
 	_add_mission_switch(ov, true, 700.0)
 
 
-## Switch button at the bottom of the mission popups: today's missions <-> this week (streak + weekly goals).
+## Two buttons at the bottom of the mission popups: today's missions <-> this week (streak + weekly goals), and badges.
 func _add_mission_switch(ov: Control, to_weekly: bool, y_off: float) -> void:
-	var sw := UIKit.button(Loc.t("이번 주 목표") if to_weekly else Loc.t("오늘의 미션"), Vector2(300, 80), Palette.PAPER, Palette.INK, 30)
-	sw.position = Vector2(PopupStyle.center_x(300.0), _card_y + y_off)
+	var sw := UIKit.button(Loc.t("이번 주 목표") if to_weekly else Loc.t("오늘의 미션"), Vector2(250, 80), Palette.PAPER, Palette.INK, 28)
+	sw.position = Vector2(PopupStyle.INNER_X, _card_y + y_off)
 	sw.pressed.connect(func(): _show_missions(to_weekly))
 	ov.add_child(sw)
+	var bd := UIKit.button(Loc.t("배지"), Vector2(250, 80), Palette.PAPER, Palette.INK, 28)
+	bd.position = Vector2(PopupStyle.INNER_X + 270.0, _card_y + y_off)
+	bd.pressed.connect(_show_badges)
+	ov.add_child(bd)
 	if to_weekly and (WeeklyGoals.any_claimable(meta.profile.weekly) or Streak.claimable(meta.profile.streak, meta.today()) > 0):
 		var dot := ColorRect.new()
 		dot.color = Palette.WARN
 		dot.size = Vector2(22, 22)
-		dot.position = sw.position + Vector2(300 - 30, 8)
+		dot.position = sw.position + Vector2(250 - 30, 8)
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ov.add_child(dot)
 
 
+func _show_badges() -> void:
+	var ov := _panel(Loc.t("배지"), 1070)
+	var n := meta.profile.badges.size()
+	var head := UIKit.label(Loc.t("모은 배지 %d / %d") % [n, Achievements.count()], 30, Palette.INK)
+	head.position = Vector2(PopupStyle.INNER_X, _card_y + 120.0)
+	head.size = Vector2(PopupStyle.INNER_W, 50)
+	ov.add_child(head)
+	var info := UIKit.label(Loc.t("배지를 눌러 보세요"), 24, Palette.INK)
+	info.position = Vector2(PopupStyle.INNER_X, _card_y + 900.0)
+	info.size = Vector2(PopupStyle.INNER_W, 50)
+	var rew := UIKit.label("", 24, Palette.INK)
+	rew.position = Vector2(PopupStyle.INNER_X, _card_y + 944.0)
+	rew.size = Vector2(PopupStyle.INNER_W, 40)
+	var grid := BadgePanel.new().setup(meta, Vector2(PopupStyle.INNER_X, _card_y + 176.0))
+	grid.selected.connect(func(i: int):
+		var e: Array = Achievements.LIST[i]
+		info.text = Loc.t(str(e[2]))
+		UIKit.fit(info)
+		var extra := Loc.t("  힌트 +%d") % int(e[6]) if int(e[6]) > 0 else ""
+		rew.text = Loc.t("보상 코인 %d%s") % [int(e[5]), extra])
+	ov.add_child(grid)
+	ov.add_child(info)
+	ov.add_child(rew)
+
+
 func _show_weekly() -> void:
-	var ov := _panel(Loc.t("이번 주 목표"), 1000)
+	var ov := _panel(Loc.t("이번 주 목표"), 1020)
 	var today := meta.today()
 	WeeklyGoals.ensure_week(meta.profile.weekly, today)
 	var y := _card_y + 140.0
 	# streak row
 	var count := Streak.current(meta.profile.streak, today)
 	var row := Panel.new()
-	row.position = Vector2(PopupStyle.INNER_X, y)
-	row.size = Vector2(PopupStyle.INNER_W, 160)
+	row.position = Vector2(PopupStyle.INNER_X + 8.0, y)
+	row.size = Vector2(PopupStyle.INNER_W - 16.0, 160)
 	row.add_theme_stylebox_override("panel", UIKit.box(Color("FFF1C9"), 28))
 	ov.add_child(row)
 	var t := UIKit.label(Loc.t("연속 클리어 %d일") % count, 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
@@ -354,7 +383,7 @@ func _show_weekly() -> void:
 	it.size = Vector2(350, 34)
 	ov.add_child(it)
 	var sb := UIKit.button(Loc.t("받기"), Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
-	sb.position = Vector2(490, y + 42)
+	sb.position = Vector2(482, y + 42)
 	sb.set_meta("axis", "row")
 	sb.disabled = ready <= 0
 	sb.pressed.connect(func():
@@ -363,13 +392,13 @@ func _show_weekly() -> void:
 			audio.play("bloom")
 			_show_weekly())
 	ov.add_child(sb)
-	y += 176.0
+	y += 170.0
 	var items: Array = meta.profile.weekly["items"]
 	for idx in items.size():
 		var g: Dictionary = items[idx]
 		var gr := Panel.new()
-		gr.position = Vector2(PopupStyle.INNER_X, y)
-		gr.size = Vector2(PopupStyle.INNER_W, 160)
+		gr.position = Vector2(PopupStyle.INNER_X + 8.0, y)
+		gr.size = Vector2(PopupStyle.INNER_W - 16.0, 160)
 		gr.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.85), 28))
 		ov.add_child(gr)
 		var gt := UIKit.label(WeeklyGoals.title(g), 28, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
@@ -385,7 +414,7 @@ func _show_weekly() -> void:
 		gw.size = Vector2(350, 34)
 		ov.add_child(gw)
 		var gb := UIKit.button(Loc.t("받기") if not g["claimed"] else Loc.t("완료"), Vector2(116, 76), Palette.ACCENT, Palette.INK, 28)
-		gb.position = Vector2(490, y + 42)
+		gb.position = Vector2(482, y + 42)
 		gb.set_meta("axis", "row")
 		gb.disabled = g["claimed"] or not WeeklyGoals.is_complete(g)
 		var gi := idx
@@ -395,8 +424,8 @@ func _show_weekly() -> void:
 				audio.play("bloom")
 				_show_weekly())
 		ov.add_child(gb)
-		y += 176.0
-	_add_mission_switch(ov, false, 840.0)
+		y += 170.0
+	_add_mission_switch(ov, false, 835.0)
 
 
 func _show_attendance() -> void:

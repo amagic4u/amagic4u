@@ -226,6 +226,11 @@ func _on_merge() -> void:
 				mascot.react(Mascot.Mood.CHEER, Loc.t("또 변종이에요!"), 2.0)
 		else:
 			mascot.react(Mascot.Mood.CHEER, Loc.t("더 큰 꽃이 피었어요!"), 2.0)
+		var names: Array[String] = []
+		for id in meta.pop_new_badges():
+			names.append(Loc.t(str(Achievements.entry(id)[1])))
+		if not names.is_empty():
+			mascot.react(Mascot.Mood.CHEER, Loc.t("배지 획득! %s") % ", ".join(names), 3.0)
 	_selected.clear()
 	_refresh()
 

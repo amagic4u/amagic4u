@@ -37,6 +37,9 @@ func _used_keys() -> Array:
 	for id in Tips.TIPS:
 		keys[str(Tips.TIPS[id]["title"])] = true
 		keys[str(Tips.TIPS[id]["body"])] = true
+	for e in Achievements.LIST:
+		keys[str(e[1])] = true
+		keys[str(e[2])] = true
 	for p in Tips.PAGES:
 		keys[str(p["title"])] = true
 		keys[str(p["body"])] = true

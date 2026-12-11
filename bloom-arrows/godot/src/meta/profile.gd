@@ -21,7 +21,8 @@ var attendance: Dictionary = {"streak": 0, "last_day": ""}
 var ads_state: Dictionary = {"day_key": "", "counts": {}, "last_watched": {}}
 var ads_removed: bool = false
 var first_flower_planted: bool = false
-var stats: Dictionary = {"clears": 0, "blooms": 0, "total_score": 0}
+var stats: Dictionary = {"clears": 0, "blooms": 0, "total_score": 0, "longest_path": 0, "max_combo": 0, "bonus_missions": 0, "three_stars": 0, "timed_clears": 0, "merges": 0, "best_streak": 0}
+var badges: Dictionary = {}   # unlocked badge id -> true (Achievements)
 var seen_tips: Dictionary = {}   # tutorial card id -> true once shown
 var hints: int = 2               # hint items in stock (new players start with a couple) [추정]
 ## day_key, free (non-ad grants today), bought (coin purchases today), mission_progress (bonus missions toward the next hint)
@@ -39,7 +40,7 @@ func to_dict() -> Dictionary:
 		"vibration_level": vibration_level, "reduced_effects": reduced_effects, "tile_depth": tile_depth, "language": language,
 		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
 		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats, "seen_tips": seen_tips,
-		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped, "streak": streak, "weekly": weekly,
+		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped, "streak": streak, "weekly": weekly, "badges": badges,
 	}
 
 
@@ -80,6 +81,11 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 			"day_key": str(hs.get("day_key", "")), "free": maxi(0, int(hs.get("free", 0))),
 			"bought": maxi(0, int(hs.get("bought", 0))), "mission_progress": clampi(int(hs.get("mission_progress", 0)), 0, 100),
 		}
+	var bd: Variant = d.get("badges")
+	if typeof(bd) == TYPE_DICTIONARY:
+		for k in bd:
+			if not Achievements.entry(str(k)).is_empty():
+				p.badges[str(k)] = true
 	p.streak = Streak.sanitize(d.get("streak"))
 	p.weekly = WeeklyGoals.sanitize(d.get("weekly"))
 	var ow: Variant = d.get("owned")

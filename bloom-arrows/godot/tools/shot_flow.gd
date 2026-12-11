@@ -179,7 +179,7 @@ func _init() -> void:
 	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:
-		"home", "home_box", "missions", "weekly", "attendance", "howto", "howto_info", "settings", "settings_on", "home_timed":
+		"home", "home_box", "missions", "weekly", "badges", "attendance", "howto", "howto_info", "settings", "settings_on", "home_timed":
 			if what == "home_timed":
 				meta.profile.highest_cleared = 14
 			node = HomeScreen.new()
@@ -198,6 +198,10 @@ func _init() -> void:
 				var it: Dictionary = meta.profile.missions["items"][0]
 				it["progress"] = it["target"]
 				node._show_missions()
+			elif what == "badges":
+				meta.profile.badges = {"first_clear": true, "combo_5": true}
+				meta.profile.stats["clears"] = 12
+				node._show_badges()
 			elif what == "weekly":
 				meta.profile.streak = {"count": 7, "last_day": meta.today(), "claimed": [3]}
 				WeeklyGoals.ensure_week(meta.profile.weekly, meta.today())

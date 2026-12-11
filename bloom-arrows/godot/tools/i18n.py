@@ -5,7 +5,7 @@
   python3 tools/i18n.py scaffold <code>    # write data/i18n/<code>.json with the English text as a draft to translate
                                            # (keeps existing entries; add the code to Loc.LANGS afterwards)
 
-Source strings = every Loc.t("...") literal in src/**/*.gd plus the tutorial/story/shop tables in tips.gd, story.gd and cosmetics.gd.
+Source strings = every Loc.t("...") literal in src/**/*.gd plus the tutorial/story/shop tables in tips.gd, story.gd, cosmetics.gd and achievements.gd.
 """
 import json, re, sys, glob, os
 
@@ -26,7 +26,7 @@ def source_keys():
         text = open(f, encoding="utf8").read()
         for m in LIT.finditer(text):
             keys[unescape(m.group(1))] = True
-        if f.endswith(("tips.gd", "story.gd", "cosmetics.gd")):   # tables read through Loc.t() inside accessors
+        if f.endswith(("tips.gd", "story.gd", "cosmetics.gd", "achievements.gd")):   # tables read through Loc.t() inside accessors
             for line in text.split("\n"):
                 code = line.split("#", 1)[0] if "http" not in line else line
                 if "const APP_NAME" in code or "PRIVACY_URL" in code:

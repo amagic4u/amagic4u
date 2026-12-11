@@ -44,6 +44,8 @@ var _rec_bloom := 0     # progress already credited to missions by earlier failu
 var _rec_score := 0
 const REVIVE_MOVES := 3
 var bloom_paths := 0
+var _longest_path := 0   # longest applied path / highest combo of this attempt (for badges)
+var _max_combo := 0
 var _reward: Dictionary = {}
 var fx: Fx
 var _flash: ColorRect
@@ -453,6 +455,8 @@ func _commit() -> void:
 		mascot.react(Mascot.Mood.OOPS, Loc.t("앗, 안 이어져요"), 1.4)
 		return
 	Trace.mark("commit applied")
+	_longest_path = maxi(_longest_path, path.size())
+	_max_combo = maxi(_max_combo, r.combo)
 	var delays: Array[float] = Cascade.delays(snap.size(), fx.reduced)
 	view.play_removal(snap, delays)
 	var per_tile := 3 if r.tier == Combo.Tier.NONE else (5 if r.tier == Combo.Tier.BLOOM else 7)
@@ -719,17 +723,32 @@ func _show_toast(text: String, color: Color, size_px: int) -> void:
 	tw.tween_property(_toast, "modulate:a", 0.0, 0.9).set_delay(0.35)
 
 
+## "Badge earned!" line for the badges unlocked since the last call, or "".
+func _badge_text() -> String:
+	if meta == null:
+		return ""
+	var names: Array[String] = []
+	for id in meta.pop_new_badges():
+		names.append(Loc.t(str(Achievements.entry(id)[1])))
+	return Loc.t("배지 획득! %s") % ", ".join(names) if not names.is_empty() else ""
+
+
 func _end(cleared: bool) -> void:
 	_ended = true
 	if meta != null:
 		if cleared:
-			_reward = meta.on_stage_cleared(level.stage_id, session.score, bloom_paths)
+			_reward = meta.on_stage_cleared(level.stage_id, session.score, bloom_paths, false, {
+				"longest_path": _longest_path, "max_combo": _max_combo, "three_stars": _star_count() >= 3, "timed": level.time_limit > 0.0})
 		else:
-			meta.on_stage_failed(maxi(0, session.score - _rec_score), maxi(0, bloom_paths - _rec_bloom))
+			meta.on_stage_failed(maxi(0, session.score - _rec_score), maxi(0, bloom_paths - _rec_bloom), {"longest_path": _longest_path, "max_combo": _max_combo})
 			_rec_score = session.score
 			_rec_bloom = bloom_paths
 	audio.play("win" if cleared else "lose")
-	mascot.react(Mascot.Mood.CHEER if cleared else Mascot.Mood.SAD, Loc.t("해냈어요!") if cleared else Loc.t("다시 해 봐요"), 5.0)
+	var said := Loc.t("해냈어요!") if cleared else Loc.t("다시 해 봐요")
+	var badge_text := _badge_text()
+	if badge_text != "":
+		said = badge_text
+	mascot.react(Mascot.Mood.CHEER if cleared else Mascot.Mood.SAD, said, 5.0)
 	audio.haptic(50 if cleared else 30)
 	await get_tree().create_timer(0.55).timeout
 	_show_result(cleared)

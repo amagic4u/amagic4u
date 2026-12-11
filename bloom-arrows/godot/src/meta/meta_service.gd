@@ -54,7 +54,8 @@ func apply_offline_reward() -> Dictionary:
 
 
 ## Returns {coins, seeds}. Updates progress, missions and saves.
-func on_stage_cleared(stage_id: int, score: int, bloom_paths: int, double: bool = false) -> Dictionary:
+## `extra` (optional): {longest_path, max_combo, three_stars: bool, timed: bool} from the finished attempt, for badges.
+func on_stage_cleared(stage_id: int, score: int, bloom_paths: int, double: bool = false, extra: Dictionary = {}) -> Dictionary:
 	var first := stage_id > profile.highest_cleared
 	var reward := StageRewards.for_clear(stage_id, score, first, double)
 	profile.coins += reward["coins"]
@@ -68,6 +69,12 @@ func on_stage_cleared(stage_id: int, score: int, bloom_paths: int, double: bool 
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.BLOOM_PATHS, bloom_paths)
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.SCORE_TOTAL, maxi(0, score))
 	Streak.record_clear(profile.streak, today())
+	profile.stats["best_streak"] = maxi(int(profile.stats["best_streak"]), int(profile.streak["count"]))
+	profile.stats["longest_path"] = maxi(int(profile.stats["longest_path"]), int(extra.get("longest_path", 0)))
+	profile.stats["max_combo"] = maxi(int(profile.stats["max_combo"]), int(extra.get("max_combo", 0)))
+	profile.stats["three_stars"] += 1 if extra.get("three_stars", false) == true else 0
+	profile.stats["timed_clears"] += 1 if extra.get("timed", false) == true else 0
+	unlock_badges()
 	WeeklyGoals.ensure_week(profile.weekly, today())
 	WeeklyGoals.add_progress(profile.weekly, WeeklyGoals.Kind.CLEARS, 1)
 	WeeklyGoals.add_progress(profile.weekly, WeeklyGoals.Kind.BLOOMS, bloom_paths)
@@ -75,13 +82,16 @@ func on_stage_cleared(stage_id: int, score: int, bloom_paths: int, double: bool 
 	return reward
 
 
-func on_stage_failed(score: int, bloom_paths: int) -> void:
+func on_stage_failed(score: int, bloom_paths: int, extra: Dictionary = {}) -> void:
 	# Progress made in a failed attempt still counts toward daily missions (no punishment).
 	DailyMissions.ensure_today(profile.missions, today())
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.BLOOM_PATHS, bloom_paths)
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.SCORE_TOTAL, maxi(0, score))
 	WeeklyGoals.ensure_week(profile.weekly, today())
 	WeeklyGoals.add_progress(profile.weekly, WeeklyGoals.Kind.BLOOMS, bloom_paths)
+	profile.stats["longest_path"] = maxi(int(profile.stats["longest_path"]), int(extra.get("longest_path", 0)))
+	profile.stats["max_combo"] = maxi(int(profile.stats["max_combo"]), int(extra.get("max_combo", 0)))
+	unlock_badges()
 	save()
 
 
@@ -114,6 +124,7 @@ func merge(slots: Array) -> bool:
 	last_book_reward = {"level": 0, "coins": 0}
 	last_variant = {"level": 0, "new": false, "coins": 0}
 	if ok:
+		profile.stats["merges"] += 1
 		var g := profile.garden
 		var res_level := int(g.slots[slots[0]]["level"])
 		if g.last_variant > 0:
@@ -127,6 +138,7 @@ func merge(slots: Array) -> bool:
 				coins += BOOK_COINS_PER_LEVEL * l
 			profile.coins += coins
 			last_book_reward = {"level": after, "coins": coins}
+		unlock_badges()
 		save()
 	return ok
 
@@ -186,6 +198,28 @@ func claim_mission(index: int) -> Dictionary:
 			profile.garden.activate_buff(now())
 		save()
 	return r
+
+
+# --- Badges ---------------------------------------------------------------------------------------------------------
+var _new_badges: Array[String] = []
+
+
+## Unlocks every badge whose counter is reached, pays the reward and queues it for the UI (see pop_new_badges).
+func unlock_badges() -> void:
+	for id in Achievements.newly_reached(profile):
+		var e := Achievements.entry(id)
+		profile.badges[id] = true
+		profile.coins += int(e[5])
+		for i in int(e[6]):
+			grant_hint("badge")
+		_new_badges.append(id)
+
+
+## Badge ids unlocked since the last call (the caller announces them), oldest first.
+func pop_new_badges() -> Array[String]:
+	var out := _new_badges.duplicate()
+	_new_badges.clear()
+	return out
 
 
 func claim_weekly(index: int) -> Dictionary:
@@ -272,6 +306,8 @@ func grant_hint_from_ad() -> bool:
 func on_bonus_mission_done() -> bool:
 	WeeklyGoals.ensure_week(profile.weekly, today())
 	WeeklyGoals.add_progress(profile.weekly, WeeklyGoals.Kind.BONUS_MISSIONS, 1)
+	profile.stats["bonus_missions"] += 1
+	unlock_badges()
 	_roll_hint_day()
 	profile.hint_state["mission_progress"] += 1
 	if int(profile.hint_state["mission_progress"]) < HINT_MISSIONS_PER_REWARD:

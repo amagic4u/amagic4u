@@ -200,6 +200,9 @@ func _init() -> void:
 				node._show_missions()
 			elif what == "badges":
 				meta.profile.badges = {"first_clear": true, "combo_5": true}
+				if OS.get_environment("SHOT_ALL") != "":
+					for e in Achievements.LIST:
+						meta.profile.badges[e[0]] = true
 				meta.profile.stats["clears"] = 12
 				node._show_badges()
 			elif what == "challenge":

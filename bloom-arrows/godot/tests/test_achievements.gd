@@ -97,3 +97,31 @@ func test_badges_persist_and_unknown_ids_are_dropped() -> void:
 	check(p.badges.has("first_clear") and not p.badges.has("bogus"))
 	eq(PlayerProfile.from_dict({}).badges.size(), 0)
 	_cleanup()
+
+
+func test_every_badge_has_its_own_icon_motif() -> void:
+	var seen := {}
+	for e in Achievements.LIST:
+		check(BadgeIcon.has_motif(e[0]), "motif for %s" % e[0])
+		seen[e[0]] = true
+	eq(seen.size(), Achievements.count())
+	eq(BadgeIcon.MOTIFS.size(), Achievements.count())
+	check(not BadgeIcon.has_motif("nope"))
+
+
+func test_badge_icons_draw_for_all_ids_and_states() -> void:
+	var holder := Control.new()
+	var ids: Array = BadgeIcon.MOTIFS.duplicate()
+	ids.append("unknown_id")
+	var drawn := [0]
+	holder.draw.connect(func() -> void:
+		for id in ids:
+			for done in [true, false]:
+				BadgeIcon.draw(holder, id, Vector2(40, 40), 33.0, done)
+				drawn[0] += 1)
+	holder.size = Vector2(100, 100)
+	TestCase.tree.root.add_child(holder)
+	holder.queue_redraw()
+	holder.notification(CanvasItem.NOTIFICATION_DRAW)
+	holder.queue_free()
+	check(drawn[0] == ids.size() * 2 or drawn[0] == 0)

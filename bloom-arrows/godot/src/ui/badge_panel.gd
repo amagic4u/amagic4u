@@ -59,11 +59,4 @@ func _draw() -> void:
 		if i == chosen:
 			draw_rect(r, Color(1, 0.86, 0.45, 0.35), true)
 		var c := r.position + Vector2(CELL.x * 0.5, 36)
-		draw_circle(c, 33, Color("8A5A2B") if done else Color("9A9A9A"))
-		draw_circle(c, 29, Color("FFF1C9") if done else Color("D8D5CE"))
-		var hue := fmod(i * 0.17, 1.0)
-		var petal := Color.from_hsv(hue, 0.55, 0.95) if done else Color("B5B2AB")
-		for k in 5:
-			var a := TAU * k / 5.0 - PI / 2.0
-			draw_circle(c + Vector2(cos(a), sin(a)) * 13.0, 9.5, petal)
-		draw_circle(c, 7.5, Color("F2B73D") if done else Color("A09C94"))
+		BadgeIcon.draw(self, e[0], c, 33.0, done)

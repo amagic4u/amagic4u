@@ -24,7 +24,7 @@ var _seeds: Label
 var _play: Button
 ## Clock on the start button: as tall as the label glyphs (about 44 px) and centred on the glyphs, which sit above the
 ## geometric centre of the thick-bottomed button.
-const CLOCK_PX := 48.0
+const CLOCK_PX := 54.0
 const CLOCK_CY := 62.5
 var _time_clock: Control
 

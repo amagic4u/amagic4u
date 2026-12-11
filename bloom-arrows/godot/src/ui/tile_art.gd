@@ -125,6 +125,7 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 	var c := center + Vector2(0, -cell * 0.02 * sc)
 	ci.draw_set_transform(c, 0.0, Vector2(s, s))
 	ci.draw_texture_rect(art, Rect2(-0.49, -0.49, 0.98, 0.98), false, Color(1, 1, 1, alpha))
+	_draw_bevel(ci, alpha)
 	var sp := _special_icon(t)
 	if sp != null:
 		_draw_icon(ci, sp, 0.43, alpha)
@@ -200,10 +201,26 @@ static func _item_shape(ci: CanvasItem, polys: Array, fill: Color, outline: Colo
 ## 3D icon with depth cues: soft contact shadow, a dark silhouette drop shadow (offset down-right) and the icon itself.
 ## `half` is half the icon size in tile units (tile = 1.0). Needs the transform already set to the tile centre.
 static func _draw_icon(ci: CanvasItem, icon: Texture2D, half: float, alpha: float) -> void:
-	var r := Rect2(-half, -half - 0.02, half * 2.0, half * 2.0)
-	ci.draw_colored_polygon(_ellipse(half * 0.74, 0.07, 0.0, Vector2(0.0, 0.34)), Color(0.2, 0.1, 0.05, 0.24 * alpha))
-	ci.draw_texture_rect(icon, Rect2(r.position + Vector2(0.025, 0.045), r.size), false, Color(0.16, 0.08, 0.03, 0.34 * alpha))
+	half *= 1.05
+	var r := Rect2(-half, -half - 0.035, half * 2.0, half * 2.0)
+	# recess under the icon: the item looks lifted off the tile surface
+	ci.draw_colored_polygon(_ellipse(half * 0.86, 0.11, 0.0, Vector2(0.02, 0.33)), Color(0.12, 0.06, 0.02, 0.26 * alpha))
+	ci.draw_colored_polygon(_ellipse(half * 0.62, 0.06, 0.0, Vector2(0.02, 0.34)), Color(0.12, 0.06, 0.02, 0.3 * alpha))
+	# soft silhouette shadow: three offset copies fake a blur
+	for i in 3:
+		var o := Vector2(0.02, 0.04) * (1.0 + 0.7 * i)
+		ci.draw_texture_rect(icon, Rect2(r.position + o, r.size), false, Color(0.14, 0.07, 0.02, (0.22 - 0.05 * i) * alpha))
 	ci.draw_texture_rect(icon, r, false, Color(1, 1, 1, alpha))
+
+
+## Light upper-left edge and dark lower-right edge inside the tile body (bevel). Transform must be the tile's.
+static func _draw_bevel(ci: CanvasItem, alpha: float) -> void:
+	var ring := _poly("tile_in")
+	for i in range(ring.size() - 1):
+		var m := (ring[i] + ring[i + 1]) * 0.5
+		var lit := m.x + m.y < 0.0
+		var col := Color(1, 1, 1, 0.42 * alpha) if lit else Color(0.15, 0.07, 0.02, 0.34 * alpha)
+		ci.draw_line(ring[i], ring[i + 1], col, 0.026, true)
 
 
 ## Garden item in the middle of a plain tile. Five different silhouettes (seed, sprout, leaf, flower, berry)

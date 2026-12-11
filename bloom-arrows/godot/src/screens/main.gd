@@ -104,6 +104,22 @@ func _show_intro() -> void:
 		_intro = null)
 
 
+## Ending cards after the last stage; pays the one-time reward, then continues with `then`.
+func _show_ending(then: Callable) -> void:
+	if _intro != null:
+		return
+	_intro = IntroStory.new()
+	_intro.pages = Story.ENDING
+	_intro.last_label = Loc.t("정원 계속 가꾸기")
+	add_child(_intro)
+	_intro.start()
+	_intro.finished.connect(func():
+		meta.claim_ending()
+		_intro.queue_free()
+		_intro = null
+		then.call())
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _loading != null or meta == null:
@@ -225,8 +241,10 @@ func _start_game_now(stage_id: int, challenge := false, daily := false) -> void:
 	gs.challenge = challenge
 	gs.daily = daily
 	gs.start(res["level"], audio, meta)
-	gs.finished.connect(func(cleared: bool, _id: int, _score: int, _collected: int):
-		if daily:
+	gs.finished.connect(func(cleared: bool, sid: int, _score: int, _collected: int):
+		if cleared and not challenge and sid == LAST_STAGE and not meta.has_seen("ending"):
+			_show_ending(func(): _start_game(stage_id + 1))
+		elif daily:
 			_start_daily()
 		elif challenge:
 			_start_challenge()

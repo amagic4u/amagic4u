@@ -10,6 +10,8 @@ var _text: Label
 var _dots: Label
 var _next: Button
 var _lay: Dictionary = {}
+var pages: Array = Story.INTRO   # set before start(); the ending passes Story.ENDING
+var last_label := ""
 
 
 func start() -> void:
@@ -55,20 +57,20 @@ func start() -> void:
 
 
 func _show() -> void:
-	var p: Dictionary = Story.INTRO[_i]
+	var p: Dictionary = pages[_i]
 	_text.text = Loc.t(str(p["text"]))
 	_mascot.react(int(p["mood"]), "", 999.0)
 	var d := ""
-	for k in Story.INTRO.size():
+	for k in pages.size():
 		d += "●" if k == _i else "○"
-		if k < Story.INTRO.size() - 1:
+		if k < pages.size() - 1:
 			d += " "
 	_dots.text = d
-	_next.text = Loc.t("시작") if _i == Story.INTRO.size() - 1 else Loc.t("다음")
+	_next.text = (last_label if last_label != "" else Loc.t("시작")) if _i == pages.size() - 1 else Loc.t("다음")
 
 
 func _advance() -> void:
-	if _i >= Story.INTRO.size() - 1:
+	if _i >= pages.size() - 1:
 		_finish()
 		return
 	_i += 1

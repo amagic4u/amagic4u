@@ -45,6 +45,8 @@ func _used_keys() -> Array:
 		keys[str(p["body"])] = true
 	for p in Story.INTRO:
 		keys[str(p["text"])] = true
+	for p in Story.ENDING:
+		keys[str(p["text"])] = true
 	for s in Story.STAGE_LINES:
 		keys[str(Story.STAGE_LINES[s])] = true
 	return keys.keys()

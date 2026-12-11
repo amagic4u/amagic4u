@@ -518,5 +518,16 @@ func garden_cue() -> String:
 	return ""
 
 
+## One-time reward for finishing stage 100. Returns {ok, coins, seeds}.
+func claim_ending() -> Dictionary:
+	if has_seen("ending"):
+		return {"ok": false, "coins": 0, "seeds": 0}
+	profile.coins += Story.ENDING_COINS
+	profile.seeds += Story.ENDING_SEEDS
+	profile.seen_tips["ending"] = true
+	save()
+	return {"ok": true, "coins": Story.ENDING_COINS, "seeds": Story.ENDING_SEEDS}
+
+
 func next_stage() -> int:
 	return profile.highest_cleared + 1

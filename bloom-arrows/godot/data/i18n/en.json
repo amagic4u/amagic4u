@@ -398,5 +398,10 @@
 	"코인 +%d  씨앗 +%d": "Coins +%d  Seeds +%d",
 	"정원에서 꽃 합치기": "Merge flowers in the garden",
 	"씨앗 %d개 심으러 가기": "Plant %d seeds",
-	"다 자란 꽃을 합칠 수 있어요!": "Grown flowers are ready to merge!"
+	"다 자란 꽃을 합칠 수 있어요!": "Grown flowers are ready to merge!",
+	"시들었던 정원에\n꽃이 가득 피었어요.": "The withered garden\nis full of flowers.",
+	"나비와 벌, 새들도\n모두 돌아왔어요.": "Butterflies, bees and birds\nhave all come back.",
+	"고마워요, 정원사님!\n꽃길은 계속 이어져요.": "Thank you, gardener!\nThe flower path goes on.",
+	"선물로 코인 500개와\n씨앗 5개를 드려요!": "Here are 500 coins and\n5 seeds as a gift!",
+	"정원 계속 가꾸기": "Keep gardening"
 }

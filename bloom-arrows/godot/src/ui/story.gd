@@ -10,6 +10,16 @@ const INTRO := [
 	{"text": "같은 색을 이어\n정원을 되살려 주세요.", "mood": 2},
 ]
 
+## Shown once after clearing the last stage (100). Same shape as INTRO.
+const ENDING := [
+	{"text": "시들었던 정원에\n꽃이 가득 피었어요.", "mood": 2},
+	{"text": "나비와 벌, 새들도\n모두 돌아왔어요.", "mood": 1},
+	{"text": "고마워요, 정원사님!\n꽃길은 계속 이어져요.", "mood": 2},
+	{"text": "선물로 코인 500개와\n씨앗 5개를 드려요!", "mood": 1},   # keep in step with ENDING_COINS / ENDING_SEEDS
+]
+const ENDING_COINS := 500   # [추정]
+const ENDING_SEEDS := 5
+
 const STAGE_LINES := {
 	4: "정원 입구의 덩굴이 깨어났어요.",
 	9: "벌써 초록이 돌아오고 있어요.",

@@ -22,3 +22,29 @@ func test_stage_lines_avoid_tutorial_stages() -> void:
 func test_line_for_unknown_stage_is_empty() -> void:
 	eq(Story.line_for(5), "")
 	eq(Story.seen_key(4), "story_4")
+
+
+func test_ending_panels_and_reward_text_match() -> void:
+	check(Story.ENDING.size() >= 3)
+	for p in Story.ENDING:
+		check(str(p["text"]) != "" and str(p["text"]).length() <= 30, "ending text")
+		check(int(p["mood"]) >= 0 and int(p["mood"]) <= 5)
+	var last := str(Story.ENDING[Story.ENDING.size() - 1]["text"])
+	check(last.contains(str(Story.ENDING_COINS)) and last.contains(str(Story.ENDING_SEEDS)), "reward numbers in text")
+
+
+func test_claim_ending_pays_once() -> void:
+	var path := "user://_test_ending.json"
+	for p in [path, path + ".bak", path + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	var m := MetaService.new(path, func() -> float: return 1_800_000_000.0)
+	m.load_or_new()
+	var c0 := m.profile.coins
+	check(m.claim_ending()["ok"])
+	eq(m.profile.coins, c0 + Story.ENDING_COINS)
+	check(not m.claim_ending()["ok"])
+	eq(m.profile.coins, c0 + Story.ENDING_COINS)
+	for p in [path, path + ".bak", path + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)

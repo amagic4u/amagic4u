@@ -772,6 +772,8 @@ func _end(cleared: bool) -> void:
 	var badge_text := _badge_text()
 	if badge_text != "":
 		said = badge_text
+	elif meta != null and meta.pop_streak_saved():
+		said = Loc.t("쉬는 날로 연속 기록을 지켰어요")
 	mascot.react(Mascot.Mood.CHEER if cleared else Mascot.Mood.SAD, said, 5.0)
 	audio.haptic(50 if cleared else 30)
 	await get_tree().create_timer(0.55).timeout

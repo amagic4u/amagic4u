@@ -451,6 +451,11 @@ func _show_weekly() -> void:
 		rt.position = Vector2(124, y + 104)
 		rt.size = Vector2(350, 34)
 		ov.add_child(rt)
+	else:
+		var rest := UIKit.label(Loc.t("이번 주 쉬는 날 1회 남음") if Streak.shield_ready(meta.profile.streak, today) else Loc.t("이번 주 쉬는 날을 썼어요"), 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		rest.position = Vector2(124, y + 104)
+		rest.size = Vector2(350, 34)
+		ov.add_child(rest)
 	var it := UIKit.label(info, 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	it.position = Vector2(124, y + 66)
 	it.size = Vector2(350, 34)

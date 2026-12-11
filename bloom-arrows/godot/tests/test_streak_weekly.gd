@@ -20,9 +20,10 @@ func test_streak_counts_consecutive_days_and_resets() -> void:
 	Streak.record_clear(s, "2027-01-17")
 	eq(Streak.current(s, "2027-01-17"), 3)
 	eq(Streak.current(s, "2027-01-18"), 3, "still alive the day after the last clear")
-	eq(Streak.current(s, "2027-01-19"), 0, "a skipped day ends it")
-	Streak.record_clear(s, "2027-01-19")
-	eq(Streak.current(s, "2027-01-19"), 1)
+	eq(Streak.current(s, "2027-01-19"), 3, "one skipped day is covered by the weekly rest day")
+	eq(Streak.current(s, "2027-01-20"), 0, "two skipped days end it")
+	Streak.record_clear(s, "2027-01-20")
+	eq(Streak.current(s, "2027-01-20"), 1)
 
 
 func test_streak_clock_rewound_changes_nothing() -> void:
@@ -105,15 +106,15 @@ func test_meta_wiring_saves_and_loads() -> void:
 	var coins := meta.profile.coins
 	check(meta.claim_weekly(0)["ok"])
 	eq(meta.profile.coins, coins + int(WeeklyGoals.TABLE[WeeklyGoals.Kind.CLEARS][1]))
-	clock[0] = T0 + 86400.0 * 2.0
-	meta.on_stage_cleared(16, 100, 0)
 	clock[0] = T0 + 86400.0 * 3.0
+	meta.on_stage_cleared(16, 100, 0)
+	clock[0] = T0 + 86400.0 * 4.0
 	meta.on_stage_cleared(17, 100, 0)
 	var meta2 := MetaService.new(SAVE, func() -> float: return clock[0])
 	meta2.load_or_new()
-	eq(int(meta2.profile.streak["count"]), 2)   # the T0 -> T0+2d gap restarted it, T0+3d continued
-	eq(str(meta2.profile.weekly["week_key"]), "2027-01-18")   # T0+3d is the next Monday
-	eq(int(meta2.profile.weekly["items"][0]["progress"]), 1)   # new week: only the Monday clear counts
+	eq(int(meta2.profile.streak["count"]), 2)   # the T0 -> T0+3d gap restarted it, T0+4d continued
+	eq(str(meta2.profile.weekly["week_key"]), "2027-01-18")   # T0+4d is in the next week
+	eq(int(meta2.profile.weekly["items"][0]["progress"]), 2)   # new week: the Monday and Tuesday clears
 	check(not bool(meta2.profile.weekly["items"][0]["claimed"]))
 	_cleanup()
 
@@ -131,3 +132,42 @@ func test_bonus_mission_counts_for_weekly() -> void:
 	meta.on_bonus_mission_done()
 	eq(int(meta.profile.weekly["items"][2]["progress"]), 1)
 	_cleanup()
+
+
+func test_rest_day_forgives_one_skipped_day_per_week() -> void:
+	var s := Streak.fresh()
+	Streak.record_clear(s, "2027-01-12")   # Tue
+	Streak.record_clear(s, "2027-01-13")   # Wed
+	check(Streak.record_clear(s, "2027-01-15"), "Thu skipped -> rest day used")
+	eq(int(s["count"]), 3)
+	check(not Streak.shield_ready(s, "2027-01-15"))
+	check(not Streak.record_clear(s, "2027-01-15"), "same day: nothing")
+	Streak.record_clear(s, "2027-01-16")
+	Streak.record_clear(s, "2027-01-18")   # Sun skipped but same week? 18 is Monday -> new week; gap 2
+	eq(int(s["count"]), 5, "next week the rest day is back")
+	var t := Streak.fresh()
+	Streak.record_clear(t, "2027-01-11")
+	Streak.record_clear(t, "2027-01-13")   # rest day (Mon->Wed)
+	Streak.record_clear(t, "2027-01-15")   # second skip in the same week
+	eq(int(t["count"]), 1, "only one rest day per week")
+
+
+func test_rest_day_display_and_long_gap() -> void:
+	var s := Streak.fresh()
+	Streak.record_clear(s, "2027-01-12")
+	Streak.record_clear(s, "2027-01-13")
+	eq(Streak.current(s, "2027-01-15"), 2, "one skipped day still shows the streak")
+	eq(Streak.current(s, "2027-01-16"), 0, "two skipped days end it")
+	Streak.record_clear(s, "2027-01-16")
+	eq(int(s["count"]), 1)
+	var u := Streak.fresh()
+	Streak.record_clear(u, "2027-01-12")
+	Streak.record_clear(u, "2027-01-12")
+	Streak.record_clear(u, "2027-01-10")   # clock rewound
+	eq(int(u["count"]), 1)
+
+
+func test_rest_day_sanitize_old_save() -> void:
+	var s := Streak.sanitize({"count": 4, "last_day": "2027-01-12", "claimed": []})
+	eq(str(s["shield_week"]), "")
+	check(Streak.shield_ready(s, "2027-01-14"))

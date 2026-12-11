@@ -69,7 +69,8 @@ func on_stage_cleared(stage_id: int, score: int, bloom_paths: int, double: bool 
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.CLEAR_STAGES, 1)
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.BLOOM_PATHS, bloom_paths)
 	DailyMissions.add_progress(profile.missions, DailyMissions.Kind.SCORE_TOTAL, maxi(0, score))
-	Streak.record_clear(profile.streak, today())
+	if Streak.record_clear(profile.streak, today()):
+		_streak_saved = true
 	profile.stats["best_streak"] = maxi(int(profile.stats["best_streak"]), int(profile.streak["count"]))
 	profile.stats["longest_path"] = maxi(int(profile.stats["longest_path"]), int(extra.get("longest_path", 0)))
 	profile.stats["max_combo"] = maxi(int(profile.stats["max_combo"]), int(extra.get("max_combo", 0)))
@@ -203,6 +204,7 @@ func claim_mission(index: int) -> Dictionary:
 
 # --- Badges ---------------------------------------------------------------------------------------------------------
 var _new_badges: Array[String] = []
+var _streak_saved := false
 
 
 ## Unlocks every badge whose counter is reached, pays the reward and queues it for the UI (see pop_new_badges).
@@ -214,6 +216,13 @@ func unlock_badges() -> void:
 		for i in int(e[6]):
 			grant_hint("badge")
 		_new_badges.append(id)
+
+
+## True once after a clear that a rest day kept the streak alive (the caller announces it).
+func pop_streak_saved() -> bool:
+	var v := _streak_saved
+	_streak_saved = false
+	return v
 
 
 ## Badge ids unlocked since the last call (the caller announces them), oldest first.

@@ -163,6 +163,9 @@ func _refresh() -> void:
 	_play.text = Loc.t("스테이지 %d 시작") % meta.next_stage()
 	var _lv := LevelLoader.load_stage(maxi(meta.next_stage(), 1))
 	_time_clock.visible = _lv["ok"] and _lv["level"].time_limit > 0
+	# keep the clock right next to the (centered) label instead of at the far left edge
+	var tw := UIKit.font().get_string_size(_play.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
+	_time_clock.position.x = (_play.size.x - tw) * 0.5 - 56.0 - 14.0
 	DailyMissions.ensure_today(meta.profile.missions, meta.today())
 	var claimable := false
 	for it in meta.profile.missions["items"]:

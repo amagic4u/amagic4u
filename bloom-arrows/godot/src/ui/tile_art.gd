@@ -181,6 +181,11 @@ static func _draw_item(ci: CanvasItem, center: Vector2, s: float, color_id: int,
 	var line := _a(ITEM_OUTLINE, alpha)
 	var shine := _a(Color.WHITE, alpha * 0.9)
 	ci.draw_set_transform(center + Vector2(0.0, 0.02) * s, 0.0, Vector2(s, s) * 1.0)
+	var icon := ArtLib.tex("tile_item_%d" % posmod(color_id, 5))
+	if icon != null:   # 3D-render icon; the code-drawn shapes below are the fallback
+		ci.draw_colored_polygon(_ellipse(0.27, 0.07, 0.0, Vector2(0.0, 0.33)), Color(0.2, 0.1, 0.05, 0.22 * alpha))   # soft contact shadow
+		ci.draw_texture_rect(icon, Rect2(-0.37, -0.39, 0.74, 0.74), false, Color(1, 1, 1, alpha))
+		return
 	match posmod(color_id, 5):
 		0:   # seed: plump round seed with a highlight (no point, so it never looks like the leaf)
 			_item_shape(ci, [_ellipse(0.2, 0.26, deg_to_rad(30.0), Vector2.ZERO)], ITEM_FILL, ITEM_OUTLINE, alpha)

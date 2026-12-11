@@ -226,6 +226,11 @@ func _init() -> void:
 			else:
 				gp._on_pause()
 			node = gp
+		"board":
+			var gb := GameScreen.new()
+			gb.ads = ads
+			root.add_child(gb)
+			gb.start(LevelLoader.load_stage(int(OS.get_environment("SHOT_STAGE")) if OS.get_environment("SHOT_STAGE") != "" else 1)["level"], audio, meta)
 		"result", "fail", "timeout":
 			var gs := GameScreen.new()
 			gs.ads = ads

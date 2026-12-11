@@ -279,3 +279,34 @@ func test_shop_texts_fit_their_boxes() -> void:
 		for cat in Cosmetics.CATEGORIES:
 			var c := Loc.t(Cosmetics.CATEGORY_NAMES[cat])
 			check(f.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x <= PopupStyle.INNER_W, c)
+
+
+func test_shop_scrolls_by_dragging_anywhere_and_a_drag_does_not_buy() -> void:
+	var gs := _garden(2000)
+	gs._show_shop()
+	var shop: CosmeticShop = gs._shop
+	var sc: ScrollContainer = shop.find_child("ShopScroll", true, false)
+	var start := sc.get_global_rect().position + Vector2(300, 200)
+	var down := InputEventScreenTouch.new()
+	down.pressed = true
+	down.position = start
+	shop._input(down)
+	var drag := InputEventScreenDrag.new()
+	drag.position = start + Vector2(0, -60)
+	drag.relative = Vector2(0, -60)
+	shop._input(drag)
+	check(sc.scroll_vertical > 0 or sc.get_v_scroll_bar().max_value <= sc.size.y, "dragging scrolls the list")
+	var buy := shop.find_child("Btn_plank_moss", true, false) as Button
+	var before: int = gs.meta.profile.coins
+	buy.pressed.emit()
+	eq(gs.meta.profile.coins, before, "a release after a drag does not buy")
+	var up := InputEventScreenTouch.new()
+	up.pressed = false
+	shop._input(up)
+	var down2 := InputEventScreenTouch.new()
+	down2.pressed = true
+	down2.position = start
+	shop._input(down2)
+	buy.pressed.emit()
+	check(gs.meta.profile.coins < before, "a plain tap still buys")
+	gs.free()

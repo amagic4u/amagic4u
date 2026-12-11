@@ -15,6 +15,10 @@ var _meta: MetaService
 var _coins: Label
 var _scroll: ScrollContainer
 var _list: VBoxContainer
+var _dragged := false      # true once a finger moved far enough to scroll: the release must not press a button
+var _drag_from := Vector2.ZERO
+var _touch_seen := false
+const DRAG_SLOP := 12.0
 
 
 func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
@@ -48,6 +52,43 @@ func setup(meta: MetaService, view_h: float, lay: Dictionary) -> void:
 	_list.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_list)
 	_rebuild()
+
+
+## Drag-to-scroll that works from anywhere in the list (on buttons, swatches and empty space too), not only on text.
+## Buttons and other children consume touches, so the ScrollContainer alone never sees a drag that starts on them.
+func _input(event: InputEvent) -> void:
+	if _scroll == null:
+		return
+	var area := _scroll.get_global_rect()
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_touch_seen = true
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_dragged = false
+			_drag_from = event.position
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_dragged = false
+		_drag_from = event.position
+		return
+	var rel := Vector2.ZERO
+	var pos := Vector2.ZERO
+	if event is InputEventScreenDrag:
+		rel = event.relative
+		pos = event.position
+	elif event is InputEventMouseMotion and not _touch_seen and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		rel = event.relative
+		pos = event.position
+	else:
+		return
+	if not _dragged and not area.has_point(_drag_from):
+		return
+	if not _dragged and pos.distance_to(_drag_from) < DRAG_SLOP:
+		return
+	_dragged = true
+	_scroll.scroll_vertical -= int(rel.y)
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()   # the built-in drag must not scroll a second time
 
 
 ## Rebuilds the rows (keeps the scroll position) after a purchase or a change of the equipped item.
@@ -95,6 +136,8 @@ func _row(it: Dictionary) -> Control:
 	b.position = Vector2(PopupStyle.INNER_W - BTN.x - 4.0, 6)
 	b.disabled = on or (not owned and not _meta.can_afford(int(it["price"])))
 	b.pressed.connect(func():
+		if _dragged:   # the finger scrolled the list; it did not tap the button
+			return
 		if not owned:
 			if not _meta.buy_cosmetic(id):
 				return

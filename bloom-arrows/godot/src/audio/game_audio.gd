@@ -55,14 +55,13 @@ func debug_play(which: String) -> AudioStream:
 	var stream: AudioStream
 	var from := 0.0
 	match which:
-		"A", "A0":
+		"T0":
+			stream = Music.get_stream("trellis")
+		"T1":
+			stream = Music.get_stream("trellis")
+			from = 42.0   # just before the loop seam (47.05 s)
+		"S":
 			stream = Music.get_stream("sunbeams")
-		"A3":
-			stream = Music.get_stream("sunbeams")
-			from = 3.0
-		"A4":
-			stream = Music.get_stream("sunbeams")
-			from = 4.2
 		"B":
 			stream = Music.get_stream("marbles")
 		_:

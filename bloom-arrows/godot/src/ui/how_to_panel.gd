@@ -58,7 +58,7 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	holder.add_child(note)
 	var abc: Array[Button] = []
 	for i in 5:
-		var which: String = ["A0", "A3", "A4", "B", "C"][i]
+		var which: String = ["T0", "T1", "S", "B", "C"][i]
 		var b := UIKit.button(which, Vector2(80, 64), Palette.PAPER, Palette.INK, 28)
 		b.position = Vector2((rect.size.x - 5.0 * 80.0 - 4.0 * 12.0) / 2.0 + i * 92.0, 346)
 		b.visible = false

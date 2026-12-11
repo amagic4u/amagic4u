@@ -1,15 +1,15 @@
 extends TestCase
-## Imported BGM routing: home/garden/result ("calm") -> sunbeams, in-game ("garden") -> marbles, synth fallback otherwise.
+## Imported BGM routing: home/garden/result ("calm") -> trellis, in-game ("garden") -> marbles, synth fallback otherwise.
 
 
 func test_resolve_routes_imported_tracks() -> void:
-	eq(Music.resolve("calm"), "sunbeams", "menus use the imported sunbeams loop")
+	eq(Music.resolve("calm"), "trellis", "menus use the imported trellis loop")
 	eq(Music.resolve("garden"), "marbles", "gameplay keeps the marbles loop")
 	eq(Music.resolve("something_else"), "something_else")
 
 
 func test_imported_streams_loop() -> void:
-	for n in ["sunbeams", "marbles"]:
+	for n in ["trellis", "sunbeams", "marbles"]:
 		var s := Music.get_stream(n)
 		check(s is AudioStreamWAV, n + " loads as a pre-decoded WAV stream")
 		var w := s as AudioStreamWAV
@@ -20,5 +20,5 @@ func test_imported_streams_loop() -> void:
 
 
 func test_track_gain_defined() -> void:
-	for n in ["sunbeams", "marbles", "garden", "calm"]:
+	for n in ["trellis", "sunbeams", "marbles", "garden", "calm"]:
 		check(Music.gain_for(n) > 0.0 and Music.gain_for(n) <= 1.0, n)

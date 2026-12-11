@@ -35,17 +35,20 @@ const FILE_TRACKS := {
 	# Pre-decoded WAV (imported as QOA) with sample-exact loop points: no Ogg seek/decode at the loop restart.
 	"marbles": {"path": "res://assets/audio/bgm_marbles.wav", "loop_offset": 10.385, "length_frames": 1126453},
 	"sunbeams": {"path": "res://assets/audio/bgm_sunbeams.wav", "loop_offset": 2.5, "length_frames": 1874250},   # 96 BPM, 16-bar loop
+	"trellis": {"path": "res://assets/audio/bgm_trellis.wav", "loop_offset": 17.376, "length_frames": 2074953},   # 97 BPM, 7-bar intro + 12-bar loop
 }
 # Per-track playback gain (linear) so every track sits at about -21 LUFS in game; SFX stay on top.
-const TRACK_GAIN := {"marbles": 0.71, "sunbeams": 0.71, "garden": 0.51, "calm": 0.40}
+const TRACK_GAIN := {"marbles": 0.71, "sunbeams": 0.71, "trellis": 0.71, "garden": 0.51, "calm": 0.40}
 
 
 ## "garden" (in-game) prefers the imported file when it is present, otherwise falls back to the synth track.
 static func resolve(name: String) -> String:
 	if name == "garden" and ResourceLoader.exists(FILE_TRACKS["marbles"]["path"]):
 		return "marbles"
+	if name == "calm" and ResourceLoader.exists(FILE_TRACKS["trellis"]["path"]):
+		return "trellis"   # home, garden and result screens
 	if name == "calm" and ResourceLoader.exists(FILE_TRACKS["sunbeams"]["path"]):
-		return "sunbeams"   # home, garden and result screens
+		return "sunbeams"
 	return name
 
 

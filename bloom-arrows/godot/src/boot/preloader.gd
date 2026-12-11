@@ -3,7 +3,7 @@ extends RefCounted
 ## Loads every illustration and music file on background threads so the first screen never stalls.
 ## Poll once per frame: poll() returns 0..1 progress. Failed files are skipped (ArtLib falls back to code graphics).
 
-const AUDIO := ["res://assets/audio/bgm_sunbeams.wav", "res://assets/audio/bgm_marbles.wav"]
+const AUDIO := ["res://assets/audio/bgm_trellis.wav", "res://assets/audio/bgm_sunbeams.wav", "res://assets/audio/bgm_marbles.wav"]
 
 ## Keeps loaded resources alive for the whole run.
 static var held: Array = []

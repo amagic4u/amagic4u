@@ -5,7 +5,7 @@ extends RefCounted
 
 const TEST_REWARDED_UNIT := "ca-app-pub-3940256099942544/5224354917"   # Google's published sample rewarded unit
 ## Paste the real rewarded unit id here ("ca-app-pub-4454559507961854/..."); empty keeps the sample unit.
-const REWARDED_UNIT := ""
+const REWARDED_UNIT := "ca-app-pub-4454559507961854/4769011173"
 
 
 static func rewarded_unit(debug_build: bool = OS.is_debug_build()) -> String:

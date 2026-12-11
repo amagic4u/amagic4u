@@ -27,11 +27,13 @@ func status(placement: int) -> Dictionary:
 
 
 ## Shows the ad. `on_reward` runs only if the player earned it. `record` is false when the reward code records it itself.
-func request(placement: int, attempt_id: String, on_reward: Callable, record: bool = true) -> void:
+func request(placement: int, attempt_id: String, on_reward: Callable, record: bool = true, on_fail: Callable = Callable()) -> void:
 	if not can_offer(placement, attempt_id):
 		return
 	provider.show_ad(placement, func(rewarded: bool) -> void:
 		if not rewarded:
+			if on_fail.is_valid():
+				on_fail.call()
 			return
 		if record:
 			meta.ad_policy.record_watched(placement, attempt_id)

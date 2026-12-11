@@ -113,3 +113,37 @@ func test_unit_id_is_always_the_sample_in_debug_or_when_unset() -> void:
 
 func test_plugin_absent_in_headless_tests() -> void:
 	check(not AdmobRewardedAds.plugin_present())
+
+
+func test_ad_is_kept_alive_while_showing() -> void:
+	var l := FakeLoader.new()
+	var ad := FakeAd.new()
+	ad.hold = true
+	l.ad = ad
+	var a := _make(l)
+	a.begin_loading()
+	l.ad = null
+	var ref: WeakRef = weakref(ad)
+	ad = null
+	var got := []
+	a.show_ad(0, func(ok): got.append(ok))
+	check(ref.get_ref() != null, "provider holds the ad until it closes")
+	ref.get_ref().dismiss()
+	eq(got, [true])
+
+
+func test_dismiss_before_reward_still_pays() -> void:
+	var l := FakeLoader.new()
+	var ad := FakeAd.new()
+	ad.hold = true
+	l.ad = ad
+	var a := _make(l)
+	a.delay_runner = func(_sec, _cb): pass   # the grace timer never fires in this synchronous test
+	a.begin_loading()
+	var got := []
+	a.show_ad(0, func(ok): got.append(ok))
+	ad.full_screen_content_callback.on_ad_dismissed_full_screen_content.call()   # dismiss first ...
+	eq(got, [], "decision waits for a late reward signal")
+	check(not a.is_ready(0), "still locked during the grace period")
+	ad._listener.on_user_earned_reward.call(null)                                  # ... reward arrives after
+	eq(got, [true], "late reward still pays, once")

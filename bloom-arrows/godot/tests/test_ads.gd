@@ -84,3 +84,16 @@ func test_daily_box_cap() -> void:
 	var g := AdGate.new(m, p)
 	g.request(AdPolicy.Placement.DAILY_BOX, "", func(): pass)
 	check(not g.can_offer(AdPolicy.Placement.DAILY_BOX), "cooldown after one box")
+
+
+func test_on_fail_only_when_not_rewarded() -> void:
+	var p := FakeAds.new()
+	var g := AdGate.new(_meta(20), p)
+	var rewarded := []
+	var failed := []
+	p.earn = false
+	g.request(AdPolicy.Placement.HINT, "a", func(): rewarded.append(1), true, func(): failed.append(1))
+	eq([rewarded.size(), failed.size()], [0, 1], "closed early -> on_fail only")
+	p.earn = true
+	g.request(AdPolicy.Placement.HINT, "b", func(): rewarded.append(1), true, func(): failed.append(1))
+	eq([rewarded.size(), failed.size()], [1, 1], "earned -> reward only")

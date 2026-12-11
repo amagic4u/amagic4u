@@ -4,6 +4,8 @@ extends RewardedAds
 ## One preloaded ad is kept ready; after it is shown (or fails to show) the next one loads with a growing delay.
 ## `on_done(rewarded)` is called exactly once per show_ad(): true only if the reward callback fired before the ad closed.
 
+const DISMISS_GRACE := 0.5      # seconds to wait for a late reward signal after the ad closes
+const SHOW_TIMEOUT := 300.0      # seconds; safety release if the plugin never reports
 const RETRY_DELAYS := [5.0, 15.0, 45.0, 120.0]   # seconds, last value repeats
 
 var host: Node                         # needs a SceneTree for retry timers (Main)
@@ -12,7 +14,10 @@ var unit_id := AdConfig.rewarded_unit()
 var loader_factory: Callable = func() -> Object: return RewardedAdLoader.new()
 var request_factory: Callable = func() -> Object: return AdRequest.new()
 
+## Test seam: replaces the SceneTree timer, called as delay_runner(seconds, callback).
+var delay_runner: Callable
 var _ad: Object = null
+var _showing_ad: Object = null
 var _loading := false
 var _showing := false
 var _failures := 0
@@ -69,21 +74,47 @@ func show_ad(_placement: int, on_done: Callable) -> void:
 	var ad := _ad
 	_ad = null
 	_showing = true
-	var state := {"rewarded": false, "done": false}
-	var finish := func() -> void:
+	_showing_ad = ad   # strong reference until the ad closes: the plugin only connects signals to it, it would be freed otherwise
+	var state := {"rewarded": false, "done": false, "dismissed": false}
+	var complete := func() -> void:
 		if state["done"]:
 			return
 		state["done"] = true
 		_showing = false
+		_showing_ad = null
+		Trace.mark("ad done rewarded=%s" % state["rewarded"])
 		_load()
 		on_done.call(state["rewarded"])
+	# The native dismiss signal can arrive just before the earned-reward signal: wait briefly before deciding.
+	var finish := func() -> void:
+		Trace.mark("ad dismissed rewarded=%s" % state["rewarded"])
+		state["dismissed"] = true
+		if state["rewarded"] or not _delay(DISMISS_GRACE, complete):
+			complete.call()
 	ad.full_screen_content_callback.on_ad_dismissed_full_screen_content = finish
 	ad.full_screen_content_callback.on_ad_failed_to_show_full_screen_content = func(_err) -> void:
 		state["rewarded"] = false
-		finish.call()
+		complete.call()
 	var listener := OnUserEarnedRewardListener.new()
-	listener.on_user_earned_reward = func(_item) -> void: state["rewarded"] = true
+	listener.on_user_earned_reward = func(_item) -> void:
+		Trace.mark("ad earned")
+		state["rewarded"] = true
+		if state["dismissed"]:
+			complete.call()   # reward arrived after the close: settle now instead of waiting out the grace timer
+	_delay(SHOW_TIMEOUT, complete)   # never stay locked if no signal ever arrives
+	Trace.mark("ad show")
 	ad.show(listener)
+
+
+## Runs `cb` after `seconds`; false when there is no way to wait (no tree), so callers act immediately.
+func _delay(seconds: float, cb: Callable) -> bool:
+	if delay_runner.is_valid():
+		delay_runner.call(seconds, cb)
+		return true
+	if host == null or not host.is_inside_tree():
+		return false
+	host.get_tree().create_timer(seconds).timeout.connect(cb)
+	return true
 
 
 func _load() -> void:

@@ -602,7 +602,7 @@ func _show_hint_shop() -> void:
 				if meta.grant_hint_from_ad():
 					audio.play("star")
 				_refresh_hint_button()
-				_resume()))
+				_resume(), true, _ad_missed))
 		ov.add_child(ad_btn)
 		y += 102.0
 	var buy := UIKit.button(Loc.t("코인 %d  힌트 +1") % MetaService.HINT_PRICE, Vector2(480, 92), Palette.PAPER, Palette.INK, 32)
@@ -725,6 +725,20 @@ static func _reason_text(v: int) -> String:
 			return Loc.t("이어진 칸만 연결돼요")
 		_:
 			return Loc.t("다시 해 보세요")
+
+
+## The ad closed before the reward point: say so on top of whatever popup is open.
+func _ad_missed() -> void:
+	var l := UIKit.label(Loc.t("광고를 끝까지 보면 보상을 받아요"), 30, Palette.PAPER)
+	l.add_theme_color_override("font_outline_color", Palette.INK)
+	l.add_theme_constant_override("outline_size", 10)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(520, 44)
+	l.position = Vector2(100, 150.0 + _by)
+	l.z_index = 100
+	add_child(l)
+	UIKit.fit(l, 30)
+	get_tree().create_timer(3.0).timeout.connect(l.queue_free)
 
 
 func _show_toast(text: String, color: Color, size_px: int) -> void:
@@ -886,11 +900,11 @@ func _show_result(cleared: bool) -> void:
 						rw_label.text = Loc.t("코인 +%d    씨앗 +%d") % [_reward["coins"], _reward["seeds"]]
 						UIKit.fit(rw_label, Metrics.FONT_SMALL)
 					audio.play("star")
-					ad_btn.queue_free()))
+					ad_btn.queue_free(), true, _ad_missed))
 		else:
 			ad_btn.pressed.connect(func():
 				ads.request(AdPolicy.Placement.REVIVE_MOVES, _attempt_id, func():
-					_revive()))
+					_revive(), true, _ad_missed))
 	if coin_price > 0:
 		var ct := Loc.t("코인 %d · 시간 +%d초 이어하기") % [coin_price, int(TimeLimit.REVIVE_SECONDS)] if session.timed_out \
 			else Loc.t("코인 %d · 이동 +%d 이어하기") % [coin_price, REVIVE_MOVES]

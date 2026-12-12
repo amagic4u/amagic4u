@@ -430,3 +430,21 @@ func test_night_background_keeps_its_painted_moon() -> void:
 	check(not ys2._ambience.painted_moon, "other backgrounds get the drawn moon at night")
 	ys2.exit_view()
 	ys2.queue_free()
+
+
+func test_shooting_star_stays_high_in_the_sky() -> void:
+	var a := YardAmbience.new()
+	a.setup(Vector2(720, 1280))
+	TestCase.tree.root.add_child(a)
+	a.set_env(YardSky.Season.SUMMER, YardSky.Phase.NIGHT, false)
+	var lowest := 0.0
+	var seen := 0
+	for k in 3000:
+		a.step(0.05)
+		if a._met_t >= 0.0:
+			var head: Vector2 = a._met_from + Vector2(-0.96, 0.28).normalized() * 720.0 * 0.4 * (a._met_t / YardAmbience.METEOR_SECS)
+			lowest = maxf(lowest, head.y)
+			seen += 1
+	check(seen > 0, "meteors appear")
+	check(lowest < 1280.0 * 0.15, "the meteor never gets near the yard (lowest y %.0f)" % lowest)
+	a.queue_free()

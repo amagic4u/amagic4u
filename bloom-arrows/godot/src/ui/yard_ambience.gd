@@ -15,6 +15,7 @@ class _P:
 	var wait := 0.0
 
 ## Where the night backdrop paints its moon: x, y (share of the screen) and radius (share of the width).
+const METEOR_SECS := 1.1
 const PAINTED_MOON := Vector3(0.858, 0.056, 0.074)
 const BUTTERFLY_COLORS := [Color("E69F00"), Color("56B4E9"), Color("F4A6B7"), Color("FFD35A")]
 
@@ -204,14 +205,14 @@ func _shower_near() -> bool:
 func _step_meteor(dt: float) -> void:
 	if _met_t >= 0.0:
 		_met_t += dt
-		if _met_t > 0.8:
+		if _met_t > METEOR_SECS:
 			_met_t = -1.0
 			_met_wait = 5.0 + _rng.randf() * 5.0
 		return
 	_met_wait -= dt
 	if _met_wait <= 0.0:
 		_met_t = 0.0
-		_met_from = Vector2(size.x * (0.35 + _rng.randf() * 0.6), size.y * (0.03 + _rng.randf() * 0.14))
+		_met_from = Vector2(size.x * (0.4 + _rng.randf() * 0.55), size.y * (0.015 + _rng.randf() * 0.045))   # high in the sky
 
 
 func _draw() -> void:
@@ -402,13 +403,15 @@ func _draw_snow_cover() -> void:
 
 
 func _draw_meteor() -> void:
-	var dir := Vector2(-0.8, 0.45).normalized()
-	var head := _met_from + dir * 760.0 * _met_t
-	var fade := 1.0 - _met_t / 0.8
+	# a far-away streak: short, shallow and faint, always well above the horizon
+	var dir := Vector2(-0.96, 0.28).normalized()
+	var head := _met_from + dir * size.x * 0.4 * (_met_t / METEOR_SECS)
+	var fade := sin(PI * clampf(_met_t / METEOR_SECS, 0.0, 1.0))
+	var tail := size.x * 0.07
 	for k in 4:
 		var f := float(k) / 4.0
-		draw_line(head - dir * 70.0 * f, head - dir * 70.0 * (f + 0.25), Color(1, 1, 0.9, 0.9 * fade * (1.0 - f)), 3.5 - 2.0 * f)
-	draw_circle(head, 3.5, Color(1, 1, 0.95, fade))
+		draw_line(head - dir * tail * f, head - dir * tail * (f + 0.25), Color(1, 1, 0.92, 0.6 * fade * (1.0 - f)), 2.4 - 1.4 * f)
+	draw_circle(head, 2.2, Color(1, 1, 0.95, 0.8 * fade))
 
 
 func _leaf(c: Vector2, ang: float, r: float) -> PackedVector2Array:

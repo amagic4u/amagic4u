@@ -461,5 +461,10 @@
 	"겨울": "Winter",
 	"낮": "Day",
 	"밤": "Night",
-	"길게 누르면 계절, 두 번 누르면 낮/밤": "Hold to change the season, tap twice for day / night"
+	"길게 누르면 계절, 두 번 누르면 낮/밤": "Hold to change the season, tap twice for day / night",
+	"전구 줄": "String lights",
+	"눈사람": "Snowman",
+	"모닥불": "Campfire",
+	"단풍나무": "Maple tree",
+	"크리스마스 트리": "Christmas tree"
 }

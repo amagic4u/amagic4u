@@ -46,7 +46,16 @@ const ITEMS := [
 	{"id": "tree", "name": "나무", "price": 600, "max": 3, "cozy": 6},
 	{"id": "fountain", "name": "분수", "price": 900, "max": 1, "cozy": 10},
 	{"id": "windmill", "name": "풍차", "price": 1200, "max": 1, "cozy": 12},
+	# seasonal / night pieces
+	{"id": "string_lights", "name": "전구 줄", "price": 150, "max": 4, "cozy": 2},
+	{"id": "snowman", "name": "눈사람", "price": 350, "max": 2, "cozy": 4},
+	{"id": "campfire", "name": "모닥불", "price": 300, "max": 2, "cozy": 5},
+	{"id": "maple", "name": "단풍나무", "price": 600, "max": 3, "cozy": 6},
+	{"id": "xmas_tree", "name": "크리스마스 트리", "price": 700, "max": 2, "cozy": 8},
 ]
+
+## Pieces that give off light at night (full view): id -> height of the glow above the base, in picture pixels.
+const LIGHT_AT := {"lantern": 86.0, "campfire": 26.0, "string_lights": 52.0, "xmas_tree": 110.0}
 
 ## Coziness milestones: id = needed score; one-time rewards.
 const MILESTONES := [

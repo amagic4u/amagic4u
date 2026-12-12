@@ -219,3 +219,21 @@ func test_default_season_follows_the_background() -> void:
 	eq(ys._view_phase, YardSky.Phase.NIGHT, "night background at noon is still night")
 	ys.exit_view()
 	ys.queue_free()
+
+
+func test_seasonal_pieces() -> void:
+	for id in ["string_lights", "snowman", "campfire", "maple", "xmas_tree"]:
+		check(Yard.known(id), "%s is in the catalogue" % id)
+		check(YardArt.SIZES.has(id), "%s has a size" % id)
+		check(Yard.is_rotatable(id) and Yard.is_turnable(id), "%s tilts and turns like the other standing pieces" % id)
+	for id in Yard.LIGHT_AT:
+		check(Yard.known(id), "glowing piece %s exists" % id)
+	var m := _meta()
+	for id in ["campfire", "xmas_tree", "string_lights", "snowman", "maple"]:
+		check(m.yard_buy_item(id), "buy %s" % id)
+		check(m.yard_place(id) >= 0, "place %s" % id)
+	var ys := _screen(m)
+	ys.enter_view({"hour": 22})
+	eq(ys._ambience.lights.size(), 3, "campfire, Christmas tree and string lights glow")
+	ys.exit_view()
+	ys.queue_free()

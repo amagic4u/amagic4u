@@ -655,9 +655,9 @@ func in_view() -> bool:
 func _lantern_lights() -> Array:
 	var out: Array = []
 	for e in layout():
-		if str(e["id"]) == "lantern":
+		if Yard.LIGHT_AT.has(str(e["id"])):   # lanterns, campfires, string lights and the Christmas tree glow at night
 			var sc := Yard.depth_scale(float(e["y"]))
-			out.append(Vector2(float(_lay["ox"]), 0.0) + _field.position + Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h - 86.0 * sc))
+			out.append(Vector2(float(_lay["ox"]), 0.0) + _field.position + Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h - float(Yard.LIGHT_AT[str(e["id"])]) * sc))
 	return out
 
 

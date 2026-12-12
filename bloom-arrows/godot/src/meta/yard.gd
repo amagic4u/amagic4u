@@ -1,9 +1,10 @@
 class_name Yard
 extends RefCounted
-## "내 뜰": a decoration space apart from the merge garden. Plots (backdrops) and items are bought with coins, then placed
-## freely; every plot keeps its own layout. Coziness (sum of item scores) pays a daily visitor gift and one-time
-## milestones. All prices, scores and rewards are [추정]; to add content append one row to PLOTS/ITEMS.
-## State: {plot, plots: [bought ids], items: [bought ids], layouts: {plot_id: [{id, x, y}]}, day, claimed: [milestone ids]}
+## "내 뜰": a decoration space apart from the merge garden. The backdrop is the equipped garden background of the style
+## shop (Cosmetics.BG, bought only there); every background keeps its own layout, keyed by its cosmetic id. Items are bought
+## with coins, then placed freely. Coziness (sum of item scores) pays a daily visitor gift and one-time milestones.
+## All prices, scores and rewards are [추정]; to add content append one row to ITEMS.
+## State: {items: [bought ids], layouts: {bg_id: [{id, x, y}]}, day, claimed: [milestone ids]}
 
 const MAX_PLACED := 24
 const FLOWER_MAX := 3          # copies of each reached flower level
@@ -12,12 +13,8 @@ const GIFT_PER_COZY := 2
 const GIFT_CAP := 200
 const GIFT_SEED_AT := 30
 
-## id, name (Korean source key), price, backdrop art name ("" = painted default garden)
-const PLOTS := [
-	{"id": "plot_small", "name": "작은 뜰", "price": 0, "art": "bg_full"},
-	{"id": "plot_day", "name": "맑은 낮 정원", "price": 900, "art": "showcase_bg_day"},
-	{"id": "plot_gold", "name": "황금빛 노을 정원", "price": 1400, "art": "showcase_bg_gold"},
-]
+## Saves from before the backgrounds were merged used these plot ids; they map onto the cosmetic background ids.
+const LEGACY_PLOTS := {"plot_small": "bg_default", "plot_day": "bg_day", "plot_gold": "bg_gold"}
 
 ## id, name, price, max copies, coziness
 const ITEMS := [
@@ -45,14 +42,12 @@ const MILESTONES := [
 
 
 static func fresh() -> Dictionary:
-	return {"plot": "plot_small", "plots": [], "items": [], "layouts": {}, "day": "", "claimed": []}
+	return {"items": [], "layouts": {}, "day": "", "claimed": []}
 
 
-static func plot(id: String) -> Dictionary:
-	for p in PLOTS:
-		if p["id"] == id:
-			return p
-	return {}
+## Layout key = a garden background cosmetic id.
+static func is_plot(id: String) -> bool:
+	return str(Cosmetics.get_item(id).get("cat", "")) == Cosmetics.BG
 
 
 static func item(id: String) -> Dictionary:
@@ -85,11 +80,6 @@ static func max_copies(id: String) -> int:
 
 static func cozy_of(id: String) -> int:
 	return level_of(id) * 2 if is_flower(id) else int(item(id).get("cozy", 0))
-
-
-static func owns_plot(st: Dictionary, id: String) -> bool:
-	var p := plot(id)
-	return not p.is_empty() and (int(p["price"]) == 0 or (st["plots"] as Array).has(id))
 
 
 static func owns_item(st: Dictionary, id: String, best_level: int) -> bool:
@@ -185,28 +175,36 @@ static func milestone_ready(st: Dictionary, m: Dictionary) -> bool:
 	return best_cozy(st) >= int(m["id"]) and not (st["claimed"] as Array).has(int(m["id"]))
 
 
+## Backgrounds an old save had bought through the removed "뜰 바꾸기" shop: they become owned cosmetics so nothing is lost.
+static func legacy_owned(raw: Variant) -> Array:
+	var out: Array = []
+	if typeof(raw) == TYPE_DICTIONARY and typeof(raw.get("plots")) == TYPE_ARRAY:
+		for id in raw["plots"]:
+			var bg: String = LEGACY_PLOTS.get(str(id), "")
+			if bg != "" and int(Cosmetics.get_item(bg).get("price", 0)) > 0 and not out.has(bg):
+				out.append(bg)
+	return out
+
+
 static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 	var st := fresh()
 	if typeof(raw) != TYPE_DICTIONARY:
 		return st
-	for id in raw.get("plots", []) if typeof(raw.get("plots")) == TYPE_ARRAY else []:
-		var p := plot(str(id))
-		if not p.is_empty() and int(p["price"]) > 0 and not st["plots"].has(p["id"]):
-			st["plots"].append(p["id"])
 	for id in raw.get("items", []) if typeof(raw.get("items")) == TYPE_ARRAY else []:
 		var it := item(str(id))
 		if not it.is_empty() and not st["items"].has(it["id"]):
 			st["items"].append(it["id"])
-	if not plot(str(raw.get("plot", ""))).is_empty() and owns_plot(st, str(raw.get("plot", ""))):
-		st["plot"] = str(raw["plot"])
 	var lay: Variant = raw.get("layouts")
 	if typeof(lay) == TYPE_DICTIONARY:
-		for pid in lay:
-			if plot(str(pid)).is_empty() or typeof(lay[pid]) != TYPE_ARRAY:
+		var keys: Array = lay.keys()
+		keys.sort_custom(func(a, b) -> bool: return LEGACY_PLOTS.has(str(a)) and not LEGACY_PLOTS.has(str(b)))   # legacy first, new keys win
+		for raw_pid in keys:
+			var pid := str(LEGACY_PLOTS.get(str(raw_pid), str(raw_pid)))
+			if not is_plot(pid) or typeof(lay[raw_pid]) != TYPE_ARRAY:
 				continue
 			var out: Array = []
 			var counts := {}
-			for e in lay[pid]:
+			for e in lay[raw_pid]:
 				if typeof(e) != TYPE_DICTIONARY or out.size() >= MAX_PLACED:
 					continue
 				var id := str(e.get("id", ""))
@@ -214,7 +212,7 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 					continue
 				counts[id] = int(counts.get(id, 0)) + 1
 				out.append({"id": id, "x": clampf(float(e.get("x", 0.5)), 0.0, 1.0), "y": clampf(float(e.get("y", 0.5)), 0.0, 1.0)})
-			st["layouts"][str(pid)] = out
+			st["layouts"][pid] = out
 	st["day"] = str(raw.get("day", ""))
 	var cl: Variant = raw.get("claimed")
 	if typeof(cl) == TYPE_ARRAY:

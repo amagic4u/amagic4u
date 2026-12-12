@@ -21,7 +21,7 @@ func test_catalogue_is_sane() -> void:
 		check(not ids.has(it["id"]), "unique item id %s" % it["id"])
 		ids[it["id"]] = true
 		check(int(it["price"]) > 0 and int(it["max"]) >= 1 and int(it["cozy"]) >= 1, "%s has positive numbers" % it["id"])
-	check(int(Yard.plot("plot_small")["price"]) == 0, "first plot is free")
+	check(Yard.is_plot("bg_default") and Yard.is_plot("bg_gold") and not Yard.is_plot("bench"), "plot keys are garden backgrounds")
 	check(Yard.known("flower_3") and not Yard.known("flower_x") and not Yard.known("nothing"), "known ids")
 
 
@@ -56,11 +56,15 @@ func test_total_cap_and_per_plot_layouts() -> void:
 			if m.yard_place("flower_%d" % lv) >= 0:
 				n += 1
 	check(n == Yard.MAX_PLACED, "layout capped at %d (got %d)" % [Yard.MAX_PLACED, n])
-	check(m.yard_buy_plot("plot_day") and m.yard_set_plot("plot_day"), "buy and switch plot")
+	check(not m.yard_set_plot("bg_day"), "an unbought background cannot be chosen")
+	check(m.buy_cosmetic("bg_day") and m.yard_set_plot("bg_day") and m.yard_plot() == "bg_day", "buy in the style shop and switch")
 	check(m.yard_cozy() == 0, "new plot starts empty")
 	check(m.yard_place("flower_2") >= 0, "place on the new plot")
-	check(m.yard_set_plot("plot_small") and m.yard_cozy() > 2, "old plot keeps its layout")
-	check(not m.yard_set_plot("plot_gold"), "cannot switch to an unowned plot")
+	check(m.yard_set_plot("bg_default") and m.yard_cozy() > 2, "old plot keeps its layout")
+	check(not m.yard_set_plot("bg_gold"), "cannot switch to an unowned plot")
+	check(m.yard_owned_plots() == ["bg_default", "bg_day"], "owned list: default + bought only")
+	m.equip("bg_day")
+	check(m.yard_plot() == "bg_day", "style-shop equip drives the yard")
 
 
 func test_move_remove_front() -> void:
@@ -68,11 +72,11 @@ func test_move_remove_front() -> void:
 	m.yard_buy_item("fence")
 	var a := m.yard_place("fence")
 	check(m.yard_move(a, 2.0, -1.0), "move clamps")
-	var e: Dictionary = Yard.layout(m.profile.yard, "plot_small")[a]
+	var e: Dictionary = Yard.layout(m.profile.yard, "bg_default")[a]
 	check(e["x"] == 1.0 and e["y"] == 0.0, "clamped to the field")
 	m.yard_place("fence")
-	check(Yard.bring_front(m.profile.yard, "plot_small", 0) == 1, "moved to the end")
-	check(m.yard_remove(0) and Yard.layout(m.profile.yard, "plot_small").size() == 1, "remove")
+	check(Yard.bring_front(m.profile.yard, "bg_default", 0) == 1, "moved to the end")
+	check(m.yard_remove(0) and Yard.layout(m.profile.yard, "bg_default").size() == 1, "remove")
 	check(not m.yard_remove(5) and not m.yard_move(5, 0.1, 0.1), "bad index is ignored")
 
 
@@ -102,8 +106,8 @@ func test_milestones_once_and_follow_best_plot() -> void:
 	check(not m.yard_claim_milestone(10)["ok"], "only once")
 	check(m.yard_claim_milestone(25)["ok"], "25 reached")
 	check(not m.yard_claim_milestone(50)["ok"], "50 not reached")
-	m.yard_buy_plot("plot_day")
-	m.yard_set_plot("plot_day")
+	m.buy_cosmetic("bg_day")
+	m.yard_set_plot("bg_day")
 	check(Yard.best_cozy(m.profile.yard) == 30, "empty plot does not lower progress")
 
 
@@ -111,21 +115,22 @@ func test_sanitize_and_roundtrip() -> void:
 	var m := _meta()
 	m.yard_buy_item("tree")
 	m.yard_place("tree")
-	m.yard_buy_plot("plot_gold")
+	m.buy_cosmetic("bg_gold")
 	m.save()
 	var m2 := MetaService.new(SAVE, func() -> float: return _now)
 	m2.load_or_new()
-	check(m2.profile.yard["items"].has("tree") and Yard.layout(m2.profile.yard, "plot_small").size() == 1, "roundtrip")
-	check(Yard.owns_plot(m2.profile.yard, "plot_gold"), "plot persisted")
+	check(m2.profile.yard["items"].has("tree") and Yard.layout(m2.profile.yard, "bg_default").size() == 1, "roundtrip")
+	check(m2.is_owned("bg_gold"), "background persisted")
 	var bad := Yard.sanitize({"plot": "plot_gold", "plots": ["plot_day", "zzz"], "items": ["bench", "nope"],
 		"layouts": {"plot_small": [{"id": "bench", "x": 9, "y": -4}, {"id": "bench"}, {"id": "bench"}, {"id": "fountain"}, 5], "zzz": []},
 		"claimed": [10, 999], "day": 7}, 5)
-	check(bad["plot"] == "plot_gold" or bad["plot"] == "plot_small", "plot is valid")
-	check(not bad["plots"].has("zzz") and not bad["items"].has("nope"), "unknown ids dropped")
-	var l: Array = bad["layouts"]["plot_small"]
-	check(l.size() == 2 and l[0]["x"] == 1.0 and l[0]["y"] == 0.0, "bench max 2, unowned fountain dropped, clamped")
+	check(not bad["items"].has("nope"), "unknown ids dropped")
+	check(not bad["layouts"].has("zzz") and not bad["layouts"].has("plot_small"), "legacy and unknown keys are not kept as-is")
+	var l: Array = bad["layouts"]["bg_default"]
+	check(l.size() == 2 and l[0]["x"] == 1.0 and l[0]["y"] == 0.0, "legacy layout moved to bg_default: bench max 2, unowned fountain dropped, clamped")
+	check(Yard.legacy_owned({"plots": ["plot_day", "plot_small", "zzz", "plot_day"]}) == ["bg_day"], "legacy purchases map to backgrounds")
 	check(bad["claimed"] == [10], "only valid milestones kept")
-	check(Yard.sanitize("garbage")["plot"] == "plot_small", "garbage -> fresh")
+	check(Yard.sanitize("garbage")["layouts"].is_empty(), "garbage -> fresh")
 
 
 # --- screen ---------------------------------------------------------------------------------------------------------
@@ -155,7 +160,7 @@ func test_screen_buy_place_drag_remove() -> void:
 	check(ys.pick(Vector2(2, 2)) == -1, "empty ground picks nothing")
 	ys.drag_to(0, Vector2(100, 100))
 	ys.drop(0)
-	var e2: Dictionary = Yard.layout(m.yard(), "plot_small")[0]
+	var e2: Dictionary = Yard.layout(m.yard(), "bg_default")[0]
 	check(absf(float(e2["x"]) - 100.0 / 720.0) < 0.001, "drag stored")
 	check(ys._remove_btn.visible, "remove button shows for a selection")
 	ys._remove_btn.pressed.emit()
@@ -172,9 +177,13 @@ func test_screen_popups_and_gift() -> void:
 	ys._gift_btn.pressed.emit()
 	check(ys._gift_btn.disabled, "gift used")
 	ys._show_plots()
-	check(ys.find_children("Plot_plot_day", "Button", true, false).size() == 1, "plot rows")
-	(ys.find_children("Plot_plot_day", "Button", true, false)[0] as Button).pressed.emit()
-	check(Yard.owns_plot(m.yard(), "plot_day"), "plot bought from the popup")
+	check(ys._overlay.find_children("Plot_*", "Button", true, false).size() == 1, "only owned backgrounds are listed")
+	ys.close_popup()
+	m.buy_cosmetic("bg_day")
+	ys._show_plots()
+	check(ys._overlay.find_children("Plot_*", "Button", true, false).size() == 2, "bought background appears")
+	(ys._overlay.find_children("Plot_bg_day", "Button", true, false)[0] as Button).pressed.emit()
+	check(m.yard_plot() == "bg_day" and ys._backdrop is YardScreen._Photo, "yard backdrop follows the chosen background")
 	ys.close_popup()
 	ys._show_milestones()
 	check(ys.find_children("Mile_*", "Button", true, false).size() == Yard.MILESTONES.size(), "milestone rows")

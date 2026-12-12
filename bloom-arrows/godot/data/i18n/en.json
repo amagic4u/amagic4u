@@ -427,9 +427,6 @@
 	"가기": "Go",
 	"가장 아늑한 뜰 %d": "Coziest yard %d",
 	"아래에서 아이템을 골라 놓아 보세요": "Pick an item below and place it",
-	"작은 뜰": "Small yard",
-	"맑은 낮 정원": "Sunny day garden",
-	"황금빛 노을 정원": "Golden sunset garden",
 	"징검돌": "Stepping stones",
 	"울타리": "Fence",
 	"덤불": "Bush",
@@ -440,5 +437,6 @@
 	"연못": "Pond",
 	"나무": "Tree",
 	"분수": "Fountain",
-	"풍차": "Windmill"
+	"풍차": "Windmill",
+	"더 많은 배경은 스타일에서 살 수 있어요": "More backgrounds are sold in Style"
 }

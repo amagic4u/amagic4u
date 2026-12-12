@@ -463,25 +463,22 @@ func yard() -> Dictionary:
 	return profile.yard
 
 
+## Layout key = the equipped garden background (bought and chosen in the style shop).
 func yard_plot() -> String:
-	return str(profile.yard["plot"])
+	return equipped_id(Cosmetics.BG)
 
 
-func yard_buy_plot(id: String) -> bool:
-	var p := Yard.plot(id)
-	if p.is_empty() or Yard.owns_plot(profile.yard, id) or not spend_coins(int(p["price"])):
-		return false
-	profile.yard["plots"].append(id)
-	save()
-	return true
+## Owned garden backgrounds (the free default first): the only ones the yard can switch to.
+func yard_owned_plots() -> Array:
+	var out: Array = []
+	for it in Cosmetics.ITEMS:
+		if it["cat"] == Cosmetics.BG and is_owned(it["id"]):
+			out.append(it["id"])
+	return out
 
 
 func yard_set_plot(id: String) -> bool:
-	if not Yard.owns_plot(profile.yard, id):
-		return false
-	profile.yard["plot"] = id
-	save()
-	return true
+	return Yard.is_plot(id) and equip(id)
 
 
 func yard_buy_item(id: String) -> bool:

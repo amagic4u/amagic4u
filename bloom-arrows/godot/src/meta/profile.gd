@@ -107,6 +107,9 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 			var item := Cosmetics.get_item(str(eq[cat]))
 			if not item.is_empty() and item["cat"] == str(cat) and (int(item["price"]) == 0 or p.owned.has(item["id"])):
 				p.equipped[str(cat)] = item["id"]
+	for bg in Yard.legacy_owned(d.get("yard")):
+		if not p.owned.has(bg):
+			p.owned.append(bg)
 	p.yard = Yard.sanitize(d.get("yard"), p.garden.best_level)
 	var st: Variant = d.get("stats")
 	if typeof(st) == TYPE_DICTIONARY:

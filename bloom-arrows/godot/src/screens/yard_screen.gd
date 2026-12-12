@@ -173,8 +173,8 @@ func _refresh() -> void:
 
 
 func _apply_plot() -> void:
-	var art := str(Yard.plot(plot_id()).get("art", ""))
-	var tex := ArtLib.tex(art) if art != "" and art != "bg_full" else null
+	var art := meta.equipped_value(Cosmetics.BG)   # "" = the painted default garden
+	var tex := ArtLib.tex(art) if art != "" else null
 	if tex != null:
 		if not (_backdrop is _Photo) or (_backdrop as _Photo).tex != tex:
 			_backdrop.queue_free()
@@ -424,19 +424,18 @@ func _row_panel(ov: Control, y: float, h: float) -> void:
 
 
 func _show_plots() -> void:
-	var h := PopupStyle.height_for(124.0 + 150.0 * float(Yard.PLOTS.size()) + 10.0)
+	var owned := meta.yard_owned_plots()
+	var h := PopupStyle.height_for(124.0 + 150.0 * float(owned.size()) + 70.0)
 	var ov := _popup(Loc.t("뜰 바꾸기"), h)
 	var y := _card_y + 124.0
-	for p in Yard.PLOTS:
+	for pid in owned:
 		_row_panel(ov, y, 136.0)
-		var nm := UIKit.label(Loc.t(str(p["name"])), 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		var nm := UIKit.label(Loc.t(str(Cosmetics.get_item(pid)["name"])), 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		nm.position = Vector2(124, y + 14)
 		nm.size = Vector2(340, 50)
 		UIKit.fit(nm, 24)
 		ov.add_child(nm)
-		var pid: String = p["id"]
-		var cz := Yard.cozy(meta.yard(), pid)
-		var sub := UIKit.label(Loc.t("아늑함 %d") % cz, 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		var sub := UIKit.label(Loc.t("아늑함 %d") % Yard.cozy(meta.yard(), pid), 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		sub.position = Vector2(124, y + 74)
 		sub.size = Vector2(340, 34)
 		ov.add_child(sub)
@@ -444,26 +443,20 @@ func _show_plots() -> void:
 		if pid == plot_id():
 			btn = UIKit.button(Loc.t("사용 중"), Vector2(150, 76), Palette.PAPER, Palette.INK, 26)
 			btn.disabled = true
-		elif Yard.owns_plot(meta.yard(), pid):
+		else:
 			btn = UIKit.button(Loc.t("가기"), Vector2(150, 76), Palette.ACCENT, Palette.INK, 28)
 			btn.pressed.connect(func():
 				meta.yard_set_plot(pid)
 				_selected = -1
 				_apply_plot()
 				close_popup())
-		else:
-			btn = UIKit.button(str(int(p["price"])), Vector2(150, 76), Palette.PAPER, Palette.INK, 28)
-			btn.disabled = not meta.can_afford(int(p["price"]))
-			btn.pressed.connect(func():
-				if meta.yard_buy_plot(pid):
-					audio.play("bloom")
-					_refresh()
-					_show_plots())
-		btn.name = "Plot_" + pid
+		btn.name = "Plot_" + str(pid)
 		btn.position = Vector2(458, y + 30)
 		btn.set_meta("axis", "row")
 		ov.add_child(btn)
 		y += 150.0
+	var hint := PopupStyle.line(ov, Loc.t("더 많은 배경은 스타일에서 살 수 있어요"), y + 4.0, 24, Palette.INK)
+	hint.size.y = 40
 
 
 func _show_milestones() -> void:

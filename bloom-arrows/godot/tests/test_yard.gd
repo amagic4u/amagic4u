@@ -73,7 +73,7 @@ func test_move_remove_front() -> void:
 	var a := m.yard_place("fence")
 	check(m.yard_move(a, 2.0, -1.0), "move clamps")
 	var e: Dictionary = Yard.layout(m.profile.yard, "bg_default")[a]
-	check(e["x"] == 1.0 and e["y"] == 0.0, "clamped to the field")
+	check(e["x"] == 1.0 and e["y"] == Yard.Y_MIN, "clamped to the field (no standing in the sky)")
 	m.yard_place("fence")
 	check(Yard.bring_front(m.profile.yard, "bg_default", 0) == 1, "moved to the end")
 	check(m.yard_remove(0) and Yard.layout(m.profile.yard, "bg_default").size() == 1, "remove")
@@ -146,7 +146,7 @@ func test_rotate_and_turn_rules() -> void:
 	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(10, 0), Vector2(0, 0), Vector2(0, 10)) - 90.0) < 0.01, "quarter twist = 90 degrees")
 	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(-10, 1), Vector2(0, 0), Vector2(-10, -1)) - 11.42) < 0.1, "twist wraps across 180")
 	var corners := YardArt.box_corners("fence", Vector2(100, 100), 90.0)
-	check(corners.size() == 4 and absf(corners[0].distance_to(corners[1]) - 166.0) < 0.5, "frame follows the piece size")
+	check(corners.size() == 4 and absf(corners[0].distance_to(corners[1]) - 166.0 * Yard.GROUND_FLAT["fence"]) < 0.5, "frame follows the piece size (ground pieces foreshortened)")
 	var fl := Yard.sanitize({"items": ["tree", "fence"], "layouts": {"bg_default": [
 		{"id": "tree", "x": 0.5, "y": 0.5, "rot": 90, "flip": true}, {"id": "tree", "x": 0.4, "y": 0.4, "turn": 9}, {"id": "fence", "x": 0.5, "y": 0.5, "rot": 47, "flip": 1},
 		{"id": "fence", "x": 0.2, "y": 0.2, "rot": "zz"}]}})
@@ -158,6 +158,26 @@ func test_rotate_and_turn_rules() -> void:
 	var m2 := MetaService.new(SAVE, func() -> float: return _now)
 	m2.load_or_new()
 	check(Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[b]) == 45 and Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[t]) == 45, "rotation survives a save")
+
+
+func test_depth_and_ground() -> void:
+	check(Yard.depth_scale(0.0) == Yard.FAR_SCALE and Yard.depth_scale(1.0) == Yard.NEAR_SCALE, "depth ends")
+	var prev := 0.0
+	for i in 11:
+		var k := Yard.depth_scale(float(i) / 10.0)
+		check(k > prev and k >= Yard.FAR_SCALE and k <= Yard.NEAR_SCALE, "depth grows toward the viewer")
+		prev = k
+	check(Yard.depth_scale(-3.0) == Yard.FAR_SCALE and Yard.depth_scale(9.0) == Yard.NEAR_SCALE, "depth is clamped")
+	check(Yard.clamp_y(0.0) == Yard.Y_MIN and Yard.clamp_y(2.0) == 1.0, "no standing in the sky")
+	var st := Yard.sanitize({"items": ["tree"], "layouts": {"bg_default": [{"id": "tree", "x": 0.5, "y": 0.02}]}})
+	check(float(st["layouts"]["bg_default"][0]["y"]) == Yard.Y_MIN, "old saves are moved out of the sky")
+	check(Yard.ground_flat("pond", 0.0) == 1.0 and absf(Yard.ground_flat("pond", 90.0) - 0.45) < 0.001 and Yard.ground_flat("tree", 90.0) == 1.0, "only ground pieces lie flat, and only once turned")
+	var up := YardArt.box_corners("pond", Vector2(300, 300), 0.0, 0.0)
+	var turned := YardArt.box_corners("pond", Vector2(300, 300), 90.0, 0.0)
+	var h_up := up[0].distance_to(up[3])
+	var w_turned_h := absf(turned[0].y - turned[2].y)
+	check(w_turned_h < 200.0 * 0.5, "a pond turned 90 degrees is foreshortened (%.0f vs %.0f)" % [w_turned_h, h_up])
+	check(YardArt.box_corners("tree", Vector2(300, 300), 0.0, 0.0, 0.5)[1].x - YardArt.box_corners("tree", Vector2(300, 300), 0.0, 0.0, 0.5)[0].x < 100.0, "frame follows the depth scale")
 
 
 func test_sanitize_and_roundtrip() -> void:
@@ -176,7 +196,7 @@ func test_sanitize_and_roundtrip() -> void:
 	check(not bad["items"].has("nope"), "unknown ids dropped")
 	check(not bad["layouts"].has("zzz") and not bad["layouts"].has("plot_small"), "legacy and unknown keys are not kept as-is")
 	var l: Array = bad["layouts"]["bg_default"]
-	check(l.size() == 2 and l[0]["x"] == 1.0 and l[0]["y"] == 0.0, "legacy layout moved to bg_default: bench max 2, unowned fountain dropped, clamped")
+	check(l.size() == 2 and l[0]["x"] == 1.0 and l[0]["y"] == Yard.Y_MIN, "legacy layout moved to bg_default: bench max 2, unowned fountain dropped, clamped")
 	check(Yard.legacy_owned({"plots": ["plot_day", "plot_small", "zzz", "plot_day"]}) == ["bg_day"], "legacy purchases map to backgrounds")
 	check(bad["claimed"] == [10], "only valid milestones kept")
 	check(Yard.sanitize("garbage")["layouts"].is_empty(), "garbage -> fresh")
@@ -234,8 +254,14 @@ func test_screen_buy_place_drag_remove() -> void:
 	check(ys._remove_btn.position.y == tool_y0, "the tool row does not follow the piece")
 	ys.drag_to(0, Vector2(300, 300))
 	# a point on the tilted fence's far end (local x 70, mid height) must hit, the untilted spot above its tip must miss
-	var tf := YardArt.xform("fence", Vector2(300, 300), 1.0, 15.0, 1.0)
+	var dsc := Yard.depth_scale(300.0 / ys._field_h)
+	var tf := YardArt.xform("fence", Vector2(300, 300), dsc, 15.0, 1.0)
 	check(ys.pick(tf * Vector2(70, -42)) == 0, "tilted far end is pickable")
+	# far pieces are smaller: the same screen offset that grabs a near fence misses a far one
+	ys.drag_to(0, Vector2(300, ys._field_h * 0.2))
+	var far_at := Vector2(300, ys._field_h * Yard.clamp_y(0.2))
+	check(ys.pick(far_at + Vector2(75 * Yard.depth_scale(0.2) + 30.0, -20)) == -1, "far piece has a smaller hit box")
+	ys.drag_to(0, Vector2(300, 300))
 	check(ys.pick(Vector2(300, 300) + Vector2(0, -150)) == -1, "empty air above the fence misses")
 	ys._remove_btn.pressed.emit()
 	check(ys.layout().is_empty() and not ys._remove_btn.visible and not ys._rot_btn.visible, "removed")

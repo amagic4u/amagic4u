@@ -460,7 +460,7 @@ func pick(p: Vector2) -> int:
 		var sz := YardArt.size_of(id)
 		var at := Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
 		# into the piece's own (tilted) frame; the body turn is ignored on purpose so a side view is still easy to grab
-		var local := YardArt.xform(id, at, 1.0, shown_rot(i, e), 1.0).affine_inverse() * p
+		var local := YardArt.xform(id, at, Yard.depth_scale(float(e["y"])), shown_rot(i, e), 1.0).affine_inverse() * p
 		if Rect2(Vector2(-sz.x * 0.5, -sz.y), sz).grow(8.0).has_point(local) and at.y >= best_y:
 			best = i
 			best_y = at.y
@@ -472,7 +472,7 @@ func drag_to(index: int, p: Vector2) -> void:
 	if index < 0 or index >= l.size():
 		return
 	l[index]["x"] = clampf(p.x / 720.0, 0.0, 1.0)
-	l[index]["y"] = clampf(p.y / _field_h, 0.0, 1.0)
+	l[index]["y"] = Yard.clamp_y(p.y / _field_h)
 	_update_tools()
 	_field.queue_redraw()
 
@@ -651,24 +651,25 @@ class _Field:
 			var id := str(e["id"])
 			var at := Vector2(float(e["x"]) * size.x, float(e["y"]) * size.y)
 			var rot := screen.shown_rot(i, e)
+			var sc := Yard.depth_scale(float(e["y"]))
 			var picked := i == screen._selected
 			if picked:
-				YardArt._ellipse(self, at + Vector2(0, -2), YardArt.size_of(id).x * 0.5, 16.0, Color(1, 0.95, 0.6, 0.8))
+				YardArt._ellipse(self, at + Vector2(0, -2), YardArt.size_of(id).x * 0.5 * sc, 16.0 * sc, Color(1, 0.95, 0.6, 0.8))
 			var lift := 6.0 if picked and _drag == i else 0.0
 			if lift > 0.0:
-				YardArt._ellipse(self, at, YardArt.size_of(id).x * 0.42, 9.0, Color(0, 0, 0, 0.28))
-			YardArt.draw(self, id, at + Vector2(0, -lift), screen._t, true, 1.0, rot, Yard.turn_scale(e))
+				YardArt._ellipse(self, at, YardArt.size_of(id).x * 0.42 * sc, 9.0 * sc, Color(0, 0, 0, 0.28))
+			YardArt.draw(self, id, at + Vector2(0, -lift), screen._t, true, sc, rot, Yard.turn_scale(e))
 			if picked:
-				frame = [id, at + Vector2(0, -lift), rot]
+				frame = [id, at + Vector2(0, -lift), rot, sc]
 		if not frame.is_empty():
-			_draw_frame(frame[0], frame[1], frame[2])
+			_draw_frame(frame[0], frame[1], frame[2], frame[3])
 		if l.is_empty():
 			var f := UIKit.font()
 			draw_string(f, Vector2(0, size.y * 0.5), Loc.t("아래에서 아이템을 골라 놓아 보세요"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, Color("FFF8E6"))
 
 	## Dashed frame with corner handles around the picked piece (follows its tilt).
-	func _draw_frame(id: String, at: Vector2, rot: float) -> void:
-		var c := YardArt.box_corners(id, at, rot)
+	func _draw_frame(id: String, at: Vector2, rot: float, sc: float = 1.0) -> void:
+		var c := YardArt.box_corners(id, at, rot, 8.0, sc)
 		var a := 0.75 + (0.0 if screen.meta.profile.reduced_effects else 0.25 * sin(screen._t * 5.0))
 		for k in 4:
 			draw_line(c[k], c[(k + 1) % 4], Color(0.25, 0.15, 0.08, 0.55), 6.0)

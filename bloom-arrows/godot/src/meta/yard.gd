@@ -18,6 +18,13 @@ const GIFT_SEED_AT := 30
 const GROUND := ["fence", "stones", "pond", "bench"]
 const ROT_STEP := 15
 const STAND_MAX := 45
+## Depth: a piece near the top of the yard is far away (small), near the bottom it is close (large). Nothing stands in the
+## sky strip above Y_MIN. All numbers are estimates to tune on a phone.
+const Y_MIN := 0.18
+const FAR_SCALE := 0.62
+const NEAR_SCALE := 1.12
+## Pieces lying on the ground are foreshortened by this factor once turned, so a rotated pond or fence lies on the ground.
+const GROUND_FLAT := {"fence": 0.7, "bench": 0.7, "stones": 0.45, "pond": 0.45}
 ## Body turn steps: front, three-quarter, side, then the mirrored side views back to a mirrored front.
 const TURN_SCALES := [1.0, 0.72, 0.42, -0.42, -0.72, -1.0]
 
@@ -201,13 +208,30 @@ static func can_place(st: Dictionary, plot_id: String, id: String, best_level: i
 		and count_placed(st, plot_id, id) < max_copies(id)
 
 
+## Size factor of a piece standing at vertical position `y` (0 = top of the field, 1 = bottom).
+static func depth_scale(y: float) -> float:
+	return lerpf(FAR_SCALE, NEAR_SCALE, clampf(y, 0.0, 1.0))
+
+
+static func clamp_y(y: float) -> float:
+	return clampf(y, Y_MIN, 1.0)
+
+
+## How much a ground piece is squashed vertically at tilt `rot_deg` (1.0 = not at all). Eases in so an unturned piece
+## keeps its picture.
+static func ground_flat(id: String, rot_deg: float) -> float:
+	if not GROUND.has(id):
+		return 1.0
+	return lerpf(1.0, float(GROUND_FLAT.get(id, 1.0)), clampf(absf(rot_deg) / 30.0, 0.0, 1.0))
+
+
 ## Adds one copy near the middle (slightly offset per copy so they do not stack). Returns the new index or -1.
 static func place(st: Dictionary, plot_id: String, id: String, best_level: int) -> int:
 	if not can_place(st, plot_id, id, best_level):
 		return -1
 	var l := layout(st, plot_id)
 	var k := l.size()
-	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.5 + 0.05 * float(k % 4), 0.05, 0.95), "rot": 0, "turn": 0})
+	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.55 + 0.05 * float(k % 4), 0.3, 0.95), "rot": 0, "turn": 0})
 	return l.size() - 1
 
 
@@ -216,7 +240,7 @@ static func move(st: Dictionary, plot_id: String, index: int, x: float, y: float
 	if index < 0 or index >= l.size():
 		return false
 	l[index]["x"] = clampf(x, 0.0, 1.0)
-	l[index]["y"] = clampf(y, 0.0, 1.0)
+	l[index]["y"] = clamp_y(y)
 	return true
 
 
@@ -303,7 +327,7 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 				if not known(id) or not owns_item(st, id, best_level) or int(counts.get(id, 0)) >= max_copies(id):
 					continue
 				counts[id] = int(counts.get(id, 0)) + 1
-				out.append({"id": id, "x": clampf(float(e.get("x", 0.5)), 0.0, 1.0), "y": clampf(float(e.get("y", 0.5)), 0.0, 1.0),
+				out.append({"id": id, "x": clampf(float(e.get("x", 0.5)), 0.0, 1.0), "y": clamp_y(float(e.get("y", 0.5))),
 					"rot": rot_of(e), "turn": turn_of(e)})
 			st["layouts"][pid] = out
 	st["day"] = str(raw.get("day", ""))

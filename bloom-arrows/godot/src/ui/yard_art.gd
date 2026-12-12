@@ -27,10 +27,10 @@ static func size_of(id: String) -> Vector2:
 
 
 ## Corners of the piece's tilted bounding box in field coordinates (selection frame).
-static func box_corners(id: String, at: Vector2, rot_deg: float = 0.0, pad: float = 8.0) -> PackedVector2Array:
+static func box_corners(id: String, at: Vector2, rot_deg: float = 0.0, pad: float = 8.0, sc: float = 1.0) -> PackedVector2Array:
 	var sz := size_of(id)
 	var r := Rect2(Vector2(-sz.x * 0.5, -sz.y), sz).grow(pad)
-	var tf := xform(id, at, 1.0, rot_deg, 1.0)
+	var tf := xform(id, at, sc, rot_deg, 1.0)
 	return PackedVector2Array([tf * r.position, tf * Vector2(r.end.x, r.position.y), tf * r.end, tf * Vector2(r.position.x, r.end.y)])
 
 
@@ -52,7 +52,10 @@ static func _rect(ci: CanvasItem, r: Rect2, fill: Color, edge: Color = WOOD_DARK
 static func xform(id: String, at: Vector2, sc: float = 1.0, rot_deg: float = 0.0, turn_scale: float = 1.0) -> Transform2D:
 	var c := Vector2(0, -size_of(id).y * 0.5)
 	var lin := Transform2D(deg_to_rad(rot_deg), Vector2.ZERO).scaled_local(Vector2(sc * turn_scale, sc))
-	return Transform2D(lin.x, lin.y, at + Vector2(0, c.y * sc) - lin.basis_xform(c))
+	# ground pieces lie flat: squash after the tilt, so a rotated pond/fence recedes into the picture
+	var flat := Yard.ground_flat(id, rot_deg)
+	lin = Transform2D(Vector2(lin.x.x, lin.x.y * flat), Vector2(lin.y.x, lin.y.y * flat), Vector2.ZERO)
+	return Transform2D(lin.x, lin.y, at + Vector2(0, c.y * sc * flat) - lin.basis_xform(c))
 
 
 ## Draws piece `id` standing at `at` (bottom centre). `t` drives the sway; `lit` makes lanterns glow.

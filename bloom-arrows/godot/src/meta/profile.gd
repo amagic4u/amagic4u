@@ -32,6 +32,7 @@ var weekly: Dictionary = {"week_key": "", "items": []}   # WeeklyGoals state
 var challenge: Dictionary = WeeklyChallenge.fresh()   # this week's fixed-board challenge
 var owned: Array[String] = []         # bought cosmetic ids (the free defaults are implicit)
 var equipped: Dictionary = {}         # cosmetic category -> id
+var yard: Dictionary = Yard.fresh()   # "내 뜰" decoration space
 var daily_board: Dictionary = DailyBoard.fresh()   # today's fixed-board record
 var book_claimed: Array = []          # claimed flower-book milestone thresholds (BookRewards)
 
@@ -43,7 +44,7 @@ func to_dict() -> Dictionary:
 		"vibration_level": vibration_level, "reduced_effects": reduced_effects, "tile_depth": tile_depth, "language": language,
 		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
 		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats, "seen_tips": seen_tips,
-		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped, "streak": streak, "weekly": weekly, "challenge": challenge, "badges": badges, "book_claimed": book_claimed, "daily_board": daily_board,
+		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped, "yard": yard, "streak": streak, "weekly": weekly, "challenge": challenge, "badges": badges, "book_claimed": book_claimed, "daily_board": daily_board,
 	}
 
 
@@ -106,6 +107,7 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 			var item := Cosmetics.get_item(str(eq[cat]))
 			if not item.is_empty() and item["cat"] == str(cat) and (int(item["price"]) == 0 or p.owned.has(item["id"])):
 				p.equipped[str(cat)] = item["id"]
+	p.yard = Yard.sanitize(d.get("yard"), p.garden.best_level)
 	var st: Variant = d.get("stats")
 	if typeof(st) == TYPE_DICTIONARY:
 		for k in p.stats:

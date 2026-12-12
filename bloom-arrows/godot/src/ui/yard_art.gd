@@ -1,0 +1,135 @@
+class_name YardArt
+extends RefCounted
+## Code-drawn decoration pieces for the yard ("내 뜰"). Every piece is drawn with its origin at the bottom centre
+## (where it touches the ground) and fits inside `size_of(id)`; no art files, so nothing to license.
+
+const SIZES := {
+	"stones": Vector2(96, 40), "fence": Vector2(150, 84), "bush": Vector2(120, 84), "bench": Vector2(150, 84),
+	"lantern": Vector2(64, 140), "mailbox": Vector2(70, 120), "scarecrow": Vector2(130, 190), "pond": Vector2(200, 100),
+	"tree": Vector2(190, 250), "fountain": Vector2(170, 170), "windmill": Vector2(190, 260),
+}
+const FLOWER_SIZE := Vector2(100, 120)
+
+const WOOD := Color("A8743F")
+const WOOD_DARK := Color("5A3A1E")
+const WOOD_LIGHT := Color("C99A5B")
+const LEAF := Color("5E9B45")
+const LEAF_DARK := Color("356B2B")
+const STONE := Color("B9B2A4")
+const STONE_DARK := Color("7C7466")
+const WATER := Color("7FC4E8")
+
+
+static func size_of(id: String) -> Vector2:
+	if Yard.is_flower(id):
+		return FLOWER_SIZE
+	return SIZES.get(id, Vector2(80, 80))
+
+
+static func _ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 24:
+		var a := TAU * float(i) / 24.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	ci.draw_colored_polygon(pts, col)
+
+
+static func _rect(ci: CanvasItem, r: Rect2, fill: Color, edge: Color = WOOD_DARK) -> void:
+	ci.draw_rect(r, fill)
+	ci.draw_rect(r, edge, false, 2.0)
+
+
+## Draws piece `id` standing at `at` (bottom centre). `t` drives the sway; `lit` makes lanterns glow.
+static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0) -> void:
+	var sz := size_of(id)
+	ci.draw_set_transform(at, 0.0, Vector2(sc, sc))
+	_ellipse(ci, Vector2(0, -2), sz.x * 0.4, maxf(5.0, sz.y * 0.07), Color(0, 0, 0, 0.18))
+	if Yard.is_flower(id):
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)   # FlowerArt positions itself, so it gets absolute coordinates
+		FlowerArt.draw(ci, at + Vector2(0, -sz.y * 0.5 * sc), 96.0 * sc, Yard.level_of(id), 1.0, t)
+		return
+	match id:
+		"stones":
+			for p in [Vector3(-26, -10, 20), Vector3(2, -14, 24), Vector3(30, -9, 17)]:
+				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.45, STONE_DARK)
+				_ellipse(ci, Vector2(p.x, p.y - 2), p.z - 3, p.z * 0.4, STONE)
+		"fence":
+			for i in 4:
+				var x := -60.0 + float(i) * 40.0
+				ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 9, 0), Vector2(x + 9, 0), Vector2(x + 9, -66), Vector2(x, -80), Vector2(x - 9, -66)]), WOOD)
+				ci.draw_polyline(PackedVector2Array([Vector2(x - 9, 0), Vector2(x - 9, -66), Vector2(x, -80), Vector2(x + 9, -66), Vector2(x + 9, 0)]), WOOD_DARK, 2.0)
+			_rect(ci, Rect2(-66, -56, 132, 11), WOOD_LIGHT)
+			_rect(ci, Rect2(-66, -26, 132, 11), WOOD_LIGHT)
+		"bush":
+			for p in [Vector3(-30, -28, 30), Vector3(30, -28, 30), Vector3(0, -44, 36)]:
+				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.8, LEAF_DARK)
+			for p in [Vector3(-30, -31, 26), Vector3(30, -31, 26), Vector3(0, -48, 31)]:
+				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.78, LEAF)
+			for p in [Vector2(-20, -50), Vector2(18, -60), Vector2(34, -34), Vector2(-38, -30)]:
+				ci.draw_circle(p, 5.0, Color("F4A6B7"))
+		"bench":
+			_rect(ci, Rect2(-66, -50, 132, 26), WOOD_LIGHT)
+			_rect(ci, Rect2(-70, -70, 140, 16), WOOD)
+			_rect(ci, Rect2(-56, -24, 12, 24), WOOD)
+			_rect(ci, Rect2(44, -24, 12, 24), WOOD)
+		"lantern":
+			_rect(ci, Rect2(-5, -100, 10, 100), WOOD_DARK, WOOD_DARK)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-22, -104), Vector2(22, -104), Vector2(12, -122), Vector2(-12, -122)]), WOOD_DARK)
+			if lit:
+				_ellipse(ci, Vector2(0, -86), 34.0 + sin(t * 3.0) * 2.0, 34.0 + sin(t * 3.0) * 2.0, Color(1.0, 0.85, 0.4, 0.22))
+			_rect(ci, Rect2(-15, -104, 30, 34), Color("FFE38A") if lit else Color("D8CFA8"))
+			ci.draw_line(Vector2(-15, -87), Vector2(15, -87), WOOD_DARK, 2.0)
+		"mailbox":
+			_rect(ci, Rect2(-5, -56, 10, 56), WOOD)
+			_rect(ci, Rect2(-28, -100, 56, 44), Color("D9534F"))
+			ci.draw_arc(Vector2(0, -100), 28.0, PI, TAU, 16, WOOD_DARK, 2.0)
+			_rect(ci, Rect2(14, -118, 5, 24), WOOD_DARK, WOOD_DARK)
+			_rect(ci, Rect2(19, -118, 15, 10), Color("F5C542"))
+		"scarecrow":
+			_rect(ci, Rect2(-5, -150, 10, 150), WOOD)
+			_rect(ci, Rect2(-62, -112, 124, 10), WOOD)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-26, -112), Vector2(26, -112), Vector2(20, -52), Vector2(-20, -52)]), Color("6E9BD1"))
+			ci.draw_circle(Vector2(0, -136), 22.0, Color("F2D29B"))
+			ci.draw_circle(Vector2(-8, -139), 3.0, WOOD_DARK)
+			ci.draw_circle(Vector2(8, -139), 3.0, WOOD_DARK)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-30, -148), Vector2(30, -148), Vector2(16, -178), Vector2(-16, -178)]), Color("C99A5B"))
+			ci.draw_line(Vector2(-34, -148), Vector2(34, -148), WOOD_DARK, 4.0)
+		"pond":
+			_ellipse(ci, Vector2(0, -34), 98.0, 36.0, STONE_DARK)
+			_ellipse(ci, Vector2(0, -36), 90.0, 30.0, WATER)
+			_ellipse(ci, Vector2(-24, -40), 28.0, 7.0, Color(1, 1, 1, 0.35))
+			_ellipse(ci, Vector2(38, -30), 14.0, 6.0, LEAF)
+			ci.draw_circle(Vector2(38, -33), 4.0, Color("F4A6B7"))
+		"tree":
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-16, 0), Vector2(16, 0), Vector2(10, -110), Vector2(-10, -110)]), Color("7A5230"))
+			var sway := sin(t * 1.4) * 2.0
+			for p in [Vector3(-44 + sway, -140, 52), Vector3(44 + sway, -140, 52), Vector3(0 + sway, -178, 62), Vector3(0 + sway, -126, 56)]:
+				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.85, LEAF_DARK)
+			for p in [Vector3(-44 + sway, -144, 46), Vector3(44 + sway, -144, 46), Vector3(0 + sway, -182, 55), Vector3(0 + sway, -130, 50)]:
+				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.83, LEAF)
+		"fountain":
+			_ellipse(ci, Vector2(0, -22), 82.0, 24.0, STONE_DARK)
+			_ellipse(ci, Vector2(0, -26), 74.0, 19.0, WATER)
+			_rect(ci, Rect2(-9, -92, 18, 70), STONE, STONE_DARK)
+			_ellipse(ci, Vector2(0, -96), 34.0, 11.0, STONE_DARK)
+			_ellipse(ci, Vector2(0, -98), 30.0, 8.0, WATER)
+			for i in 5:
+				var a := -0.9 + 0.45 * float(i)
+				ci.draw_polyline(PackedVector2Array([Vector2(0, -100), Vector2(sin(a) * 26.0, -130 + absf(a) * 16.0), Vector2(sin(a) * 52.0, -92)]), Color(0.75, 0.9, 1.0, 0.85), 3.0)
+		"windmill":
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-42, 0), Vector2(42, 0), Vector2(26, -128), Vector2(-26, -128)]), Color("EFE2C2"))
+			ci.draw_polyline(PackedVector2Array([Vector2(-42, 0), Vector2(-26, -128), Vector2(26, -128), Vector2(42, 0)]), WOOD_DARK, 3.0)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-34, -128), Vector2(34, -128), Vector2(0, -170)]), Color("C0584A"))
+			_rect(ci, Rect2(-10, -40, 20, 40), WOOD)
+			var c := Vector2(0, -132)
+			var spin := t * 1.2
+			for i in 4:
+				var a := spin + float(i) * PI * 0.5
+				var d := Vector2(cos(a), sin(a))
+				var n := Vector2(-d.y, d.x)
+				ci.draw_colored_polygon(PackedVector2Array([c, c + d * 84.0 + n * 3.0, c + d * 84.0 + n * 20.0, c + d * 22.0 + n * 14.0]), Color("F8F1DC"))
+				ci.draw_line(c, c + d * 84.0, WOOD_DARK, 3.0)
+			ci.draw_circle(c, 7.0, WOOD_DARK)
+		_:
+			ci.draw_circle(Vector2(0, -sz.y * 0.5), minf(sz.x, sz.y) * 0.4, STONE)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

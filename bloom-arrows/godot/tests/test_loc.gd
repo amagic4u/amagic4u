@@ -32,6 +32,10 @@ func _used_keys() -> Array:
 					keys[m.get_string(1).c_unescape()] = true
 	for it in Cosmetics.ITEMS:
 		keys[str(it["name"])] = true
+	for it in Yard.ITEMS:
+		keys[str(it["name"])] = true
+	for p in Yard.PLOTS:
+		keys[str(p["name"])] = true
 	for cat in Cosmetics.CATEGORY_NAMES:
 		keys[str(Cosmetics.CATEGORY_NAMES[cat])] = true
 	for id in Tips.TIPS:

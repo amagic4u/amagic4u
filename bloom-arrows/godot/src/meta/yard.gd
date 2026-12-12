@@ -1,0 +1,224 @@
+class_name Yard
+extends RefCounted
+## "내 뜰": a decoration space apart from the merge garden. Plots (backdrops) and items are bought with coins, then placed
+## freely; every plot keeps its own layout. Coziness (sum of item scores) pays a daily visitor gift and one-time
+## milestones. All prices, scores and rewards are [추정]; to add content append one row to PLOTS/ITEMS.
+## State: {plot, plots: [bought ids], items: [bought ids], layouts: {plot_id: [{id, x, y}]}, day, claimed: [milestone ids]}
+
+const MAX_PLACED := 24
+const FLOWER_MAX := 3          # copies of each reached flower level
+const FLOWER_PREFIX := "flower_"
+const GIFT_PER_COZY := 2
+const GIFT_CAP := 200
+const GIFT_SEED_AT := 30
+
+## id, name (Korean source key), price, backdrop art name ("" = painted default garden)
+const PLOTS := [
+	{"id": "plot_small", "name": "작은 뜰", "price": 0, "art": "bg_full"},
+	{"id": "plot_day", "name": "맑은 낮 정원", "price": 900, "art": "showcase_bg_day"},
+	{"id": "plot_gold", "name": "황금빛 노을 정원", "price": 1400, "art": "showcase_bg_gold"},
+]
+
+## id, name, price, max copies, coziness
+const ITEMS := [
+	{"id": "stones", "name": "징검돌", "price": 60, "max": 6, "cozy": 1},
+	{"id": "fence", "name": "울타리", "price": 80, "max": 6, "cozy": 1},
+	{"id": "bush", "name": "덤불", "price": 100, "max": 4, "cozy": 2},
+	{"id": "bench", "name": "벤치", "price": 200, "max": 2, "cozy": 3},
+	{"id": "lantern", "name": "등불", "price": 220, "max": 4, "cozy": 3},
+	{"id": "mailbox", "name": "우체통", "price": 250, "max": 1, "cozy": 3},
+	{"id": "scarecrow", "name": "허수아비", "price": 400, "max": 1, "cozy": 5},
+	{"id": "pond", "name": "연못", "price": 500, "max": 2, "cozy": 6},
+	{"id": "tree", "name": "나무", "price": 600, "max": 3, "cozy": 6},
+	{"id": "fountain", "name": "분수", "price": 900, "max": 1, "cozy": 10},
+	{"id": "windmill", "name": "풍차", "price": 1200, "max": 1, "cozy": 12},
+]
+
+## Coziness milestones: id = needed score; one-time rewards.
+const MILESTONES := [
+	{"id": 10, "coins": 80, "seeds": 1, "hints": 0},
+	{"id": 25, "coins": 150, "seeds": 2, "hints": 0},
+	{"id": 50, "coins": 300, "seeds": 3, "hints": 1},
+	{"id": 80, "coins": 500, "seeds": 4, "hints": 1},
+	{"id": 120, "coins": 800, "seeds": 6, "hints": 2},
+]
+
+
+static func fresh() -> Dictionary:
+	return {"plot": "plot_small", "plots": [], "items": [], "layouts": {}, "day": "", "claimed": []}
+
+
+static func plot(id: String) -> Dictionary:
+	for p in PLOTS:
+		if p["id"] == id:
+			return p
+	return {}
+
+
+static func item(id: String) -> Dictionary:
+	for it in ITEMS:
+		if it["id"] == id:
+			return it
+	return {}
+
+
+static func is_flower(id: String) -> bool:
+	return id.begins_with(FLOWER_PREFIX) and level_of(id) >= 1
+
+
+static func level_of(id: String) -> int:
+	return int(id.substr(FLOWER_PREFIX.length())) if id.begins_with(FLOWER_PREFIX) else 0
+
+
+static func flower_id(level: int) -> String:
+	return "%s%d" % [FLOWER_PREFIX, level]
+
+
+## Flowers are free but only for levels the player has reached (best_level).
+static func known(id: String) -> bool:
+	return not item(id).is_empty() or is_flower(id)
+
+
+static func max_copies(id: String) -> int:
+	return FLOWER_MAX if is_flower(id) else int(item(id).get("max", 0))
+
+
+static func cozy_of(id: String) -> int:
+	return level_of(id) * 2 if is_flower(id) else int(item(id).get("cozy", 0))
+
+
+static func owns_plot(st: Dictionary, id: String) -> bool:
+	var p := plot(id)
+	return not p.is_empty() and (int(p["price"]) == 0 or (st["plots"] as Array).has(id))
+
+
+static func owns_item(st: Dictionary, id: String, best_level: int) -> bool:
+	if is_flower(id):
+		return level_of(id) <= best_level
+	return not item(id).is_empty() and (st["items"] as Array).has(id)
+
+
+static func layout(st: Dictionary, plot_id: String) -> Array:
+	var l: Variant = (st["layouts"] as Dictionary).get(plot_id)
+	if typeof(l) != TYPE_ARRAY:
+		l = []
+		(st["layouts"] as Dictionary)[plot_id] = l
+	return l
+
+
+static func count_placed(st: Dictionary, plot_id: String, id: String) -> int:
+	var n := 0
+	for e in layout(st, plot_id):
+		if e["id"] == id:
+			n += 1
+	return n
+
+
+static func can_place(st: Dictionary, plot_id: String, id: String, best_level: int) -> bool:
+	return owns_item(st, id, best_level) and layout(st, plot_id).size() < MAX_PLACED \
+		and count_placed(st, plot_id, id) < max_copies(id)
+
+
+## Adds one copy near the middle (slightly offset per copy so they do not stack). Returns the new index or -1.
+static func place(st: Dictionary, plot_id: String, id: String, best_level: int) -> int:
+	if not can_place(st, plot_id, id, best_level):
+		return -1
+	var l := layout(st, plot_id)
+	var k := l.size()
+	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.5 + 0.05 * float(k % 4), 0.05, 0.95)})
+	return l.size() - 1
+
+
+static func move(st: Dictionary, plot_id: String, index: int, x: float, y: float) -> bool:
+	var l := layout(st, plot_id)
+	if index < 0 or index >= l.size():
+		return false
+	l[index]["x"] = clampf(x, 0.0, 1.0)
+	l[index]["y"] = clampf(y, 0.0, 1.0)
+	return true
+
+
+static func remove(st: Dictionary, plot_id: String, index: int) -> bool:
+	var l := layout(st, plot_id)
+	if index < 0 or index >= l.size():
+		return false
+	l.remove_at(index)
+	return true
+
+
+## Moves the entry to the end of the list (drawn last = in front). Returns its new index.
+static func bring_front(st: Dictionary, plot_id: String, index: int) -> int:
+	var l := layout(st, plot_id)
+	if index < 0 or index >= l.size():
+		return -1
+	var e: Dictionary = l[index]
+	l.remove_at(index)
+	l.append(e)
+	return l.size() - 1
+
+
+## Coziness of one plot's layout.
+static func cozy(st: Dictionary, plot_id: String) -> int:
+	var s := 0
+	for e in layout(st, plot_id):
+		s += cozy_of(e["id"])
+	return s
+
+
+## Coziness of the best plot: milestones follow the player's best layout so switching plots never loses progress.
+static func best_cozy(st: Dictionary) -> int:
+	var b := 0
+	for k in st["layouts"]:
+		b = maxi(b, cozy(st, str(k)))
+	return b
+
+
+static func gift_coins(c: int) -> int:
+	return mini(c * GIFT_PER_COZY, GIFT_CAP)
+
+
+static func gift_ready(st: Dictionary, day: String, c: int) -> bool:
+	return c > 0 and st["day"] != day
+
+
+static func milestone_ready(st: Dictionary, m: Dictionary) -> bool:
+	return best_cozy(st) >= int(m["id"]) and not (st["claimed"] as Array).has(int(m["id"]))
+
+
+static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
+	var st := fresh()
+	if typeof(raw) != TYPE_DICTIONARY:
+		return st
+	for id in raw.get("plots", []) if typeof(raw.get("plots")) == TYPE_ARRAY else []:
+		var p := plot(str(id))
+		if not p.is_empty() and int(p["price"]) > 0 and not st["plots"].has(p["id"]):
+			st["plots"].append(p["id"])
+	for id in raw.get("items", []) if typeof(raw.get("items")) == TYPE_ARRAY else []:
+		var it := item(str(id))
+		if not it.is_empty() and not st["items"].has(it["id"]):
+			st["items"].append(it["id"])
+	if not plot(str(raw.get("plot", ""))).is_empty() and owns_plot(st, str(raw.get("plot", ""))):
+		st["plot"] = str(raw["plot"])
+	var lay: Variant = raw.get("layouts")
+	if typeof(lay) == TYPE_DICTIONARY:
+		for pid in lay:
+			if plot(str(pid)).is_empty() or typeof(lay[pid]) != TYPE_ARRAY:
+				continue
+			var out: Array = []
+			var counts := {}
+			for e in lay[pid]:
+				if typeof(e) != TYPE_DICTIONARY or out.size() >= MAX_PLACED:
+					continue
+				var id := str(e.get("id", ""))
+				if not known(id) or not owns_item(st, id, best_level) or int(counts.get(id, 0)) >= max_copies(id):
+					continue
+				counts[id] = int(counts.get(id, 0)) + 1
+				out.append({"id": id, "x": clampf(float(e.get("x", 0.5)), 0.0, 1.0), "y": clampf(float(e.get("y", 0.5)), 0.0, 1.0)})
+			st["layouts"][str(pid)] = out
+	st["day"] = str(raw.get("day", ""))
+	var cl: Variant = raw.get("claimed")
+	if typeof(cl) == TYPE_ARRAY:
+		for m in MILESTONES:
+			if cl.has(m["id"]) or cl.has(float(m["id"])):
+				st["claimed"].append(int(m["id"]))
+	return st

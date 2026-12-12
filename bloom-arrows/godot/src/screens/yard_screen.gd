@@ -1,0 +1,590 @@
+class_name YardScreen
+extends Control
+## "내 뜰": a decoration space apart from the merge garden. Buy plots and items with coins, place them by dragging,
+## and earn a daily visitor gift and coziness milestones. Layout state lives in Yard / MetaService.
+
+signal closed
+
+const FIELD_TOP := 214.0
+const TRAY_H := 224.0
+const TAB_H := 64.0
+const ACTION_H := 76.0
+const CARDS := 4
+const CARD_W := 160.0
+const CARD_GAP := 10.0
+const TAB_ITEMS := 0
+const TAB_FLOWERS := 1
+
+var meta: MetaService
+var audio: GameAudio
+var _lay: Dictionary = {}
+var _top := 0.0
+var _backdrop: Node
+var _field: _Field
+var _header: GardenHeader
+var _coins_label: Label
+var _cozy_label: Label
+var _tray: Control
+var _tab := TAB_ITEMS
+var _page := 0
+var _gift_btn: Button
+var _action_y := 0.0
+var _field_h := 0.0
+var _selected := -1
+var _remove_btn: Button
+var _overlay: Control
+var _card_y := 0.0
+var _shop: CosmeticShop
+var _toast_label: Label
+var _toast_t := 0.0
+var _t := 0.0
+var _redraw := 0.0
+
+
+func start(p_meta: MetaService, p_audio: GameAudio) -> void:
+	meta = p_meta
+	audio = p_audio
+	theme = UIKit.make_theme()
+	_lay = Layout.apply(self)
+	_top = _lay["top"]
+	var tray_bottom := float(_lay["h"]) - float(_lay["bottom"]) - 20.0
+	var tray_y := tray_bottom - TRAY_H
+	var tab_y := tray_y - TAB_H - 22.0
+	_action_y = tab_y - ACTION_H - 24.0
+	var field_y := FIELD_TOP + _top
+	_field_h = maxf(200.0, _action_y - 8.0 - field_y)
+	_backdrop = Backdrop.new()
+	add_child(_backdrop)
+	_field = _Field.new()
+	_field.screen = self
+	_field.position = Vector2(0, field_y)
+	_field.size = Vector2(720, _field_h)
+	_field.clip_contents = true
+	add_child(_field)
+	_header = GardenHeader.new().setup(_top, Loc.t("내 뜰"), Loc.t("스타일"), func(): closed.emit(), _show_style)
+	add_child(_header)
+	var pill := Panel.new()
+	pill.add_theme_stylebox_override("panel", UIKit.box(Color(Color("FBF3DF"), 0.94), 38, Color("A86F3E"), 6))
+	pill.position = Vector2(20, 112 + _top)
+	pill.size = Vector2(680, 76)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pill)
+	var gci := UIKit.icon("coin", 46.0)
+	if gci != null:
+		gci.position = Vector2(34, 127 + _top)
+		add_child(gci)
+	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	_coins_label.position = Vector2(90, 112 + _top)
+	_coins_label.size = Vector2(240, 76)
+	add_child(_coins_label)
+	_cozy_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
+	_cozy_label.position = Vector2(330, 112 + _top)
+	_cozy_label.size = Vector2(350, 76)
+	add_child(_cozy_label)
+	# action row: plots / visitor gift / coziness rewards
+	var plot_btn := UIKit.button(Loc.t("뜰 바꾸기"), Vector2(210, ACTION_H), Palette.PAPER, Palette.INK, 28)
+	plot_btn.name = "PlotButton"
+	plot_btn.position = Vector2(20, _action_y)
+	plot_btn.pressed.connect(_show_plots)
+	add_child(plot_btn)
+	_gift_btn = UIKit.button("", Vector2(250, ACTION_H), Palette.ACCENT, Palette.INK, 28)
+	_gift_btn.name = "GiftButton"
+	_gift_btn.position = Vector2(235, _action_y)
+	_gift_btn.pressed.connect(_claim_gift)
+	add_child(_gift_btn)
+	var mile_btn := UIKit.button(Loc.t("아늑함 보상"), Vector2(210, ACTION_H), Palette.PAPER, Palette.INK, 28)
+	mile_btn.name = "MilestoneButton"
+	mile_btn.position = Vector2(490, _action_y)
+	mile_btn.pressed.connect(_show_milestones)
+	add_child(mile_btn)
+	# tabs + pager
+	var tab1 := UIKit.button(Loc.t("아이템"), Vector2(150, TAB_H), Palette.PAPER, Palette.INK, 28)
+	tab1.name = "TabItems"
+	tab1.position = Vector2(20, tab_y)
+	tab1.pressed.connect(func(): _set_tab(TAB_ITEMS))
+	add_child(tab1)
+	var tab2 := UIKit.button(Loc.t("내 꽃"), Vector2(150, TAB_H), Palette.PAPER, Palette.INK, 28)
+	tab2.name = "TabFlowers"
+	tab2.position = Vector2(180, tab_y)
+	tab2.pressed.connect(func(): _set_tab(TAB_FLOWERS))
+	add_child(tab2)
+	var prev := UIKit.button("", Vector2(TAB_H, TAB_H), Palette.PAPER, Palette.INK, 28)
+	prev.name = "PagePrev"
+	prev.position = Vector2(720.0 - 20.0 - TAB_H * 2.0 - 12.0, tab_y)
+	Glyph.attach(prev, Glyph.Kind.CHEV_L)
+	prev.pressed.connect(func(): _flip(-1))
+	add_child(prev)
+	var nxt := UIKit.button("", Vector2(TAB_H, TAB_H), Palette.PAPER, Palette.INK, 28)
+	nxt.name = "PageNext"
+	nxt.position = Vector2(720.0 - 20.0 - TAB_H, tab_y)
+	Glyph.attach(nxt, Glyph.Kind.CHEV_R)
+	nxt.pressed.connect(func(): _flip(1))
+	add_child(nxt)
+	_tray = Control.new()
+	_tray.name = "Tray"
+	_tray.position = Vector2(20, tray_y)
+	_tray.size = Vector2(680, TRAY_H)
+	add_child(_tray)
+	_remove_btn = UIKit.button(Loc.t("치우기"), Vector2(130, 62), Palette.PAPER, Palette.INK, 26)
+	_remove_btn.name = "RemoveButton"
+	_remove_btn.visible = false
+	_remove_btn.z_index = 6
+	_remove_btn.pressed.connect(_remove_selected)
+	add_child(_remove_btn)
+	_toast_label = UIKit.label("", 30, Color("FFF8E6"))
+	_toast_label.add_theme_color_override("font_outline_color", Color("5A3A1E"))
+	_toast_label.add_theme_constant_override("outline_size", 8)
+	_toast_label.position = Vector2(20, field_y + 10.0)
+	_toast_label.size = Vector2(680, 50)
+	_toast_label.modulate.a = 0.0
+	_toast_label.z_index = 7
+	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_toast_label)
+	_apply_plot()
+	_refresh()
+
+
+# --- state helpers ------------------------------------------------------------------------------------------------
+func plot_id() -> String:
+	return meta.yard_plot()
+
+
+func layout() -> Array:
+	return Yard.layout(meta.yard(), plot_id())
+
+
+func _refresh() -> void:
+	_coins_label.text = Loc.t("코인 %d") % meta.profile.coins
+	_cozy_label.text = Loc.t("아늑함 %d") % meta.yard_cozy()
+	var c := meta.yard_cozy()
+	if c <= 0:
+		_gift_btn.text = Loc.t("놓아 보세요")
+		_gift_btn.disabled = true
+	elif meta.yard_gift_ready():
+		_gift_btn.text = Loc.t("방문객 선물 +%d") % Yard.gift_coins(c)
+		_gift_btn.disabled = false
+	else:
+		_gift_btn.text = Loc.t("내일 또 와요")
+		_gift_btn.disabled = true
+	_selected = clampi(_selected, -1, layout().size() - 1)
+	_update_remove()
+	_build_tray()
+	_field.queue_redraw()
+
+
+func _apply_plot() -> void:
+	var art := str(Yard.plot(plot_id()).get("art", ""))
+	var tex := ArtLib.tex(art) if art != "" and art != "bg_full" else null
+	if tex != null:
+		if not (_backdrop is _Photo) or (_backdrop as _Photo).tex != tex:
+			_backdrop.queue_free()
+			var ph := _Photo.new()
+			ph.tex = tex
+			_backdrop = ph
+			add_child(_backdrop)
+			move_child(_backdrop, 0)
+	elif _backdrop is _Photo:
+		_backdrop.queue_free()
+		_backdrop = Backdrop.new()
+		add_child(_backdrop)
+		move_child(_backdrop, 0)
+	var pc := Cosmetics.plank_colors(meta.equipped_value(Cosmetics.PLANK))
+	_header.set_plank(pc[0], pc[1])
+
+
+func _toast(text: String) -> void:
+	_toast_label.text = text
+	_toast_label.modulate.a = 1.0
+	_toast_t = 2.2
+
+
+func _process(delta: float) -> void:
+	if _toast_t > 0.0:
+		_toast_t -= delta
+		_toast_label.modulate.a = clampf(_toast_t / 0.6, 0.0, 1.0)
+	if not meta.profile.reduced_effects:
+		_t += delta
+		_redraw += delta
+		if _redraw >= 0.05:
+			_redraw = 0.0
+			_field.queue_redraw()
+
+
+# --- tray (items / flowers, four cards per page) ---------------------------------------------------------------------
+func _entries() -> Array:
+	var out: Array = []
+	if _tab == TAB_ITEMS:
+		for it in Yard.ITEMS:
+			out.append(it["id"])
+	else:
+		for lv in range(1, meta.profile.garden.best_level + 1):
+			out.append(Yard.flower_id(lv))
+	return out
+
+
+func _set_tab(tab: int) -> void:
+	_tab = tab
+	_page = 0
+	_build_tray()
+
+
+func _flip(d: int) -> void:
+	var pages := maxi(1, int(ceil(float(_entries().size()) / float(CARDS))))
+	_page = clampi(_page + d, 0, pages - 1)
+	_build_tray()
+
+
+func _build_tray() -> void:
+	for c in _tray.get_children():
+		_tray.remove_child(c)
+		c.queue_free()
+	var list := _entries()
+	var pages := maxi(1, int(ceil(float(list.size()) / float(CARDS))))
+	_page = clampi(_page, 0, pages - 1)
+	if list.is_empty():
+		var l := UIKit.label(Loc.t("아직 꽃이 없어요"), 28, Palette.INK)
+		l.size = Vector2(680, 60)
+		l.position = Vector2(0, 70)
+		_tray.add_child(l)
+		return
+	for k in CARDS:
+		var i := _page * CARDS + k
+		if i >= list.size():
+			break
+		_tray.add_child(_card(str(list[i]), Vector2(float(k) * (CARD_W + CARD_GAP), 0)))
+
+
+func _card(id: String, pos: Vector2) -> Control:
+	var card := Panel.new()
+	card.position = pos
+	card.size = Vector2(CARD_W, TRAY_H)
+	card.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.9), 24, Color("A86F3E"), 4))
+	var icon := _Icon.new()
+	icon.id = id
+	icon.position = Vector2(0, 6)
+	icon.size = Vector2(CARD_W, 86)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(icon)
+	var flower := Yard.is_flower(id)
+	var name_text := Loc.t("Lv%d 꽃") % Yard.level_of(id) if flower else Loc.t(str(Yard.item(id)["name"]))
+	var nm := UIKit.label(name_text, 26, Palette.INK)
+	nm.position = Vector2(4, 90)
+	nm.size = Vector2(CARD_W - 8, 36)
+	UIKit.fit(nm, 20)
+	card.add_child(nm)
+	var best := meta.profile.garden.best_level
+	var owned := Yard.owns_item(meta.yard(), id, best)
+	var btn: Button
+	if owned:
+		var used := Yard.count_placed(meta.yard(), plot_id(), id)
+		var mx := Yard.max_copies(id)
+		btn = UIKit.button("%d/%d" % [used, mx], Vector2(CARD_W - 16, 56), Palette.ACCENT, Palette.INK, 26)
+		btn.disabled = not Yard.can_place(meta.yard(), plot_id(), id, best)
+		var pid := id
+		btn.pressed.connect(func(): _place(pid))
+		btn.name = "Place_" + id
+	else:
+		var price := int(Yard.item(id)["price"])
+		btn = UIKit.button(str(price), Vector2(CARD_W - 16, 56), Palette.PAPER, Palette.INK, 26)
+		btn.disabled = not meta.can_afford(price)
+		var pid2 := id
+		btn.pressed.connect(func(): _buy(pid2))
+		btn.name = "Buy_" + id
+	btn.position = Vector2(8, TRAY_H - 70.0)
+	card.add_child(btn)
+	var cz := UIKit.label(Loc.t("아늑함 +%d") % Yard.cozy_of(id), 20, Color("7A5230"))
+	cz.position = Vector2(4, 118)
+	cz.size = Vector2(CARD_W - 8, 22)
+	UIKit.fit(cz, 16)
+	card.add_child(cz)
+	return card
+
+
+func _buy(id: String) -> void:
+	if meta.yard_buy_item(id):
+		audio.play("bloom")
+		_toast(Loc.t("샀어요!"))
+		_refresh()
+
+
+func _place(id: String) -> void:
+	var i := meta.yard_place(id)
+	if i >= 0:
+		audio.play("tick")
+		_selected = i
+		_refresh()
+
+
+func _remove_selected() -> void:
+	if _selected >= 0 and meta.yard_remove(_selected):
+		_selected = -1
+		_refresh()
+
+
+func _claim_gift() -> void:
+	var r := meta.yard_claim_gift()
+	if r["ok"]:
+		audio.play("bloom")
+		var s := Loc.t("방문객이 코인 %d개를 두고 갔어요") % int(r["coins"])
+		if int(r["seeds"]) > 0:
+			s = Loc.t("방문객 선물 코인 %d, 씨앗 %d") % [int(r["coins"]), int(r["seeds"])]
+		_toast(s)
+		_refresh()
+
+
+# --- selection / drag (called by the field) ------------------------------------------------------------------------
+func _update_remove() -> void:
+	_remove_btn.visible = _selected >= 0 and _selected < layout().size()
+	if _remove_btn.visible:
+		var e: Dictionary = layout()[_selected]
+		var sz := YardArt.size_of(str(e["id"]))
+		var p := _field.position + Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
+		_remove_btn.position = Vector2(clampf(p.x - 65.0, 6.0, 720.0 - 136.0), maxf(_field.position.y + 4.0, p.y - sz.y - 70.0))
+
+
+## Topmost piece under `p` (field coordinates) or -1. Pieces are drawn back-to-front by y, so the largest y wins.
+func pick(p: Vector2) -> int:
+	var best := -1
+	var best_y := -1.0
+	var l := layout()
+	for i in l.size():
+		var e: Dictionary = l[i]
+		var sz := YardArt.size_of(str(e["id"]))
+		var at := Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
+		if Rect2(at - Vector2(sz.x * 0.5, sz.y), sz).grow(8.0).has_point(p) and at.y >= best_y:
+			best = i
+			best_y = at.y
+	return best
+
+
+func drag_to(index: int, p: Vector2) -> void:
+	var l := layout()
+	if index < 0 or index >= l.size():
+		return
+	l[index]["x"] = clampf(p.x / 720.0, 0.0, 1.0)
+	l[index]["y"] = clampf(p.y / _field_h, 0.0, 1.0)
+	_update_remove()
+	_field.queue_redraw()
+
+
+func drop(index: int) -> void:
+	var l := layout()
+	if index >= 0 and index < l.size():
+		meta.yard_move(index, float(l[index]["x"]), float(l[index]["y"]))
+
+
+# --- popups ---------------------------------------------------------------------------------------------------------
+func _popup(title: String, height: float) -> Control:
+	close_popup()
+	_overlay = Control.new()
+	_overlay.size = Vector2(Layout.COLUMN_W, _lay["h"])
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.66)
+	dim.position = Vector2(-float(_lay["ox"]), 0)
+	dim.size = Vector2(_lay["w"], _lay["h"])
+	_overlay.add_child(dim)
+	var card := SignPanel.new()
+	card.position = Vector2(40, (float(_lay["h"]) - height) / 2.0)
+	_card_y = card.position.y
+	card.size = Vector2(640, height)
+	card.ropes = true
+	card.ribbon_y = 14.0
+	card.ribbon_h = 100.0
+	_overlay.add_child(card)
+	PopupStyle.add_title(_overlay, title, 40.0, card.position.y, 640.0)
+	PopupStyle.dismiss_on_outside(dim, Rect2(card.position, card.size), func(): close_popup())
+	_overlay.z_index = 20
+	add_child(_overlay)
+	return _overlay
+
+
+func close_popup() -> void:
+	if _overlay != null:
+		_overlay.queue_free()
+		_overlay = null
+		_refresh()
+
+
+func handle_back() -> bool:
+	if _shop != null:
+		_shop.closed.emit()
+		return true
+	if _overlay != null:
+		close_popup()
+		return true
+	return false
+
+
+func _row_panel(ov: Control, y: float, h: float) -> void:
+	var row := Panel.new()
+	row.position = Vector2(PopupStyle.INNER_X + 8.0, y)
+	row.size = Vector2(PopupStyle.INNER_W - 16.0, h)
+	row.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.85), 28))
+	ov.add_child(row)
+
+
+func _show_plots() -> void:
+	var h := PopupStyle.height_for(124.0 + 150.0 * float(Yard.PLOTS.size()) + 10.0)
+	var ov := _popup(Loc.t("뜰 바꾸기"), h)
+	var y := _card_y + 124.0
+	for p in Yard.PLOTS:
+		_row_panel(ov, y, 136.0)
+		var nm := UIKit.label(Loc.t(str(p["name"])), 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		nm.position = Vector2(124, y + 14)
+		nm.size = Vector2(340, 50)
+		UIKit.fit(nm, 24)
+		ov.add_child(nm)
+		var pid: String = p["id"]
+		var cz := Yard.cozy(meta.yard(), pid)
+		var sub := UIKit.label(Loc.t("아늑함 %d") % cz, 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		sub.position = Vector2(124, y + 74)
+		sub.size = Vector2(340, 34)
+		ov.add_child(sub)
+		var btn: Button
+		if pid == plot_id():
+			btn = UIKit.button(Loc.t("사용 중"), Vector2(150, 76), Palette.PAPER, Palette.INK, 26)
+			btn.disabled = true
+		elif Yard.owns_plot(meta.yard(), pid):
+			btn = UIKit.button(Loc.t("가기"), Vector2(150, 76), Palette.ACCENT, Palette.INK, 28)
+			btn.pressed.connect(func():
+				meta.yard_set_plot(pid)
+				_selected = -1
+				_apply_plot()
+				close_popup())
+		else:
+			btn = UIKit.button(str(int(p["price"])), Vector2(150, 76), Palette.PAPER, Palette.INK, 28)
+			btn.disabled = not meta.can_afford(int(p["price"]))
+			btn.pressed.connect(func():
+				if meta.yard_buy_plot(pid):
+					audio.play("bloom")
+					_refresh()
+					_show_plots())
+		btn.name = "Plot_" + pid
+		btn.position = Vector2(458, y + 30)
+		btn.set_meta("axis", "row")
+		ov.add_child(btn)
+		y += 150.0
+
+
+func _show_milestones() -> void:
+	var h := PopupStyle.height_for(124.0 + 124.0 * float(Yard.MILESTONES.size()) + 40.0)
+	var ov := _popup(Loc.t("아늑함 보상"), h)
+	var y := _card_y + 124.0
+	var best := Yard.best_cozy(meta.yard())
+	var head := PopupStyle.line(ov, Loc.t("가장 아늑한 뜰 %d") % best, y - 4.0, 28, Palette.INK)
+	head.size.y = 44
+	y += 44.0
+	for m in Yard.MILESTONES:
+		_row_panel(ov, y, 110.0)
+		var nm := UIKit.label(Loc.t("아늑함 %d") % int(m["id"]), 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		nm.position = Vector2(124, y + 10)
+		nm.size = Vector2(330, 44)
+		ov.add_child(nm)
+		var extra := Loc.t("  힌트 +%d") % int(m["hints"]) if int(m["hints"]) > 0 else ""
+		var rew := UIKit.label(Loc.t("코인 +%d  씨앗 +%d%s") % [int(m["coins"]), int(m["seeds"]), extra], 22, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		rew.position = Vector2(124, y + 58)
+		rew.size = Vector2(330, 34)
+		UIKit.fit(rew, 18)
+		ov.add_child(rew)
+		var mid := int(m["id"])
+		var done: bool = (meta.yard()["claimed"] as Array).has(mid)
+		var btn := UIKit.button(Loc.t("완료") if done else Loc.t("받기"), Vector2(116, 70), Palette.ACCENT, Palette.INK, 26)
+		btn.name = "Mile_%d" % mid
+		btn.position = Vector2(482, y + 20)
+		btn.set_meta("axis", "row")
+		btn.disabled = done or not Yard.milestone_ready(meta.yard(), m)
+		btn.pressed.connect(func():
+			if meta.yard_claim_milestone(mid)["ok"]:
+				audio.play("bloom")
+				_refresh()
+				_show_milestones())
+		ov.add_child(btn)
+		y += 124.0
+
+
+func _show_style() -> void:
+	if _shop != null:
+		return
+	_shop = CosmeticShop.new()
+	_shop.setup(meta, float(_lay["h"]), _lay)
+	_shop.changed.connect(func():
+		_apply_plot()
+		_refresh())
+	_shop.closed.connect(func():
+		_shop.queue_free()
+		_shop = null
+		_refresh())
+	add_child(_shop)
+
+
+## Tray card picture: the piece scaled to fit a 96 px high box.
+class _Icon:
+	extends Control
+	var id := ""
+
+	func _draw() -> void:
+		var sz := YardArt.size_of(id)
+		var k := minf(size.y / sz.y, (size.x - 20.0) / sz.x)
+		YardArt.draw(self, id, Vector2(size.x * 0.5, size.y - 4.0), 0.0, true, k)
+
+
+## Backdrop photo (cover fit) for the bought plots.
+class _Photo:
+	extends Node2D
+	var tex: Texture2D
+
+	func _ready() -> void:
+		var d := Layout.of(get_viewport())
+		position = Vector2(-float(d["ox"]), 0)
+		z_index = -10
+		set_meta("vw", float(d["w"]))
+		set_meta("vh", float(d["h"]))
+
+	func _draw() -> void:
+		var sz := Vector2(float(get_meta("vw", 720.0)), float(get_meta("vh", 1280.0)))
+		draw_texture_rect(tex, GardenShowcase.cover_rect(Vector2(tex.get_width(), tex.get_height()), sz), false)
+
+
+## The yard: draws the layout back-to-front and moves pieces by dragging.
+class _Field:
+	extends Control
+	var screen: YardScreen
+	var _drag := -1
+	var _grab := Vector2.ZERO
+
+	func _draw() -> void:
+		if screen == null or screen.meta == null:
+			return
+		var l := screen.layout()
+		var order: Array[int] = []
+		for i in l.size():
+			order.append(i)
+		order.sort_custom(func(a: int, b: int) -> bool: return float(l[a]["y"]) < float(l[b]["y"]))
+		for i in order:
+			var e: Dictionary = l[i]
+			var at := Vector2(float(e["x"]) * size.x, float(e["y"]) * size.y)
+			if i == screen._selected:
+				YardArt._ellipse(self, at + Vector2(0, -2), YardArt.size_of(str(e["id"])).x * 0.5, 16.0, Color(1, 0.95, 0.6, 0.55))
+			YardArt.draw(self, str(e["id"]), at, screen._t, true)
+		if l.is_empty():
+			var f := UIKit.font()
+			draw_string(f, Vector2(0, size.y * 0.5), Loc.t("아래에서 아이템을 골라 놓아 보세요"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, Color("FFF8E6"))
+
+	func _gui_input(event: InputEvent) -> void:
+		if screen == null:
+			return
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_drag = screen.pick(event.position)
+				screen._selected = _drag
+				if _drag >= 0:
+					var e: Dictionary = screen.layout()[_drag]
+					_grab = Vector2(float(e["x"]) * size.x, float(e["y"]) * size.y) - event.position
+				screen._update_remove()
+				queue_redraw()
+			else:
+				if _drag >= 0:
+					screen.drop(_drag)
+				_drag = -1
+		elif event is InputEventMouseMotion and _drag >= 0 and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			screen.drag_to(_drag, event.position + _grab)

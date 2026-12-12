@@ -3,6 +3,7 @@ extends Control
 ## 3x4 flower bed. Tap an empty bed to plant a seed, tap mature flowers to select three of the same level and merge.
 
 signal closed
+signal yard_requested
 
 const COLS := 3
 const BED := 176.0   # leaves a free strip above the buttons for the mascot bubble
@@ -99,11 +100,19 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 		gsi.position = Vector2(350, row_y + 15)
 		add_child(gsi)
 	add_child(_seeds_label)
-	var shop_btn := UIKit.button(Loc.t("꾸미기"), Vector2(GardenHeader.RIGHT_W, 76), Palette.PAPER, Palette.INK, 28)
+	var shop_btn := UIKit.button(Loc.t("내 뜰"), Vector2(GardenHeader.RIGHT_W, 76), Palette.PAPER, Palette.INK, 28)
 	shop_btn.name = "ShopButton"
 	shop_btn.position = Vector2(720.0 - 20.0 - GardenHeader.RIGHT_W, row_y)
-	shop_btn.pressed.connect(_show_shop)
+	shop_btn.pressed.connect(func(): yard_requested.emit())
 	add_child(shop_btn)
+	if meta.yard_gift_ready():   # a visitor gift is waiting in the yard
+		var dot := ColorRect.new()
+		dot.name = "YardDot"
+		dot.color = Palette.WARN
+		dot.size = Vector2(22, 22)
+		dot.position = Vector2(GardenHeader.RIGHT_W - 28.0, 6)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shop_btn.add_child(dot)
 
 	_grid = _Grid.new()
 	_grid.owner_screen = self

@@ -1,0 +1,182 @@
+extends TestCase
+## "내 뜰": plots/items, placement limits, per-plot layouts, sanitize, daily gift and milestones.
+
+const SAVE := "user://_test_yard.json"
+var _now := 1_800_000_000.0
+
+
+func _meta() -> MetaService:
+	for ext in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(SAVE + ext):
+			DirAccess.remove_absolute(SAVE + ext)
+	var m := MetaService.new(SAVE, func() -> float: return _now)
+	m.load_or_new()
+	m.profile.coins = 5000
+	return m
+
+
+func test_catalogue_is_sane() -> void:
+	var ids := {}
+	for it in Yard.ITEMS:
+		check(not ids.has(it["id"]), "unique item id %s" % it["id"])
+		ids[it["id"]] = true
+		check(int(it["price"]) > 0 and int(it["max"]) >= 1 and int(it["cozy"]) >= 1, "%s has positive numbers" % it["id"])
+	check(int(Yard.plot("plot_small")["price"]) == 0, "first plot is free")
+	check(Yard.known("flower_3") and not Yard.known("flower_x") and not Yard.known("nothing"), "known ids")
+
+
+func test_buy_item_and_place_limits() -> void:
+	var m := _meta()
+	check(m.yard_place("bench") == -1, "cannot place an unowned item")
+	check(m.yard_buy_item("bench"), "buy bench")
+	check(m.profile.coins == 5000 - 200, "coins spent")
+	check(not m.yard_buy_item("bench"), "no double purchase")
+	check(m.yard_place("bench") >= 0 and m.yard_place("bench") >= 0, "two benches")
+	check(m.yard_place("bench") == -1, "bench max 2")
+	m.profile.coins = 0
+	check(not m.yard_buy_item("pond"), "cannot afford")
+
+
+func test_flowers_need_level() -> void:
+	var m := _meta()
+	m.profile.garden.best_level = 3
+	check(m.yard_place("flower_3") >= 0, "reached level can be shown")
+	check(m.yard_place("flower_4") == -1, "unreached level cannot")
+	for i in 2:
+		m.yard_place("flower_3")
+	check(m.yard_place("flower_3") == -1, "max 3 copies per flower level")
+
+
+func test_total_cap_and_per_plot_layouts() -> void:
+	var m := _meta()
+	m.profile.garden.best_level = 10
+	var n := 0
+	for lv in range(1, 11):
+		for k in 3:
+			if m.yard_place("flower_%d" % lv) >= 0:
+				n += 1
+	check(n == Yard.MAX_PLACED, "layout capped at %d (got %d)" % [Yard.MAX_PLACED, n])
+	check(m.yard_buy_plot("plot_day") and m.yard_set_plot("plot_day"), "buy and switch plot")
+	check(m.yard_cozy() == 0, "new plot starts empty")
+	check(m.yard_place("flower_2") >= 0, "place on the new plot")
+	check(m.yard_set_plot("plot_small") and m.yard_cozy() > 2, "old plot keeps its layout")
+	check(not m.yard_set_plot("plot_gold"), "cannot switch to an unowned plot")
+
+
+func test_move_remove_front() -> void:
+	var m := _meta()
+	m.yard_buy_item("fence")
+	var a := m.yard_place("fence")
+	check(m.yard_move(a, 2.0, -1.0), "move clamps")
+	var e: Dictionary = Yard.layout(m.profile.yard, "plot_small")[a]
+	check(e["x"] == 1.0 and e["y"] == 0.0, "clamped to the field")
+	m.yard_place("fence")
+	check(Yard.bring_front(m.profile.yard, "plot_small", 0) == 1, "moved to the end")
+	check(m.yard_remove(0) and Yard.layout(m.profile.yard, "plot_small").size() == 1, "remove")
+	check(not m.yard_remove(5) and not m.yard_move(5, 0.1, 0.1), "bad index is ignored")
+
+
+func test_daily_gift_once() -> void:
+	var m := _meta()
+	check(not m.yard_gift_ready(), "nothing placed, no gift")
+	m.yard_buy_item("lantern")
+	m.yard_place("lantern")
+	check(m.yard_gift_ready(), "ready with coziness")
+	var before := m.profile.coins
+	var r := m.yard_claim_gift()
+	check(r["ok"] and m.profile.coins == before + Yard.gift_coins(3), "gift coins")
+	check(not m.yard_claim_gift()["ok"], "once per day")
+	_now += 86400.0
+	check(m.yard_gift_ready(), "ready again next day")
+	check(Yard.gift_coins(1000) == Yard.GIFT_CAP, "gift is capped")
+
+
+func test_milestones_once_and_follow_best_plot() -> void:
+	var m := _meta()
+	m.profile.garden.best_level = 10
+	for lv in range(1, 6):
+		m.yard_place("flower_%d" % lv)
+	check(Yard.best_cozy(m.profile.yard) == 30, "coziness 2*(1+..+5)")
+	var r := m.yard_claim_milestone(10)
+	check(r["ok"] and r["coins"] == 80, "milestone 10 pays")
+	check(not m.yard_claim_milestone(10)["ok"], "only once")
+	check(m.yard_claim_milestone(25)["ok"], "25 reached")
+	check(not m.yard_claim_milestone(50)["ok"], "50 not reached")
+	m.yard_buy_plot("plot_day")
+	m.yard_set_plot("plot_day")
+	check(Yard.best_cozy(m.profile.yard) == 30, "empty plot does not lower progress")
+
+
+func test_sanitize_and_roundtrip() -> void:
+	var m := _meta()
+	m.yard_buy_item("tree")
+	m.yard_place("tree")
+	m.yard_buy_plot("plot_gold")
+	m.save()
+	var m2 := MetaService.new(SAVE, func() -> float: return _now)
+	m2.load_or_new()
+	check(m2.profile.yard["items"].has("tree") and Yard.layout(m2.profile.yard, "plot_small").size() == 1, "roundtrip")
+	check(Yard.owns_plot(m2.profile.yard, "plot_gold"), "plot persisted")
+	var bad := Yard.sanitize({"plot": "plot_gold", "plots": ["plot_day", "zzz"], "items": ["bench", "nope"],
+		"layouts": {"plot_small": [{"id": "bench", "x": 9, "y": -4}, {"id": "bench"}, {"id": "bench"}, {"id": "fountain"}, 5], "zzz": []},
+		"claimed": [10, 999], "day": 7}, 5)
+	check(bad["plot"] == "plot_gold" or bad["plot"] == "plot_small", "plot is valid")
+	check(not bad["plots"].has("zzz") and not bad["items"].has("nope"), "unknown ids dropped")
+	var l: Array = bad["layouts"]["plot_small"]
+	check(l.size() == 2 and l[0]["x"] == 1.0 and l[0]["y"] == 0.0, "bench max 2, unowned fountain dropped, clamped")
+	check(bad["claimed"] == [10], "only valid milestones kept")
+	check(Yard.sanitize("garbage")["plot"] == "plot_small", "garbage -> fresh")
+
+
+# --- screen ---------------------------------------------------------------------------------------------------------
+func _screen(m: MetaService) -> YardScreen:
+	var ys := YardScreen.new()
+	TestCase.tree.root.add_child(ys)
+	var audio := GameAudio.new()
+	audio.sound_on = false   # no output device in the test runner
+	TestCase.tree.root.add_child(audio)
+	ys.start(m, audio)
+	return ys
+
+
+func test_screen_buy_place_drag_remove() -> void:
+	var m := _meta()
+	var ys := _screen(m)
+	check(ys.find_child("Buy_bench", true, false) != null or ys.find_children("Buy_*", "Button", true, false).size() > 0, "shop cards are built")
+	check(m.yard_buy_item("fence"), "buy")
+	ys._refresh()
+	var btns := ys.find_children("Place_fence", "Button", true, false)
+	check(btns.size() == 1 and not (btns[0] as Button).disabled, "place button enabled after buying")
+	(btns[0] as Button).pressed.emit()
+	check(ys.layout().size() == 1 and ys._selected == 0, "placed and selected")
+	var e: Dictionary = ys.layout()[0]
+	var at := Vector2(float(e["x"]) * 720.0, float(e["y"]) * ys._field_h) + Vector2(0, -20)
+	check(ys.pick(at) == 0, "pick finds the piece")
+	check(ys.pick(Vector2(2, 2)) == -1, "empty ground picks nothing")
+	ys.drag_to(0, Vector2(100, 100))
+	ys.drop(0)
+	var e2: Dictionary = Yard.layout(m.yard(), "plot_small")[0]
+	check(absf(float(e2["x"]) - 100.0 / 720.0) < 0.001, "drag stored")
+	check(ys._remove_btn.visible, "remove button shows for a selection")
+	ys._remove_btn.pressed.emit()
+	check(ys.layout().is_empty() and not ys._remove_btn.visible, "removed")
+	ys.free()
+
+
+func test_screen_popups_and_gift() -> void:
+	var m := _meta()
+	m.yard_buy_item("lantern")
+	m.yard_place("lantern")
+	var ys := _screen(m)
+	check(not ys._gift_btn.disabled, "gift ready")
+	ys._gift_btn.pressed.emit()
+	check(ys._gift_btn.disabled, "gift used")
+	ys._show_plots()
+	check(ys.find_children("Plot_plot_day", "Button", true, false).size() == 1, "plot rows")
+	(ys.find_children("Plot_plot_day", "Button", true, false)[0] as Button).pressed.emit()
+	check(Yard.owns_plot(m.yard(), "plot_day"), "plot bought from the popup")
+	ys.close_popup()
+	ys._show_milestones()
+	check(ys.find_children("Mile_*", "Button", true, false).size() == Yard.MILESTONES.size(), "milestone rows")
+	check(ys.handle_back() and ys._overlay == null, "back closes the popup")
+	ys.free()

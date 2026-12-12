@@ -116,3 +116,18 @@ func test_card_bottom_gap() -> void:
 			var gap := card.position.y + card.size.y - bottom
 			check(gap >= 60.0 and gap <= 110.0, "%s %s: bottom gap %.0f px must be 60-110" % [lang, popup, gap])
 			hs.free()
+
+
+func test_yard_popups() -> void:
+	for lang in ["ko", "en"]:
+		Loc.set_pref(lang)
+		for popup in ["_show_plots", "_show_milestones"]:
+			var m := _meta()
+			var ys := YardScreen.new()
+			TestCase.tree.root.add_child(ys)
+			var audio := GameAudio.new()
+			TestCase.tree.root.add_child(audio)
+			ys.start(m, audio)
+			ys.call(popup)
+			_report("%s yard %s" % [lang, popup], PopupAudit.run(ys, ys._overlay))
+			ys.free()

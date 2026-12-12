@@ -458,6 +458,100 @@ func spend_coins(price: int) -> bool:
 	return true
 
 
+# --- Yard ("내 뜰") ------------------------------------------------------------------------------------------------
+func yard() -> Dictionary:
+	return profile.yard
+
+
+func yard_plot() -> String:
+	return str(profile.yard["plot"])
+
+
+func yard_buy_plot(id: String) -> bool:
+	var p := Yard.plot(id)
+	if p.is_empty() or Yard.owns_plot(profile.yard, id) or not spend_coins(int(p["price"])):
+		return false
+	profile.yard["plots"].append(id)
+	save()
+	return true
+
+
+func yard_set_plot(id: String) -> bool:
+	if not Yard.owns_plot(profile.yard, id):
+		return false
+	profile.yard["plot"] = id
+	save()
+	return true
+
+
+func yard_buy_item(id: String) -> bool:
+	var it := Yard.item(id)
+	if it.is_empty() or Yard.owns_item(profile.yard, id, profile.garden.best_level) or not spend_coins(int(it["price"])):
+		return false
+	profile.yard["items"].append(id)
+	save()
+	return true
+
+
+## Places one copy on the current plot. Returns its index or -1.
+func yard_place(id: String) -> int:
+	var i := Yard.place(profile.yard, yard_plot(), id, profile.garden.best_level)
+	if i >= 0:
+		save()
+	return i
+
+
+func yard_move(index: int, x: float, y: float) -> bool:
+	var ok := Yard.move(profile.yard, yard_plot(), index, x, y)
+	if ok:
+		save()
+	return ok
+
+
+func yard_remove(index: int) -> bool:
+	var ok := Yard.remove(profile.yard, yard_plot(), index)
+	if ok:
+		save()
+	return ok
+
+
+func yard_cozy() -> int:
+	return Yard.cozy(profile.yard, yard_plot())
+
+
+func yard_gift_ready() -> bool:
+	return Yard.gift_ready(profile.yard, today(), yard_cozy())
+
+
+## Daily visitor gift: coins from the current plot's coziness, plus a seed at high coziness. {ok, coins, seeds}
+func yard_claim_gift() -> Dictionary:
+	if not yard_gift_ready():
+		return {"ok": false, "coins": 0, "seeds": 0}
+	var c := yard_cozy()
+	var coins := Yard.gift_coins(c)
+	var seeds := 1 if c >= Yard.GIFT_SEED_AT else 0
+	profile.coins += coins
+	profile.seeds += seeds
+	profile.yard["day"] = today()
+	save()
+	return {"ok": true, "coins": coins, "seeds": seeds}
+
+
+func yard_claim_milestone(mid: int) -> Dictionary:
+	for m in Yard.MILESTONES:
+		if int(m["id"]) == mid and Yard.milestone_ready(profile.yard, m):
+			profile.coins += int(m["coins"])
+			profile.seeds += int(m["seeds"])
+			var granted := 0
+			for i in int(m["hints"]):
+				if grant_hint("yard"):
+					granted += 1
+			profile.yard["claimed"].append(mid)
+			save()
+			return {"ok": true, "coins": int(m["coins"]), "seeds": int(m["seeds"]), "hint": granted}
+	return {"ok": false, "coins": 0, "seeds": 0, "hint": 0}
+
+
 # --- Cosmetics ----------------------------------------------------------------------------------------------------
 func is_owned(id: String) -> bool:
 	var it := Cosmetics.get_item(id)

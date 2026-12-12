@@ -220,6 +220,14 @@ func _show_garden_now() -> void:
 				g.on_boost_done()),
 		func() -> Dictionary: return ads.status(AdPolicy.Placement.GARDEN_BOOST))
 	g.closed.connect(func(): _show_home())
+	g.yard_requested.connect(_show_yard)
+
+
+func _show_yard() -> void:
+	var y := YardScreen.new()
+	_swap(y)
+	y.start(meta, audio)
+	y.closed.connect(func(): _show_garden())
 
 
 ## Covers a heavy screen build with a loading bar so the app never looks frozen.

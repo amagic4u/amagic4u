@@ -261,6 +261,28 @@ func _init() -> void:
 			if what == "garden_full":
 				node._selected.assign([3, 4, 5])
 				node._refresh()
+		"yard", "yard_plots", "yard_mile", "yard_flowers":
+			meta.profile.garden.best_level = 6
+			meta.profile.coins = 1500
+			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill"]:
+				meta.yard()["items"].append(id)
+			node = YardScreen.new()
+			root.add_child(node)
+			node.start(meta, audio)
+			var spots := [["tree", 0.18, 0.40], ["windmill", 0.82, 0.38], ["pond", 0.5, 0.62], ["fence", 0.2, 0.86], ["fence", 0.4, 0.88],
+				["bench", 0.78, 0.82], ["lantern", 0.62, 0.45], ["bush", 0.1, 0.62], ["flower_3", 0.3, 0.72], ["flower_5", 0.7, 0.68], ["flower_6", 0.55, 0.85]]
+			for sp in spots:
+				var idx: int = Yard.place(meta.yard(), meta.yard_plot(), sp[0], 6)
+				if idx >= 0:
+					meta.yard_move(idx, sp[1], sp[2])
+			node._selected = 2
+			node._refresh()
+			if what == "yard_plots":
+				node._show_plots()
+			elif what == "yard_mile":
+				node._show_milestones()
+			elif what == "yard_flowers":
+				node._set_tab(YardScreen.TAB_FLOWERS)
 		"pause":
 			var gp := GameScreen.new()
 			root.add_child(gp)

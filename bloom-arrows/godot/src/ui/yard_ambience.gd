@@ -92,7 +92,7 @@ func set_env(p_season: int, p_phase: int, p_reduced: bool) -> void:
 		_glow[i].y = size.y * (0.35 + _rng.randf() * 0.5)
 	for i in _bird.size():
 		_bird[i].x = _rng.randf() * size.x
-		_bird[i].y = size.y * (0.06 + 0.07 * float(i) + _rng.randf() * 0.04)
+		_bird[i].y = size.y * (0.03 + 0.04 * float(i) + _rng.randf() * 0.02)   # high up
 		_bird[i].vx = (70.0 + _rng.randf() * 40.0) * (1.0 if i % 2 == 0 else -1.0)
 	queue_redraw()
 
@@ -194,12 +194,17 @@ func _draw() -> void:
 		var a := 0.35 + 0.65 * maxf(0.0, sin(_t * 2.2 + p.ph))
 		draw_circle(Vector2(p.x, p.y), 16.0, Color(1.0, 0.95, 0.5, 0.12 * a))
 		draw_circle(Vector2(p.x, p.y), 5.5, Color(1.0, 0.97, 0.6, 0.95 * a))
+	var raining := float(wx["rain"]) > 0.02   # butterflies and birds shelter from the rain
 	for i in n_fly:
+		if raining:
+			break
 		if season == YardSky.Season.AUTUMN:
 			_draw_dragonfly(_fly[i])
 		else:
 			_draw_butterfly(_fly[i])
 	for i in n_bird:
+		if raining:
+			break
 		_draw_bird(_bird[i])
 
 
@@ -372,10 +377,16 @@ func _draw_dragonfly(p: _P) -> void:
 func _draw_magpie(p: _P) -> void:
 	var c := Vector2(p.x, p.y)
 	var dir := 1.0 if p.vx >= 0.0 else -1.0
-	var flap := sin(_t * 7.0 + p.ph) * 8.0
-	draw_polyline(PackedVector2Array([c + Vector2(-26.0 * dir, -flap * 1.6), c + Vector2(-9.0 * dir, -4.0), c, c + Vector2(9.0 * dir, -4.0), c + Vector2(26.0 * dir, -flap * 1.6)]), Color(0.1, 0.12, 0.2, 0.95), 5.0, true)
-	draw_line(c, c - Vector2(30.0 * dir, -3.0), Color(0.1, 0.12, 0.2, 0.95), 3.0)
-	draw_circle(c + Vector2(0, 4.0), 5.5, Color(1, 1, 1, 0.95))
+	var flap := sin(_t * 7.0 + p.ph) * 5.0
+	var a := _bird_alpha(p) * 1.4
+	draw_polyline(PackedVector2Array([c + Vector2(-17.0 * dir, -flap * 1.6), c + Vector2(-6.0 * dir, -3.0), c, c + Vector2(6.0 * dir, -3.0), c + Vector2(17.0 * dir, -flap * 1.6)]), Color(0.1, 0.12, 0.2, a), 3.0, true)
+	draw_line(c, c - Vector2(19.0 * dir, -2.0), Color(0.1, 0.12, 0.2, a), 2.0)
+	draw_circle(c + Vector2(0, 3.0), 3.5, Color(1, 1, 1, a))
+
+
+## Birds are far away: small, faint and only visible in the middle of their pass.
+func _bird_alpha(p: _P) -> float:
+	return 0.45 * pow(sin(PI * clampf(p.x / size.x, 0.0, 1.0)), 2.0)
 
 
 func _draw_bird(p: _P) -> void:
@@ -384,6 +395,6 @@ func _draw_bird(p: _P) -> void:
 		return
 	var c := Vector2(p.x, p.y)
 	var dir := 1.0 if p.vx >= 0.0 else -1.0
-	var flap := sin(_t * 7.0 + p.ph) * 7.0
-	var col := Color(0.2, 0.17, 0.17, 0.85)
-	draw_polyline(PackedVector2Array([c + Vector2(-28.0 * dir, -flap * 1.6), c + Vector2(-11.0 * dir, -5.0), c, c + Vector2(11.0 * dir, -5.0), c + Vector2(28.0 * dir, -flap * 1.6)]), col, 4.0, true)
+	var flap := sin(_t * 7.0 + p.ph) * 4.0
+	var col := Color(0.2, 0.17, 0.17, _bird_alpha(p))
+	draw_polyline(PackedVector2Array([c + Vector2(-16.0 * dir, -flap * 1.6), c + Vector2(-6.0 * dir, -3.0), c, c + Vector2(6.0 * dir, -3.0), c + Vector2(16.0 * dir, -flap * 1.6)]), col, 2.5, true)

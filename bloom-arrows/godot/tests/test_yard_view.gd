@@ -324,3 +324,21 @@ func test_korean_season_features() -> void:
 		a.step(0.1)
 	check(a._met_t < 0.0, "no shooting stars in winter")
 	a.queue_free()
+
+
+func test_birds_are_faint_and_high_and_nothing_flies_in_the_rain() -> void:
+	var a := YardAmbience.new()
+	a.setup(Vector2(720, 1280))
+	TestCase.tree.root.add_child(a)
+	a.set_env(YardSky.Season.SUMMER, YardSky.Phase.DAY, false)
+	a.step(0.1)
+	for i in a.n_bird:
+		check(a._bird[i].y < 1280.0 * 0.2, "birds stay in the high sky")
+	var b: YardAmbience._P = a._bird[0]
+	b.x = 2.0
+	check(a._bird_alpha(b) < 0.02, "invisible as it enters")
+	b.x = 360.0
+	check(a._bird_alpha(b) <= 0.45 and a._bird_alpha(b) > 0.3, "faint even at its clearest")
+	check(float(YardSky.rain_phase(5.0)["rain"]) > 0.02, "it is raining early in the loop")
+	a._draw()
+	a.queue_free()

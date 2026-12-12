@@ -54,6 +54,8 @@ var _acc := 0.0
 
 
 func _process(delta: float) -> void:
+	if EffectsPref.reduced:
+		return   # reduced effects: petals and clouds stand still (the last picture stays)
 	_acc += delta
 	if _acc < 1.0 / 30.0:
 		return   # 30 fps is plenty for drifting petals and leaves the CPU to the audio thread

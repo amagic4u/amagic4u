@@ -197,6 +197,13 @@ func test_effects_switch_toggles_and_saves() -> void:
 	row.gui_input.emit(ev)
 	check(not m.profile.reduced_effects and not sw.on, "off again")
 	check(sw.knob_center().x < 55.0, "knob on the left when off")
+	var tev := InputEventScreenTouch.new()
+	tev.pressed = true
+	row.gui_input.emit(tev)
+	check(not m.profile.reduced_effects, "a raw touch event is ignored (its emulated mouse press already toggled)")
+	row.gui_input.emit(ev)
+	check(EffectsPref.reduced == m.profile.reduced_effects and EffectsPref.reduced, "the global flag follows the switch")
+	row.gui_input.emit(ev)
 	sw.set_on(true)
 	check(sw.knob_center().x > 55.0, "knob on the right when on")
 	host.free()
@@ -310,3 +317,40 @@ func test_shop_scrolls_by_dragging_anywhere_and_a_drag_does_not_buy() -> void:
 	buy.pressed.emit()
 	check(gs.meta.profile.coins < before, "a plain tap still buys")
 	gs.free()
+
+
+func test_screen_box_holds_depth_and_effects() -> void:
+	var m := _meta()
+	var host := _settings(m)
+	var box := host.find_child("ScreenBox", true, false) as Control
+	check(box != null, "one box for the screen settings")
+	for n in ["Depth0", "Depth1", "Depth2", "EffectsRow"]:
+		var c := box.find_child(n, true, false) as Control
+		check(c != null, "%s is inside the box" % n)
+		var r := Rect2(c.global_position - box.global_position, c.size)
+		check(Rect2(Vector2.ZERO, box.size).encloses(r), "%s stays within the box" % n)
+	var d0 := box.find_child("Depth0", true, false) as Button
+	var d1 := box.find_child("Depth1", true, false) as Button
+	var d2 := box.find_child("Depth2", true, false) as Button
+	check(d0.get_rect().end.x <= d1.get_rect().position.x and d1.get_rect().end.x <= d2.get_rect().position.x, "depth buttons do not overlap")
+	(box.find_child("Depth2", true, false) as Button).pressed.emit()
+	eq(m.profile.tile_depth, 2)
+	eq(TileArt.depth, 2)
+
+
+func test_reduced_effects_freeze_the_scenery() -> void:
+	EffectsPref.reduced = false
+	var bd := Backdrop.new()
+	TestCase.tree.root.add_child(bd)
+	if bd._petals.is_empty():   # the headless window can be too small for the petal count formula
+		var rng := RandomNumberGenerator.new()
+		bd._petals.append(bd._new_petal(rng, true))
+	bd._process(0.2)
+	var before: Vector2 = bd._petals[0]["p"]
+	EffectsPref.reduced = true
+	bd._process(0.5)
+	eq(bd._petals[0]["p"], before, "petals stand still")
+	EffectsPref.reduced = false
+	bd._process(0.5)
+	check(bd._petals[0]["p"] != before, "and move again when switched off")
+	bd.queue_free()

@@ -72,12 +72,17 @@ func _place_bubble() -> void:
 	_bubble_panel.position = (screen - global_position) / scale
 
 
+## Idle up-and-down sway; none with reduced effects (no jump either, see _process).
+func _bob() -> float:
+	return 0.0 if EffectsPref.reduced else sin(_t * 2.4) * 3.0
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	if auto_hide:
 		_hold = maxf(0.0, _hold - delta)
 		modulate.a = move_toward(modulate.a, 1.0 if _hold > 0.0 else 0.0, delta * 4.0)
-	_hop = maxf(0.0, _hop - delta * 2.2)
+	_hop = 0.0 if EffectsPref.reduced else maxf(0.0, _hop - delta * 2.2)
 	bloom = maxf(0.0, bloom - delta * 0.12) if mood != Mood.CHEER else bloom
 	if _mood_left > 0.0:
 		_mood_left -= delta
@@ -92,7 +97,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var bob := sin(_t * 2.4) * 3.0
+	var bob := _bob()
 	var hop := -absf(sin(_hop * PI)) * 46.0 * _hop
 	# Ground shadow
 	draw_set_transform(Vector2(0, 66), 0.0, Vector2(1.0, 0.28))
@@ -183,7 +188,7 @@ func _rr(r: Rect2, radius: float, col: Color) -> void:
 
 func _watering_can(hand: Vector2) -> void:
 	var tilt := 0.35 if mood == Mood.HAPPY else 0.0
-	draw_set_transform(Vector2(0, sin(_t * 2.4) * 3.0 - absf(sin(_hop * PI)) * 46.0 * _hop) + hand, tilt, Vector2.ONE)
+	draw_set_transform(Vector2(0, _bob() - absf(sin(_hop * PI)) * 46.0 * _hop) + hand, tilt, Vector2.ONE)
 	_rr(Rect2(-4, -14, 34, 26), 7.0, Color("6FA8DC"))
 	_rr(Rect2(-4, -14, 34, 9), 6.0, Color("9CC8EE"))
 	draw_line(Vector2(0, -12), Vector2(-14, -26), Color("4F86C6"), 4.0, true)      # handle
@@ -194,7 +199,7 @@ func _watering_can(hand: Vector2) -> void:
 		for i in 3:
 			var p := Vector2(52 + i * 3, -4 + fmod(_t * 70.0 + i * 17.0, 40.0))
 			draw_circle(p, 2.6, Color("BFE3F8", 0.9))
-	draw_set_transform(Vector2(0, sin(_t * 2.4) * 3.0 - absf(sin(_hop * PI)) * 46.0 * _hop), 0.0, Vector2.ONE)
+	draw_set_transform(Vector2(0, _bob() - absf(sin(_hop * PI)) * 46.0 * _hop), 0.0, Vector2.ONE)
 
 
 func _trowel(hand: Vector2) -> void:

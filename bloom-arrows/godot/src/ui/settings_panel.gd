@@ -102,38 +102,7 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 	refresh.call()
 	y += 150.0
 	if with_effects_toggle and meta != null:
-		y = _depth_row(parent, meta, x, y, w)
-		var row := Panel.new()
-		row.name = "EffectsRow"
-		row.position = Vector2(x, y)
-		row.size = Vector2(w, 118)
-		row.add_theme_stylebox_override("panel", UIKit._chunky(Palette.BTN_CREAM, Palette.BTN_CREAM_EDGE, 8))
-		row.mouse_filter = Control.MOUSE_FILTER_STOP
-		parent.add_child(row)
-		var sw := ToggleSwitch.new()
-		sw.name = "EffectsSwitch"
-		sw.position = Vector2(w - ToggleSwitch.SIZE_PX.x - 20.0, (118.0 - ToggleSwitch.SIZE_PX.y) * 0.5)
-		sw.set_on(meta.profile.reduced_effects)
-		row.add_child(sw)
-		var text_w := w - ToggleSwitch.SIZE_PX.x - 80.0
-		var tl := UIKit.label(Loc.t("화면 효과 줄이기"), 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		tl.position = Vector2(20, 8)
-		tl.size = Vector2(text_w, 40)
-		UIKit.fit(tl, 24)
-		row.add_child(tl)
-		var dl := UIKit.label(Loc.t("켜면 움직임이 줄어요. 느린 폰에 좋아요"), 20, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		dl.position = Vector2(20, 48)
-		dl.size = Vector2(text_w, 66)
-		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(dl)
-		row.gui_input.connect(func(ev: InputEvent):
-			var tap: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) \
-				or (ev is InputEventScreenTouch and ev.pressed)
-			if tap:
-				meta.profile.reduced_effects = not meta.profile.reduced_effects
-				meta.save()
-				sw.set_on(meta.profile.reduced_effects))
-		y += 138.0
+		y = _screen_box(parent, meta, x, y, w)
 	if on_language.is_valid() and meta != null:
 		var lb := UIKit.button("Language: " + Loc.pref_label(meta.profile.language), Vector2(w, 90), Palette.PAPER, Palette.INK, 30)
 		lb.position = Vector2(x, y)
@@ -147,29 +116,82 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 	return y
 
 
-## "블록 입체감": three presets (soft / normal / strong) for the tile 3D look; applies and saves immediately.
-static func _depth_row(parent: Control, meta: MetaService, x: float, y: float, w: float) -> float:
+## One cream box for everything about how the screen looks: "블록 입체감" (three presets for the tile 3D look) and the
+## "화면 효과 줄이기" switch. Both apply and save immediately. Returns the y below the box.
+const BOX_PAD := 16.0
+const BOX_H := 286.0
+const EFFECTS_ROW_Y := 164.0
+const EFFECTS_ROW_H := 110.0
+
+
+static func _screen_box(parent: Control, meta: MetaService, x: float, y: float, w: float) -> float:
+	var box := Panel.new()
+	box.name = "ScreenBox"
+	box.position = Vector2(x, y)
+	box.size = Vector2(w, BOX_H)
+	box.add_theme_stylebox_override("panel", UIKit._chunky(Palette.BTN_CREAM, Palette.BTN_CREAM_EDGE, 8))
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	parent.add_child(box)
+	# block depth
 	var tl := UIKit.label(Loc.t("블록 입체감"), 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	tl.position = Vector2(x, y)
-	tl.size = Vector2(w, 40)
-	parent.add_child(tl)
+	tl.position = Vector2(BOX_PAD + 4.0, 12)
+	tl.size = Vector2(w - 2.0 * BOX_PAD, 40)
+	box.add_child(tl)
 	var names := [Loc.t("약하게"), Loc.t("보통"), Loc.t("강하게")]
 	var btns: Array[Button] = []
-	var seg_w := (w - 2 * 10.0) / 3.0
+	var seg_w := (w - 2.0 * BOX_PAD - 2.0 * 10.0) / 3.0
 	var refresh := func():
 		for i in 3:
-			btns[i].add_theme_stylebox_override("normal", UIKit._chunky(Palette.BUTTON, Palette.BUTTON_EDGE, 8) if i == meta.profile.tile_depth else UIKit._chunky(Palette.BTN_CREAM, Palette.BTN_CREAM_EDGE, 8))
+			btns[i].add_theme_stylebox_override("normal", UIKit._chunky(Palette.BUTTON, Palette.BUTTON_EDGE, 8) if i == meta.profile.tile_depth else UIKit._chunky(Palette.PAPER, Palette.BTN_CREAM_EDGE, 8))
 	for i in 3:
 		var b := UIKit.button(names[i], Vector2(seg_w, 80), Palette.PAPER, Palette.INK, 30)
 		b.name = "Depth%d" % i
-		b.position = Vector2(x + i * (seg_w + 10.0), y + 46)
+		b.position = Vector2(BOX_PAD + i * (seg_w + 10.0), 58)
 		var idx := i
 		b.pressed.connect(func():
 			meta.profile.tile_depth = idx
 			TileArt.depth = idx
 			refresh.call()
 			meta.save())
-		parent.add_child(b)
+		box.add_child(b)
 		btns.append(b)
 	refresh.call()
-	return y + 150.0
+	var line := ColorRect.new()
+	line.color = Palette.BTN_CREAM_EDGE
+	line.color.a = 0.45
+	line.position = Vector2(BOX_PAD, 152)
+	line.size = Vector2(w - 2.0 * BOX_PAD, 2)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(line)
+	# reduced effects
+	var row := Panel.new()
+	row.name = "EffectsRow"
+	row.position = Vector2(0, EFFECTS_ROW_Y)
+	row.size = Vector2(w, EFFECTS_ROW_H)
+	row.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	row.mouse_filter = Control.MOUSE_FILTER_STOP
+	box.add_child(row)
+	var sw := ToggleSwitch.new()
+	sw.name = "EffectsSwitch"
+	sw.position = Vector2(w - ToggleSwitch.SIZE_PX.x - BOX_PAD - 4.0, (EFFECTS_ROW_H - ToggleSwitch.SIZE_PX.y) * 0.5)
+	sw.set_on(meta.profile.reduced_effects)
+	row.add_child(sw)
+	var text_w := w - ToggleSwitch.SIZE_PX.x - 2.0 * BOX_PAD - 24.0
+	var el := UIKit.label(Loc.t("화면 효과 줄이기"), 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	el.position = Vector2(BOX_PAD + 4.0, 6)
+	el.size = Vector2(text_w, 40)
+	UIKit.fit(el, 24)
+	row.add_child(el)
+	var dl := UIKit.label(Loc.t("켜면 움직임이 줄어요. 느린 폰에 좋아요"), 20, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	dl.position = Vector2(BOX_PAD + 4.0, 46)
+	dl.size = Vector2(text_w, 60)
+	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(dl)
+	# A phone tap arrives as an emulated mouse press (the touch event itself is ignored): handling both would flip the switch twice.
+	row.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			meta.profile.reduced_effects = not meta.profile.reduced_effects
+			EffectsPref.reduced = meta.profile.reduced_effects
+			meta.save()
+			sw.set_on(meta.profile.reduced_effects))
+	return y + BOX_H + 20.0

@@ -170,9 +170,10 @@ func handle_back() -> bool:
 
 
 func _process(delta: float) -> void:
-	_t += delta
-	_grid.queue_redraw()
-	_ambient.queue_redraw()
+	if not EffectsPref.reduced:   # reduced effects: flowers stop swaying, the ticking refresh below still redraws
+		_t += delta
+		_grid.queue_redraw()
+		_ambient.queue_redraw()
 	_refresh_timers(delta)
 
 

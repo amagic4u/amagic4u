@@ -24,6 +24,7 @@ var phase := YardSky.Phase.DAY
 var reduced := false
 var moon_at := Vector2(0.5, 0.03)   # where the drawn moon hangs (see YardSky.moon_pos)
 var moon_on := true               # the moon is not out every night
+var sky := Rect2(0.2, 0.01, 0.75, 0.09)   # where stars may twinkle (see YardSky.sky_rect)
 var painted_moon := false       # the backdrop already paints a moon (night background): only add its glow
 var horizon := 0.26             # where the painted ground starts (share of the height); the rainbow stands behind it
 var lights: Array = []          # lantern positions (local coordinates)
@@ -100,7 +101,7 @@ func set_env(p_season: int, p_phase: int, p_reduced: bool) -> void:
 		_fly[i].wait = _rng.randf() * 3.0
 	for i in _glow.size():
 		_glow[i].x = _rng.randf() * size.x
-		_glow[i].y = _glow_top() + _rng.randf() * (size.y * 0.95 - _glow_top())
+		_glow[i].y = _glow_top() + pow(_rng.randf(), 0.6) * (size.y * 0.95 - _glow_top())   # more of them near the viewer
 	for i in _bird.size():
 		_bird[i].vx = (70.0 + _rng.randf() * 40.0) * (1.0 if i % 2 == 0 else -1.0)
 		_bird_rest(_bird[i], 6.0 + 14.0 * float(i) + _rng.randf() * 10.0)
@@ -169,8 +170,8 @@ func step(dt: float) -> void:
 				p.y = clampf(p.y + sin(p.vx) * p.vy * dt * 0.6, size.y * 0.2, size.y * 0.9)
 	for i in n_glow:
 		var p := _glow[i]
-		p.x = clampf(p.x + sin(_t * 0.6 + p.ph) * 14.0 * dt, 6.0, size.x - 6.0)
-		p.y = clampf(p.y + cos(_t * 0.5 + p.ph * 1.7) * 10.0 * dt, _glow_top(), size.y * 0.95)
+		p.x = clampf(p.x + (sin(_t * 0.6 + p.ph) * 26.0 + cos(_t * 1.3 + p.ph * 2.0) * 10.0) * dt, 6.0, size.x - 6.0)
+		p.y = clampf(p.y + (cos(_t * 0.5 + p.ph * 1.7) * 18.0 + sin(_t * 1.1 + p.ph) * 8.0) * dt, _glow_top(), size.y * 0.95)
 	for i in n_bird:
 		var p := _bird[i]
 		if p.vy > 0.0:   # off screen, waiting for the next pass
@@ -206,7 +207,7 @@ func _shower_near() -> bool:
 
 ## Fireflies live over the ground: the highest they float is a little below the horizon of the backdrop.
 func _glow_top() -> float:
-	return size.y * (horizon + 0.06)
+	return size.y * (horizon + 0.12)
 
 
 func _step_meteor(dt: float) -> void:
@@ -275,10 +276,12 @@ func _draw() -> void:
 
 func _draw_sky() -> void:
 	var gain := YardSky.star_gain(season)
-	for i in mini(YardSky.star_count(season), _stars.size()):
+	for i in (0 if sky.size == Vector2.ZERO else mini(YardSky.star_count(season), _stars.size())):
 		var s := _stars[i]
 		var a := (0.35 + 0.65 * (0.5 + 0.5 * sin(_t * 1.8 + s.z))) * gain
-		draw_circle(Vector2(s.x, s.y), (1.6 + 0.8 * a) * (1.0 + 0.25 * (gain - 0.6)), Color(1, 1, 0.92, a))
+		# map the pooled spot (0..w, 0..0.32h) into the open patch of sky
+		var sp := Vector2(size.x * (sky.position.x + sky.size.x * s.x / size.x), size.y * (sky.position.y + sky.size.y * s.y / (size.y * 0.32)))
+		draw_circle(sp, (1.6 + 0.8 * a) * (1.0 + 0.25 * (gain - 0.6)), Color(1, 1, 0.92, a))
 	if not moon_on:
 		return
 	var mc := Vector2(size.x * PAINTED_MOON.x, size.y * PAINTED_MOON.y) if painted_moon else Vector2(size.x * moon_at.x, size.y * moon_at.y)

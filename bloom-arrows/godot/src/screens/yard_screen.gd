@@ -669,6 +669,7 @@ func _lantern_lights() -> Array:
 
 func _apply_view_env() -> void:
 	_ambience.painted_moon = plot_id() == "bg_night"
+	_ambience.sky = YardSky.sky_rect(plot_id())
 	_ambience.moon_on = YardSky.moon_shown(plot_id())
 	_ambience.moon_at = YardSky.moon_pos(plot_id())
 	_ambience.horizon = 0.24 if plot_id() != "bg_default" else 0.26   # the painted backdrops start their lawn at 24%

@@ -515,3 +515,31 @@ func test_effects_stay_sparse() -> void:
 			check(int(c["fall"]) <= 40 and int(c["butterfly"]) <= 4 and int(c["firefly"]) <= 14 and int(c["bird"]) <= 3, "season %d phase %d is not overdone" % [sn, ph])
 	check(int(YardSky.counts(YardSky.Season.AUTUMN, YardSky.Phase.DAY, false)["fall"]) <= 14, "few falling leaves")
 	check(int(YardSky.counts(YardSky.Season.AUTUMN, YardSky.Phase.DAY, false)["butterfly"]) <= 2, "two dragonflies at most")
+
+
+func test_stars_only_in_the_open_sky_and_fireflies_stay_low() -> void:
+	for id in ["bg_default", "bg_day", "bg_gold", "bg_spring", "bg_autumn", "bg_winter", "bg_night"]:
+		var r := YardSky.sky_rect(id)
+		check(r.position.y >= 0.0 and r.end.y <= 0.14 and r.position.x >= 0.0 and r.end.x <= 1.0, "%s: stars stay in the top strip of sky" % id)
+	for id in ["bg_default", "bg_gold", "bg_autumn"]:
+		check(YardSky.sky_rect(id).size == Vector2.ZERO, "%s has no open night sky, no stars" % id)
+	var a := YardAmbience.new()
+	a.setup(Vector2(720, 1280))
+	TestCase.tree.root.add_child(a)
+	a.horizon = 0.24
+	a.set_env(YardSky.Season.SPRING, YardSky.Phase.NIGHT, false)
+	for k in 300:
+		a.step(0.1)
+	for i in a.n_glow:
+		check(a._glow[i].y >= 1280.0 * 0.36 - 0.5, "firefly %d stays well below the sky" % i)
+	var xs := {}
+	for i in a.n_glow:
+		xs[i] = a._glow[i].x
+	for k in 20:
+		a.step(0.1)
+	var moved := 0
+	for i in a.n_glow:
+		if absf(a._glow[i].x - float(xs[i])) > 3.0:
+			moved += 1
+	check(moved >= a.n_glow / 2, "fireflies drift around")
+	a.queue_free()

@@ -74,6 +74,17 @@ static func moon_shown(plot_id: String) -> bool:
 const BACKDROP_LIGHTS := {"bg_night": [Vector2(0.59, 0.188), Vector2(0.926, 0.188)]}   # the two lanterns on the arch
 
 
+## The open patch of sky of each backdrop (share of the screen: x0, y0, width, height), where stars may twinkle. Stars are
+## only drawn there, never over the trees, the arch or the fence.
+static func sky_rect(plot_id: String) -> Rect2:
+	match plot_id:
+		"bg_default", "bg_gold", "bg_autumn": return Rect2()   # leaves or a sunset sky: no stars
+		"bg_spring": return Rect2(0.45, 0.01, 0.5, 0.1)
+		"bg_winter": return Rect2(0.3, 0.01, 0.65, 0.09)
+		"bg_night": return Rect2(0.3, 0.01, 0.65, 0.09)
+	return Rect2(0.2, 0.01, 0.75, 0.09)   # bg_day
+
+
 static func season_name(season: int) -> String:
 	return SEASON_NAMES[clampi(season, 0, 3)]
 

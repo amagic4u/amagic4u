@@ -175,7 +175,7 @@ func test_reduced_effects_shrink_the_scenery() -> void:
 	m.profile.reduced_effects = true
 	var ys := _screen(m)
 	ys.enter_view({"month": 1, "hour": 12})
-	eq(ys._ambience.n_fall, 20, "a third of the snow")
+	eq(ys._ambience.n_fall, 10, "a third of the snow")
 	ys.exit_view()
 	ys.queue_free()
 
@@ -506,3 +506,12 @@ func test_fireflies_stay_over_the_ground() -> void:
 	for i in a.n_glow:
 		check(a._glow[i].y >= 1280.0 * 0.30 - 0.5 and a._glow[i].y <= 1280.0 * 0.95 + 0.5, "firefly %d floats over the lawn" % i)
 	a.queue_free()
+
+
+func test_effects_stay_sparse() -> void:
+	for sn in 4:
+		for ph in 3:
+			var c := YardSky.counts(sn, ph, false)
+			check(int(c["fall"]) <= 40 and int(c["butterfly"]) <= 4 and int(c["firefly"]) <= 14 and int(c["bird"]) <= 3, "season %d phase %d is not overdone" % [sn, ph])
+	check(int(YardSky.counts(YardSky.Season.AUTUMN, YardSky.Phase.DAY, false)["fall"]) <= 14, "few falling leaves")
+	check(int(YardSky.counts(YardSky.Season.AUTUMN, YardSky.Phase.DAY, false)["butterfly"]) <= 2, "two dragonflies at most")

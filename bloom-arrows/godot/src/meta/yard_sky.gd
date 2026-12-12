@@ -87,22 +87,22 @@ static func counts(season: int, phase: int, reduced: bool) -> Dictionary:
 	var night := phase == Phase.NIGHT
 	match season:
 		Season.SPRING:
-			fall = 20 if night else 40
-			butterfly = 0 if night else (2 if phase == Phase.DUSK else 5)
-			firefly = 16 if night else 0
+			fall = 8 if night else 14
+			butterfly = 0 if night else (1 if phase == Phase.DUSK else 3)
+			firefly = 10 if night else 0
 			bird = 0 if night else 3
 		Season.SUMMER:
-			fall = 60 if phase == Phase.DAY else 0   # the rainy season (jangma) streaks, see rain_phase()
-			butterfly = 0 if night else (3 if phase == Phase.DUSK else 6)
-			firefly = 24 if night else 0
+			fall = 40 if phase == Phase.DAY else 0   # the rainy season (jangma) streaks, see rain_phase()
+			butterfly = 0 if night else (2 if phase == Phase.DUSK else 4)
+			firefly = 14 if night else 0
 			bird = 0 if night else 3
 		Season.AUTUMN:
-			fall = 24 if night else 40
-			butterfly = 0 if night else (1 if phase == Phase.DUSK else 3)
+			fall = 8 if night else 14
+			butterfly = 0 if night else (1 if phase == Phase.DUSK else 2)   # red dragonflies in autumn
 			firefly = 0   # no fireflies in autumn
 			bird = 0 if night else 3
 		_:
-			fall = 60
+			fall = 30
 			bird = 0 if night else (1 if phase == Phase.DUSK else 2)
 	var out := {"fall": mini(fall, MAX_FALL), "butterfly": mini(butterfly, MAX_BUTTERFLY), "firefly": mini(firefly, MAX_FIREFLY), "bird": mini(bird, MAX_BIRD)}
 	if reduced:

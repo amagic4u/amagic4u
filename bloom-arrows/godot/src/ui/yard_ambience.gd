@@ -341,15 +341,15 @@ func _draw_fall(p: _P) -> void:
 		YardSky.Season.AUTUMN:
 			var a := _t * 2.0 + p.ph
 			if p.k == 3:   # ginkgo: a yellow fan
-				draw_colored_polygon(_ginkgo(c, a, 15.0 * p.sz), Color("F2C230"))
+				draw_colored_polygon(_ginkgo(c, a, 11.0 * p.sz), Color("F2C230"))
 			else:
-				draw_colored_polygon(_leaf(c, a, 15.0 * p.sz), Color("D9822B") if p.k % 2 == 0 else Color("A5562B"))
+				draw_colored_polygon(_leaf(c, a, 11.0 * p.sz), Color("D9822B") if p.k % 2 == 0 else Color("A5562B"))
 		_:
 			var a2 := _t * 1.6 + p.ph
 			if p.k == 0:   # forsythia yellow pollen
 				draw_circle(c, 3.0 + 2.0 * p.sz, Color(0.98, 0.84, 0.2, 0.85))
 			else:   # cherry blossom petals, a few white
-				draw_colored_polygon(_leaf(c, a2, 14.0 * p.sz), Color("F7B6C8") if p.k != 2 else Color("FFEFF3"))
+				draw_colored_polygon(_leaf(c, a2, 10.0 * p.sz), Color("F7B6C8") if p.k != 2 else Color("FFEFF3"))
 
 
 func _ginkgo(c: Vector2, ang: float, r: float) -> PackedVector2Array:
@@ -383,8 +383,8 @@ func _draw_rainbow(amount: float) -> void:
 ## Korean autumn meadow: silver grass (eoksae) and cosmos swaying along the bottom edge.
 func _draw_meadow() -> void:
 	var wind := 0.0 if reduced else 1.0
-	for i in 10:
-		var base := Vector2(size.x * (0.03 + 0.1 * float(i)), size.y + 2.0)
+	for i in 7:
+		var base := Vector2(size.x * (0.04 + 0.15 * float(i)), size.y + 2.0)
 		var ph := float(i) * 1.7
 		var cosmos := i % 3 == 1
 		var h := 95.0 + 18.0 * float((i * 5) % 4) if cosmos else 120.0 + 22.0 * float((i * 3) % 4)

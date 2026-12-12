@@ -11,6 +11,8 @@ class _P:
 	var ph := 0.0
 	var sz := 1.0
 	var k := 0
+	var st := 0        # butterflies: 0 flying about, 1 leaving the screen, 2 away (sheltering), 3 coming back in
+	var wait := 0.0
 
 const BUTTERFLY_COLORS := [Color("E69F00"), Color("56B4E9"), Color("F4A6B7"), Color("FFD35A")]
 
@@ -88,6 +90,8 @@ func set_env(p_season: int, p_phase: int, p_reduced: bool) -> void:
 		_fly[i].y = size.y * (0.3 + _rng.randf() * 0.45)
 		_fly[i].vx = _rng.randf() * TAU   # heading
 		_fly[i].vy = 60.0 + _rng.randf() * 40.0   # speed
+		_fly[i].st = 0
+		_fly[i].wait = _rng.randf() * 3.0
 	for i in _glow.size():
 		_glow[i].x = _rng.randf() * size.x
 		_glow[i].y = size.y * (0.35 + _rng.randf() * 0.5)
@@ -117,15 +121,46 @@ func step(dt: float) -> void:
 			p.x = -16.0
 		elif p.x < -16.0:
 			p.x = size.x + 16.0
+	var away := _shower_near()
 	for i in n_fly:
 		var p := _fly[i]
-		p.vx += (sin(_t * 1.3 + p.ph) * 2.2 + cos(_t * 0.7 + p.ph * 2.0) * 1.2) * dt   # wandering heading
-		var cx := size.x * 0.5 - p.x
-		var cy := size.y * 0.58 - p.y
-		if p.x < 30.0 or p.x > size.x - 30.0 or p.y < size.y * 0.26 or p.y > size.y * 0.82:
-			p.vx = lerp_angle(p.vx, atan2(cy, cx), minf(1.0, dt * 3.0))
-		p.x = clampf(p.x + cos(p.vx) * p.vy * dt, 8.0, size.x - 8.0)
-		p.y = clampf(p.y + sin(p.vx) * p.vy * dt * 0.6, size.y * 0.2, size.y * 0.9)
+		match p.st:
+			1:   # leaving: fly off the nearest side, then wait out the rain
+				p.x += cos(p.vx) * p.vy * 1.4 * dt
+				p.y += sin(p.vx) * p.vy * 0.5 * dt + sin(_t * 6.0 + p.ph) * 12.0 * dt
+				if p.x < -30.0 or p.x > size.x + 30.0:
+					p.st = 2
+					p.wait = float(i) * 2.2 + _rng.randf() * 3.0   # they come back one at a time
+			2:
+				if not away:
+					p.wait -= dt
+					if p.wait <= 0.0:   # re-enter from a side
+						var from_left := _rng.randf() < 0.5
+						p.x = -24.0 if from_left else size.x + 24.0
+						p.y = size.y * (0.4 + _rng.randf() * 0.3)
+						p.vx = 0.0 if from_left else PI
+						p.st = 3
+			3:
+				p.vx += (sin(_t * 1.3 + p.ph) * 1.2) * dt
+				p.x += cos(p.vx) * p.vy * dt
+				p.y += sin(p.vx) * p.vy * 0.6 * dt
+				if p.x > 40.0 and p.x < size.x - 40.0:
+					p.st = 0
+					p.wait = _rng.randf() * 4.0
+			_:
+				if away:
+					p.wait -= dt
+					if p.wait <= 0.0:   # leave, spread over a few seconds
+						p.st = 1
+						p.vx = atan2(-0.15, 1.0 if p.x > size.x * 0.5 else -1.0)
+						continue
+				p.vx += (sin(_t * 1.3 + p.ph) * 2.2 + cos(_t * 0.7 + p.ph * 2.0) * 1.2) * dt   # wandering heading
+				var cx := size.x * 0.5 - p.x
+				var cy := size.y * 0.58 - p.y
+				if p.x < 30.0 or p.x > size.x - 30.0 or p.y < size.y * 0.26 or p.y > size.y * 0.82:
+					p.vx = lerp_angle(p.vx, atan2(cy, cx), minf(1.0, dt * 3.0))
+				p.x = clampf(p.x + cos(p.vx) * p.vy * dt, 8.0, size.x - 8.0)
+				p.y = clampf(p.y + sin(p.vx) * p.vy * dt * 0.6, size.y * 0.2, size.y * 0.9)
 	for i in n_glow:
 		var p := _glow[i]
 		p.x = clampf(p.x + sin(_t * 0.6 + p.ph) * 14.0 * dt, 6.0, size.x - 6.0)
@@ -154,6 +189,13 @@ func _bird_rest(p: _P, wait: float) -> void:
 	p.vx = (70.0 + _rng.randf() * 40.0) * (1.0 if right else -1.0)
 	p.x = -60.0 if right else size.x + 60.0
 	p.y = size.y * (0.02 + _rng.randf() * 0.05)
+
+
+## True from a few seconds before a summer-day shower until it has stopped (the butterflies fly off meanwhile).
+func _shower_near() -> bool:
+	if season != YardSky.Season.SUMMER or phase != YardSky.Phase.DAY:
+		return false
+	return float(YardSky.rain_phase(_t)["rain"]) > 0.0 or float(YardSky.rain_phase(_t + 6.0)["rain"]) > 0.0
 
 
 func _step_meteor(dt: float) -> void:
@@ -206,8 +248,8 @@ func _draw() -> void:
 		draw_circle(Vector2(p.x, p.y), 5.5, Color(1.0, 0.97, 0.6, 0.95 * a))
 	var raining := float(wx["rain"]) > 0.02   # butterflies and birds shelter from the rain
 	for i in n_fly:
-		if raining:
-			break
+		if _fly[i].st == 2:
+			continue
 		if season == YardSky.Season.AUTUMN:
 			_draw_dragonfly(_fly[i])
 		else:
@@ -284,13 +326,13 @@ func _draw_rain(p: _P, amount: float) -> void:
 ## screen sides and its feet vanish behind the horizon of the painted backdrop.
 func _draw_rainbow(amount: float) -> void:
 	var hy := size.y * horizon
-	var r := size.x * 0.8
+	var r := size.x * 0.6
 	var center := Vector2(size.x * 0.55, size.y * 0.07 + r)
 	var cols := [Color("E5483B"), Color("F29B38"), Color("F6DB4A"), Color("5DB85E"), Color("4A9BE0"), Color("4B58C4"), Color("8A56C2")]
 	var band := maxf(6.0, size.x * 0.014)
 	for i in cols.size():
 		var col: Color = cols[i]
-		col.a = 0.13 * amount
+		col.a = 0.15 * amount
 		var rr := r - band * float(i)
 		var ext := asin(clampf((center.y - hy) / rr, 0.0, 1.0))   # stop where the arc meets the horizon
 		draw_arc(center, rr, PI + ext, TAU - ext, 72, col, band)

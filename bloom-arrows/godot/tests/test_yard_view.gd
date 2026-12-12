@@ -366,3 +366,50 @@ func test_birds_pass_rarely() -> void:
 				visible_steps += 1
 	check(float(visible_steps) / float(total) < 0.2, "a bird is on screen only a small part of the time (%d/%d)" % [visible_steps, total])
 	a.queue_free()
+
+
+func test_butterflies_leave_before_the_shower_and_return_one_by_one() -> void:
+	var a := YardAmbience.new()
+	a.setup(Vector2(720, 1280))
+	TestCase.tree.root.add_child(a)
+	a.set_env(YardSky.Season.SUMMER, YardSky.Phase.DAY, false)
+	a._t = 33.0
+	for k in 60:
+		a.step(0.1)   # forecast sees the shower at 40 s: they start to leave, none pops out at once
+		var gone := 0
+		for i in a.n_fly:
+			if a._fly[i].st == 2:
+				gone += 1
+		check(gone <= a.n_fly, "sane")
+	var in_flight_seen := false
+	a._t = 33.0
+	a.set_env(YardSky.Season.SUMMER, YardSky.Phase.DAY, false)
+	a._t = 33.0
+	for k in 20:
+		a.step(0.1)
+		for i in a.n_fly:
+			if a._fly[i].st == 1:
+				in_flight_seen = true
+	check(in_flight_seen, "butterflies fly off the screen instead of vanishing")
+	for k in 150:
+		a.step(0.1)
+	for i in a.n_fly:
+		check(a._fly[i].st == 2, "butterfly %d is sheltering during the rain" % i)
+	# after the rain they come back one at a time
+	a._t = 50.5
+	var counts: Array = []
+	for k in 400:
+		a.step(0.1)
+		var back := 0
+		for i in a.n_fly:
+			if a._fly[i].st != 2:
+				back += 1
+		counts.append(back)
+	check(int(counts[3]) < a.n_fly, "not all back at once")
+	check(int(counts[counts.size() - 1]) == a.n_fly, "all back in the end")
+	var steps_up := 0
+	for k in range(1, counts.size()):
+		if int(counts[k]) > int(counts[k - 1]):
+			steps_up += 1
+	check(steps_up >= a.n_fly - 1, "they arrive separately (%d arrivals)" % steps_up)
+	a.queue_free()

@@ -4,7 +4,7 @@ extends RefCounted
 ## shop (Cosmetics.BG, bought only there); every background keeps its own layout, keyed by its cosmetic id. Items are bought
 ## with coins, then placed freely. Coziness (sum of item scores) pays a daily visitor gift and one-time milestones.
 ## All prices, scores and rewards are [추정]; to add content append one row to ITEMS.
-## State: {items: [bought ids], layouts: {bg_id: [{id, x, y}]}, day, claimed: [milestone ids]}
+## State: {items: [bought ids], layouts: {bg_id: [{id, x, y, rot?, flip?}]}, day, claimed: [milestone ids]}
 
 const MAX_PLACED := 24
 const FLOWER_MAX := 3          # copies of each reached flower level
@@ -12,6 +12,10 @@ const FLOWER_PREFIX := "flower_"
 const GIFT_PER_COZY := 2
 const GIFT_CAP := 200
 const GIFT_SEED_AT := 30
+## Only pieces lying on the ground can be tilted (the others are drawn from the side and would look fallen over);
+## everything except flowers (symmetric) can be mirrored.
+const ROTATABLE := ["fence", "stones", "pond", "bench"]
+const ROT_STEP := 15
 
 ## Saves from before the backgrounds were merged used these plot ids; they map onto the cosmetic background ids.
 const LEGACY_PLOTS := {"plot_small": "bg_default", "plot_day": "bg_day", "plot_gold": "bg_gold"}
@@ -82,6 +86,45 @@ static func cozy_of(id: String) -> int:
 	return level_of(id) * 2 if is_flower(id) else int(item(id).get("cozy", 0))
 
 
+static func is_rotatable(id: String) -> bool:
+	return ROTATABLE.has(id)
+
+
+static func is_flippable(id: String) -> bool:
+	return not item(id).is_empty()
+
+
+## Snaps any angle to a multiple of ROT_STEP inside -179..180.
+static func norm_rot(deg: int) -> int:
+	var r := int(round(float(deg) / float(ROT_STEP))) * ROT_STEP
+	return posmod(r + 179, 360) - 179
+
+
+static func rot_of(e: Dictionary) -> int:
+	return norm_rot(int(e.get("rot", 0))) if is_rotatable(str(e.get("id", ""))) else 0
+
+
+static func flip_of(e: Dictionary) -> bool:
+	return bool(e.get("flip", false)) and is_flippable(str(e.get("id", "")))
+
+
+## Tilts a rotatable piece by `dir` steps (+1 / -1). False for pieces that cannot tilt.
+static func rotate(st: Dictionary, plot_id: String, index: int, dir: int) -> bool:
+	var l := layout(st, plot_id)
+	if index < 0 or index >= l.size() or not is_rotatable(str(l[index]["id"])):
+		return false
+	l[index]["rot"] = norm_rot(int(l[index].get("rot", 0)) + ROT_STEP * dir)
+	return true
+
+
+static func flip(st: Dictionary, plot_id: String, index: int) -> bool:
+	var l := layout(st, plot_id)
+	if index < 0 or index >= l.size() or not is_flippable(str(l[index]["id"])):
+		return false
+	l[index]["flip"] = not bool(l[index].get("flip", false))
+	return true
+
+
 static func owns_item(st: Dictionary, id: String, best_level: int) -> bool:
 	if is_flower(id):
 		return level_of(id) <= best_level
@@ -115,7 +158,7 @@ static func place(st: Dictionary, plot_id: String, id: String, best_level: int) 
 		return -1
 	var l := layout(st, plot_id)
 	var k := l.size()
-	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.5 + 0.05 * float(k % 4), 0.05, 0.95)})
+	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.5 + 0.05 * float(k % 4), 0.05, 0.95), "rot": 0, "flip": false})
 	return l.size() - 1
 
 
@@ -211,7 +254,8 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 				if not known(id) or not owns_item(st, id, best_level) or int(counts.get(id, 0)) >= max_copies(id):
 					continue
 				counts[id] = int(counts.get(id, 0)) + 1
-				out.append({"id": id, "x": clampf(float(e.get("x", 0.5)), 0.0, 1.0), "y": clampf(float(e.get("y", 0.5)), 0.0, 1.0)})
+				out.append({"id": id, "x": clampf(float(e.get("x", 0.5)), 0.0, 1.0), "y": clampf(float(e.get("y", 0.5)), 0.0, 1.0),
+					"rot": rot_of(e), "flip": flip_of(e)})
 			st["layouts"][pid] = out
 	st["day"] = str(raw.get("day", ""))
 	var cl: Variant = raw.get("claimed")

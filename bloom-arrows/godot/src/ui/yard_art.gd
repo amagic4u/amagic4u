@@ -39,10 +39,19 @@ static func _rect(ci: CanvasItem, r: Rect2, fill: Color, edge: Color = WOOD_DARK
 	ci.draw_rect(r, edge, false, 2.0)
 
 
+## Local -> field transform of a piece: scaled, mirrored and tilted about its own centre (not its base), so tilting
+## keeps it where the player put it.
+static func xform(id: String, at: Vector2, sc: float = 1.0, rot_deg: float = 0.0, flip: bool = false) -> Transform2D:
+	var c := Vector2(0, -size_of(id).y * 0.5)
+	var lin := Transform2D(deg_to_rad(rot_deg), Vector2.ZERO).scaled_local(Vector2(-sc if flip else sc, sc))
+	return Transform2D(lin.x, lin.y, at + Vector2(0, c.y * sc) - lin.basis_xform(c))
+
+
 ## Draws piece `id` standing at `at` (bottom centre). `t` drives the sway; `lit` makes lanterns glow.
-static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0) -> void:
+static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0, rot_deg: float = 0.0, flip: bool = false) -> void:
 	var sz := size_of(id)
-	ci.draw_set_transform(at, 0.0, Vector2(sc, sc))
+	var tf := xform(id, at, sc, rot_deg, flip)
+	ci.draw_set_transform_matrix(tf)
 	_ellipse(ci, Vector2(0, -2), sz.x * 0.4, maxf(5.0, sz.y * 0.07), Color(0, 0, 0, 0.18))
 	if Yard.is_flower(id):
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)   # FlowerArt positions itself, so it gets absolute coordinates

@@ -9,6 +9,8 @@ const FIELD_TOP := 214.0
 const TRAY_H := 224.0
 const TAB_H := 64.0
 const ACTION_H := 76.0
+const TOOL_W := 130.0
+const TOOL_GAP := 8.0
 const CARDS := 4
 const CARD_W := 160.0
 const CARD_GAP := 10.0
@@ -32,6 +34,8 @@ var _action_y := 0.0
 var _field_h := 0.0
 var _selected := -1
 var _remove_btn: Button
+var _flip_btn: Button
+var _rot_btn: Button
 var _overlay: Control
 var _card_y := 0.0
 var _toast_label: Label
@@ -131,6 +135,18 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_remove_btn.z_index = 6
 	_remove_btn.pressed.connect(_remove_selected)
 	add_child(_remove_btn)
+	_flip_btn = UIKit.button(Loc.t("뒤집기"), Vector2(TOOL_W, 62), Palette.PAPER, Palette.INK, 26)
+	_flip_btn.name = "FlipButton"
+	_flip_btn.visible = false
+	_flip_btn.z_index = 6
+	_flip_btn.pressed.connect(_flip_selected)
+	add_child(_flip_btn)
+	_rot_btn = UIKit.button(Loc.t("회전"), Vector2(TOOL_W, 62), Palette.PAPER, Palette.INK, 26)
+	_rot_btn.name = "RotateButton"
+	_rot_btn.visible = false
+	_rot_btn.z_index = 6
+	_rot_btn.pressed.connect(_rotate_selected)
+	add_child(_rot_btn)
 	_toast_label = UIKit.label("", 30, Color("FFF8E6"))
 	_toast_label.add_theme_color_override("font_outline_color", Color("5A3A1E"))
 	_toast_label.add_theme_constant_override("outline_size", 8)
@@ -321,6 +337,18 @@ func _remove_selected() -> void:
 		_refresh()
 
 
+func _flip_selected() -> void:
+	if _selected >= 0 and meta.yard_flip(_selected):
+		audio.play("tick")
+		_refresh()
+
+
+func _rotate_selected() -> void:
+	if _selected >= 0 and meta.yard_rotate(_selected, 1):
+		audio.play("tick")
+		_refresh()
+
+
 func _claim_gift() -> void:
 	var r := meta.yard_claim_gift()
 	if r["ok"]:
@@ -334,12 +362,28 @@ func _claim_gift() -> void:
 
 # --- selection / drag (called by the field) ------------------------------------------------------------------------
 func _update_remove() -> void:
-	_remove_btn.visible = _selected >= 0 and _selected < layout().size()
-	if _remove_btn.visible:
-		var e: Dictionary = layout()[_selected]
-		var sz := YardArt.size_of(str(e["id"]))
-		var p := _field.position + Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
-		_remove_btn.position = Vector2(clampf(p.x - 65.0, 6.0, 720.0 - 136.0), maxf(_field.position.y + 4.0, p.y - sz.y - 70.0))
+	var ok := _selected >= 0 and _selected < layout().size()
+	_remove_btn.visible = ok
+	_flip_btn.visible = false
+	_rot_btn.visible = false
+	if not ok:
+		return
+	var e: Dictionary = layout()[_selected]
+	var id := str(e["id"])
+	var sz := YardArt.size_of(id)
+	var tools: Array[Button] = [_remove_btn]
+	if Yard.is_flippable(id):
+		tools.append(_flip_btn)
+	if Yard.is_rotatable(id):
+		tools.append(_rot_btn)
+	for b in [_flip_btn, _rot_btn]:
+		b.visible = tools.has(b)
+	var total := float(tools.size()) * TOOL_W + float(tools.size() - 1) * TOOL_GAP
+	var p := _field.position + Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
+	var x0 := clampf(p.x - total * 0.5, 6.0, 720.0 - 6.0 - total)
+	var y0 := maxf(_field.position.y + 4.0, p.y - sz.y - 70.0)
+	for i in tools.size():
+		tools[i].position = Vector2(x0 + float(i) * (TOOL_W + TOOL_GAP), y0)
 
 
 ## Topmost piece under `p` (field coordinates) or -1. Pieces are drawn back-to-front by y, so the largest y wins.
@@ -540,7 +584,7 @@ class _Field:
 			var at := Vector2(float(e["x"]) * size.x, float(e["y"]) * size.y)
 			if i == screen._selected:
 				YardArt._ellipse(self, at + Vector2(0, -2), YardArt.size_of(str(e["id"])).x * 0.5, 16.0, Color(1, 0.95, 0.6, 0.55))
-			YardArt.draw(self, str(e["id"]), at, screen._t, true)
+			YardArt.draw(self, str(e["id"]), at, screen._t, true, 1.0, float(Yard.rot_of(e)), Yard.flip_of(e))
 		if l.is_empty():
 			var f := UIKit.font()
 			draw_string(f, Vector2(0, size.y * 0.5), Loc.t("아래에서 아이템을 골라 놓아 보세요"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, Color("FFF8E6"))

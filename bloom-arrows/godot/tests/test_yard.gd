@@ -111,6 +111,35 @@ func test_milestones_once_and_follow_best_plot() -> void:
 	check(Yard.best_cozy(m.profile.yard) == 30, "empty plot does not lower progress")
 
 
+func test_rotate_and_flip_rules() -> void:
+	var m := _meta()
+	for id in ["bench", "tree"]:
+		m.yard_buy_item(id)
+	var b := m.yard_place("bench")
+	var t := m.yard_place("tree")
+	check(m.yard_rotate(b, 1) and Yard.rot_of(Yard.layout(m.yard(), "bg_default")[b]) == 15, "bench tilts by 15 degrees")
+	check(not m.yard_rotate(t, 1), "a tree cannot be tilted")
+	for i in 23:
+		m.yard_rotate(b, 1)
+	check(int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == 0, "24 steps wrap back to 0")
+	m.yard_rotate(b, -1)
+	check(int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == -15, "negative step")
+	check(m.yard_flip(t) and Yard.flip_of(Yard.layout(m.yard(), "bg_default")[t]), "tree can be mirrored")
+	check(m.yard_flip(t) and not Yard.flip_of(Yard.layout(m.yard(), "bg_default")[t]), "mirror toggles back")
+	check(not m.yard_rotate(9, 1) and not m.yard_flip(9), "bad index ignored")
+	var fl := Yard.sanitize({"items": ["tree", "fence"], "layouts": {"bg_default": [
+		{"id": "tree", "x": 0.5, "y": 0.5, "rot": 90, "flip": true}, {"id": "fence", "x": 0.5, "y": 0.5, "rot": 47, "flip": 1},
+		{"id": "fence", "x": 0.2, "y": 0.2, "rot": "zz"}]}})
+	var l: Array = fl["layouts"]["bg_default"]
+	check(l[0]["rot"] == 0 and l[0]["flip"] == true, "rotation ignored for a tree, flip kept")
+	check(l[1]["rot"] == 45 and l[2]["rot"] == 0, "angle snaps to 15 degree steps, junk becomes 0")
+	check(Yard.norm_rot(180) == 180 and Yard.norm_rot(-180) == 180 and Yard.norm_rot(195) == -165, "angle range")
+	m.save()
+	var m2 := MetaService.new(SAVE, func() -> float: return _now)
+	m2.load_or_new()
+	check(Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[b]) == -15, "rotation survives a save")
+
+
 func test_sanitize_and_roundtrip() -> void:
 	var m := _meta()
 	m.yard_buy_item("tree")
@@ -163,8 +192,26 @@ func test_screen_buy_place_drag_remove() -> void:
 	var e2: Dictionary = Yard.layout(m.yard(), "bg_default")[0]
 	check(absf(float(e2["x"]) - 100.0 / 720.0) < 0.001, "drag stored")
 	check(ys._remove_btn.visible, "remove button shows for a selection")
+	check(ys._flip_btn.visible and ys._rot_btn.visible, "fence offers flip and rotate")
+	ys._rot_btn.pressed.emit()
+	check(Yard.rot_of(ys.layout()[0]) == 15, "rotate button tilts")
+	var rs := [ys._remove_btn.get_rect(), ys._flip_btn.get_rect(), ys._rot_btn.get_rect()]
+	check(not rs[0].intersects(rs[1]) and not rs[1].intersects(rs[2]) and not rs[0].intersects(rs[2]), "tool buttons do not overlap")
+	for r in rs:
+		check(r.position.x >= 0.0 and r.end.x <= 720.0, "tool buttons stay on screen")
+	ys.drag_to(0, Vector2(300, 300))
+	# a point on the tilted fence's far end (local x 70, mid height) must hit, the untilted spot above its tip must miss
+	var tf := YardArt.xform("fence", Vector2(300, 300) / Vector2(720.0, ys._field_h) * Vector2(720.0, ys._field_h), 1.0, 15.0, false)
+	check(ys.pick(tf * Vector2(70, -42)) == 0, "tilted far end is pickable")
+	check(ys.pick(Vector2(300, 300) + Vector2(0, -150)) == -1, "empty air above the fence misses")
 	ys._remove_btn.pressed.emit()
-	check(ys.layout().is_empty() and not ys._remove_btn.visible, "removed")
+	check(ys.layout().is_empty() and not ys._remove_btn.visible and not ys._rot_btn.visible, "removed")
+	check(m.yard_buy_item("tree"), "buy tree")
+	ys._refresh()
+	ys._place("tree")
+	check(ys._flip_btn.visible and not ys._rot_btn.visible, "standing pieces only offer flip")
+	ys._flip_btn.pressed.emit()
+	check(Yard.flip_of(ys.layout()[0]), "flip button mirrors")
 	ys.free()
 
 

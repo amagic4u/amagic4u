@@ -608,8 +608,9 @@ func enter_view(now: Dictionary = {}) -> void:
 	_touches.clear()
 	var d := now if not now.is_empty() else Time.get_datetime_dict_from_system()
 	# the season follows the painted background (snow on a green garden looks wrong); the clock only picks day / night
+	# (the night background is always night)
 	_view_season = YardSky.season_of(int(d["month"])) if d.has("month") else YardSky.season_for_plot(plot_id())
-	_view_phase = YardSky.phase_of(int(d["hour"]))
+	_view_phase = YardSky.phase_for_plot(plot_id(), YardSky.phase_of(int(d["hour"])))
 	_view_mode = true
 	for c in _chrome:
 		c.visible = false

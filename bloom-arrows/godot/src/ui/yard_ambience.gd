@@ -17,6 +17,7 @@ const BUTTERFLY_COLORS := [Color("E69F00"), Color("56B4E9"), Color("F4A6B7"), Co
 var season := YardSky.Season.SPRING
 var phase := YardSky.Phase.DAY
 var reduced := false
+var horizon := 0.26             # where the painted ground starts (share of the height); the rainbow stands behind it
 var lights: Array = []          # lantern positions (local coordinates)
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
@@ -279,13 +280,21 @@ func _draw_rain(p: _P, amount: float) -> void:
 	draw_line(c, c + Vector2(-5.0, 20.0 + 6.0 * p.sz), Color(0.72, 0.84, 1.0, 0.85 * amount), 2.5)
 
 
+## A far rainbow: a faint arc standing behind the hills, both ends vanishing at the horizon of the painted backdrop.
 func _draw_rainbow(amount: float) -> void:
-	var center := Vector2(size.x * 0.6, size.y * 0.37)   # far away: small, high in the sky, faint
+	var hy := size.y * horizon
+	var r := size.x * 0.3
+	var center := Vector2(size.x * 0.6, hy + r * 0.25)
+	var a0 := PI + asin(0.25)
+	var a1 := TAU - asin(0.25)
 	var cols := [Color("E5483B"), Color("F29B38"), Color("F6DB4A"), Color("5DB85E"), Color("4A9BE0"), Color("4B58C4"), Color("8A56C2")]
+	var band := maxf(4.0, size.x * 0.008)
 	for i in cols.size():
 		var col: Color = cols[i]
 		col.a = 0.12 * amount
-		draw_arc(center, 230.0 - 6.0 * float(i), PI * 1.12, PI * 1.88, 48, col, 6.0)
+		var rr := r - band * float(i)
+		var ext := asin(clampf((0.25 * r) / rr, 0.0, 1.0))
+		draw_arc(center, rr, PI + ext, TAU - ext, 48, col, band)
 
 
 ## Korean autumn meadow: silver grass (eoksae) and cosmos swaying along the bottom edge.

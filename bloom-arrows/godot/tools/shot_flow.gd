@@ -301,6 +301,11 @@ func _init() -> void:
 				var months := [4, 7, 10, 1]
 				var se := int(OS.get_environment("SHOT_SEASON")) if OS.get_environment("SHOT_SEASON") != "" else 0
 				meta.profile.seen_tips["yard_view"] = true
+				if OS.get_environment("SHOT_BG") != "":
+					meta.profile.coins += 3000
+					meta.buy_cosmetic(OS.get_environment("SHOT_BG"))
+					meta.equip(OS.get_environment("SHOT_BG"))
+					node._apply_plot()
 				node.enter_view({"month": months[se % 4], "hour": 22 if OS.get_environment("SHOT_NIGHT") == "1" else 12})
 				if OS.get_environment("SHOT_CLOSE") == "1":
 					node.view_press()

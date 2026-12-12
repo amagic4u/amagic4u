@@ -34,7 +34,6 @@ var _selected := -1
 var _remove_btn: Button
 var _overlay: Control
 var _card_y := 0.0
-var _shop: CosmeticShop
 var _toast_label: Label
 var _toast_t := 0.0
 var _t := 0.0
@@ -61,7 +60,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_field.size = Vector2(720, _field_h)
 	_field.clip_contents = true
 	add_child(_field)
-	_header = GardenHeader.new().setup(_top, Loc.t("내 뜰"), Loc.t("스타일"), func(): closed.emit(), _show_style)
+	_header = GardenHeader.new().setup(_top, Loc.t("내 뜰"), "", func(): closed.emit(), func(): pass)
+	_header.right.visible = false   # styles (backgrounds etc.) are bought in 나의 정원
 	add_child(_header)
 	var pill := Panel.new()
 	pill.add_theme_stylebox_override("panel", UIKit.box(Color(Color("FBF3DF"), 0.94), 38, Color("A86F3E"), 6))
@@ -406,9 +406,6 @@ func close_popup() -> void:
 
 
 func handle_back() -> bool:
-	if _shop != null:
-		_shop.closed.emit()
-		return true
 	if _overlay != null:
 		close_popup()
 		return true
@@ -455,7 +452,7 @@ func _show_plots() -> void:
 		btn.set_meta("axis", "row")
 		ov.add_child(btn)
 		y += 150.0
-	var hint := PopupStyle.line(ov, Loc.t("더 많은 배경은 스타일에서 살 수 있어요"), y + 4.0, 24, Palette.INK)
+	var hint := PopupStyle.line(ov, Loc.t("더 많은 배경은 나의 정원의 스타일에서 살 수 있어요"), y + 4.0, 24, Palette.INK)
 	hint.size.y = 40
 
 
@@ -493,21 +490,6 @@ func _show_milestones() -> void:
 				_show_milestones())
 		ov.add_child(btn)
 		y += 124.0
-
-
-func _show_style() -> void:
-	if _shop != null:
-		return
-	_shop = CosmeticShop.new()
-	_shop.setup(meta, float(_lay["h"]), _lay)
-	_shop.changed.connect(func():
-		_apply_plot()
-		_refresh())
-	_shop.closed.connect(func():
-		_shop.queue_free()
-		_shop = null
-		_refresh())
-	add_child(_shop)
 
 
 ## Tray card picture: the piece scaled to fit a 96 px high box.

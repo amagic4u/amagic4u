@@ -71,7 +71,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	var pill := Panel.new()
 	pill.add_theme_stylebox_override("panel", res_box)
 	pill.position = Vector2(20, 112 + _top)
-	pill.size = Vector2(540, 76)
+	pill.size = Vector2(416, 76)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(pill)
 	_header = GardenHeader.new().setup(_top, Loc.t("나의 정원"), Loc.t("도감"), func(): closed.emit(), _show_book)
@@ -86,25 +86,30 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	var row_y := 112.0 + _top
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins_label.position = Vector2(90, row_y)
-	_coins_label.size = Vector2(260, 76)
+	_coins_label.size = Vector2(170, 76)
 	var gci := UIKit.icon("coin", 46.0)
 	if gci != null:
 		gci.position = Vector2(34, row_y + 15)
 		add_child(gci)
 	add_child(_coins_label)
 	_seeds_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_seeds_label.position = Vector2(404, row_y)
-	_seeds_label.size = Vector2(150, 76)
+	_seeds_label.position = Vector2(324, row_y)
+	_seeds_label.size = Vector2(104, 76)
 	var gsi := UIKit.icon("seed", 46.0)
 	if gsi != null:
-		gsi.position = Vector2(350, row_y + 15)
+		gsi.position = Vector2(270, row_y + 15)
 		add_child(gsi)
 	add_child(_seeds_label)
 	var shop_btn := UIKit.button(Loc.t("내 뜰"), Vector2(GardenHeader.RIGHT_W, 76), Palette.PAPER, Palette.INK, 28)
 	shop_btn.name = "ShopButton"
-	shop_btn.position = Vector2(720.0 - 20.0 - GardenHeader.RIGHT_W, row_y)
+	shop_btn.position = Vector2(720.0 - 20.0 - 2.0 * GardenHeader.RIGHT_W - 12.0, row_y)
 	shop_btn.pressed.connect(func(): yard_requested.emit())
 	add_child(shop_btn)
+	var style_btn := UIKit.button(Loc.t("스타일"), Vector2(GardenHeader.RIGHT_W, 76), Palette.PAPER, Palette.INK, 28)
+	style_btn.name = "StyleButton"
+	style_btn.position = Vector2(720.0 - 20.0 - GardenHeader.RIGHT_W, row_y)
+	style_btn.pressed.connect(_show_shop)
+	add_child(style_btn)
 	if meta.yard_gift_ready():   # a visitor gift is waiting in the yard
 		var dot := ColorRect.new()
 		dot.name = "YardDot"

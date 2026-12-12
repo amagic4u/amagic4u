@@ -111,7 +111,7 @@ func test_milestones_once_and_follow_best_plot() -> void:
 	check(Yard.best_cozy(m.profile.yard) == 30, "empty plot does not lower progress")
 
 
-func test_rotate_and_flip_rules() -> void:
+func test_rotate_and_turn_rules() -> void:
 	var m := _meta()
 	for id in ["bench", "tree"]:
 		m.yard_buy_item(id)
@@ -124,20 +124,28 @@ func test_rotate_and_flip_rules() -> void:
 	check(int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == 0, "24 steps wrap back to 0")
 	m.yard_rotate(b, -1)
 	check(int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == -15, "negative step")
-	check(m.yard_flip(t) and Yard.flip_of(Yard.layout(m.yard(), "bg_default")[t]), "tree can be mirrored")
-	check(m.yard_flip(t) and not Yard.flip_of(Yard.layout(m.yard(), "bg_default")[t]), "mirror toggles back")
-	check(not m.yard_rotate(9, 1) and not m.yard_flip(9), "bad index ignored")
+	check(m.yard_turn(t) and Yard.turn_of(Yard.layout(m.yard(), "bg_default")[t]) == 1, "tree turns to three-quarter")
+	for i in 5:
+		m.yard_turn(t)
+	check(Yard.turn_of(Yard.layout(m.yard(), "bg_default")[t]) == 0, "six turn steps wrap to the front")
+	check(Yard.turn_scale({"id": "tree", "turn": 2}) == 0.42 and Yard.turn_scale({"id": "tree", "turn": 3}) == -0.42, "side views are narrow and mirrored")
+	check(not m.yard_rotate(9, 1) and not m.yard_turn(9), "bad index ignored")
+	check(m.yard_set_rot(b, 47) and int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == 45 and not m.yard_set_rot(t, 30), "set_rot snaps, trees refuse")
+	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(10, 0), Vector2(0, 0), Vector2(0, 10)) - 90.0) < 0.01, "quarter twist = 90 degrees")
+	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(-10, 1), Vector2(0, 0), Vector2(-10, -1)) - 11.42) < 0.1, "twist wraps across 180")
+	var corners := YardArt.box_corners("fence", Vector2(100, 100), 90.0)
+	check(corners.size() == 4 and absf(corners[0].distance_to(corners[1]) - 166.0) < 0.5, "frame follows the piece size")
 	var fl := Yard.sanitize({"items": ["tree", "fence"], "layouts": {"bg_default": [
-		{"id": "tree", "x": 0.5, "y": 0.5, "rot": 90, "flip": true}, {"id": "fence", "x": 0.5, "y": 0.5, "rot": 47, "flip": 1},
+		{"id": "tree", "x": 0.5, "y": 0.5, "rot": 90, "flip": true}, {"id": "tree", "x": 0.4, "y": 0.4, "turn": 9}, {"id": "fence", "x": 0.5, "y": 0.5, "rot": 47, "flip": 1},
 		{"id": "fence", "x": 0.2, "y": 0.2, "rot": "zz"}]}})
 	var l: Array = fl["layouts"]["bg_default"]
-	check(l[0]["rot"] == 0 and l[0]["flip"] == true, "rotation ignored for a tree, flip kept")
-	check(l[1]["rot"] == 45 and l[2]["rot"] == 0, "angle snaps to 15 degree steps, junk becomes 0")
+	check(l[0]["rot"] == 0 and l[0]["turn"] == 5, "rotation ignored for a tree, old mirror flag becomes turn 5")
+	check(l[2]["rot"] == 45 and l[3]["rot"] == 0, "angle snaps to 15 degree steps, junk becomes 0")
 	check(Yard.norm_rot(180) == 180 and Yard.norm_rot(-180) == 180 and Yard.norm_rot(195) == -165, "angle range")
 	m.save()
 	var m2 := MetaService.new(SAVE, func() -> float: return _now)
 	m2.load_or_new()
-	check(Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[b]) == -15, "rotation survives a save")
+	check(Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[b]) == 45, "rotation survives a save")
 
 
 func test_sanitize_and_roundtrip() -> void:
@@ -192,10 +200,10 @@ func test_screen_buy_place_drag_remove() -> void:
 	var e2: Dictionary = Yard.layout(m.yard(), "bg_default")[0]
 	check(absf(float(e2["x"]) - 100.0 / 720.0) < 0.001, "drag stored")
 	check(ys._remove_btn.visible, "remove button shows for a selection")
-	check(ys._flip_btn.visible and ys._rot_btn.visible, "fence offers flip and rotate")
+	check(ys._turn_btn.visible and ys._rot_btn.visible, "fence offers turn and rotate")
 	ys._rot_btn.pressed.emit()
 	check(Yard.rot_of(ys.layout()[0]) == 15, "rotate button tilts")
-	var rs := [ys._remove_btn.get_rect(), ys._flip_btn.get_rect(), ys._rot_btn.get_rect()]
+	var rs := [ys._remove_btn.get_rect(), ys._turn_btn.get_rect(), ys._rot_btn.get_rect()]
 	check(not rs[0].intersects(rs[1]) and not rs[1].intersects(rs[2]) and not rs[0].intersects(rs[2]), "tool buttons do not overlap")
 	for r in rs:
 		check(r.position.x >= 0.0 and r.end.x <= 720.0, "tool buttons stay on screen")
@@ -209,9 +217,45 @@ func test_screen_buy_place_drag_remove() -> void:
 	check(m.yard_buy_item("tree"), "buy tree")
 	ys._refresh()
 	ys._place("tree")
-	check(ys._flip_btn.visible and not ys._rot_btn.visible, "standing pieces only offer flip")
-	ys._flip_btn.pressed.emit()
-	check(Yard.flip_of(ys.layout()[0]), "flip button mirrors")
+	check(ys._turn_btn.visible and not ys._rot_btn.visible, "standing pieces only offer turn")
+	ys._turn_btn.pressed.emit()
+	check(Yard.turn_of(ys.layout()[0]) == 1, "turn button turns")
+	# two fingers on a tree do nothing
+	for idx in 2:
+		var tt := InputEventScreenTouch.new()
+		tt.index = idx
+		tt.pressed = true
+		tt.position = Vector2(200 + idx * 100, 600)
+		ys._input(tt)
+	check(not ys._twist_active, "a tree cannot be twisted")
+	for idx in 2:
+		var tu := InputEventScreenTouch.new()
+		tu.index = idx
+		ys._input(tu)
+	# two fingers on a tiltable piece tilt it and snap on release
+	ys._remove_btn.pressed.emit()
+	check(m.yard_buy_item("bench"), "buy bench")
+	ys._refresh()
+	ys._place("bench")
+	var f0 := Vector2(300, 600)
+	var f1 := Vector2(400, 600)
+	for idx in 2:
+		var t0 := InputEventScreenTouch.new()
+		t0.index = idx
+		t0.pressed = true
+		t0.position = f0 if idx == 0 else f1
+		ys._input(t0)
+	check(ys._twist_active, "two fingers start a twist on a bench")
+	var dr := InputEventScreenDrag.new()
+	dr.index = 1
+	dr.position = Vector2(400, 626.0)   # about 14.6 degrees clockwise
+	ys._input(dr)
+	check(absf(ys._twist_deg - 14.6) < 0.5, "live angle follows the fingers")
+	for idx in 2:
+		var t1 := InputEventScreenTouch.new()
+		t1.index = idx
+		ys._input(t1)
+	check(not ys._twist_active and Yard.rot_of(ys.layout()[0]) == 15, "released twist snaps to 15 degrees and is stored")
 	ys.free()
 
 

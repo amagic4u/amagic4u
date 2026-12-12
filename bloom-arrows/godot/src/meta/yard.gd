@@ -4,7 +4,7 @@ extends RefCounted
 ## shop (Cosmetics.BG, bought only there); every background keeps its own layout, keyed by its cosmetic id. Items are bought
 ## with coins, then placed freely. Coziness (sum of item scores) pays a daily visitor gift and one-time milestones.
 ## All prices, scores and rewards are [추정]; to add content append one row to ITEMS.
-## State: {items: [bought ids], layouts: {bg_id: [{id, x, y, rot?, flip?}]}, day, claimed: [milestone ids]}
+## State: {items: [bought ids], layouts: {bg_id: [{id, x, y, rot?, turn?}]}, day, claimed: [milestone ids]}
 
 const MAX_PLACED := 24
 const FLOWER_MAX := 3          # copies of each reached flower level
@@ -13,9 +13,11 @@ const GIFT_PER_COZY := 2
 const GIFT_CAP := 200
 const GIFT_SEED_AT := 30
 ## Only pieces lying on the ground can be tilted (the others are drawn from the side and would look fallen over);
-## everything except flowers (symmetric) can be mirrored.
+## every piece except flowers can be turned around its vertical axis (shown as a narrower body).
 const ROTATABLE := ["fence", "stones", "pond", "bench"]
 const ROT_STEP := 15
+## Body turn steps: front, three-quarter, side, then the mirrored side views back to a mirrored front.
+const TURN_SCALES := [1.0, 0.72, 0.42, -0.42, -0.72, -1.0]
 
 ## Saves from before the backgrounds were merged used these plot ids; they map onto the cosmetic background ids.
 const LEGACY_PLOTS := {"plot_small": "bg_default", "plot_day": "bg_day", "plot_gold": "bg_gold"}
@@ -90,7 +92,7 @@ static func is_rotatable(id: String) -> bool:
 	return ROTATABLE.has(id)
 
 
-static func is_flippable(id: String) -> bool:
+static func is_turnable(id: String) -> bool:
 	return not item(id).is_empty()
 
 
@@ -104,8 +106,16 @@ static func rot_of(e: Dictionary) -> int:
 	return norm_rot(int(e.get("rot", 0))) if is_rotatable(str(e.get("id", ""))) else 0
 
 
-static func flip_of(e: Dictionary) -> bool:
-	return bool(e.get("flip", false)) and is_flippable(str(e.get("id", "")))
+## Turn step 0-5 (legacy saves stored a bool `flip`, which was the mirrored front).
+static func turn_of(e: Dictionary) -> int:
+	if not is_turnable(str(e.get("id", ""))):
+		return 0
+	var t := clampi(int(e.get("turn", 5 if bool(e.get("flip", false)) else 0)), 0, TURN_SCALES.size() - 1)
+	return t
+
+
+static func turn_scale(e: Dictionary) -> float:
+	return float(TURN_SCALES[turn_of(e)])
 
 
 ## Tilts a rotatable piece by `dir` steps (+1 / -1). False for pieces that cannot tilt.
@@ -117,12 +127,28 @@ static func rotate(st: Dictionary, plot_id: String, index: int, dir: int) -> boo
 	return true
 
 
-static func flip(st: Dictionary, plot_id: String, index: int) -> bool:
+## Sets the tilt to the nearest step. False for pieces that cannot tilt.
+static func set_rot(st: Dictionary, plot_id: String, index: int, deg: float) -> bool:
 	var l := layout(st, plot_id)
-	if index < 0 or index >= l.size() or not is_flippable(str(l[index]["id"])):
+	if index < 0 or index >= l.size() or not is_rotatable(str(l[index]["id"])):
 		return false
-	l[index]["flip"] = not bool(l[index].get("flip", false))
+	l[index]["rot"] = norm_rot(int(round(deg)))
 	return true
+
+
+## Next body turn step (wraps). False for flowers.
+static func turn(st: Dictionary, plot_id: String, index: int) -> bool:
+	var l := layout(st, plot_id)
+	if index < 0 or index >= l.size() or not is_turnable(str(l[index]["id"])):
+		return false
+	l[index]["turn"] = (turn_of(l[index]) + 1) % TURN_SCALES.size()
+	return true
+
+
+## Angle change (degrees, -180..180) of the line between two fingers.
+static func twist_delta(prev_a: Vector2, prev_b: Vector2, a: Vector2, b: Vector2) -> float:
+	var d := rad_to_deg((b - a).angle() - (prev_b - prev_a).angle())
+	return wrapf(d, -180.0, 180.0)
 
 
 static func owns_item(st: Dictionary, id: String, best_level: int) -> bool:
@@ -158,7 +184,7 @@ static func place(st: Dictionary, plot_id: String, id: String, best_level: int) 
 		return -1
 	var l := layout(st, plot_id)
 	var k := l.size()
-	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.5 + 0.05 * float(k % 4), 0.05, 0.95), "rot": 0, "flip": false})
+	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.5 + 0.05 * float(k % 4), 0.05, 0.95), "rot": 0, "turn": 0})
 	return l.size() - 1
 
 
@@ -255,7 +281,7 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 					continue
 				counts[id] = int(counts.get(id, 0)) + 1
 				out.append({"id": id, "x": clampf(float(e.get("x", 0.5)), 0.0, 1.0), "y": clampf(float(e.get("y", 0.5)), 0.0, 1.0),
-					"rot": rot_of(e), "flip": flip_of(e)})
+					"rot": rot_of(e), "turn": turn_of(e)})
 			st["layouts"][pid] = out
 	st["day"] = str(raw.get("day", ""))
 	var cl: Variant = raw.get("claimed")

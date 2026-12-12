@@ -34,8 +34,11 @@ var _action_y := 0.0
 var _field_h := 0.0
 var _selected := -1
 var _remove_btn: Button
-var _flip_btn: Button
+var _turn_btn: Button
 var _rot_btn: Button
+var _touches := {}           # finger index -> position (screen coordinates)
+var _twist_active := false
+var _twist_deg := 0.0        # live tilt while two fingers twist the selected piece
 var _overlay: Control
 var _card_y := 0.0
 var _toast_label: Label
@@ -135,12 +138,12 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_remove_btn.z_index = 6
 	_remove_btn.pressed.connect(_remove_selected)
 	add_child(_remove_btn)
-	_flip_btn = UIKit.button(Loc.t("뒤집기"), Vector2(TOOL_W, 62), Palette.PAPER, Palette.INK, 26)
-	_flip_btn.name = "FlipButton"
-	_flip_btn.visible = false
-	_flip_btn.z_index = 6
-	_flip_btn.pressed.connect(_flip_selected)
-	add_child(_flip_btn)
+	_turn_btn = UIKit.button(Loc.t("돌리기"), Vector2(TOOL_W, 62), Palette.PAPER, Palette.INK, 26)
+	_turn_btn.name = "TurnButton"
+	_turn_btn.visible = false
+	_turn_btn.z_index = 6
+	_turn_btn.pressed.connect(_turn_selected)
+	add_child(_turn_btn)
 	_rot_btn = UIKit.button(Loc.t("회전"), Vector2(TOOL_W, 62), Palette.PAPER, Palette.INK, 26)
 	_rot_btn.name = "RotateButton"
 	_rot_btn.visible = false
@@ -337,8 +340,8 @@ func _remove_selected() -> void:
 		_refresh()
 
 
-func _flip_selected() -> void:
-	if _selected >= 0 and meta.yard_flip(_selected):
+func _turn_selected() -> void:
+	if _selected >= 0 and meta.yard_turn(_selected):
 		audio.play("tick")
 		_refresh()
 
@@ -364,7 +367,7 @@ func _claim_gift() -> void:
 func _update_remove() -> void:
 	var ok := _selected >= 0 and _selected < layout().size()
 	_remove_btn.visible = ok
-	_flip_btn.visible = false
+	_turn_btn.visible = false
 	_rot_btn.visible = false
 	if not ok:
 		return
@@ -372,11 +375,11 @@ func _update_remove() -> void:
 	var id := str(e["id"])
 	var sz := YardArt.size_of(id)
 	var tools: Array[Button] = [_remove_btn]
-	if Yard.is_flippable(id):
-		tools.append(_flip_btn)
+	if Yard.is_turnable(id):
+		tools.append(_turn_btn)
 	if Yard.is_rotatable(id):
 		tools.append(_rot_btn)
-	for b in [_flip_btn, _rot_btn]:
+	for b in [_turn_btn, _rot_btn]:
 		b.visible = tools.has(b)
 	var total := float(tools.size()) * TOOL_W + float(tools.size() - 1) * TOOL_GAP
 	var p := _field.position + Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
@@ -384,6 +387,57 @@ func _update_remove() -> void:
 	var y0 := maxf(_field.position.y + 4.0, p.y - sz.y - 70.0)
 	for i in tools.size():
 		tools[i].position = Vector2(x0 + float(i) * (TOOL_W + TOOL_GAP), y0)
+
+
+## Tilt shown for piece `i` (the live twist angle while two fingers are turning it).
+func shown_rot(i: int, e: Dictionary) -> float:
+	return _twist_deg if _twist_active and i == _selected else float(Yard.rot_of(e))
+
+
+func _input(event: InputEvent) -> void:
+	if _overlay != null:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = event.position
+			if _touches.size() == 2:
+				_twist_begin()
+		else:
+			_touches.erase(event.index)
+			if _touches.size() < 2:
+				_twist_end()
+	elif event is InputEventScreenDrag and _touches.has(event.index):
+		var prev_pos: Vector2 = _touches[event.index]
+		_touches[event.index] = event.position
+		if _twist_active and _touches.size() == 2:
+			var other := Vector2.ZERO
+			for k in _touches:
+				if k != event.index:
+					other = _touches[k]
+			_twist_deg += Yard.twist_delta(prev_pos, other, event.position, other)
+			_update_remove()
+			_field.queue_redraw()
+
+
+## Two fingers on a tiltable selected piece start a twist; the first finger stops dragging it.
+func _twist_begin() -> void:
+	if _selected < 0 or _selected >= layout().size():
+		return
+	var e: Dictionary = layout()[_selected]
+	if not Yard.is_rotatable(str(e["id"])):
+		return
+	_field.cancel_drag()
+	_twist_active = true
+	_twist_deg = float(Yard.rot_of(e))
+
+
+func _twist_end() -> void:
+	if not _twist_active:
+		return
+	_twist_active = false
+	if meta.yard_set_rot(_selected, _twist_deg):
+		audio.play("tick")
+	_refresh()
 
 
 ## Topmost piece under `p` (field coordinates) or -1. Pieces are drawn back-to-front by y, so the largest y wins.
@@ -579,15 +633,44 @@ class _Field:
 		for i in l.size():
 			order.append(i)
 		order.sort_custom(func(a: int, b: int) -> bool: return float(l[a]["y"]) < float(l[b]["y"]))
+		var frame := []
 		for i in order:
 			var e: Dictionary = l[i]
+			var id := str(e["id"])
 			var at := Vector2(float(e["x"]) * size.x, float(e["y"]) * size.y)
-			if i == screen._selected:
-				YardArt._ellipse(self, at + Vector2(0, -2), YardArt.size_of(str(e["id"])).x * 0.5, 16.0, Color(1, 0.95, 0.6, 0.55))
-			YardArt.draw(self, str(e["id"]), at, screen._t, true, 1.0, float(Yard.rot_of(e)), Yard.flip_of(e))
+			var rot := screen.shown_rot(i, e)
+			var picked := i == screen._selected
+			if picked:
+				YardArt._ellipse(self, at + Vector2(0, -2), YardArt.size_of(id).x * 0.5, 16.0, Color(1, 0.95, 0.6, 0.8))
+			var lift := 6.0 if picked and _drag == i else 0.0
+			if lift > 0.0:
+				YardArt._ellipse(self, at, YardArt.size_of(id).x * 0.42, 9.0, Color(0, 0, 0, 0.28))
+			YardArt.draw(self, id, at + Vector2(0, -lift), screen._t, true, 1.0, rot, Yard.turn_scale(e))
+			if picked:
+				frame = [id, at + Vector2(0, -lift), rot]
+		if not frame.is_empty():
+			_draw_frame(frame[0], frame[1], frame[2])
 		if l.is_empty():
 			var f := UIKit.font()
 			draw_string(f, Vector2(0, size.y * 0.5), Loc.t("아래에서 아이템을 골라 놓아 보세요"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, Color("FFF8E6"))
+
+	## Dashed frame with corner handles around the picked piece (follows its tilt).
+	func _draw_frame(id: String, at: Vector2, rot: float) -> void:
+		var c := YardArt.box_corners(id, at, rot)
+		var a := 0.75 + (0.0 if screen.meta.profile.reduced_effects else 0.25 * sin(screen._t * 5.0))
+		for k in 4:
+			draw_line(c[k], c[(k + 1) % 4], Color(0.25, 0.15, 0.08, 0.55), 6.0)
+			draw_dashed_line(c[k], c[(k + 1) % 4], Color(1, 1, 1, a), 3.5, 12.0)
+		for p in c:
+			draw_circle(p, 8.0, Color(1, 1, 1, 0.95))
+			draw_arc(p, 8.0, 0.0, TAU, 16, Color("A86F3E"), 2.5)
+
+
+	func cancel_drag() -> void:
+		if _drag >= 0:
+			screen.drop(_drag)
+		_drag = -1
+
 
 	func _gui_input(event: InputEvent) -> void:
 		if screen == null:
@@ -605,5 +688,5 @@ class _Field:
 				if _drag >= 0:
 					screen.drop(_drag)
 				_drag = -1
-		elif event is InputEventMouseMotion and _drag >= 0 and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		elif event is InputEventMouseMotion and _drag >= 0 and not screen._twist_active and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 			screen.drag_to(_drag, event.position + _grab)

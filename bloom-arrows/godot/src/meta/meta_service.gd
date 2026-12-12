@@ -512,8 +512,15 @@ func yard_rotate(index: int, dir: int) -> bool:
 	return ok
 
 
-func yard_flip(index: int) -> bool:
-	var ok := Yard.flip(profile.yard, yard_plot(), index)
+func yard_set_rot(index: int, deg: float) -> bool:
+	var ok := Yard.set_rot(profile.yard, yard_plot(), index, deg)
+	if ok:
+		save()
+	return ok
+
+
+func yard_turn(index: int) -> bool:
+	var ok := Yard.turn(profile.yard, yard_plot(), index)
 	if ok:
 		save()
 	return ok

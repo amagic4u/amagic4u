@@ -279,7 +279,9 @@ func _init() -> void:
 			meta.yard_rotate(4, 3)    # second fence tilted 45 degrees
 			meta.yard_rotate(5, -2)   # bench tilted -30
 			meta.yard_rotate(2, 1)    # pond (selected) tilted
-			meta.yard_flip(1)         # windmill mirrored
+			meta.yard_turn(1)         # windmill: three-quarter view
+			meta.yard_turn(0)
+			meta.yard_turn(0)         # tree: side view
 			node._selected = 2
 			node._refresh()
 			if what == "yard_plots":

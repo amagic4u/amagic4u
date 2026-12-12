@@ -26,6 +26,14 @@ static func size_of(id: String) -> Vector2:
 	return SIZES.get(id, Vector2(80, 80))
 
 
+## Corners of the piece's tilted bounding box in field coordinates (selection frame).
+static func box_corners(id: String, at: Vector2, rot_deg: float = 0.0, pad: float = 8.0) -> PackedVector2Array:
+	var sz := size_of(id)
+	var r := Rect2(Vector2(-sz.x * 0.5, -sz.y), sz).grow(pad)
+	var tf := xform(id, at, 1.0, rot_deg, 1.0)
+	return PackedVector2Array([tf * r.position, tf * Vector2(r.end.x, r.position.y), tf * r.end, tf * Vector2(r.position.x, r.end.y)])
+
+
 static func _ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color) -> void:
 	var pts := PackedVector2Array()
 	for i in 24:
@@ -41,16 +49,16 @@ static func _rect(ci: CanvasItem, r: Rect2, fill: Color, edge: Color = WOOD_DARK
 
 ## Local -> field transform of a piece: scaled, mirrored and tilted about its own centre (not its base), so tilting
 ## keeps it where the player put it.
-static func xform(id: String, at: Vector2, sc: float = 1.0, rot_deg: float = 0.0, flip: bool = false) -> Transform2D:
+static func xform(id: String, at: Vector2, sc: float = 1.0, rot_deg: float = 0.0, turn_scale: float = 1.0) -> Transform2D:
 	var c := Vector2(0, -size_of(id).y * 0.5)
-	var lin := Transform2D(deg_to_rad(rot_deg), Vector2.ZERO).scaled_local(Vector2(-sc if flip else sc, sc))
+	var lin := Transform2D(deg_to_rad(rot_deg), Vector2.ZERO).scaled_local(Vector2(sc * turn_scale, sc))
 	return Transform2D(lin.x, lin.y, at + Vector2(0, c.y * sc) - lin.basis_xform(c))
 
 
 ## Draws piece `id` standing at `at` (bottom centre). `t` drives the sway; `lit` makes lanterns glow.
-static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0, rot_deg: float = 0.0, flip: bool = false) -> void:
+static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0, rot_deg: float = 0.0, turn_scale: float = 1.0) -> void:
 	var sz := size_of(id)
-	var tf := xform(id, at, sc, rot_deg, flip)
+	var tf := xform(id, at, sc, rot_deg, turn_scale)
 	ci.draw_set_transform_matrix(tf)
 	_ellipse(ci, Vector2(0, -2), sz.x * 0.4, maxf(5.0, sz.y * 0.07), Color(0, 0, 0, 0.18))
 	if Yard.is_flower(id):

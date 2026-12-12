@@ -413,7 +413,6 @@
 	"아늑함 보상": "Cozy rewards",
 	"아이템": "Items",
 	"내 꽃": "My flowers",
-	"치우기": "Remove",
 	"아늑함 %d": "Cozy %d",
 	"놓아 보세요": "Place something",
 	"방문객 선물 +%d": "Visitor gift +%d",
@@ -446,5 +445,13 @@
 	"돌리기": "Turn",
 	"아이템을 눌러 고르세요": "Tap a piece to pick it",
 	"왼쪽 회전": "Rotate left",
-	"오른쪽 회전": "Rotate right"
+	"오른쪽 회전": "Rotate right",
+	"보관함": "Store",
+	"파기": "Discard",
+	"보관함에 넣었어요": "Put in storage",
+	"파기했어요": "Discarded",
+	"%s을(를) 완전히 버려요": "Throw %s away for good",
+	"뜰에 놓은 것도 모두 사라지고 환불은 없어요": "Placed ones vanish too, no refund",
+	"취소": "Cancel",
+	"여기에 놓으면 보관함으로": "Drop here to store"
 }

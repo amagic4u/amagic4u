@@ -265,13 +265,13 @@ func _init() -> void:
 		"yard", "yard_plots", "yard_mile", "yard_flowers":
 			meta.profile.garden.best_level = 6
 			meta.profile.coins = 1500
-			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill"]:
+			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill", "mailbox", "scarecrow"]:
 				meta.yard()["items"].append(id)
 			node = YardScreen.new()
 			root.add_child(node)
 			node.start(meta, audio)
 			var spots := [["tree", 0.18, 0.40], ["windmill", 0.82, 0.38], ["pond", 0.5, 0.62], ["fence", 0.2, 0.86], ["fence", 0.4, 0.88],
-				["bench", 0.78, 0.82], ["lantern", 0.62, 0.45], ["bush", 0.1, 0.62], ["flower_3", 0.3, 0.72], ["flower_5", 0.7, 0.68], ["flower_6", 0.55, 0.85]]
+				["bench", 0.78, 0.82], ["lantern", 0.62, 0.45], ["bush", 0.1, 0.62], ["flower_3", 0.3, 0.72], ["flower_5", 0.7, 0.68], ["flower_6", 0.55, 0.85], ["mailbox", 0.34, 0.52], ["scarecrow", 0.9, 0.62]]
 			for sp in spots:
 				var idx: int = Yard.place(meta.yard(), meta.yard_plot(), sp[0], 6)
 				if idx >= 0:
@@ -286,6 +286,9 @@ func _init() -> void:
 			meta.yard_rotate(1, -2)   # windmill leans -30
 			meta.yard_rotate(6, 1)    # lantern
 			meta.yard_rotate(9, 2)    # flower leans 30
+			meta.yard_rotate(11, 3)   # mailbox turned 45
+			meta.yard_rotate(12, -3)  # scarecrow turned -45
+			meta.yard_rotate(1, -1)
 			node._selected = 0
 			node._refresh()
 			if what == "yard_plots":

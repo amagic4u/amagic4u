@@ -533,6 +533,13 @@ func yard_remove(index: int) -> bool:
 	return ok
 
 
+func yard_discard(id: String) -> bool:
+	var ok := Yard.discard(profile.yard, id)
+	if ok:
+		save()
+	return ok
+
+
 func yard_cozy() -> int:
 	return Yard.cozy(profile.yard, yard_plot())
 

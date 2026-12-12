@@ -40,7 +40,7 @@ const FENCE_POSTS := [-60.0, -20.0, 20.0, 60.0]
 
 ## A fence is built along the turned ground line, so the picture itself never tilts: tilt is only the ground direction.
 static func frame_rot(id: String, rot_deg: float) -> float:
-	return 0.0 if id == "fence" or id == "bench" else rot_deg
+	return 0.0 if Yard.is_yaw(id) else rot_deg
 
 
 ## Base positions (local, origin = base centre) of the fence posts for ground direction `rot_deg`.
@@ -73,6 +73,17 @@ static func local_rect(id: String, rot_deg: float = 0.0) -> Rect2:
 			lo = lo.min(p)
 			hi = hi.max(p)
 		return Rect2(Vector2(lo.x - 10.0, lo.y - 80.0), Vector2(hi.x - lo.x + 20.0, hi.y - lo.y + 80.0))
+	if YAW_HULL.has(id):
+		var hl: Array = YAW_HULL[id]
+		var lo2 := Vector2(1e9, 1e9)
+		var hi2 := Vector2(-1e9, -1e9)
+		for u in [hl[0], hl[3]]:
+			for v in [hl[1], hl[4]]:
+				for h in [hl[2], hl[5]]:
+					var q2 := project(rot_deg, u, v, h)
+					lo2 = lo2.min(q2)
+					hi2 = hi2.max(q2)
+		return Rect2(lo2, hi2 - lo2)
 	var sz := size_of(id)
 	return Rect2(Vector2(-sz.x * 0.5, -sz.y), sz)
 
@@ -92,12 +103,25 @@ const BENCH_BOXES := [
 ]
 
 
+## Colour pair (top, side) of a box colour index: 0 light wood, 1 wood, 2 red, 3 yellow, 4 blue, 5 straw, 6 cream.
+static func _box_cols(i: int) -> Array:
+	match i:
+		0: return [WOOD_LIGHT, WOOD]
+		2: return [Color("E0625E"), Color("D9534F")]
+		3: return [Color("F8D55C"), Color("F5C542")]
+		4: return [Color("86B0E0"), Color("6E9BD1")]
+		5: return [Color("D9B574"), Color("C99A5B")]
+		6: return [Color("F7EBCB"), Color("EFE2C2")]
+	return [WOOD, WOOD.darkened(0.12)]
+
+
 static func _draw_box(ci: CanvasItem, rot_deg: float, b: Array) -> void:
 	var base := [Vector2(b[0], b[2]), Vector2(b[1], b[2]), Vector2(b[1], b[3]), Vector2(b[0], b[3])]
 	var normals := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
 	var a := deg_to_rad(rot_deg)
-	var top := WOOD_LIGHT if int(b[6]) == 0 else WOOD
-	var side := WOOD if int(b[6]) == 0 else WOOD.darkened(0.12)
+	var cols := _box_cols(int(b[6]))
+	var top: Color = cols[0]
+	var side: Color = cols[1]
 	for i in 4:
 		var n: Vector2 = normals[i]
 		if n.x * sin(a) + n.y * cos(a) <= 0.001:
@@ -126,6 +150,127 @@ static func _draw_bench(ci: CanvasItem, rot_deg: float) -> void:
 		return dx < dy)
 	for b in boxes:
 		_draw_box(ci, rot_deg, b)
+
+
+## Hull (min u, v, h, max u, v, h) of the front-facing pieces, for their selection box and picking at any turn.
+const YAW_HULL := {
+	"mailbox": [-30.0, -24.0, 0.0, 38.0, 24.0, 118.0],
+	"scarecrow": [-64.0, -32.0, 0.0, 64.0, 32.0, 178.0],
+	"windmill": [-84.0, -42.0, 0.0, 84.0, 42.0, 216.0],
+}
+
+const MAILBOX_BOXES := [
+	[-5.0, 5.0, -5.0, 5.0, 0.0, 56.0, 1], [-28.0, 28.0, -22.0, 22.0, 56.0, 100.0, 2], [28.0, 34.0, -3.0, 3.0, 70.0, 112.0, 3],
+]
+const SCARECROW_BOXES := [
+	[-5.0, 5.0, -5.0, 5.0, 0.0, 150.0, 1], [-62.0, 62.0, -4.0, 4.0, 102.0, 112.0, 1], [-26.0, 26.0, -8.0, 8.0, 52.0, 112.0, 4],
+	[-30.0, 30.0, -15.0, 15.0, 146.0, 151.0, 5], [-15.0, 15.0, -9.0, 9.0, 151.0, 176.0, 5],
+]
+
+
+## Draws boxes far to near for a piece turned `rot_deg` (ties keep list order).
+static func _draw_boxes(ci: CanvasItem, rot_deg: float, boxes: Array) -> void:
+	var a := deg_to_rad(rot_deg)
+	var order := range(boxes.size())
+	order.sort_custom(func(i: int, j: int) -> bool:
+		var bi: Array = boxes[i]
+		var bj: Array = boxes[j]
+		var di: float = (bi[0] + bi[1]) * 0.5 * sin(a) + (bi[2] + bi[3]) * 0.5 * cos(a) + float(i) * 0.001
+		var dj: float = (bj[0] + bj[1]) * 0.5 * sin(a) + (bj[2] + bj[3]) * 0.5 * cos(a) + float(j) * 0.001
+		return di < dj)
+	for i in order:
+		_draw_box(ci, rot_deg, boxes[i])
+
+
+static func _quad(ci: CanvasItem, rot_deg: float, pts: Array, fill: Color, edge: Color = WOOD_DARK) -> void:
+	var poly := PackedVector2Array()
+	for p in pts:
+		poly.append(project(rot_deg, p.x, p.y, p.z))
+	ci.draw_colored_polygon(poly, fill)
+	poly.append(poly[0])
+	ci.draw_polyline(poly, edge, 2.0)
+
+
+static func _draw_mailbox(ci: CanvasItem, rot_deg: float) -> void:
+	_draw_boxes(ci, rot_deg, MAILBOX_BOXES)
+	if cos(deg_to_rad(rot_deg)) > 0.05:   # the door is on the front face
+		_quad(ci, rot_deg, [Vector3(-18, 22, 62), Vector3(18, 22, 62), Vector3(18, 22, 94), Vector3(-18, 22, 94)], Color("B8403D"))
+		ci.draw_circle(project(rot_deg, 12.0, 22.0, 78.0), 2.5, WOOD_DARK)
+
+
+static func _draw_scarecrow(ci: CanvasItem, rot_deg: float, _t: float) -> void:
+	var c := project(rot_deg, 0.0, 0.0, 136.0)
+	var a := deg_to_rad(rot_deg)
+	var boxes := SCARECROW_BOXES.duplicate()
+	# head sits between the coat and the hat: draw the lower boxes, then the head, then the hat
+	_draw_boxes(ci, rot_deg, boxes.slice(0, 3))
+	ci.draw_circle(c, 22.0, Color("F2D29B"))
+	ci.draw_arc(c, 22.0, 0.0, TAU, 24, WOOD_DARK, 2.0)
+	if cos(a) > 0.15:
+		for s in [-8.0, 8.0]:
+			ci.draw_circle(project(rot_deg, s, 20.0, 139.0), 3.0, WOOD_DARK)
+	_draw_boxes(ci, rot_deg, boxes.slice(3))
+
+
+## Square frustum (half width hw0 at h0 -> hw1 at h1); only the faces turned towards the viewer are drawn.
+static func _draw_frustum(ci: CanvasItem, rot_deg: float, hw0: float, hw1: float, h0: float, h1: float, fill: Color) -> void:
+	var a := deg_to_rad(rot_deg)
+	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	var normals := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
+	for i in 4:
+		var n: Vector2 = normals[i]
+		if n.x * sin(a) + n.y * cos(a) <= 0.001:
+			continue
+		var p: Vector2 = corners[i]
+		var q: Vector2 = corners[(i + 1) % 4]
+		var face := PackedVector2Array([project(rot_deg, p.x * hw0, p.y * hw0, h0), project(rot_deg, q.x * hw0, q.y * hw0, h0),
+			project(rot_deg, q.x * hw1, q.y * hw1, h1), project(rot_deg, p.x * hw1, p.y * hw1, h1)])
+		ci.draw_colored_polygon(face, fill.darkened(0.1 if n.x != 0.0 else 0.0))
+		ci.draw_polyline(PackedVector2Array([face[0], face[1], face[2], face[3], face[0]]), WOOD_DARK, 2.0)
+
+
+static func _draw_roof(ci: CanvasItem, rot_deg: float, hw: float, h0: float, apex: float, fill: Color) -> void:
+	var a := deg_to_rad(rot_deg)
+	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	var normals := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
+	var tip := project(rot_deg, 0.0, 0.0, apex)
+	for i in 4:
+		var n: Vector2 = normals[i]
+		if n.x * sin(a) + n.y * cos(a) <= 0.001:
+			continue
+		var p: Vector2 = corners[i]
+		var q: Vector2 = corners[(i + 1) % 4]
+		var tri := PackedVector2Array([project(rot_deg, p.x * hw, p.y * hw, h0), project(rot_deg, q.x * hw, q.y * hw, h0), tip])
+		ci.draw_colored_polygon(tri, fill.darkened(0.12 if n.x != 0.0 else 0.0))
+		ci.draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), WOOD_DARK, 2.0)
+
+
+static func _draw_sails(ci: CanvasItem, rot_deg: float, t: float) -> void:
+	var hub := Vector2(0.0, 132.0)   # (u, h) of the hub; the sails turn in the plane v = 34
+	var spin := t * 1.2
+	for i in 4:
+		var ang := spin + float(i) * PI * 0.5
+		var d := Vector2(cos(ang), sin(ang))
+		var n := Vector2(-d.y, d.x)
+		var pts: Array = [hub, hub + d * 84.0 + n * 3.0, hub + d * 84.0 + n * 20.0, hub + d * 22.0 + n * 14.0]
+		var poly := PackedVector2Array()
+		for q in pts:
+			poly.append(project(rot_deg, q.x, 34.0, q.y))
+		ci.draw_colored_polygon(poly, Color("F8F1DC"))
+		ci.draw_line(poly[0], poly[1], WOOD_DARK, 3.0)
+	ci.draw_circle(project(rot_deg, hub.x, 34.0, hub.y), 7.0, WOOD_DARK)
+
+
+static func _draw_windmill(ci: CanvasItem, rot_deg: float, t: float) -> void:
+	var front := cos(deg_to_rad(rot_deg)) >= 0.0
+	if not front:
+		_draw_sails(ci, rot_deg, t)
+	_draw_frustum(ci, rot_deg, 42.0, 26.0, 0.0, 128.0, Color("EFE2C2"))
+	_draw_roof(ci, rot_deg, 34.0, 128.0, 170.0, Color("C0584A"))
+	if cos(deg_to_rad(rot_deg)) > 0.05:
+		_quad(ci, rot_deg, [Vector3(-10, 38, 0), Vector3(10, 38, 0), Vector3(10, 34, 40), Vector3(-10, 34, 40)], WOOD)
+	if front:
+		_draw_sails(ci, rot_deg, t)
 
 
 static func _draw_fence(ci: CanvasItem, rot_deg: float) -> void:
@@ -208,6 +353,15 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 	if id == "bench":
 		_draw_bench(ci, rot_deg)
 		return
+	if id == "mailbox":
+		_draw_mailbox(ci, rot_deg)
+		return
+	if id == "scarecrow":
+		_draw_scarecrow(ci, rot_deg, t)
+		return
+	if id == "windmill":
+		_draw_windmill(ci, rot_deg, t)
+		return
 	match id:
 		"stones":
 			for p in [Vector3(-26, -10, 20), Vector3(2, -14, 24), Vector3(30, -9, 17)]:
@@ -234,21 +388,6 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 				_ellipse(ci, Vector2(0, -86), 34.0 + sin(t * 3.0) * 2.0, 34.0 + sin(t * 3.0) * 2.0, Color(1.0, 0.85, 0.4, 0.22))
 			_rect(ci, Rect2(-15, -104, 30, 34), Color("FFE38A") if lit else Color("D8CFA8"))
 			ci.draw_line(Vector2(-15, -87), Vector2(15, -87), WOOD_DARK, 2.0)
-		"mailbox":
-			_rect(ci, Rect2(-5, -56, 10, 56), WOOD)
-			_rect(ci, Rect2(-28, -100, 56, 44), Color("D9534F"))
-			ci.draw_arc(Vector2(0, -100), 28.0, PI, TAU, 16, WOOD_DARK, 2.0)
-			_rect(ci, Rect2(14, -118, 5, 24), WOOD_DARK, WOOD_DARK)
-			_rect(ci, Rect2(19, -118, 15, 10), Color("F5C542"))
-		"scarecrow":
-			_rect(ci, Rect2(-5, -150, 10, 150), WOOD)
-			_rect(ci, Rect2(-62, -112, 124, 10), WOOD)
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(-26, -112), Vector2(26, -112), Vector2(20, -52), Vector2(-20, -52)]), Color("6E9BD1"))
-			ci.draw_circle(Vector2(0, -136), 22.0, Color("F2D29B"))
-			ci.draw_circle(Vector2(-8, -139), 3.0, WOOD_DARK)
-			ci.draw_circle(Vector2(8, -139), 3.0, WOOD_DARK)
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(-30, -148), Vector2(30, -148), Vector2(16, -178), Vector2(-16, -178)]), Color("C99A5B"))
-			ci.draw_line(Vector2(-34, -148), Vector2(34, -148), WOOD_DARK, 4.0)
 		"pond":
 			_ellipse(ci, Vector2(0, -34), 98.0, 36.0, STONE_DARK)
 			_ellipse(ci, Vector2(0, -36), 90.0, 30.0, WATER)
@@ -271,20 +410,6 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 			for i in 5:
 				var a := -0.9 + 0.45 * float(i)
 				ci.draw_polyline(PackedVector2Array([Vector2(0, -100), Vector2(sin(a) * 26.0, -130 + absf(a) * 16.0), Vector2(sin(a) * 52.0, -92)]), Color(0.75, 0.9, 1.0, 0.85), 3.0)
-		"windmill":
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(-42, 0), Vector2(42, 0), Vector2(26, -128), Vector2(-26, -128)]), Color("EFE2C2"))
-			ci.draw_polyline(PackedVector2Array([Vector2(-42, 0), Vector2(-26, -128), Vector2(26, -128), Vector2(42, 0)]), WOOD_DARK, 3.0)
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(-34, -128), Vector2(34, -128), Vector2(0, -170)]), Color("C0584A"))
-			_rect(ci, Rect2(-10, -40, 20, 40), WOOD)
-			var c := Vector2(0, -132)
-			var spin := t * 1.2
-			for i in 4:
-				var a := spin + float(i) * PI * 0.5
-				var d := Vector2(cos(a), sin(a))
-				var n := Vector2(-d.y, d.x)
-				ci.draw_colored_polygon(PackedVector2Array([c, c + d * 84.0 + n * 3.0, c + d * 84.0 + n * 20.0, c + d * 22.0 + n * 14.0]), Color("F8F1DC"))
-				ci.draw_line(c, c + d * 84.0, WOOD_DARK, 3.0)
-			ci.draw_circle(c, 7.0, WOOD_DARK)
 		_:
 			ci.draw_circle(Vector2(0, -sz.y * 0.5), minf(sz.x, sz.y) * 0.4, STONE)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

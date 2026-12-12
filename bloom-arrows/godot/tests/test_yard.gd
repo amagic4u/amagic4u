@@ -237,7 +237,7 @@ func test_screen_buy_place_drag_remove() -> void:
 	var e2: Dictionary = Yard.layout(m.yard(), "bg_default")[0]
 	check(absf(float(e2["x"]) - 100.0 / 720.0) < 0.001, "drag stored")
 	check(ys._remove_btn.visible, "remove button shows for a selection")
-	check(ys._turn_btn.visible and ys._rot_btn.visible and ys._rot_back_btn.visible, "fence offers turn and both rotate buttons")
+	check(not ys._turn_btn.visible and ys._rot_btn.visible and ys._rot_back_btn.visible and ys._discard_btn.visible, "fence offers discard and both rotate buttons but no body turn")
 	check(not ys._tool_hint.visible, "the hint line hides while a piece is picked")
 	ys._rot_btn.pressed.emit()
 	check(Yard.rot_of(ys.layout()[0]) == 15, "rotate button tilts")
@@ -246,7 +246,7 @@ func test_screen_buy_place_drag_remove() -> void:
 	check(Yard.rot_of(ys.layout()[0]) == -15, "back button tilts the other way")
 	ys._rot_btn.pressed.emit()
 	ys._rot_btn.pressed.emit()
-	var rs := [ys._remove_btn.get_rect(), ys._turn_btn.get_rect(), ys._rot_back_btn.get_rect(), ys._rot_btn.get_rect()]
+	var rs := [ys._remove_btn.get_rect(), ys._discard_btn.get_rect(), ys._rot_back_btn.get_rect(), ys._rot_btn.get_rect()]
 	for i in rs.size():
 		check(rs[i].position.x >= 0.0 and rs[i].end.x <= 720.0, "tool buttons stay on screen")
 		for j in range(i + 1, rs.size()):
@@ -347,3 +347,27 @@ func test_screen_popups_and_gift() -> void:
 	check(ys.find_children("Mile_*", "Button", true, false).size() == Yard.MILESTONES.size(), "milestone rows")
 	check(ys.handle_back() and ys._overlay == null, "back closes the popup")
 	ys.free()
+
+
+func test_yaw_pieces_and_storage() -> void:
+	var m := _meta()
+	for id in ["mailbox", "windmill", "scarecrow", "tree"]:
+		m.yard_buy_item(id)
+	check(Yard.is_yaw("mailbox") and Yard.is_yaw("windmill") and Yard.is_yaw("scarecrow") and Yard.is_yaw("bench") and not Yard.is_yaw("tree"), "front pieces turn on the ground")
+	check(not Yard.is_turnable("windmill") and Yard.is_turnable("tree"), "front pieces replace the body turn with a ground turn")
+	var w := m.yard_place("windmill")
+	for i in 8:
+		m.yard_rotate(w, 1)
+	check(Yard.rot_of(Yard.layout(m.yard(), "bg_default")[w]) == 120, "a windmill keeps turning past 45 degrees")
+	check(YardArt.frame_rot("windmill", 90.0) == 0.0 and YardArt.frame_rot("tree", 30.0) == 30.0, "front pieces never tilt as a picture")
+	var r0 := YardArt.local_rect("mailbox", 0.0)
+	var r90 := YardArt.local_rect("mailbox", 90.0)
+	check(r0.size.x > 0.0 and r0.size.y > 0.0 and r0.has_point(Vector2(0, -50)) and r90.size.x != r0.size.x, "mailbox box follows its turn")
+	var s := Yard.sanitize({"items": ["mailbox"], "layouts": {"bg_default": [{"id": "mailbox", "x": 0.5, "y": 0.5, "rot": 75, "turn": 3}]}})
+	check(Yard.layout(s, "bg_default")[0]["rot"] == 75 and Yard.layout(s, "bg_default")[0]["turn"] == 0, "yaw kept, body turn dropped")
+	# storing keeps the piece owned, discarding does not
+	var mb := m.yard_place("mailbox")
+	check(m.yard_remove(mb) and Yard.owns_item(m.yard(), "mailbox", 0) and Yard.count_placed(m.yard(), "bg_default", "mailbox") == 0, "stored piece stays owned")
+	m.yard_place("mailbox")
+	check(m.yard_discard("mailbox") and not Yard.owns_item(m.yard(), "mailbox", 0) and Yard.count_placed(m.yard(), "bg_default", "mailbox") == 0, "discard removes ownership and placed copies")
+	check(not m.yard_discard("mailbox") and not m.yard_discard("flower_1"), "nothing to discard twice, flowers are free")

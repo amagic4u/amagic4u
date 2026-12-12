@@ -36,6 +36,8 @@ var _field_h := 0.0
 var _selected := -1
 var _remove_btn: Button
 var _turn_btn: Button
+var _discard_btn: Button
+var _store_hover := false
 var _rot_btn: Button
 var _rot_back_btn: Button
 var _tool_hint: Label
@@ -137,7 +139,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_tray.position = Vector2(20, tray_y)
 	_tray.size = Vector2(680, TRAY_H)
 	add_child(_tray)
-	_remove_btn = _tool_button("RemoveButton", Loc.t("치우기"), _remove_selected)
+	_remove_btn = _tool_button("RemoveButton", Loc.t("보관함"), _remove_selected)
+	_discard_btn = _tool_button("DiscardButton", Loc.t("파기"), _discard_selected)
 	_turn_btn = _tool_button("TurnButton", Loc.t("돌리기"), _turn_selected)
 	_rot_back_btn = _tool_button("RotateBackButton", Loc.t("왼쪽 회전"), func(): _rotate_selected(-1))
 	_rot_btn = _tool_button("RotateButton", Loc.t("오른쪽 회전"), func(): _rotate_selected(1))
@@ -333,13 +336,54 @@ func _place(id: String) -> void:
 
 
 func _remove_selected() -> void:
-	if _selected >= 0 and meta.yard_remove(_selected):
+	store(_selected)
+
+
+## Puts the piece back into the storage (the tray): it leaves the yard but stays owned.
+func store(index: int) -> void:
+	if index >= 0 and index < layout().size() and meta.yard_remove(index):
+		audio.play("tick")
+		_toast(Loc.t("보관함에 넣었어요"))
 		_selected = -1
+		_store_hover = false
 		_refresh()
 
 
+## Asks before throwing a bought piece away for good.
+func _discard_selected() -> void:
+	if _selected < 0 or _selected >= layout().size():
+		return
+	var id := str(layout()[_selected]["id"])
+	if Yard.is_flower(id):
+		return
+	var ov := _popup(Loc.t("파기"), PopupStyle.height_for(124.0 + 300.0))
+	var n := Loc.t(str(Yard.item(id)["name"]))
+	var l1 := PopupStyle.line(ov, Loc.t("%s을(를) 완전히 버려요") % n, _card_y + 140.0, 30, Palette.INK)
+	l1.size.y = 44
+	var l2 := PopupStyle.line(ov, Loc.t("뜰에 놓은 것도 모두 사라지고 환불은 없어요"), _card_y + 192.0, 24, Palette.INK)
+	l2.size.y = 36
+	var cancel := UIKit.button(Loc.t("취소"), Vector2(220, 80), Palette.PAPER, Palette.INK, 30)
+	cancel.name = "DiscardCancel"
+	cancel.position = Vector2(PopupStyle.CENTER_X - 232.0, _card_y + 260.0)
+	cancel.pressed.connect(func(): close_popup())
+	ov.add_child(cancel)
+	var ok := UIKit.button(Loc.t("파기"), Vector2(220, 80), Palette.PAPER, Color("A33A32"), 30)
+	ok.name = "DiscardConfirm"
+	ok.position = Vector2(PopupStyle.CENTER_X + 12.0, _card_y + 260.0)
+	ok.pressed.connect(func(): _confirm_discard(id))
+	ov.add_child(ok)
+
+
+func _confirm_discard(id: String) -> void:
+	if meta.yard_discard(id):
+		audio.play("tick")
+		_toast(Loc.t("파기했어요"))
+		_selected = -1
+	close_popup()
+
+
 func _tool_button(btn_name: String, text: String, on_press: Callable) -> Button:
-	var b := UIKit.button(text, Vector2(TOOL_W, TOOL_H - 28.0), Palette.PAPER, Palette.INK, 26)
+	var b := UIKit.button(text, Vector2(TOOL_W, TOOL_H - 28.0), Palette.PAPER, Palette.INK, 22)
 	b.name = btn_name
 	b.visible = false
 	b.z_index = 6
@@ -376,21 +420,27 @@ func _claim_gift() -> void:
 func _update_tools() -> void:
 	var ok := _selected >= 0 and _selected < layout().size()
 	_tool_hint.visible = not ok
-	for b in [_remove_btn, _turn_btn, _rot_back_btn, _rot_btn]:
+	for b in [_remove_btn, _discard_btn, _turn_btn, _rot_back_btn, _rot_btn]:
 		b.visible = false
 	if not ok:
 		return
 	var id := str(layout()[_selected]["id"])
 	var tools: Array[Button] = [_remove_btn]
+	if not Yard.is_flower(id):
+		tools.append(_discard_btn)
 	if Yard.is_turnable(id):
 		tools.append(_turn_btn)
 	if Yard.is_rotatable(id):
 		tools.append_array([_rot_back_btn, _rot_btn])
-	var total := float(tools.size()) * TOOL_W + float(tools.size() - 1) * TOOL_GAP
+	# up to five buttons share the 680px row, so they narrow when there are many
+	var w := minf(TOOL_W, (680.0 - float(tools.size() - 1) * TOOL_GAP) / float(tools.size()))
+	var total := float(tools.size()) * w + float(tools.size() - 1) * TOOL_GAP
 	var x0 := (720.0 - total) * 0.5
 	for i in tools.size():
 		tools[i].visible = true
-		tools[i].position = Vector2(x0 + float(i) * (TOOL_W + TOOL_GAP), _tool_y)
+		tools[i].custom_minimum_size = Vector2(w, TOOL_H - 28.0)
+		tools[i].size = Vector2(w, TOOL_H - 28.0)
+		tools[i].position = Vector2(x0 + float(i) * (w + TOOL_GAP), _tool_y)
 
 
 ## Tilt shown for piece `i` (the live twist angle while two fingers are turning it).
@@ -421,7 +471,7 @@ func _input(event: InputEvent) -> void:
 			_twist_deg += Yard.twist_delta(prev_pos, other, event.position, other)
 			if _selected >= 0 and _selected < layout().size():
 				var tid := str(layout()[_selected]["id"])
-				if not Yard.is_ground(tid):
+				if not Yard.is_yaw(tid) and not Yard.is_ground(tid):
 					var m := float(Yard.max_rot(tid))
 					_twist_deg = clampf(_twist_deg, -m, m)
 			_update_tools()
@@ -661,6 +711,10 @@ class _Field:
 			YardArt.draw(self, id, at + Vector2(0, -lift), screen._t, true, sc, rot, Yard.turn_scale(e))
 			if picked:
 				frame = [id, at + Vector2(0, -lift), rot, sc]
+		if screen._store_hover:
+			var band := Rect2(0, size.y - 76.0, size.x, 76.0)
+			draw_rect(band, Color(0.35, 0.22, 0.1, 0.72))
+			draw_string(UIKit.font(), Vector2(0, size.y - 26.0), Loc.t("여기에 놓으면 보관함으로"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 32, Color("FFF8E6"))
 		if not frame.is_empty():
 			_draw_frame(frame[0], frame[1], frame[2], frame[3])
 		if l.is_empty():
@@ -699,7 +753,16 @@ class _Field:
 				queue_redraw()
 			else:
 				if _drag >= 0:
-					screen.drop(_drag)
+					if screen._store_hover and not screen._twist_active:
+						screen.store(_drag)
+					else:
+						screen.drop(_drag)
+				screen._store_hover = false
 				_drag = -1
+				queue_redraw()
 		elif event is InputEventMouseMotion and _drag >= 0 and not screen._twist_active and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-			screen.drag_to(_drag, event.position + _grab)
+			# below the field = over the storage: letting go there puts the piece away
+			screen._store_hover = event.position.y > size.y + 8.0
+			if not screen._store_hover:
+				screen.drag_to(_drag, event.position + _grab)
+			queue_redraw()

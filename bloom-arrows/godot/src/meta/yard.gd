@@ -16,6 +16,8 @@ const GIFT_SEED_AT := 30
 ## flowers are drawn from the side, so they stop at +-STAND_MAX to avoid a fallen-over look. Every piece except flowers can
 ## also be turned around its vertical axis (shown as a narrower body).
 const GROUND := ["fence", "stones", "pond", "bench"]
+## Pieces with a front: turning them on the ground (any angle, wraps) shows another side, they never tilt like a picture.
+const YAW := ["fence", "bench", "mailbox", "scarecrow", "windmill"]
 const ROT_STEP := 15
 const STAND_MAX := 45
 ## Depth: a piece near the top of the yard is far away (small), near the bottom it is close (large). Nothing stands in the
@@ -105,13 +107,17 @@ static func is_ground(id: String) -> bool:
 	return GROUND.has(id)
 
 
+static func is_yaw(id: String) -> bool:
+	return YAW.has(id)
+
+
 ## Largest tilt in degrees for a piece (180 = free turning).
 static func max_rot(id: String) -> int:
-	return 180 if is_ground(id) else STAND_MAX
+	return 180 if is_yaw(id) else STAND_MAX
 
 
 static func is_turnable(id: String) -> bool:
-	return not item(id).is_empty()
+	return not item(id).is_empty() and not is_yaw(id)
 
 
 ## Snaps any angle to a multiple of ROT_STEP inside -179..180.
@@ -124,7 +130,7 @@ static func norm_rot(deg: int) -> int:
 static func clamp_rot(id: String, deg: float) -> int:
 	if not is_rotatable(id):
 		return 0
-	if is_ground(id):
+	if is_yaw(id) or is_ground(id):
 		return norm_rot(int(round(deg)))
 	var m := max_rot(id)
 	return clampi(int(round(deg / float(ROT_STEP))) * ROT_STEP, -m, m)
@@ -250,6 +256,20 @@ static func remove(st: Dictionary, plot_id: String, index: int) -> bool:
 	if index < 0 or index >= l.size():
 		return false
 	l.remove_at(index)
+	return true
+
+
+## Throws a bought piece away for good: it leaves the owned list and every plot's layout (no refund). Flowers are free, so
+## they cannot be discarded.
+static func discard(st: Dictionary, id: String) -> bool:
+	if is_flower(id) or not (st["items"] as Array).has(id):
+		return false
+	(st["items"] as Array).erase(id)
+	for pid in (st["layouts"] as Dictionary).keys():
+		var l: Array = layout(st, str(pid))
+		for i in range(l.size() - 1, -1, -1):
+			if l[i]["id"] == id:
+				l.remove_at(i)
 	return true
 
 

@@ -24,7 +24,7 @@ const Y_MIN := 0.18
 const FAR_SCALE := 0.62
 const NEAR_SCALE := 1.12
 ## Pieces lying on the ground are foreshortened by this factor once turned, so a rotated pond or fence lies on the ground.
-const GROUND_FLAT := {"bench": 0.7, "stones": 0.45, "pond": 0.45}
+const GROUND_FLAT := {"stones": 0.45, "pond": 0.45}
 ## Body turn steps: front, three-quarter, side, then the mirrored side views back to a mirrored front.
 const TURN_SCALES := [1.0, 0.72, 0.42, -0.42, -0.72, -1.0]
 

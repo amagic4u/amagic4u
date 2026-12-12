@@ -147,6 +147,8 @@ func test_rotate_and_turn_rules() -> void:
 	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(-10, 1), Vector2(0, 0), Vector2(-10, -1)) - 11.42) < 0.1, "twist wraps across 180")
 	var corners := YardArt.box_corners("fence", Vector2(100, 100), 0.0)
 	check(corners.size() == 4 and absf(corners[0].distance_to(corners[1]) - 156.0) < 0.5, "frame follows the piece size")
+	check(not YardArt.bench_side(30.0) and YardArt.bench_side(90.0) and YardArt.bench_side(-90.0) and not YardArt.bench_side(180.0), "bench shows its side between 45 and 135 degrees")
+	check(YardArt.local_rect("bench", 90.0).size.x < YardArt.local_rect("bench", 0.0).size.x and YardArt.local_rect("bench", 30.0).size.x < 140.0, "a turned bench is narrower")
 	var fr := YardArt.local_rect("fence", 90.0)
 	check(fr.size.x < 30.0 and fr.size.y > 100.0 and absf(YardArt.local_rect("fence", 0.0).size.x - 140.0) < 0.5, "a fence turned 90 degrees runs into the picture")
 	check(YardArt.fence_posts(90.0)[3].y > YardArt.fence_posts(90.0)[0].y and absf(YardArt.fence_posts(90.0)[0].x) < 0.01, "posts run along the turned line")

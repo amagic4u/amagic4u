@@ -40,7 +40,7 @@ const FENCE_POSTS := [-60.0, -20.0, 20.0, 60.0]
 
 ## A fence is built along the turned ground line, so the picture itself never tilts: tilt is only the ground direction.
 static func frame_rot(id: String, rot_deg: float) -> float:
-	return 0.0 if id == "fence" else rot_deg
+	return 0.0 if id == "fence" or id == "bench" else rot_deg
 
 
 ## Base positions (local, origin = base centre) of the fence posts for ground direction `rot_deg`.
@@ -54,6 +54,11 @@ static func fence_posts(rot_deg: float) -> PackedVector2Array:
 
 ## Unpadded local box of a piece (origin = base centre): the picture box, or for a fence the reach of its posts.
 static func local_rect(id: String, rot_deg: float = 0.0) -> Rect2:
+	if id == "bench":
+		if bench_side(rot_deg):
+			return Rect2(Vector2(-40, -90), Vector2(80, 90))
+		var w := 140.0 * bench_xs(rot_deg)
+		return Rect2(Vector2(-w * 0.5, -70), Vector2(w, 70))
 	if id == "fence":
 		var ps := fence_posts(rot_deg)
 		var lo := Vector2(1e9, 1e9)
@@ -64,6 +69,28 @@ static func local_rect(id: String, rot_deg: float = 0.0) -> Rect2:
 		return Rect2(Vector2(lo.x - 10.0, lo.y - 80.0), Vector2(hi.x - lo.x + 20.0, hi.y - lo.y + 80.0))
 	var sz := size_of(id)
 	return Rect2(Vector2(-sz.x * 0.5, -sz.y), sz)
+
+
+## A bench is seen from the side once turned between 45 and 135 degrees, else from the front, narrowing as it turns.
+static func bench_side(rot_deg: float) -> bool:
+	var a := absf(rot_deg)
+	return a > 45.0 and a < 135.0
+
+
+static func bench_xs(rot_deg: float) -> float:
+	return maxf(0.6, absf(cos(deg_to_rad(rot_deg))))
+
+
+static func _draw_bench_side(ci: CanvasItem, rot_deg: float) -> void:
+	var m := -1.0 if rot_deg < 0.0 else 1.0   # which way the bench faces
+	var seat := Rect2(-30, -50, 60, 24)
+	var back := Rect2(-36 if m > 0 else 24, -88, 12, 40)
+	var leg1 := Rect2(-26, -26, 12, 26)
+	var leg2 := Rect2(14, -26, 12, 26)
+	_rect(ci, leg1, WOOD)
+	_rect(ci, leg2, WOOD)
+	_rect(ci, back, WOOD)
+	_rect(ci, seat, WOOD_LIGHT)
 
 
 static func _draw_fence(ci: CanvasItem, rot_deg: float) -> void:
@@ -136,6 +163,11 @@ static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = 
 	if id == "fence":
 		_draw_fence(ci, rot_deg)
 		return
+	if id == "bench":
+		if bench_side(rot_deg):
+			_draw_bench_side(ci, rot_deg)
+			return
+		ci.draw_set_transform_matrix(xform(id, at, sc, 0.0, turn_scale * bench_xs(rot_deg)))
 	match id:
 		"stones":
 			for p in [Vector3(-26, -10, 20), Vector3(2, -14, 24), Vector3(30, -9, 17)]:

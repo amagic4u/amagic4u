@@ -277,7 +277,7 @@ func _init() -> void:
 				if idx >= 0:
 					meta.yard_move(idx, sp[1], sp[2])
 			meta.yard_rotate(4, 6)    # second fence turned 90 degrees (runs into the picture)
-			meta.yard_rotate(5, -2)   # bench tilted -30
+			meta.yard_rotate(5, -6)   # bench turned to its side
 			meta.yard_rotate(2, 1)    # pond (selected) tilted
 			meta.yard_turn(1)         # windmill: three-quarter view
 			meta.yard_turn(0)

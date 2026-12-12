@@ -35,13 +35,14 @@ func _init() -> void:
 			if what == "garden_full":
 				meta.profile.garden.activate_buff(now - 20.0)
 	if what == "shop" or what == "garden_deco":
-		meta.profile.coins = 1500
+		meta.profile.coins = 2500
 		meta.buy_cosmetic("plank_sakura")
 		meta.buy_cosmetic("bed_moon")
 		if what == "garden_deco":
-			meta.buy_cosmetic("bg_day")
+			var bg := OS.get_environment("SHOT_BG") if OS.get_environment("SHOT_BG") != "" else "bg_day"   # e.g. SHOT_BG=bg_night
+			meta.buy_cosmetic(bg)
 			meta.buy_cosmetic("fx_fireflies")
-			for id in ["plank_sakura", "bed_moon", "bg_day", "fx_fireflies"]:
+			for id in ["plank_sakura", "bed_moon", bg, "fx_fireflies"]:
 				meta.equip(id)
 		else:
 			meta.equip("plank_sakura")

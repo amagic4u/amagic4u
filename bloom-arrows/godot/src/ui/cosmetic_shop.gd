@@ -161,6 +161,14 @@ class _Swatch extends Control:
 					c = Color("8CC8F0")
 				elif v == "showcase_bg_gold":
 					c = Color("F2B652")
+				elif v == "showcase_bg_spring":
+					c = Color("F4B6CC")
+				elif v == "showcase_bg_autumn":
+					c = Color("E8892E")
+				elif v == "showcase_bg_winter":
+					c = Color("DCE6F7")
+				elif v == "showcase_bg_night":
+					c = Color("22407E")
 				draw_style_box(UIKit.box(c, 14, Color("5A3A1E"), 4), r)
 			Cosmetics.PLANK:
 				var pc := Cosmetics.plank_colors(v)

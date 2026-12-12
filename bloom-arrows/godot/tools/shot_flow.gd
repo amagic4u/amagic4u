@@ -305,7 +305,8 @@ func _init() -> void:
 				if OS.get_environment("SHOT_CLOSE") == "1":
 					node.view_press()
 					node.view_release()
-				for i in 150:
+				var ticks := int(OS.get_environment("SHOT_TICKS")) if OS.get_environment("SHOT_TICKS") != "" else 150
+				for i in ticks:
 					node.view_tick(1.0 / 30.0)
 		"pause":
 			var gp := GameScreen.new()

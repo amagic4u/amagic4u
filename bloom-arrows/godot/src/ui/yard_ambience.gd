@@ -271,12 +271,12 @@ func _draw_rain(p: _P, amount: float) -> void:
 
 
 func _draw_rainbow(amount: float) -> void:
-	var center := Vector2(size.x * 0.58, size.y * 0.5)
+	var center := Vector2(size.x * 0.6, size.y * 0.37)   # far away: small, high in the sky, faint
 	var cols := [Color("E5483B"), Color("F29B38"), Color("F6DB4A"), Color("5DB85E"), Color("4A9BE0"), Color("4B58C4"), Color("8A56C2")]
 	for i in cols.size():
 		var col: Color = cols[i]
-		col.a = 0.3 * amount
-		draw_arc(center, 400.0 - 13.0 * float(i), PI * 1.03, PI * 1.97, 56, col, 13.0)
+		col.a = 0.17 * amount
+		draw_arc(center, 230.0 - 6.0 * float(i), PI * 1.12, PI * 1.88, 48, col, 6.0)
 
 
 ## Korean autumn meadow: silver grass (eoksae) and cosmos swaying along the bottom edge.

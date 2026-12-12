@@ -371,3 +371,36 @@ func test_yaw_pieces_and_storage() -> void:
 	m.yard_place("mailbox")
 	check(m.yard_discard("mailbox") and not Yard.owns_item(m.yard(), "mailbox", 0) and Yard.count_placed(m.yard(), "bg_default", "mailbox") == 0, "discard removes ownership and placed copies")
 	check(not m.yard_discard("mailbox") and not m.yard_discard("flower_1"), "nothing to discard twice, flowers are free")
+
+
+func test_lighting_pieces_purchase_flow() -> void:
+	var lights := {"lantern": 220, "string_lights": 150, "campfire": 300}
+	for id in lights:
+		var m := _meta()
+		check(Yard.LIGHT_AT.has(id), "%s glows" % id)
+		eq(int(Yard.item(id)["price"]), int(lights[id]), "%s price" % id)
+		m.profile.coins = int(lights[id]) - 1
+		check(not m.yard_buy_item(id), "%s: not enough coins" % id)
+		eq(m.profile.coins, int(lights[id]) - 1, "%s: a refused purchase costs nothing" % id)
+		check(m.yard_place(id) == -1, "%s: cannot place what is not owned" % id)
+		m.profile.coins = 5000
+		check(m.yard_buy_item(id), "%s: buy" % id)
+		eq(m.profile.coins, 5000 - int(lights[id]), "%s: exact price taken" % id)
+		check(not m.yard_buy_item(id), "%s: no double purchase" % id)
+		eq(m.profile.coins, 5000 - int(lights[id]), "%s: no coins for the duplicate" % id)
+		var mx := Yard.max_copies(id)
+		for k in mx:
+			check(m.yard_place(id) >= 0, "%s: copy %d" % [id, k + 1])
+		eq(m.yard_place(id), -1, "%s: limited to %d copies" % [id, mx])
+		m.save()
+		var m2 := MetaService.new(SAVE, func() -> float: return _now)
+		m2.load_or_new()
+		check(Yard.owns_item(m2.yard(), id, 0), "%s: ownership survives a reload" % id)
+		eq(Yard.count_placed(m2.yard(), m2.yard_plot(), id), mx, "%s: placement survives a reload" % id)
+	# the Christmas tree glows too but is sold on the winter background only
+	var w := _meta()
+	check(not w.yard_buy_item("xmas_tree"), "tree: not on the default background")
+	w.profile.owned.append("bg_winter")
+	w.equip("bg_winter")
+	check(w.yard_buy_item("xmas_tree"), "tree: sold on winter")
+	eq(w.profile.coins, 5000 - 700, "tree: price")

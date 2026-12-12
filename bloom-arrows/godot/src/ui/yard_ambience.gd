@@ -274,6 +274,8 @@ func _draw_sky() -> void:
 		draw_circle(Vector2(s.x, s.y), (1.6 + 0.8 * a) * (1.0 + 0.25 * (gain - 0.6)), Color(1, 1, 0.92, a))
 	if not moon_on:
 		return
+	var mc := Vector2(size.x * PAINTED_MOON.x, size.y * PAINTED_MOON.y) if painted_moon else Vector2(size.x * moon_at.x, size.y * moon_at.y)
+	_draw_moonlight(mc)
 	if painted_moon:   # same place and size as the painted moon: a soft pulsing halo, no second disc
 		var pm := Vector2(size.x * PAINTED_MOON.x, size.y * PAINTED_MOON.y)
 		var pr := size.x * PAINTED_MOON.z
@@ -289,6 +291,22 @@ func _draw_sky() -> void:
 	draw_circle(m, mr, Color("F4F1DC"))
 	draw_circle(m + Vector2(-0.3, 0.12) * mr, mr * 0.18, Color(0.85, 0.83, 0.7, 0.55))
 	draw_circle(m + Vector2(0.26, -0.26) * mr, mr * 0.13, Color(0.85, 0.83, 0.7, 0.45))
+
+
+## Moonlight: a wide cool wash around the moon and a few faint shafts of light falling over the scene. It shimmers
+## very slowly (still with reduced effects).
+func _draw_moonlight(m: Vector2) -> void:
+	var breathe := 1.0 if reduced else 1.0 + 0.08 * sin(_t * 0.7)
+	for k in 8:   # soft wash, many faint layers so it has no visible rings
+		var f := float(k) / 7.0
+		draw_circle(m, size.x * (0.9 - 0.7 * f) * breathe, Color(0.75, 0.85, 1.0, 0.018))
+	var a := 0.045 * breathe
+	var spread := size.x * 0.16
+	for k in 3:   # shafts: from the moon down and across to the lower left
+		var drift := (float(k) - 1.0) * size.x * 0.22
+		var tip := m + Vector2(-size.x * 0.28 + drift, size.y * 0.62)
+		var side := Vector2(spread, 0.0) * (0.6 + 0.2 * float(k))
+		draw_colored_polygon(PackedVector2Array([m + Vector2(-8.0, 0.0), m + Vector2(8.0, 0.0), tip + side, tip - side]), Color(0.82, 0.9, 1.0, a))
 
 
 func _draw_rays() -> void:

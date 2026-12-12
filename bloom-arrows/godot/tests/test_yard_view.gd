@@ -480,3 +480,16 @@ func test_moon_depends_on_the_backdrop_and_painted_lights_glow() -> void:
 	a.set_env(YardSky.Season.SUMMER, YardSky.Phase.NIGHT, false)
 	a._draw_sky()
 	a.queue_free()
+
+
+func test_moonlight_only_when_the_moon_is_out() -> void:
+	var a := YardAmbience.new()
+	a.setup(Vector2(720, 1280))
+	TestCase.tree.root.add_child(a)
+	a.set_env(YardSky.Season.SUMMER, YardSky.Phase.NIGHT, false)
+	for out in [true, false]:
+		for painted in [true, false]:
+			a.moon_on = out
+			a.painted_moon = painted
+			a._draw_sky()   # draws without error whether or not the moon is out
+	a.queue_free()

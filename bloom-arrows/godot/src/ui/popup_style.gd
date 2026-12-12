@@ -12,6 +12,12 @@ const TITLE_CENTER := 45.0   # plaque centre below the card top
 const TITLE_SIZE := 40
 const BODY_MIN := 26
 const SMALL_MIN := 24
+const BOTTOM_PAD := 96.0   # empty paper kept below the last control (the bottom vines need it, more looks hollow)
+
+
+## Card height that fits content ending `content_bottom` below the card top.
+static func height_for(content_bottom: float) -> float:
+	return content_bottom + BOTTOM_PAD
 
 
 ## Cream outlined title centred on the wooden plaque of the card at (card_x, card_y).

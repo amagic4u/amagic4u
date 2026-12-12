@@ -34,6 +34,9 @@ const CLOCK_CY := 62.5
 var _time_clock: Control
 
 
+const CHALLENGE_H := 1018.0   # content ends 922 below the card top + PopupStyle.BOTTOM_PAD
+const DAILY_H := 650.0   # content ends 554 below the card top + PopupStyle.BOTTOM_PAD
+
 func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	meta = p_meta
 	audio = p_audio
@@ -347,7 +350,7 @@ func _add_mission_switch(ov: Control, to_weekly: bool, y_off: float) -> void:
 ## This week's fixed board: best result, star-tier rewards, and the start button.
 func _show_challenge() -> void:
 	var st := meta.challenge_state()
-	var ov := _panel(Loc.t("이번 주 챌린지"), 1080)
+	var ov := _panel(Loc.t("이번 주 챌린지"), CHALLENGE_H)
 	var y := _card_y + 124.0
 	var days := PopupStyle.line(ov, Loc.t("남은 기간 %d일") % WeeklyChallenge.days_left(meta.today()), y, 28, Palette.INK)
 	days.size.y = 44
@@ -401,7 +404,7 @@ func _show_challenge() -> void:
 	ov.add_child(go)
 	var dbtn := UIKit.button(Loc.t("오늘의 보드"), Vector2(440, 80), Palette.PAPER, Palette.INK, 30)
 	dbtn.name = "DailyOpen"
-	dbtn.position = Vector2(PopupStyle.center_x(440.0), y + 124.0)
+	dbtn.position = Vector2(PopupStyle.center_x(440.0), y + 124.0)   # bottom = card_y + 922
 	dbtn.pressed.connect(_show_daily)
 	if DailyBoard.claimable(meta.daily_state()):
 		dbtn.text = Loc.t("오늘의 보드  보상!")
@@ -410,7 +413,7 @@ func _show_challenge() -> void:
 
 func _show_daily() -> void:
 	var st := meta.daily_state()
-	var ov := _panel(Loc.t("오늘의 보드"), 740)
+	var ov := _panel(Loc.t("오늘의 보드"), DAILY_H)
 	var y := _card_y + 130.0
 	var info := PopupStyle.line(ov, Loc.t("하루에 한 판, 모두 같은 보드예요"), y, 26, Palette.INK)
 	info.size.y = 40

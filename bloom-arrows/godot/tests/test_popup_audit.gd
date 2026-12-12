@@ -92,3 +92,27 @@ func test_result_popups() -> void:
 			check(PopupAudit.last_count >= 4, "%s result %s: audited %d controls" % [lang, variant, PopupAudit.last_count])
 			gs.free()
 
+
+
+## A card must not leave a hollow strip under its last control (user report: weekly challenge card).
+func test_card_bottom_gap() -> void:
+	for popup in ["_show_challenge", "_show_daily"]:
+		for lang in ["ko", "en"]:
+			Loc.set_pref(lang)
+			var hs := _home()
+			hs.call(popup)
+			var card: Control = null
+			for c in hs._overlay.get_children():
+				if c is SignPanel:
+					card = c
+			check(card != null, "%s %s: card found" % [lang, popup])
+			if card == null:
+				hs.free()
+				continue
+			var bottom := 0.0
+			for c in hs._overlay.get_children():
+				if c is Control and c != card and not (c is ColorRect) and c.visible:
+					bottom = maxf(bottom, c.position.y + c.size.y)
+			var gap := card.position.y + card.size.y - bottom
+			check(gap >= 60.0 and gap <= 110.0, "%s %s: bottom gap %.0f px must be 60-110" % [lang, popup, gap])
+			hs.free()

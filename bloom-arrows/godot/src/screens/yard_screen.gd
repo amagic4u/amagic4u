@@ -596,7 +596,7 @@ func drop(index: int) -> void:
 
 # --- full view (all controls hidden, living scenery) --------------------------------------------------------------------
 ## Opens the full view. `now` is a datetime dict (tests); empty = the device clock. The season and the day / night follow
-## it until the player changes them by hand, and are not saved.
+## it (the season follows the background) until the player changes them by hand, and are not saved.
 func enter_view(now: Dictionary = {}) -> void:
 	if _view_mode:
 		return
@@ -607,7 +607,8 @@ func enter_view(now: Dictionary = {}) -> void:
 	_twist_active = false
 	_touches.clear()
 	var d := now if not now.is_empty() else Time.get_datetime_dict_from_system()
-	_view_season = YardSky.season_of(int(d["month"]))
+	# the season follows the painted background (snow on a green garden looks wrong); the clock only picks day / night
+	_view_season = YardSky.season_of(int(d["month"])) if d.has("month") else YardSky.season_for_plot(plot_id())
 	_view_phase = YardSky.phase_of(int(d["hour"]))
 	_view_mode = true
 	for c in _chrome:

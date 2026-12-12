@@ -187,3 +187,15 @@ func test_lanterns_light_up_the_night() -> void:
 	eq(ys._ambience.lights.size(), 1, "one lantern glow")
 	ys.exit_view()
 	ys.queue_free()
+
+
+func test_default_season_follows_the_background() -> void:
+	eq(YardSky.season_for_plot("bg_default"), YardSky.Season.SPRING, "green garden")
+	eq(YardSky.season_for_plot("bg_day"), YardSky.Season.SUMMER, "bright day")
+	eq(YardSky.season_for_plot("bg_gold"), YardSky.Season.AUTUMN, "golden")
+	var m := _meta()
+	var ys := _screen(m)
+	ys.enter_view({"hour": 12})
+	eq(ys._view_season, YardSky.Season.SPRING, "no snow on the default garden even in December")
+	ys.exit_view()
+	ys.queue_free()

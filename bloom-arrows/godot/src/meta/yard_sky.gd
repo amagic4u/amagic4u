@@ -34,6 +34,15 @@ static func phase_of(hour: int) -> int:
 	return Phase.NIGHT
 
 
+## The season the painted background itself shows (green garden = spring, bright day = summer, golden = autumn).
+## Winter is never a default, only a hand-made choice, because no background is painted for snow.
+static func season_for_plot(plot_id: String) -> int:
+	match plot_id:
+		"bg_day": return Season.SUMMER
+		"bg_gold": return Season.AUTUMN
+	return Season.SPRING
+
+
 static func season_name(season: int) -> String:
 	return SEASON_NAMES[clampi(season, 0, 3)]
 

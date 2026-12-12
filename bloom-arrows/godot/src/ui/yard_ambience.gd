@@ -280,21 +280,20 @@ func _draw_rain(p: _P, amount: float) -> void:
 	draw_line(c, c + Vector2(-5.0, 20.0 + 6.0 * p.sz), Color(0.72, 0.84, 1.0, 0.85 * amount), 2.5)
 
 
-## A far rainbow: a faint arc standing behind the hills, both ends vanishing at the horizon of the painted backdrop.
+## A far rainbow: a big faint arc across the sky behind the hills. It need not fit the picture, it runs off the
+## screen sides and its feet vanish behind the horizon of the painted backdrop.
 func _draw_rainbow(amount: float) -> void:
 	var hy := size.y * horizon
-	var r := size.x * 0.3
-	var center := Vector2(size.x * 0.6, hy + r * 0.25)
-	var a0 := PI + asin(0.25)
-	var a1 := TAU - asin(0.25)
+	var r := size.x * 0.8
+	var center := Vector2(size.x * 0.55, size.y * 0.07 + r)
 	var cols := [Color("E5483B"), Color("F29B38"), Color("F6DB4A"), Color("5DB85E"), Color("4A9BE0"), Color("4B58C4"), Color("8A56C2")]
-	var band := maxf(4.0, size.x * 0.008)
+	var band := maxf(6.0, size.x * 0.014)
 	for i in cols.size():
 		var col: Color = cols[i]
-		col.a = 0.12 * amount
+		col.a = 0.13 * amount
 		var rr := r - band * float(i)
-		var ext := asin(clampf((0.25 * r) / rr, 0.0, 1.0))
-		draw_arc(center, rr, PI + ext, TAU - ext, 48, col, band)
+		var ext := asin(clampf((center.y - hy) / rr, 0.0, 1.0))   # stop where the arc meets the horizon
+		draw_arc(center, rr, PI + ext, TAU - ext, 72, col, band)
 
 
 ## Korean autumn meadow: silver grass (eoksae) and cosmos swaying along the bottom edge.

@@ -61,10 +61,13 @@ static func moon_pos(plot_id: String) -> Vector2:
 	return Vector2(0.5, 0.03)   # bg_day, bg_gold
 
 
-## The moon is not always out: some nights it hides (clouds). Decided per calendar day and background, so it does not
-## flicker between visits on the same day.
-static func moon_shown(plot_id: String, day: int) -> bool:
-	return (hash(plot_id) + day * 7919) % 100 < 65
+## Whether the moon shows at night depends on the backdrop: it is shown where the sky is open and the night one paints its
+## own; the leafy default and the sunset-coloured gold / autumn skies have no moon.
+const MOON_BACKDROPS := ["bg_night", "bg_day", "bg_spring", "bg_winter"]
+
+
+static func moon_shown(plot_id: String) -> bool:
+	return MOON_BACKDROPS.has(plot_id)
 
 
 ## Light sources painted into a backdrop (share of width, share of height). At night they glow like the lanterns of the yard.

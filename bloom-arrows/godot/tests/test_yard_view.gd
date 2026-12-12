@@ -457,13 +457,11 @@ func test_drawn_moon_hangs_high_in_the_open_sky() -> void:
 		check(pos.x > 0.2 and pos.x < 0.8, "%s: the moon is inside the sky" % id)
 
 
-func test_moon_is_not_out_every_night_and_painted_lights_glow() -> void:
-	var shown := 0
-	for day in 200:
-		if YardSky.moon_shown("bg_day", day):
-			shown += 1
-		eq(YardSky.moon_shown("bg_day", day), YardSky.moon_shown("bg_day", day), "stable within a day")
-	check(shown > 80 and shown < 180, "the moon is out on most nights but not all (%d/200)" % shown)
+func test_moon_depends_on_the_backdrop_and_painted_lights_glow() -> void:
+	for id in ["bg_night", "bg_day", "bg_spring", "bg_winter"]:
+		check(YardSky.moon_shown(id), "%s shows the moon" % id)
+	for id in ["bg_default", "bg_gold", "bg_autumn"]:
+		check(not YardSky.moon_shown(id), "%s has no moon" % id)
 	var m := _meta()
 	m.profile.owned.append("bg_night")
 	m.equip("bg_night")

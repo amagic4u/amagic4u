@@ -74,7 +74,7 @@ static func counts(season: int, phase: int, reduced: bool) -> Dictionary:
 		Season.AUTUMN:
 			fall = 24 if night else 40
 			butterfly = 0 if night else (1 if phase == Phase.DUSK else 3)
-			firefly = 6 if night else 0
+			firefly = 0   # no fireflies in autumn
 			bird = 0 if night else 3
 		_:
 			fall = 60

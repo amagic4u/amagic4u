@@ -48,6 +48,8 @@ func test_counts_follow_the_mood() -> void:
 	check(int(YardSky.counts(YardSky.Season.SPRING, YardSky.Phase.NIGHT, false)["firefly"]) > 0, "fireflies in spring nights")
 	check(int(YardSky.counts(YardSky.Season.SUMMER, YardSky.Phase.NIGHT, false)["firefly"]) > 0, "fireflies in summer nights")
 	eq(int(YardSky.counts(YardSky.Season.SUMMER, YardSky.Phase.DAY, false)["firefly"]), 0, "no fireflies by day")
+	eq(int(YardSky.counts(YardSky.Season.AUTUMN, YardSky.Phase.NIGHT, false)["firefly"]), 0, "no fireflies in autumn")
+	eq(int(YardSky.counts(YardSky.Season.WINTER, YardSky.Phase.NIGHT, false)["firefly"]), 0, "no fireflies in winter")
 	check(YardSky.tint(YardSky.Season.SPRING, YardSky.Phase.NIGHT).a > YardSky.tint(YardSky.Season.SPRING, YardSky.Phase.DAY).a, "night is darker")
 
 

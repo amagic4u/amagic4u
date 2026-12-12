@@ -278,3 +278,12 @@ func test_device_clock_does_not_pick_the_season() -> void:
 		eq(ys._view_season, want[bg], "%s season ignores the device month" % bg)
 		ys.exit_view()
 		ys.queue_free()
+
+
+func test_winter_nights_have_the_most_and_brightest_stars() -> void:
+	for sn in [YardSky.Season.SPRING, YardSky.Season.SUMMER, YardSky.Season.AUTUMN]:
+		check(YardSky.star_count(YardSky.Season.WINTER) > YardSky.star_count(sn), "winter has more stars than %d" % sn)
+		check(YardSky.star_gain(YardSky.Season.WINTER) > YardSky.star_gain(sn), "winter stars are brighter than %d" % sn)
+	for sn in 4:
+		check(YardSky.star_count(sn) <= YardSky.MAX_STARS and YardSky.star_count(sn) > 0, "star count within the pool")
+		check(YardSky.star_gain(sn) > 0.0 and YardSky.star_gain(sn) <= 1.0, "gain in range")

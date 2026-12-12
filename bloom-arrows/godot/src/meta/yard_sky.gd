@@ -86,6 +86,27 @@ static func counts(season: int, phase: int, reduced: bool) -> Dictionary:
 	return out
 
 
+const MAX_STARS := 80
+
+
+## How many stars the night sky shows: the cold winter air is the clearest, the humid summer night the haziest.
+static func star_count(season: int) -> int:
+	match season:
+		Season.WINTER: return MAX_STARS
+		Season.AUTUMN: return 56
+		Season.SPRING: return 40
+	return 28
+
+
+## Brightness multiplier of the stars (0-1).
+static func star_gain(season: int) -> float:
+	match season:
+		Season.WINTER: return 1.0
+		Season.AUTUMN: return 0.85
+		Season.SPRING: return 0.75
+	return 0.6
+
+
 ## Colour wash laid over the whole scene.
 static func tint(season: int, phase: int) -> Color:
 	match phase:

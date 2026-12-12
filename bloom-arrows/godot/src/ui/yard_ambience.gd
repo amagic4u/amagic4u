@@ -41,7 +41,7 @@ func setup(p_size: Vector2, seed_value: int = 7) -> void:
 	_glow = _pool(YardSky.MAX_FIREFLY)
 	_bird = _pool(YardSky.MAX_BIRD)
 	_stars.clear()
-	for i in 28:
+	for i in YardSky.MAX_STARS:
 		_stars.append(Vector3(_rng.randf() * size.x, _rng.randf() * size.y * 0.32, _rng.randf() * TAU))
 
 
@@ -156,9 +156,11 @@ func _draw() -> void:
 
 
 func _draw_sky() -> void:
-	for s in _stars:
-		var a := 0.35 + 0.65 * (0.5 + 0.5 * sin(_t * 1.8 + s.z))
-		draw_circle(Vector2(s.x, s.y), 1.6 + 0.8 * a, Color(1, 1, 0.92, a))
+	var gain := YardSky.star_gain(season)
+	for i in mini(YardSky.star_count(season), _stars.size()):
+		var s := _stars[i]
+		var a := (0.35 + 0.65 * (0.5 + 0.5 * sin(_t * 1.8 + s.z))) * gain
+		draw_circle(Vector2(s.x, s.y), (1.6 + 0.8 * a) * (1.0 + 0.25 * (gain - 0.6)), Color(1, 1, 0.92, a))
 	var m := Vector2(size.x * 0.8, size.y * 0.1)
 	draw_circle(m, 70.0, Color(0.95, 0.96, 1.0, 0.07))
 	draw_circle(m, 50.0, Color(0.95, 0.96, 1.0, 0.12))

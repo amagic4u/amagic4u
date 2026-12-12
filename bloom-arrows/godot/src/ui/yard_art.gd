@@ -55,10 +55,16 @@ static func fence_posts(rot_deg: float) -> PackedVector2Array:
 ## Unpadded local box of a piece (origin = base centre): the picture box, or for a fence the reach of its posts.
 static func local_rect(id: String, rot_deg: float = 0.0) -> Rect2:
 	if id == "bench":
-		if bench_side(rot_deg):
-			return Rect2(Vector2(-40, -90), Vector2(80, 90))
-		var w := 140.0 * bench_xs(rot_deg)
-		return Rect2(Vector2(-w * 0.5, -70), Vector2(w, 70))
+		var lo := Vector2(1e9, 1e9)
+		var hi := Vector2(-1e9, -1e9)
+		for b in BENCH_BOXES:
+			for u in [b[0], b[1]]:
+				for v in [b[2], b[3]]:
+					for h in [b[4], b[5]]:
+						var q := project(rot_deg, u, v, h)
+						lo = lo.min(q)
+						hi = hi.max(q)
+		return Rect2(lo, hi - lo)
 	if id == "fence":
 		var ps := fence_posts(rot_deg)
 		var lo := Vector2(1e9, 1e9)
@@ -71,26 +77,55 @@ static func local_rect(id: String, rot_deg: float = 0.0) -> Rect2:
 	return Rect2(Vector2(-sz.x * 0.5, -sz.y), sz)
 
 
-## A bench is seen from the side once turned between 45 and 135 degrees, else from the front, narrowing as it turns.
-static func bench_side(rot_deg: float) -> bool:
-	var a := absf(rot_deg)
-	return a > 45.0 and a < 135.0
+## Ground point (u along the piece, v across it, h up) of a piece turned `rot_deg` on the ground -> picture offset from
+## its base centre. Depth is squeezed by FENCE_DEPTH, which gives the oblique 2.5D look.
+static func project(rot_deg: float, u: float, v: float, h: float) -> Vector2:
+	var a := deg_to_rad(rot_deg)
+	return Vector2(u * cos(a) - v * sin(a), (u * sin(a) + v * cos(a)) * FENCE_DEPTH - h)
 
 
-static func bench_xs(rot_deg: float) -> float:
-	return maxf(0.6, absf(cos(deg_to_rad(rot_deg))))
+## Bench as boxes: u0, u1, v0, v1, h0, h1 and a colour index (0 = light seat, 1 = wood). The back rest is at the far side (-v).
+const BENCH_BOXES := [
+	[-62.0, -50.0, -10.0, -2.0, 0.0, 26.0, 1], [50.0, 62.0, -10.0, -2.0, 0.0, 26.0, 1],
+	[-62.0, -50.0, 6.0, 14.0, 0.0, 26.0, 1], [50.0, 62.0, 6.0, 14.0, 0.0, 26.0, 1],
+	[-66.0, 66.0, -12.0, 16.0, 26.0, 36.0, 0], [-66.0, 66.0, -16.0, -10.0, 36.0, 74.0, 1],
+]
 
 
-static func _draw_bench_side(ci: CanvasItem, rot_deg: float) -> void:
-	var m := -1.0 if rot_deg < 0.0 else 1.0   # which way the bench faces
-	var seat := Rect2(-30, -50, 60, 24)
-	var back := Rect2(-36 if m > 0 else 24, -88, 12, 40)
-	var leg1 := Rect2(-26, -26, 12, 26)
-	var leg2 := Rect2(14, -26, 12, 26)
-	_rect(ci, leg1, WOOD)
-	_rect(ci, leg2, WOOD)
-	_rect(ci, back, WOOD)
-	_rect(ci, seat, WOOD_LIGHT)
+static func _draw_box(ci: CanvasItem, rot_deg: float, b: Array) -> void:
+	var base := [Vector2(b[0], b[2]), Vector2(b[1], b[2]), Vector2(b[1], b[3]), Vector2(b[0], b[3])]
+	var normals := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
+	var a := deg_to_rad(rot_deg)
+	var top := WOOD_LIGHT if int(b[6]) == 0 else WOOD
+	var side := WOOD if int(b[6]) == 0 else WOOD.darkened(0.12)
+	for i in 4:
+		var n: Vector2 = normals[i]
+		if n.x * sin(a) + n.y * cos(a) <= 0.001:
+			continue
+		var p: Vector2 = base[i]
+		var q: Vector2 = base[(i + 1) % 4]
+		var face := PackedVector2Array([project(rot_deg, p.x, p.y, b[4]), project(rot_deg, q.x, q.y, b[4]),
+			project(rot_deg, q.x, q.y, b[5]), project(rot_deg, p.x, p.y, b[5])])
+		ci.draw_colored_polygon(face, side)
+		ci.draw_polyline(PackedVector2Array([face[0], face[1], face[2], face[3], face[0]]), WOOD_DARK, 2.0)
+	var t := PackedVector2Array()
+	for p in base:
+		t.append(project(rot_deg, p.x, p.y, b[5]))
+	ci.draw_colored_polygon(t, top)
+	t.append(t[0])
+	ci.draw_polyline(t, WOOD_DARK, 2.0)
+
+
+static func _draw_bench(ci: CanvasItem, rot_deg: float) -> void:
+	var a := deg_to_rad(rot_deg)
+	var boxes := BENCH_BOXES.duplicate()
+	# far boxes first
+	boxes.sort_custom(func(x: Array, y: Array) -> bool:
+		var dx: float = (x[0] + x[1]) * 0.5 * sin(a) + (x[2] + x[3]) * 0.5 * cos(a)
+		var dy: float = (y[0] + y[1]) * 0.5 * sin(a) + (y[2] + y[3]) * 0.5 * cos(a)
+		return dx < dy)
+	for b in boxes:
+		_draw_box(ci, rot_deg, b)
 
 
 static func _draw_fence(ci: CanvasItem, rot_deg: float) -> void:
@@ -164,10 +199,8 @@ static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = 
 		_draw_fence(ci, rot_deg)
 		return
 	if id == "bench":
-		if bench_side(rot_deg):
-			_draw_bench_side(ci, rot_deg)
-			return
-		ci.draw_set_transform_matrix(xform(id, at, sc, 0.0, turn_scale * bench_xs(rot_deg)))
+		_draw_bench(ci, rot_deg)
+		return
 	match id:
 		"stones":
 			for p in [Vector3(-26, -10, 20), Vector3(2, -14, 24), Vector3(30, -9, 17)]:
@@ -187,11 +220,6 @@ static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = 
 				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.78, LEAF)
 			for p in [Vector2(-20, -50), Vector2(18, -60), Vector2(34, -34), Vector2(-38, -30)]:
 				ci.draw_circle(p, 5.0, Color("F4A6B7"))
-		"bench":
-			_rect(ci, Rect2(-66, -50, 132, 26), WOOD_LIGHT)
-			_rect(ci, Rect2(-70, -70, 140, 16), WOOD)
-			_rect(ci, Rect2(-56, -24, 12, 24), WOOD)
-			_rect(ci, Rect2(44, -24, 12, 24), WOOD)
 		"lantern":
 			_rect(ci, Rect2(-5, -100, 10, 100), WOOD_DARK, WOOD_DARK)
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(-22, -104), Vector2(22, -104), Vector2(12, -122), Vector2(-12, -122)]), WOOD_DARK)

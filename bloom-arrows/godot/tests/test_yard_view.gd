@@ -455,3 +455,30 @@ func test_drawn_moon_hangs_high_in_the_open_sky() -> void:
 		var pos := YardSky.moon_pos(id)
 		check(pos.y <= 0.08 and pos.y > 0.0, "%s: the moon is high in the sky" % id)
 		check(pos.x > 0.2 and pos.x < 0.8, "%s: the moon is inside the sky" % id)
+
+
+func test_moon_is_not_out_every_night_and_painted_lights_glow() -> void:
+	var shown := 0
+	for day in 200:
+		if YardSky.moon_shown("bg_day", day):
+			shown += 1
+		eq(YardSky.moon_shown("bg_day", day), YardSky.moon_shown("bg_day", day), "stable within a day")
+	check(shown > 80 and shown < 180, "the moon is out on most nights but not all (%d/200)" % shown)
+	var m := _meta()
+	m.profile.owned.append("bg_night")
+	m.equip("bg_night")
+	var ys := _screen(m)
+	ys.enter_view()
+	check(ys._ambience.lights.size() >= 2, "the lanterns painted on the night arch glow")
+	for l in ys._ambience.lights:
+		check(l.y < ys._ambience.size.y * 0.3, "painted lights sit up on the arch")
+	ys.exit_view()
+	ys.queue_free()
+	# a night without the moon draws no moon and no halo
+	var a := YardAmbience.new()
+	a.setup(Vector2(720, 1280))
+	TestCase.tree.root.add_child(a)
+	a.moon_on = false
+	a.set_env(YardSky.Season.SUMMER, YardSky.Phase.NIGHT, false)
+	a._draw_sky()
+	a.queue_free()

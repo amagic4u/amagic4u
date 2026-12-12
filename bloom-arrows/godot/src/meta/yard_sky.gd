@@ -61,6 +61,16 @@ static func moon_pos(plot_id: String) -> Vector2:
 	return Vector2(0.5, 0.03)   # bg_day, bg_gold
 
 
+## The moon is not always out: some nights it hides (clouds). Decided per calendar day and background, so it does not
+## flicker between visits on the same day.
+static func moon_shown(plot_id: String, day: int) -> bool:
+	return (hash(plot_id) + day * 7919) % 100 < 65
+
+
+## Light sources painted into a backdrop (share of width, share of height). At night they glow like the lanterns of the yard.
+const BACKDROP_LIGHTS := {"bg_night": [Vector2(0.59, 0.188), Vector2(0.926, 0.188)]}   # the two lanterns on the arch
+
+
 static func season_name(season: int) -> String:
 	return SEASON_NAMES[clampi(season, 0, 3)]
 

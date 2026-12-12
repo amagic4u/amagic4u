@@ -23,6 +23,7 @@ var season := YardSky.Season.SPRING
 var phase := YardSky.Phase.DAY
 var reduced := false
 var moon_at := Vector2(0.5, 0.03)   # where the drawn moon hangs (see YardSky.moon_pos)
+var moon_on := true               # the moon is not out every night
 var painted_moon := false       # the backdrop already paints a moon (night background): only add its glow
 var horizon := 0.26             # where the painted ground starts (share of the height); the rainbow stands behind it
 var lights: Array = []          # lantern positions (local coordinates)
@@ -271,6 +272,8 @@ func _draw_sky() -> void:
 		var s := _stars[i]
 		var a := (0.35 + 0.65 * (0.5 + 0.5 * sin(_t * 1.8 + s.z))) * gain
 		draw_circle(Vector2(s.x, s.y), (1.6 + 0.8 * a) * (1.0 + 0.25 * (gain - 0.6)), Color(1, 1, 0.92, a))
+	if not moon_on:
+		return
 	if painted_moon:   # same place and size as the painted moon: a soft pulsing halo, no second disc
 		var pm := Vector2(size.x * PAINTED_MOON.x, size.y * PAINTED_MOON.y)
 		var pr := size.x * PAINTED_MOON.z

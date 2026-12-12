@@ -62,6 +62,7 @@ var _view_input: Control
 var _view_close: Button
 var _view_label: Label
 var _view_season := 0
+var _view_day := -1             # tests pin the calendar day (the moon is not out every night)
 var _view_phase := 0
 var _vclock := 0.0
 var _v_down := false
@@ -658,6 +659,8 @@ func in_view() -> bool:
 
 func _lantern_lights() -> Array:
 	var out: Array = []
+	for bl in YardSky.BACKDROP_LIGHTS.get(plot_id(), []):   # lights painted into the backdrop glow too
+		out.append(Vector2(float(bl.x) * _ambience.size.x, float(bl.y) * _ambience.size.y))
 	for e in layout():
 		if Yard.LIGHT_AT.has(str(e["id"])):   # lanterns, campfires, string lights and the Christmas tree glow at night
 			var sc := Yard.depth_scale(float(e["y"]))
@@ -667,6 +670,7 @@ func _lantern_lights() -> Array:
 
 func _apply_view_env() -> void:
 	_ambience.painted_moon = plot_id() == "bg_night"
+	_ambience.moon_on = YardSky.moon_shown(plot_id(), int(Time.get_unix_time_from_system() / 86400.0) if _view_day < 0 else _view_day)
 	_ambience.moon_at = YardSky.moon_pos(plot_id())
 	_ambience.horizon = 0.24 if plot_id() != "bg_default" else 0.26   # the painted backdrops start their lawn at 24%
 	_ambience.set_env(_view_season, _view_phase, meta.profile.reduced_effects)

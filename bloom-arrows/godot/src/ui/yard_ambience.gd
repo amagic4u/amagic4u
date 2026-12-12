@@ -30,6 +30,9 @@ var n_fall := 0
 var n_fly := 0
 var n_glow := 0
 var n_bird := 0
+var _met_t := -1.0              # shooting star progress (-1 = none)
+var _met_wait := 4.0
+var _met_from := Vector2.ZERO
 
 
 func setup(p_size: Vector2, seed_value: int = 7) -> void:
@@ -62,6 +65,9 @@ func set_env(p_season: int, p_phase: int, p_reduced: bool) -> void:
 	season = p_season
 	phase = p_phase
 	reduced = p_reduced
+	_t = 0.0
+	_met_t = -1.0
+	_met_wait = 3.0
 	var c := YardSky.counts(season, phase, reduced)
 	n_fall = int(c["fall"])
 	n_fly = int(c["butterfly"])
@@ -71,7 +77,11 @@ func set_env(p_season: int, p_phase: int, p_reduced: bool) -> void:
 	for i in _fall.size():
 		_fall[i].y = _rng.randf() * size.y
 		_fall[i].x = _rng.randf() * size.x
-		_fall[i].vy = 40.0 + _rng.randf() * 50.0 if season != YardSky.Season.WINTER else 30.0 + _rng.randf() * 45.0 * _fall[i].sz
+		_fall[i].vy = 40.0 + _rng.randf() * 50.0
+		if season == YardSky.Season.WINTER:
+			_fall[i].vy = 22.0 + 28.0 * _fall[i].sz   # big slow flakes (hambak-nun)
+		elif season == YardSky.Season.SUMMER:
+			_fall[i].vy = 620.0 + _rng.randf() * 260.0   # rain
 	for i in _fly.size():
 		_fly[i].x = _rng.randf() * size.x
 		_fly[i].y = size.y * (0.3 + _rng.randf() * 0.45)
@@ -96,7 +106,10 @@ func step(dt: float) -> void:
 	for i in n_fall:
 		var p := _fall[i]
 		p.y += p.vy * dt
-		p.x += (sin(_t * 1.2 + p.ph) * 22.0 + wind) * dt
+		if season == YardSky.Season.SUMMER:
+			p.x -= 60.0 * dt   # rain slants with the wind
+		else:
+			p.x += (sin(_t * 1.2 + p.ph) * 22.0 + wind) * dt
 		if p.y > size.y + 16.0:
 			p.y = -16.0 - _rng.randf() * 40.0
 			p.x = _rng.randf() * size.x
@@ -125,10 +138,25 @@ func step(dt: float) -> void:
 			p.x = -50.0
 		elif p.x < -50.0:
 			p.x = size.x + 50.0
+	if season == YardSky.Season.SUMMER and phase == YardSky.Phase.NIGHT:
+		_step_meteor(dt)
 	_redraw += dt
 	if _redraw >= 1.0 / 30.0:
 		_redraw = 0.0
 		queue_redraw()
+
+
+func _step_meteor(dt: float) -> void:
+	if _met_t >= 0.0:
+		_met_t += dt
+		if _met_t > 0.8:
+			_met_t = -1.0
+			_met_wait = 5.0 + _rng.randf() * 5.0
+		return
+	_met_wait -= dt
+	if _met_wait <= 0.0:
+		_met_t = 0.0
+		_met_from = Vector2(size.x * (0.35 + _rng.randf() * 0.6), size.y * (0.03 + _rng.randf() * 0.14))
 
 
 func _draw() -> void:
@@ -142,15 +170,35 @@ func _draw() -> void:
 		_draw_rays()
 	if night or phase == YardSky.Phase.DUSK:
 		_draw_lights(1.0 if night else 0.6)
+	var wx := {"rain": 0.0, "bow": 0.0}
+	if season == YardSky.Season.SUMMER and phase != YardSky.Phase.NIGHT:
+		wx = {"rain": 0.0, "bow": 0.7} if reduced else YardSky.rain_phase(_t)   # reduced: still, just the rainbow
+	if float(wx["bow"]) > 0.0:
+		_draw_rainbow(float(wx["bow"]))
+	if season == YardSky.Season.AUTUMN:
+		_draw_meadow()
+	elif season == YardSky.Season.WINTER:
+		_draw_persimmons()
 	for i in n_fall:
-		_draw_fall(_fall[i])
+		if season == YardSky.Season.SUMMER:
+			if float(wx["rain"]) > 0.0:
+				_draw_rain(_fall[i], float(wx["rain"]))
+		else:
+			_draw_fall(_fall[i])
+	if season == YardSky.Season.WINTER:
+		_draw_snow_cover()
+	if _met_t >= 0.0:
+		_draw_meteor()
 	for i in n_glow:
 		var p := _glow[i]
 		var a := 0.35 + 0.65 * maxf(0.0, sin(_t * 2.2 + p.ph))
 		draw_circle(Vector2(p.x, p.y), 16.0, Color(1.0, 0.95, 0.5, 0.12 * a))
 		draw_circle(Vector2(p.x, p.y), 5.5, Color(1.0, 0.97, 0.6, 0.95 * a))
 	for i in n_fly:
-		_draw_butterfly(_fly[i])
+		if season == YardSky.Season.AUTUMN:
+			_draw_dragonfly(_fly[i])
+		else:
+			_draw_butterfly(_fly[i])
 	for i in n_bird:
 		_draw_bird(_bird[i])
 
@@ -187,15 +235,105 @@ func _draw_lights(strength: float) -> void:
 func _draw_fall(p: _P) -> void:
 	var c := Vector2(p.x, p.y)
 	match season:
-		YardSky.Season.WINTER:
-			draw_circle(c, 3.0 + 3.0 * p.sz, Color(1, 1, 1, 0.92))
+		YardSky.Season.WINTER:   # big soft flakes
+			var r := 4.5 + 4.0 * p.sz
+			draw_circle(c, r * 1.5, Color(1, 1, 1, 0.22))
+			draw_circle(c, r, Color(1, 1, 1, 0.92))
 		YardSky.Season.AUTUMN:
-			var col := Color("D9822B") if p.k % 2 == 0 else Color("A5562B")
 			var a := _t * 2.0 + p.ph
-			draw_colored_polygon(_leaf(c, a, 15.0 * p.sz), col)
+			if p.k == 3:   # ginkgo: a yellow fan
+				draw_colored_polygon(_ginkgo(c, a, 15.0 * p.sz), Color("F2C230"))
+			else:
+				draw_colored_polygon(_leaf(c, a, 15.0 * p.sz), Color("D9822B") if p.k % 2 == 0 else Color("A5562B"))
 		_:
 			var a2 := _t * 1.6 + p.ph
-			draw_colored_polygon(_leaf(c, a2, 12.0 * p.sz), Color("F7B6C8"))
+			if p.k == 0:   # forsythia yellow pollen
+				draw_circle(c, 3.0 + 2.0 * p.sz, Color(0.98, 0.84, 0.2, 0.85))
+			else:   # cherry blossom petals, a few white
+				draw_colored_polygon(_leaf(c, a2, 14.0 * p.sz), Color("F7B6C8") if p.k != 2 else Color("FFEFF3"))
+
+
+func _ginkgo(c: Vector2, ang: float, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array([c])
+	for k in 5:
+		out.append(c + Vector2.from_angle(ang + (float(k) - 2.0) * 0.42) * r * (1.0 if k % 2 == 0 else 0.88))
+	return out
+
+
+func _draw_rain(p: _P, amount: float) -> void:
+	var c := Vector2(p.x, p.y)
+	draw_line(c, c + Vector2(-5.0, 20.0 + 6.0 * p.sz), Color(0.72, 0.84, 1.0, 0.85 * amount), 2.5)
+
+
+func _draw_rainbow(amount: float) -> void:
+	var center := Vector2(size.x * 0.58, size.y * 0.5)
+	var cols := [Color("E5483B"), Color("F29B38"), Color("F6DB4A"), Color("5DB85E"), Color("4A9BE0"), Color("4B58C4"), Color("8A56C2")]
+	for i in cols.size():
+		var col: Color = cols[i]
+		col.a = 0.3 * amount
+		draw_arc(center, 400.0 - 13.0 * float(i), PI * 1.03, PI * 1.97, 56, col, 13.0)
+
+
+## Korean autumn meadow: silver grass (eoksae) and cosmos swaying along the bottom edge.
+func _draw_meadow() -> void:
+	var wind := 0.0 if reduced else 1.0
+	for i in 10:
+		var base := Vector2(size.x * (0.03 + 0.1 * float(i)), size.y + 2.0)
+		var ph := float(i) * 1.7
+		var cosmos := i % 3 == 1
+		var h := 95.0 + 18.0 * float((i * 5) % 4) if cosmos else 120.0 + 22.0 * float((i * 3) % 4)
+		for s in (1 if cosmos else 3):
+			var sway := sin(_t * 1.4 + ph + float(s)) * 9.0 * wind
+			var b := base + Vector2(float(s - 1) * 16.0, 0)
+			var tip := b + Vector2(sway + (10.0 if cosmos else 14.0 * float(s - 1) + 6.0), -h)
+			var mid := b.lerp(tip, 0.55) + Vector2(sway * 0.3, 0)
+			if cosmos:
+				draw_polyline(PackedVector2Array([b, mid, tip]), Color(0.36, 0.55, 0.3, 0.95), 3.0, true)
+				var pc := Color("F48FB1") if i % 2 == 0 else Color("FFE3EC")
+				for k in 8:
+					draw_circle(tip + Vector2.from_angle(float(k) * TAU / 8.0) * 9.0, 6.5, pc)
+				draw_circle(tip, 4.5, Color("F2B820"))
+			else:
+				draw_polyline(PackedVector2Array([b, mid, tip]), Color(0.78, 0.7, 0.45, 0.95), 3.0, true)
+				var dir := (tip - mid).normalized()
+				var side := dir.orthogonal()
+				draw_colored_polygon(PackedVector2Array([tip, tip - dir * 14.0 + side * 8.0, tip - dir * 52.0 + side * 3.0, tip - dir * 52.0 - side * 3.0, tip - dir * 14.0 - side * 8.0]), Color(0.93, 0.89, 0.76, 0.9))
+
+
+## Magpie food (kkachi-bap): persimmons left on the bare branch for the birds, with a cap of snow.
+func _draw_persimmons() -> void:
+	var a := Vector2(size.x * 0.02, size.y * 0.045)
+	var b := Vector2(size.x * 0.36, size.y * 0.075)
+	draw_line(a, b, Color("5A3A1E"), 5.0)
+	for k in 4:
+		var top := a.lerp(b, 0.3 + 0.2 * float(k))
+		var c := top + Vector2(0, 26.0)
+		draw_line(top, c, Color("5A3A1E"), 2.0)
+		draw_circle(c, 14.0, Color("E8731A"))
+		draw_circle(c + Vector2(-4, -4), 4.0, Color(1, 0.85, 0.6, 0.55))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -13), c + Vector2(-8, -9), c + Vector2(8, -9)]), Color("5C8A3A"))
+		draw_circle(c + Vector2(0, -15), 7.0, Color(1, 1, 1, 0.92))
+
+
+func _draw_snow_cover() -> void:
+	var h := 26.0 + minf(22.0, _t * 0.4)
+	var pts := PackedVector2Array([Vector2(0, size.y + 2.0)])
+	var x := 0.0
+	while x <= size.x + 24.0:
+		pts.append(Vector2(x, size.y - h * (0.7 + 0.3 * sin(x * 0.045 + 1.0))))
+		x += 24.0
+	pts.append(Vector2(size.x + 24.0, size.y + 2.0))
+	draw_colored_polygon(pts, Color(0.97, 0.98, 1.0, 0.88))
+
+
+func _draw_meteor() -> void:
+	var dir := Vector2(-0.8, 0.45).normalized()
+	var head := _met_from + dir * 760.0 * _met_t
+	var fade := 1.0 - _met_t / 0.8
+	for k in 4:
+		var f := float(k) / 4.0
+		draw_line(head - dir * 70.0 * f, head - dir * 70.0 * (f + 0.25), Color(1, 1, 0.9, 0.9 * fade * (1.0 - f)), 3.5 - 2.0 * f)
+	draw_circle(head, 3.5, Color(1, 1, 0.95, fade))
 
 
 func _leaf(c: Vector2, ang: float, r: float) -> PackedVector2Array:
@@ -217,7 +355,33 @@ func _draw_butterfly(p: _P) -> void:
 	draw_line(c + Vector2(0, -7), c + Vector2(0, 7), Color("5A3A1E"), 3.0)
 
 
+func _draw_dragonfly(p: _P) -> void:
+	var c := Vector2(p.x, p.y)
+	var d := Vector2.from_angle(p.vx)
+	var n := d.orthogonal()
+	var flap := 0.5 + 0.5 * absf(sin(_t * 30.0 + p.ph))
+	draw_line(c - d * 16.0, c + d * 12.0, Color("D8352A"), 3.5)
+	draw_circle(c + d * 14.0, 3.5, Color("B8261C"))
+	for k in 2:
+		var o := d * (4.0 - 8.0 * float(k))
+		draw_line(c + o, c + o + n * 16.0 * flap, Color(1, 1, 1, 0.65), 3.0)
+		draw_line(c + o, c + o - n * 16.0 * flap, Color(1, 1, 1, 0.65), 3.0)
+
+
+## A magpie (kkachi): black wings and long tail with a white belly patch.
+func _draw_magpie(p: _P) -> void:
+	var c := Vector2(p.x, p.y)
+	var dir := 1.0 if p.vx >= 0.0 else -1.0
+	var flap := sin(_t * 7.0 + p.ph) * 8.0
+	draw_polyline(PackedVector2Array([c + Vector2(-26.0 * dir, -flap * 1.6), c + Vector2(-9.0 * dir, -4.0), c, c + Vector2(9.0 * dir, -4.0), c + Vector2(26.0 * dir, -flap * 1.6)]), Color(0.1, 0.12, 0.2, 0.95), 5.0, true)
+	draw_line(c, c - Vector2(30.0 * dir, -3.0), Color(0.1, 0.12, 0.2, 0.95), 3.0)
+	draw_circle(c + Vector2(0, 4.0), 5.5, Color(1, 1, 1, 0.95))
+
+
 func _draw_bird(p: _P) -> void:
+	if season == YardSky.Season.WINTER:
+		_draw_magpie(p)
+		return
 	var c := Vector2(p.x, p.y)
 	var dir := 1.0 if p.vx >= 0.0 else -1.0
 	var flap := sin(_t * 7.0 + p.ph) * 7.0

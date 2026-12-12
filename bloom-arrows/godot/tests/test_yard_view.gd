@@ -287,3 +287,40 @@ func test_winter_nights_have_the_most_and_brightest_stars() -> void:
 	for sn in 4:
 		check(YardSky.star_count(sn) <= YardSky.MAX_STARS and YardSky.star_count(sn) > 0, "star count within the pool")
 		check(YardSky.star_gain(sn) > 0.0 and YardSky.star_gain(sn) <= 1.0, "gain in range")
+
+
+func test_korean_season_features() -> void:
+	# summer: rain for the first part of each 40 s loop, the rainbow after the shower, never both
+	var r0: Dictionary = YardSky.rain_phase(10.0)
+	var r1: Dictionary = YardSky.rain_phase(30.0)
+	check(float(r0["rain"]) == 1.0 and float(r0["bow"]) == 0.0, "rain first")
+	check(float(r1["rain"]) == 0.0 and float(r1["bow"]) == 1.0, "rainbow after the shower")
+	for k in 80:
+		var w: Dictionary = YardSky.rain_phase(float(k) * 0.5)
+		check(float(w["rain"]) * float(w["bow"]) == 0.0, "no rain and rainbow together at %d" % k)
+	eq(float(YardSky.rain_phase(40.0)["rain"]), 0.0, "the loop restarts dry (rain ramps in)")
+	check(int(YardSky.counts(YardSky.Season.SUMMER, YardSky.Phase.DAY, false)["fall"]) > 0, "rain streaks in summer days")
+	eq(int(YardSky.counts(YardSky.Season.SUMMER, YardSky.Phase.NIGHT, false)["fall"]), 0, "no rain at summer night")
+	# every season + phase draws without error and a meteor crosses the summer night
+	var a := YardAmbience.new()
+	a.setup(Vector2(720, 1280))
+	TestCase.tree.root.add_child(a)
+	for s in 4:
+		for p in 3:
+			for red in [false, true]:
+				a.set_env(s, p, red)
+				for k in 30:
+					a.step(0.5)
+				a._draw()
+	a.set_env(YardSky.Season.SUMMER, YardSky.Phase.NIGHT, false)
+	var seen := false
+	for k in 400:
+		a.step(0.1)
+		if a._met_t >= 0.0:
+			seen = true
+	check(seen, "a shooting star appears on summer nights")
+	a.set_env(YardSky.Season.WINTER, YardSky.Phase.NIGHT, false)
+	for k in 200:
+		a.step(0.1)
+	check(a._met_t < 0.0, "no shooting stars in winter")
+	a.queue_free()

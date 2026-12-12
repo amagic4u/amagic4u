@@ -68,6 +68,7 @@ static func counts(season: int, phase: int, reduced: bool) -> Dictionary:
 			firefly = 16 if night else 0
 			bird = 0 if night else 3
 		Season.SUMMER:
+			fall = 0 if night else 60   # the rainy season (jangma) streaks, see rain_phase()
 			butterfly = 0 if night else (3 if phase == Phase.DUSK else 6)
 			firefly = 24 if night else 0
 			bird = 0 if night else 3
@@ -87,6 +88,28 @@ static func counts(season: int, phase: int, reduced: bool) -> Dictionary:
 
 
 const MAX_STARS := 80
+const WEATHER_CYCLE := 40.0
+
+
+## Summer daytime weather loop (seconds): rain for about 24 s, then a rainbow after the shower, then it repeats.
+## Returns {"rain": 0-1, "bow": 0-1}.
+static func rain_phase(t: float) -> Dictionary:
+	var c := fposmod(t, WEATHER_CYCLE)
+	var rain := 0.0
+	var bow := 0.0
+	if c < 2.0:
+		rain = c / 2.0
+	elif c < 22.0:
+		rain = 1.0
+	elif c < 24.0:
+		rain = (24.0 - c) / 2.0
+	elif c < 27.0:
+		bow = (c - 24.0) / 3.0
+	elif c < 37.0:
+		bow = 1.0
+	else:
+		bow = (WEATHER_CYCLE - c) / 3.0
+	return {"rain": rain, "bow": bow}
 
 
 ## How many stars the night sky shows: the cold winter air is the clearest, the humid summer night the haziest.

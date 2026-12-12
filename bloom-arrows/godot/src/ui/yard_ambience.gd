@@ -91,9 +91,8 @@ func set_env(p_season: int, p_phase: int, p_reduced: bool) -> void:
 		_glow[i].x = _rng.randf() * size.x
 		_glow[i].y = size.y * (0.35 + _rng.randf() * 0.5)
 	for i in _bird.size():
-		_bird[i].x = _rng.randf() * size.x
-		_bird[i].y = size.y * (0.03 + 0.04 * float(i) + _rng.randf() * 0.02)   # high up
 		_bird[i].vx = (70.0 + _rng.randf() * 40.0) * (1.0 if i % 2 == 0 else -1.0)
+		_bird_rest(_bird[i], 6.0 + 14.0 * float(i) + _rng.randf() * 10.0)
 	queue_redraw()
 
 
@@ -132,18 +131,28 @@ func step(dt: float) -> void:
 		p.y = clampf(p.y + cos(_t * 0.5 + p.ph * 1.7) * 10.0 * dt, size.y * 0.3, size.y * 0.92)
 	for i in n_bird:
 		var p := _bird[i]
+		if p.vy > 0.0:   # off screen, waiting for the next pass
+			p.vy -= dt
+			continue
 		p.x += p.vx * dt
-		p.y += sin(_t * 2.0 + p.ph) * 8.0 * dt
-		if p.x > size.x + 50.0:
-			p.x = -50.0
-		elif p.x < -50.0:
-			p.x = size.x + 50.0
+		p.y += sin(_t * 2.0 + p.ph) * 4.0 * dt
+		if p.x > size.x + 50.0 or p.x < -50.0:
+			_bird_rest(p, 25.0 + _rng.randf() * 35.0)
 	if season == YardSky.Season.SUMMER and phase == YardSky.Phase.NIGHT:
 		_step_meteor(dt)
 	_redraw += dt
 	if _redraw >= 1.0 / 30.0:
 		_redraw = 0.0
 		queue_redraw()
+
+
+## A bird leaves the screen and comes back after `wait` seconds, from a random side and a random (high) height.
+func _bird_rest(p: _P, wait: float) -> void:
+	var right := _rng.randf() < 0.5
+	p.vy = wait
+	p.vx = (70.0 + _rng.randf() * 40.0) * (1.0 if right else -1.0)
+	p.x = -60.0 if right else size.x + 60.0
+	p.y = size.y * (0.02 + _rng.randf() * 0.05)
 
 
 func _step_meteor(dt: float) -> void:
@@ -203,8 +212,8 @@ func _draw() -> void:
 		else:
 			_draw_butterfly(_fly[i])
 	for i in n_bird:
-		if raining:
-			break
+		if raining or _bird[i].vy > 0.0:
+			continue
 		_draw_bird(_bird[i])
 
 

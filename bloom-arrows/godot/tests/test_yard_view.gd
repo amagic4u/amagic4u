@@ -339,7 +339,7 @@ func test_birds_are_faint_and_high_and_nothing_flies_in_the_rain() -> void:
 	a.set_env(YardSky.Season.SUMMER, YardSky.Phase.DAY, false)
 	a.step(0.1)
 	for i in a.n_bird:
-		check(a._bird[i].y < 1280.0 * 0.2, "birds stay in the high sky")
+		check(a._bird[i].y < 1280.0 * 0.1, "birds stay in the high sky")
 	var b: YardAmbience._P = a._bird[0]
 	b.x = 2.0
 	check(a._bird_alpha(b) < 0.02, "invisible as it enters")
@@ -347,4 +347,22 @@ func test_birds_are_faint_and_high_and_nothing_flies_in_the_rain() -> void:
 	check(a._bird_alpha(b) <= 0.45 and a._bird_alpha(b) > 0.3, "faint even at its clearest")
 	check(float(YardSky.rain_phase(45.0)["rain"]) > 0.02, "it rains during the shower")
 	a._draw()
+	a.queue_free()
+
+
+func test_birds_pass_rarely() -> void:
+	var a := YardAmbience.new()
+	a.setup(Vector2(720, 1280))
+	TestCase.tree.root.add_child(a)
+	a.set_env(YardSky.Season.SPRING, YardSky.Phase.DAY, false)
+	var visible_steps := 0
+	var total := 0
+	for k in 3000:   # 5 minutes
+		a.step(0.1)
+		for i in a.n_bird:
+			total += 1
+			var b: YardAmbience._P = a._bird[i]
+			if b.vy <= 0.0 and b.x > 0.0 and b.x < 720.0:
+				visible_steps += 1
+	check(float(visible_steps) / float(total) < 0.2, "a bird is on screen only a small part of the time (%d/%d)" % [visible_steps, total])
 	a.queue_free()

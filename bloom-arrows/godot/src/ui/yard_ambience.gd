@@ -171,8 +171,8 @@ func _draw() -> void:
 	if night or phase == YardSky.Phase.DUSK:
 		_draw_lights(1.0 if night else 0.6)
 	var wx := {"rain": 0.0, "bow": 0.0}
-	if season == YardSky.Season.SUMMER and phase != YardSky.Phase.NIGHT:
-		wx = {"rain": 0.0, "bow": 0.7} if reduced else YardSky.rain_phase(_t)   # reduced: still, just the rainbow
+	if season == YardSky.Season.SUMMER and phase == YardSky.Phase.DAY:   # only in daylight
+		wx = {"rain": 0.0, "bow": 1.0} if reduced else YardSky.rain_phase(_t)   # reduced: still, just the rainbow
 	if float(wx["bow"]) > 0.0:
 		_draw_rainbow(float(wx["bow"]))
 	if season == YardSky.Season.AUTUMN:
@@ -275,7 +275,7 @@ func _draw_rainbow(amount: float) -> void:
 	var cols := [Color("E5483B"), Color("F29B38"), Color("F6DB4A"), Color("5DB85E"), Color("4A9BE0"), Color("4B58C4"), Color("8A56C2")]
 	for i in cols.size():
 		var col: Color = cols[i]
-		col.a = 0.17 * amount
+		col.a = 0.12 * amount
 		draw_arc(center, 230.0 - 6.0 * float(i), PI * 1.12, PI * 1.88, 48, col, 6.0)
 
 

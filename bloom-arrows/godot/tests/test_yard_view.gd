@@ -291,14 +291,20 @@ func test_winter_nights_have_the_most_and_brightest_stars() -> void:
 
 func test_korean_season_features() -> void:
 	# summer: rain for the first part of each 40 s loop, the rainbow after the shower, never both
-	var r0: Dictionary = YardSky.rain_phase(10.0)
-	var r1: Dictionary = YardSky.rain_phase(30.0)
+	var r0: Dictionary = YardSky.rain_phase(45.0)
+	var r1: Dictionary = YardSky.rain_phase(60.0)
 	check(float(r0["rain"]) == 1.0 and float(r0["bow"]) == 0.0, "rain first")
 	check(float(r1["rain"]) == 0.0 and float(r1["bow"]) == 1.0, "rainbow after the shower")
-	for k in 80:
+	for k in 180:
 		var w: Dictionary = YardSky.rain_phase(float(k) * 0.5)
 		check(float(w["rain"]) * float(w["bow"]) == 0.0, "no rain and rainbow together at %d" % k)
-	eq(float(YardSky.rain_phase(40.0)["rain"]), 0.0, "the loop restarts dry (rain ramps in)")
+	eq(float(YardSky.rain_phase(90.0)["rain"]), 0.0, "the loop restarts dry")
+	check(float(YardSky.rain_phase(5.0)["rain"]) == 0.0 and float(YardSky.rain_phase(5.0)["bow"]) == 0.0, "mostly clear sky")
+	var wet := 0
+	for k in 900:
+		if float(YardSky.rain_phase(float(k) * 0.1)["rain"]) > 0.0:
+			wet += 1
+	check(wet <= 130, "rain is a short shower (%d of 900 samples)" % wet)
 	check(int(YardSky.counts(YardSky.Season.SUMMER, YardSky.Phase.DAY, false)["fall"]) > 0, "rain streaks in summer days")
 	eq(int(YardSky.counts(YardSky.Season.SUMMER, YardSky.Phase.NIGHT, false)["fall"]), 0, "no rain at summer night")
 	# every season + phase draws without error and a meteor crosses the summer night
@@ -339,6 +345,6 @@ func test_birds_are_faint_and_high_and_nothing_flies_in_the_rain() -> void:
 	check(a._bird_alpha(b) < 0.02, "invisible as it enters")
 	b.x = 360.0
 	check(a._bird_alpha(b) <= 0.45 and a._bird_alpha(b) > 0.3, "faint even at its clearest")
-	check(float(YardSky.rain_phase(5.0)["rain"]) > 0.02, "it is raining early in the loop")
+	check(float(YardSky.rain_phase(45.0)["rain"]) > 0.02, "it rains during the shower")
 	a._draw()
 	a.queue_free()

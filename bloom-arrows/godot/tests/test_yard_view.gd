@@ -493,3 +493,16 @@ func test_moonlight_only_when_the_moon_is_out() -> void:
 			a.painted_moon = painted
 			a._draw_sky()   # draws without error whether or not the moon is out
 	a.queue_free()
+
+
+func test_fireflies_stay_over_the_ground() -> void:
+	var a := YardAmbience.new()
+	a.setup(Vector2(720, 1280))
+	TestCase.tree.root.add_child(a)
+	a.horizon = 0.24
+	a.set_env(YardSky.Season.SUMMER, YardSky.Phase.NIGHT, false)
+	for k in 600:
+		a.step(0.1)
+	for i in a.n_glow:
+		check(a._glow[i].y >= 1280.0 * 0.30 - 0.5 and a._glow[i].y <= 1280.0 * 0.95 + 0.5, "firefly %d floats over the lawn" % i)
+	a.queue_free()

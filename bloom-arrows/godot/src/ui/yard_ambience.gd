@@ -100,7 +100,7 @@ func set_env(p_season: int, p_phase: int, p_reduced: bool) -> void:
 		_fly[i].wait = _rng.randf() * 3.0
 	for i in _glow.size():
 		_glow[i].x = _rng.randf() * size.x
-		_glow[i].y = size.y * (0.35 + _rng.randf() * 0.5)
+		_glow[i].y = _glow_top() + _rng.randf() * (size.y * 0.95 - _glow_top())
 	for i in _bird.size():
 		_bird[i].vx = (70.0 + _rng.randf() * 40.0) * (1.0 if i % 2 == 0 else -1.0)
 		_bird_rest(_bird[i], 6.0 + 14.0 * float(i) + _rng.randf() * 10.0)
@@ -170,7 +170,7 @@ func step(dt: float) -> void:
 	for i in n_glow:
 		var p := _glow[i]
 		p.x = clampf(p.x + sin(_t * 0.6 + p.ph) * 14.0 * dt, 6.0, size.x - 6.0)
-		p.y = clampf(p.y + cos(_t * 0.5 + p.ph * 1.7) * 10.0 * dt, size.y * 0.3, size.y * 0.92)
+		p.y = clampf(p.y + cos(_t * 0.5 + p.ph * 1.7) * 10.0 * dt, _glow_top(), size.y * 0.95)
 	for i in n_bird:
 		var p := _bird[i]
 		if p.vy > 0.0:   # off screen, waiting for the next pass
@@ -202,6 +202,11 @@ func _shower_near() -> bool:
 	if season != YardSky.Season.SUMMER or phase != YardSky.Phase.DAY:
 		return false
 	return float(YardSky.rain_phase(_t)["rain"]) > 0.0 or float(YardSky.rain_phase(_t + 6.0)["rain"]) > 0.0
+
+
+## Fireflies live over the ground: the highest they float is a little below the horizon of the backdrop.
+func _glow_top() -> float:
+	return size.y * (horizon + 0.06)
 
 
 func _step_meteor(dt: float) -> void:
@@ -250,8 +255,10 @@ func _draw() -> void:
 	for i in n_glow:
 		var p := _glow[i]
 		var a := 0.35 + 0.65 * maxf(0.0, sin(_t * 2.2 + p.ph))
-		draw_circle(Vector2(p.x, p.y), 16.0, Color(1.0, 0.95, 0.5, 0.12 * a))
-		draw_circle(Vector2(p.x, p.y), 5.5, Color(1.0, 0.97, 0.6, 0.95 * a))
+		var near := clampf((p.y - _glow_top()) / maxf(1.0, size.y * 0.95 - _glow_top()), 0.0, 1.0)   # closer to the viewer = lower and bigger
+		var k := 0.6 + 0.9 * near
+		draw_circle(Vector2(p.x, p.y), 16.0 * k, Color(1.0, 0.95, 0.5, 0.12 * a))
+		draw_circle(Vector2(p.x, p.y), 5.5 * k, Color(1.0, 0.97, 0.6, 0.95 * a))
 	var raining := float(wx["rain"]) > 0.02   # butterflies and birds shelter from the rain
 	for i in n_fly:
 		if _fly[i].st == 2:

@@ -28,10 +28,68 @@ static func size_of(id: String) -> Vector2:
 
 ## Corners of the piece's tilted bounding box in field coordinates (selection frame).
 static func box_corners(id: String, at: Vector2, rot_deg: float = 0.0, pad: float = 8.0, sc: float = 1.0) -> PackedVector2Array:
-	var sz := size_of(id)
-	var r := Rect2(Vector2(-sz.x * 0.5, -sz.y), sz).grow(pad)
-	var tf := xform(id, at, sc, rot_deg, 1.0)
+	var r := local_rect(id, rot_deg).grow(pad)
+	var tf := xform(id, at, sc, frame_rot(id, rot_deg), 1.0)
 	return PackedVector2Array([tf * r.position, tf * Vector2(r.end.x, r.position.y), tf * r.end, tf * Vector2(r.position.x, r.end.y)])
+
+
+## Depth squeeze of a line running into the picture (a fence turned 90 degrees is this much shorter on screen).
+const FENCE_DEPTH := 0.6
+const FENCE_POSTS := [-60.0, -20.0, 20.0, 60.0]
+
+
+## A fence is built along the turned ground line, so the picture itself never tilts: tilt is only the ground direction.
+static func frame_rot(id: String, rot_deg: float) -> float:
+	return 0.0 if id == "fence" else rot_deg
+
+
+## Base positions (local, origin = base centre) of the fence posts for ground direction `rot_deg`.
+static func fence_posts(rot_deg: float) -> PackedVector2Array:
+	var a := deg_to_rad(rot_deg)
+	var out := PackedVector2Array()
+	for s in FENCE_POSTS:
+		out.append(Vector2(cos(a) * s, sin(a) * s * FENCE_DEPTH))
+	return out
+
+
+## Unpadded local box of a piece (origin = base centre): the picture box, or for a fence the reach of its posts.
+static func local_rect(id: String, rot_deg: float = 0.0) -> Rect2:
+	if id == "fence":
+		var ps := fence_posts(rot_deg)
+		var lo := Vector2(1e9, 1e9)
+		var hi := Vector2(-1e9, -1e9)
+		for p in ps:
+			lo = lo.min(p)
+			hi = hi.max(p)
+		return Rect2(Vector2(lo.x - 10.0, lo.y - 80.0), Vector2(hi.x - lo.x + 20.0, hi.y - lo.y + 80.0))
+	var sz := size_of(id)
+	return Rect2(Vector2(-sz.x * 0.5, -sz.y), sz)
+
+
+static func _draw_fence(ci: CanvasItem, rot_deg: float) -> void:
+	var ps := fence_posts(rot_deg)
+	var order := range(ps.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return ps[a].y < ps[b].y)
+	var front := absf(cos(deg_to_rad(rot_deg))) >= 0.5
+	if not front:
+		_fence_rails(ci, ps)
+	for i in order:
+		var x := ps[i].x
+		var y := ps[i].y
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 9, y), Vector2(x + 9, y), Vector2(x + 9, y - 66), Vector2(x, y - 80), Vector2(x - 9, y - 66)]), WOOD)
+		ci.draw_polyline(PackedVector2Array([Vector2(x - 9, y), Vector2(x - 9, y - 66), Vector2(x, y - 80), Vector2(x + 9, y - 66), Vector2(x + 9, y)]), WOOD_DARK, 2.0)
+	if front:
+		_fence_rails(ci, ps)
+
+
+static func _fence_rails(ci: CanvasItem, ps: PackedVector2Array) -> void:
+	var a := ps[0]
+	var b := ps[ps.size() - 1]
+	for h in [50.0, 20.0]:
+		var p0 := a + Vector2(0, -h)
+		var p1 := b + Vector2(0, -h)
+		ci.draw_line(p0, p1, WOOD_DARK, 13.0)
+		ci.draw_line(p0, p1, WOOD_LIGHT, 9.0)
 
 
 static func _ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color) -> void:
@@ -74,7 +132,10 @@ static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = 
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		FlowerArt.draw(ci, c - d - (-d).rotated(tilt), fsize, Yard.level_of(id), 1.0, t, 0, tilt)
 		return
-	ci.draw_set_transform_matrix(xform(id, at, sc, rot_deg, turn_scale))
+	ci.draw_set_transform_matrix(xform(id, at, sc, frame_rot(id, rot_deg), turn_scale))
+	if id == "fence":
+		_draw_fence(ci, rot_deg)
+		return
 	match id:
 		"stones":
 			for p in [Vector3(-26, -10, 20), Vector3(2, -14, 24), Vector3(30, -9, 17)]:

@@ -24,7 +24,7 @@ const Y_MIN := 0.18
 const FAR_SCALE := 0.62
 const NEAR_SCALE := 1.12
 ## Pieces lying on the ground are foreshortened by this factor once turned, so a rotated pond or fence lies on the ground.
-const GROUND_FLAT := {"fence": 0.7, "bench": 0.7, "stones": 0.45, "pond": 0.45}
+const GROUND_FLAT := {"bench": 0.7, "stones": 0.45, "pond": 0.45}
 ## Body turn steps: front, three-quarter, side, then the mirrored side views back to a mirrored front.
 const TURN_SCALES := [1.0, 0.72, 0.42, -0.42, -0.72, -1.0]
 
@@ -220,7 +220,8 @@ static func clamp_y(y: float) -> float:
 ## How much a ground piece is squashed vertically at tilt `rot_deg` (1.0 = not at all). Eases in so an unturned piece
 ## keeps its picture.
 static func ground_flat(id: String, rot_deg: float) -> float:
-	if not GROUND.has(id):
+	# the fence is not squashed: it is built post by post along the turned line (see YardArt.fence_posts)
+	if not GROUND.has(id) or not GROUND_FLAT.has(id):
 		return 1.0
 	return lerpf(1.0, float(GROUND_FLAT.get(id, 1.0)), clampf(absf(rot_deg) / 30.0, 0.0, 1.0))
 

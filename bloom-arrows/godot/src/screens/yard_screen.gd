@@ -457,11 +457,11 @@ func pick(p: Vector2) -> int:
 	for i in l.size():
 		var e: Dictionary = l[i]
 		var id := str(e["id"])
-		var sz := YardArt.size_of(id)
 		var at := Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
 		# into the piece's own (tilted) frame; the body turn is ignored on purpose so a side view is still easy to grab
-		var local := YardArt.xform(id, at, Yard.depth_scale(float(e["y"])), shown_rot(i, e), 1.0).affine_inverse() * p
-		if Rect2(Vector2(-sz.x * 0.5, -sz.y), sz).grow(8.0).has_point(local) and at.y >= best_y:
+		var rot := shown_rot(i, e)
+		var local := YardArt.xform(id, at, Yard.depth_scale(float(e["y"])), YardArt.frame_rot(id, rot), 1.0).affine_inverse() * p
+		if YardArt.local_rect(id, rot).grow(8.0).has_point(local) and at.y >= best_y:
 			best = i
 			best_y = at.y
 	return best

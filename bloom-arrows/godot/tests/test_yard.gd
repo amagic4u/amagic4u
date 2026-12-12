@@ -145,8 +145,11 @@ func test_rotate_and_turn_rules() -> void:
 	check(not m.yard_set_rot(9, 10), "set_rot ignores a bad index")
 	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(10, 0), Vector2(0, 0), Vector2(0, 10)) - 90.0) < 0.01, "quarter twist = 90 degrees")
 	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(-10, 1), Vector2(0, 0), Vector2(-10, -1)) - 11.42) < 0.1, "twist wraps across 180")
-	var corners := YardArt.box_corners("fence", Vector2(100, 100), 90.0)
-	check(corners.size() == 4 and absf(corners[0].distance_to(corners[1]) - 166.0 * Yard.GROUND_FLAT["fence"]) < 0.5, "frame follows the piece size (ground pieces foreshortened)")
+	var corners := YardArt.box_corners("fence", Vector2(100, 100), 0.0)
+	check(corners.size() == 4 and absf(corners[0].distance_to(corners[1]) - 156.0) < 0.5, "frame follows the piece size")
+	var fr := YardArt.local_rect("fence", 90.0)
+	check(fr.size.x < 30.0 and fr.size.y > 100.0 and absf(YardArt.local_rect("fence", 0.0).size.x - 140.0) < 0.5, "a fence turned 90 degrees runs into the picture")
+	check(YardArt.fence_posts(90.0)[3].y > YardArt.fence_posts(90.0)[0].y and absf(YardArt.fence_posts(90.0)[0].x) < 0.01, "posts run along the turned line")
 	var fl := Yard.sanitize({"items": ["tree", "fence"], "layouts": {"bg_default": [
 		{"id": "tree", "x": 0.5, "y": 0.5, "rot": 90, "flip": true}, {"id": "tree", "x": 0.4, "y": 0.4, "turn": 9}, {"id": "fence", "x": 0.5, "y": 0.5, "rot": 47, "flip": 1},
 		{"id": "fence", "x": 0.2, "y": 0.2, "rot": "zz"}]}})
@@ -255,8 +258,8 @@ func test_screen_buy_place_drag_remove() -> void:
 	ys.drag_to(0, Vector2(300, 300))
 	# a point on the tilted fence's far end (local x 70, mid height) must hit, the untilted spot above its tip must miss
 	var dsc := Yard.depth_scale(300.0 / ys._field_h)
-	var tf := YardArt.xform("fence", Vector2(300, 300), dsc, 15.0, 1.0)
-	check(ys.pick(tf * Vector2(70, -42)) == 0, "tilted far end is pickable")
+	var tf := YardArt.xform("fence", Vector2(300, 300), dsc, 0.0, 1.0)
+	check(ys.pick(tf * Vector2(YardArt.fence_posts(15.0)[3].x, YardArt.fence_posts(15.0)[3].y - 42)) == 0, "far end of the turned fence is pickable")
 	# far pieces are smaller: the same screen offset that grabs a near fence misses a far one
 	ys.drag_to(0, Vector2(300, ys._field_h * 0.2))
 	var far_at := Vector2(300, ys._field_h * Yard.clamp_y(0.2))

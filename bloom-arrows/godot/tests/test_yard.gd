@@ -118,7 +118,15 @@ func test_rotate_and_turn_rules() -> void:
 	var b := m.yard_place("bench")
 	var t := m.yard_place("tree")
 	check(m.yard_rotate(b, 1) and Yard.rot_of(Yard.layout(m.yard(), "bg_default")[b]) == 15, "bench tilts by 15 degrees")
-	check(not m.yard_rotate(t, 1), "a tree cannot be tilted")
+	check(m.yard_rotate(t, 1) and Yard.rot_of(Yard.layout(m.yard(), "bg_default")[t]) == 15, "a tree tilts too")
+	for i in 5:
+		m.yard_rotate(t, 1)
+	check(Yard.rot_of(Yard.layout(m.yard(), "bg_default")[t]) == 45, "standing pieces stop at 45 degrees instead of wrapping")
+	for i in 8:
+		m.yard_rotate(t, -1)
+	check(Yard.rot_of(Yard.layout(m.yard(), "bg_default")[t]) == -45, "and at -45 on the other side")
+	check(Yard.clamp_rot("tree", 400.0) == 45 and Yard.clamp_rot("bench", 195.0) == -165 and Yard.clamp_rot("nope", 30.0) == 0, "limits: standing clamp, ground wraps, unknown 0")
+	check(Yard.max_rot("fence") == 180 and Yard.max_rot("tree") == Yard.STAND_MAX and Yard.max_rot("flower_2") == Yard.STAND_MAX, "limit per kind")
 	for i in 23:
 		m.yard_rotate(b, 1)
 	check(int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == 0, "24 steps wrap back to 0")
@@ -130,7 +138,11 @@ func test_rotate_and_turn_rules() -> void:
 	check(Yard.turn_of(Yard.layout(m.yard(), "bg_default")[t]) == 0, "six turn steps wrap to the front")
 	check(Yard.turn_scale({"id": "tree", "turn": 2}) == 0.42 and Yard.turn_scale({"id": "tree", "turn": 3}) == -0.42, "side views are narrow and mirrored")
 	check(not m.yard_rotate(9, 1) and not m.yard_turn(9), "bad index ignored")
-	check(m.yard_set_rot(b, 47) and int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == 45 and not m.yard_set_rot(t, 30), "set_rot snaps, trees refuse")
+	m.profile.garden.best_level = 3
+	var fi := m.yard_place("flower_2")
+	check(m.yard_rotate(fi, 1) and Yard.rot_of(Yard.layout(m.yard(), "bg_default")[fi]) == 15 and not m.yard_turn(fi), "flowers tilt but do not turn")
+	check(m.yard_set_rot(b, 47) and int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == 45 and m.yard_set_rot(t, 30) and m.yard_set_rot(t, 170) and int(Yard.layout(m.yard(), "bg_default")[t]["rot"]) == 45, "set_rot snaps, standing pieces clamp")
+	check(not m.yard_set_rot(9, 10), "set_rot ignores a bad index")
 	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(10, 0), Vector2(0, 0), Vector2(0, 10)) - 90.0) < 0.01, "quarter twist = 90 degrees")
 	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(-10, 1), Vector2(0, 0), Vector2(-10, -1)) - 11.42) < 0.1, "twist wraps across 180")
 	var corners := YardArt.box_corners("fence", Vector2(100, 100), 90.0)
@@ -139,13 +151,13 @@ func test_rotate_and_turn_rules() -> void:
 		{"id": "tree", "x": 0.5, "y": 0.5, "rot": 90, "flip": true}, {"id": "tree", "x": 0.4, "y": 0.4, "turn": 9}, {"id": "fence", "x": 0.5, "y": 0.5, "rot": 47, "flip": 1},
 		{"id": "fence", "x": 0.2, "y": 0.2, "rot": "zz"}]}})
 	var l: Array = fl["layouts"]["bg_default"]
-	check(l[0]["rot"] == 0 and l[0]["turn"] == 5, "rotation ignored for a tree, old mirror flag becomes turn 5")
+	check(l[0]["rot"] == 45 and l[0]["turn"] == 5, "a saved 90 degree tree is clamped to 45, old mirror flag becomes turn 5")
 	check(l[2]["rot"] == 45 and l[3]["rot"] == 0, "angle snaps to 15 degree steps, junk becomes 0")
 	check(Yard.norm_rot(180) == 180 and Yard.norm_rot(-180) == 180 and Yard.norm_rot(195) == -165, "angle range")
 	m.save()
 	var m2 := MetaService.new(SAVE, func() -> float: return _now)
 	m2.load_or_new()
-	check(Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[b]) == 45, "rotation survives a save")
+	check(Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[b]) == 45 and Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[t]) == 45, "rotation survives a save")
 
 
 func test_sanitize_and_roundtrip() -> void:
@@ -200,16 +212,29 @@ func test_screen_buy_place_drag_remove() -> void:
 	var e2: Dictionary = Yard.layout(m.yard(), "bg_default")[0]
 	check(absf(float(e2["x"]) - 100.0 / 720.0) < 0.001, "drag stored")
 	check(ys._remove_btn.visible, "remove button shows for a selection")
-	check(ys._turn_btn.visible and ys._rot_btn.visible, "fence offers turn and rotate")
+	check(ys._turn_btn.visible and ys._rot_btn.visible and ys._rot_back_btn.visible, "fence offers turn and both rotate buttons")
+	check(not ys._tool_hint.visible, "the hint line hides while a piece is picked")
 	ys._rot_btn.pressed.emit()
 	check(Yard.rot_of(ys.layout()[0]) == 15, "rotate button tilts")
-	var rs := [ys._remove_btn.get_rect(), ys._turn_btn.get_rect(), ys._rot_btn.get_rect()]
-	check(not rs[0].intersects(rs[1]) and not rs[1].intersects(rs[2]) and not rs[0].intersects(rs[2]), "tool buttons do not overlap")
-	for r in rs:
-		check(r.position.x >= 0.0 and r.end.x <= 720.0, "tool buttons stay on screen")
+	ys._rot_back_btn.pressed.emit()
+	ys._rot_back_btn.pressed.emit()
+	check(Yard.rot_of(ys.layout()[0]) == -15, "back button tilts the other way")
+	ys._rot_btn.pressed.emit()
+	ys._rot_btn.pressed.emit()
+	var rs := [ys._remove_btn.get_rect(), ys._turn_btn.get_rect(), ys._rot_back_btn.get_rect(), ys._rot_btn.get_rect()]
+	for i in rs.size():
+		check(rs[i].position.x >= 0.0 and rs[i].end.x <= 720.0, "tool buttons stay on screen")
+		for j in range(i + 1, rs.size()):
+			check(not rs[i].intersects(rs[j]), "tool buttons do not overlap")
+		# fixed row: below the whole field, above the action buttons
+		check(rs[i].position.y >= ys._field.position.y + ys._field.size.y, "tool row sits below the field")
+		check(rs[i].end.y <= ys.find_child("PlotButton", true, false).position.y, "tool row sits above the action row")
+	var tool_y0: float = ys._remove_btn.position.y
+	ys.drag_to(0, Vector2(500, 120))
+	check(ys._remove_btn.position.y == tool_y0, "the tool row does not follow the piece")
 	ys.drag_to(0, Vector2(300, 300))
 	# a point on the tilted fence's far end (local x 70, mid height) must hit, the untilted spot above its tip must miss
-	var tf := YardArt.xform("fence", Vector2(300, 300) / Vector2(720.0, ys._field_h) * Vector2(720.0, ys._field_h), 1.0, 15.0, false)
+	var tf := YardArt.xform("fence", Vector2(300, 300), 1.0, 15.0, 1.0)
 	check(ys.pick(tf * Vector2(70, -42)) == 0, "tilted far end is pickable")
 	check(ys.pick(Vector2(300, 300) + Vector2(0, -150)) == -1, "empty air above the fence misses")
 	ys._remove_btn.pressed.emit()
@@ -217,7 +242,7 @@ func test_screen_buy_place_drag_remove() -> void:
 	check(m.yard_buy_item("tree"), "buy tree")
 	ys._refresh()
 	ys._place("tree")
-	check(ys._turn_btn.visible and not ys._rot_btn.visible, "standing pieces only offer turn")
+	check(ys._turn_btn.visible and ys._rot_btn.visible, "standing pieces offer turn and tilt")
 	ys._turn_btn.pressed.emit()
 	check(Yard.turn_of(ys.layout()[0]) == 1, "turn button turns")
 	# two fingers on a tree do nothing
@@ -227,12 +252,23 @@ func test_screen_buy_place_drag_remove() -> void:
 		tt.pressed = true
 		tt.position = Vector2(200 + idx * 100, 600)
 		ys._input(tt)
-	check(not ys._twist_active, "a tree cannot be twisted")
+	check(ys._twist_active, "a tree can be twisted too")
+	var tdr := InputEventScreenDrag.new()
+	tdr.index = 1
+	tdr.position = Vector2(300, 700)   # about 45 degrees and more clockwise
+	tdr.relative = Vector2(0, 100)
+	ys._input(tdr)
+	var tdr2 := InputEventScreenDrag.new()
+	tdr2.index = 1
+	tdr2.position = Vector2(100, 700)
+	ys._input(tdr2)
+	check(ys._twist_deg <= 45.0 and ys._twist_deg >= -45.0, "a standing piece stays inside its limit while twisting")
 	for idx in 2:
 		var tu := InputEventScreenTouch.new()
 		tu.index = idx
 		ys._input(tu)
-	# two fingers on a tiltable piece tilt it and snap on release
+	check(not ys._twist_active and absi(Yard.rot_of(ys.layout()[0])) <= 45, "limit holds after release")
+	# two fingers on a ground piece tilt it and snap on release
 	ys._remove_btn.pressed.emit()
 	check(m.yard_buy_item("bench"), "buy bench")
 	ys._refresh()

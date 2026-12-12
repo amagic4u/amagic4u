@@ -282,7 +282,11 @@ func _init() -> void:
 			meta.yard_turn(1)         # windmill: three-quarter view
 			meta.yard_turn(0)
 			meta.yard_turn(0)         # tree: side view
-			node._selected = 2
+			meta.yard_rotate(0, 2)    # tree leans 30
+			meta.yard_rotate(1, -2)   # windmill leans -30
+			meta.yard_rotate(6, 1)    # lantern
+			meta.yard_rotate(9, 2)    # flower leans 30
+			node._selected = 0
 			node._refresh()
 			if what == "yard_plots":
 				node._show_plots()

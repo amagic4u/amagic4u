@@ -58,13 +58,20 @@ static func xform(id: String, at: Vector2, sc: float = 1.0, rot_deg: float = 0.0
 ## Draws piece `id` standing at `at` (bottom centre). `t` drives the sway; `lit` makes lanterns glow.
 static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0, rot_deg: float = 0.0, turn_scale: float = 1.0) -> void:
 	var sz := size_of(id)
-	var tf := xform(id, at, sc, rot_deg, turn_scale)
-	ci.draw_set_transform_matrix(tf)
+	# The ground shadow stays flat on the ground; only the piece itself tilts and turns.
+	ci.draw_set_transform_matrix(xform(id, at, sc, 0.0, 1.0))
 	_ellipse(ci, Vector2(0, -2), sz.x * 0.4, maxf(5.0, sz.y * 0.07), Color(0, 0, 0, 0.18))
 	if Yard.is_flower(id):
-		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)   # FlowerArt positions itself, so it gets absolute coordinates
-		FlowerArt.draw(ci, at + Vector2(0, -sz.y * 0.5 * sc), 96.0 * sc, Yard.level_of(id), 1.0, t)
+		# FlowerArt takes absolute coordinates and leans about the base of the stem, so shift its centre until the
+		# tilt turns about the middle of the piece like every other piece (the selection frame turns about it too).
+		var fsize := 96.0 * sc
+		var c := at + Vector2(0, -sz.y * 0.5 * sc)
+		var tilt := deg_to_rad(rot_deg)
+		var d := Vector2(0, fsize * 0.52)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		FlowerArt.draw(ci, c - d - (-d).rotated(tilt), fsize, Yard.level_of(id), 1.0, t, 0, tilt)
 		return
+	ci.draw_set_transform_matrix(xform(id, at, sc, rot_deg, turn_scale))
 	match id:
 		"stones":
 			for p in [Vector3(-26, -10, 20), Vector3(2, -14, 24), Vector3(30, -9, 17)]:

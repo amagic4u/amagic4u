@@ -9,8 +9,9 @@ const FIELD_TOP := 214.0
 const TRAY_H := 224.0
 const TAB_H := 64.0
 const ACTION_H := 76.0
-const TOOL_W := 130.0
-const TOOL_GAP := 8.0
+const TOOL_H := 86.0           # fixed tool row between the field and the action row
+const TOOL_W := 160.0
+const TOOL_GAP := 10.0
 const CARDS := 4
 const CARD_W := 160.0
 const CARD_GAP := 10.0
@@ -36,6 +37,9 @@ var _selected := -1
 var _remove_btn: Button
 var _turn_btn: Button
 var _rot_btn: Button
+var _rot_back_btn: Button
+var _tool_hint: Label
+var _tool_y := 0.0
 var _touches := {}           # finger index -> position (screen coordinates)
 var _twist_active := false
 var _twist_deg := 0.0        # live tilt while two fingers twist the selected piece
@@ -58,7 +62,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	var tab_y := tray_y - TAB_H - 22.0
 	_action_y = tab_y - ACTION_H - 24.0
 	var field_y := FIELD_TOP + _top
-	_field_h = maxf(200.0, _action_y - 8.0 - field_y)
+	_field_h = maxf(200.0, _action_y - 8.0 - field_y - TOOL_H)
+	_tool_y = field_y + _field_h + 4.0
 	_backdrop = Backdrop.new()
 	add_child(_backdrop)
 	_field = _Field.new()
@@ -132,24 +137,17 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_tray.position = Vector2(20, tray_y)
 	_tray.size = Vector2(680, TRAY_H)
 	add_child(_tray)
-	_remove_btn = UIKit.button(Loc.t("치우기"), Vector2(130, 62), Palette.PAPER, Palette.INK, 26)
-	_remove_btn.name = "RemoveButton"
-	_remove_btn.visible = false
-	_remove_btn.z_index = 6
-	_remove_btn.pressed.connect(_remove_selected)
-	add_child(_remove_btn)
-	_turn_btn = UIKit.button(Loc.t("돌리기"), Vector2(TOOL_W, 62), Palette.PAPER, Palette.INK, 26)
-	_turn_btn.name = "TurnButton"
-	_turn_btn.visible = false
-	_turn_btn.z_index = 6
-	_turn_btn.pressed.connect(_turn_selected)
-	add_child(_turn_btn)
-	_rot_btn = UIKit.button(Loc.t("회전"), Vector2(TOOL_W, 62), Palette.PAPER, Palette.INK, 26)
-	_rot_btn.name = "RotateButton"
-	_rot_btn.visible = false
-	_rot_btn.z_index = 6
-	_rot_btn.pressed.connect(_rotate_selected)
-	add_child(_rot_btn)
+	_remove_btn = _tool_button("RemoveButton", Loc.t("치우기"), _remove_selected)
+	_turn_btn = _tool_button("TurnButton", Loc.t("돌리기"), _turn_selected)
+	_rot_back_btn = _tool_button("RotateBackButton", Loc.t("왼쪽 회전"), func(): _rotate_selected(-1))
+	_rot_btn = _tool_button("RotateButton", Loc.t("오른쪽 회전"), func(): _rotate_selected(1))
+	_tool_hint = UIKit.label(Loc.t("아이템을 눌러 고르세요"), 26, Color("FFF8E6"))
+	_tool_hint.add_theme_color_override("font_outline_color", Color("5A3A1E"))
+	_tool_hint.add_theme_constant_override("outline_size", 6)
+	_tool_hint.position = Vector2(20, _tool_y)
+	_tool_hint.size = Vector2(680, TOOL_H - 28.0)
+	_tool_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_tool_hint)
 	_toast_label = UIKit.label("", 30, Color("FFF8E6"))
 	_toast_label.add_theme_color_override("font_outline_color", Color("5A3A1E"))
 	_toast_label.add_theme_constant_override("outline_size", 8)
@@ -186,7 +184,7 @@ func _refresh() -> void:
 		_gift_btn.text = Loc.t("내일 또 와요")
 		_gift_btn.disabled = true
 	_selected = clampi(_selected, -1, layout().size() - 1)
-	_update_remove()
+	_update_tools()
 	_build_tray()
 	_field.queue_redraw()
 
@@ -340,14 +338,24 @@ func _remove_selected() -> void:
 		_refresh()
 
 
+func _tool_button(btn_name: String, text: String, on_press: Callable) -> Button:
+	var b := UIKit.button(text, Vector2(TOOL_W, TOOL_H - 28.0), Palette.PAPER, Palette.INK, 26)
+	b.name = btn_name
+	b.visible = false
+	b.z_index = 6
+	b.pressed.connect(on_press)
+	add_child(b)
+	return b
+
+
 func _turn_selected() -> void:
 	if _selected >= 0 and meta.yard_turn(_selected):
 		audio.play("tick")
 		_refresh()
 
 
-func _rotate_selected() -> void:
-	if _selected >= 0 and meta.yard_rotate(_selected, 1):
+func _rotate_selected(dir: int = 1) -> void:
+	if _selected >= 0 and meta.yard_rotate(_selected, dir):
 		audio.play("tick")
 		_refresh()
 
@@ -364,29 +372,25 @@ func _claim_gift() -> void:
 
 
 # --- selection / drag (called by the field) ------------------------------------------------------------------------
-func _update_remove() -> void:
+## Lays the tool row out in its fixed place below the field (it never follows the piece, so it cannot cover it).
+func _update_tools() -> void:
 	var ok := _selected >= 0 and _selected < layout().size()
-	_remove_btn.visible = ok
-	_turn_btn.visible = false
-	_rot_btn.visible = false
+	_tool_hint.visible = not ok
+	for b in [_remove_btn, _turn_btn, _rot_back_btn, _rot_btn]:
+		b.visible = false
 	if not ok:
 		return
-	var e: Dictionary = layout()[_selected]
-	var id := str(e["id"])
-	var sz := YardArt.size_of(id)
+	var id := str(layout()[_selected]["id"])
 	var tools: Array[Button] = [_remove_btn]
 	if Yard.is_turnable(id):
 		tools.append(_turn_btn)
 	if Yard.is_rotatable(id):
-		tools.append(_rot_btn)
-	for b in [_turn_btn, _rot_btn]:
-		b.visible = tools.has(b)
+		tools.append_array([_rot_back_btn, _rot_btn])
 	var total := float(tools.size()) * TOOL_W + float(tools.size() - 1) * TOOL_GAP
-	var p := _field.position + Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
-	var x0 := clampf(p.x - total * 0.5, 6.0, 720.0 - 6.0 - total)
-	var y0 := maxf(_field.position.y + 4.0, p.y - sz.y - 70.0)
+	var x0 := (720.0 - total) * 0.5
 	for i in tools.size():
-		tools[i].position = Vector2(x0 + float(i) * (TOOL_W + TOOL_GAP), y0)
+		tools[i].visible = true
+		tools[i].position = Vector2(x0 + float(i) * (TOOL_W + TOOL_GAP), _tool_y)
 
 
 ## Tilt shown for piece `i` (the live twist angle while two fingers are turning it).
@@ -415,7 +419,12 @@ func _input(event: InputEvent) -> void:
 				if k != event.index:
 					other = _touches[k]
 			_twist_deg += Yard.twist_delta(prev_pos, other, event.position, other)
-			_update_remove()
+			if _selected >= 0 and _selected < layout().size():
+				var tid := str(layout()[_selected]["id"])
+				if not Yard.is_ground(tid):
+					var m := float(Yard.max_rot(tid))
+					_twist_deg = clampf(_twist_deg, -m, m)
+			_update_tools()
 			_field.queue_redraw()
 
 
@@ -447,9 +456,12 @@ func pick(p: Vector2) -> int:
 	var l := layout()
 	for i in l.size():
 		var e: Dictionary = l[i]
-		var sz := YardArt.size_of(str(e["id"]))
+		var id := str(e["id"])
+		var sz := YardArt.size_of(id)
 		var at := Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
-		if Rect2(at - Vector2(sz.x * 0.5, sz.y), sz).grow(8.0).has_point(p) and at.y >= best_y:
+		# into the piece's own (tilted) frame; the body turn is ignored on purpose so a side view is still easy to grab
+		var local := YardArt.xform(id, at, 1.0, shown_rot(i, e), 1.0).affine_inverse() * p
+		if Rect2(Vector2(-sz.x * 0.5, -sz.y), sz).grow(8.0).has_point(local) and at.y >= best_y:
 			best = i
 			best_y = at.y
 	return best
@@ -461,7 +473,7 @@ func drag_to(index: int, p: Vector2) -> void:
 		return
 	l[index]["x"] = clampf(p.x / 720.0, 0.0, 1.0)
 	l[index]["y"] = clampf(p.y / _field_h, 0.0, 1.0)
-	_update_remove()
+	_update_tools()
 	_field.queue_redraw()
 
 
@@ -682,7 +694,7 @@ class _Field:
 				if _drag >= 0:
 					var e: Dictionary = screen.layout()[_drag]
 					_grab = Vector2(float(e["x"]) * size.x, float(e["y"]) * size.y) - event.position
-				screen._update_remove()
+				screen._update_tools()
 				queue_redraw()
 			else:
 				if _drag >= 0:

@@ -12,10 +12,12 @@ const FLOWER_PREFIX := "flower_"
 const GIFT_PER_COZY := 2
 const GIFT_CAP := 200
 const GIFT_SEED_AT := 30
-## Only pieces lying on the ground can be tilted (the others are drawn from the side and would look fallen over);
-## every piece except flowers can be turned around its vertical axis (shown as a narrower body).
-const ROTATABLE := ["fence", "stones", "pond", "bench"]
+## Every piece can be tilted on screen (z axis). Pieces lying on the ground turn all the way round; standing pieces and
+## flowers are drawn from the side, so they stop at +-STAND_MAX to avoid a fallen-over look. Every piece except flowers can
+## also be turned around its vertical axis (shown as a narrower body).
+const GROUND := ["fence", "stones", "pond", "bench"]
 const ROT_STEP := 15
+const STAND_MAX := 45
 ## Body turn steps: front, three-quarter, side, then the mirrored side views back to a mirrored front.
 const TURN_SCALES := [1.0, 0.72, 0.42, -0.42, -0.72, -1.0]
 
@@ -89,7 +91,16 @@ static func cozy_of(id: String) -> int:
 
 
 static func is_rotatable(id: String) -> bool:
-	return ROTATABLE.has(id)
+	return is_flower(id) or not item(id).is_empty()
+
+
+static func is_ground(id: String) -> bool:
+	return GROUND.has(id)
+
+
+## Largest tilt in degrees for a piece (180 = free turning).
+static func max_rot(id: String) -> int:
+	return 180 if is_ground(id) else STAND_MAX
 
 
 static func is_turnable(id: String) -> bool:
@@ -102,8 +113,19 @@ static func norm_rot(deg: int) -> int:
 	return posmod(r + 179, 360) - 179
 
 
+## Snaps to a step and applies the limit of the piece: ground pieces wrap, standing ones are clamped.
+static func clamp_rot(id: String, deg: float) -> int:
+	if not is_rotatable(id):
+		return 0
+	if is_ground(id):
+		return norm_rot(int(round(deg)))
+	var m := max_rot(id)
+	return clampi(int(round(deg / float(ROT_STEP))) * ROT_STEP, -m, m)
+
+
 static func rot_of(e: Dictionary) -> int:
-	return norm_rot(int(e.get("rot", 0))) if is_rotatable(str(e.get("id", ""))) else 0
+	var id := str(e.get("id", ""))
+	return clamp_rot(id, float(int(e.get("rot", 0)))) if is_rotatable(id) else 0
 
 
 ## Turn step 0-5 (legacy saves stored a bool `flip`, which was the mirrored front).
@@ -123,7 +145,8 @@ static func rotate(st: Dictionary, plot_id: String, index: int, dir: int) -> boo
 	var l := layout(st, plot_id)
 	if index < 0 or index >= l.size() or not is_rotatable(str(l[index]["id"])):
 		return false
-	l[index]["rot"] = norm_rot(int(l[index].get("rot", 0)) + ROT_STEP * dir)
+	var id := str(l[index]["id"])
+	l[index]["rot"] = clamp_rot(id, float(int(l[index].get("rot", 0)) + ROT_STEP * dir))
 	return true
 
 
@@ -132,7 +155,7 @@ static func set_rot(st: Dictionary, plot_id: String, index: int, deg: float) -> 
 	var l := layout(st, plot_id)
 	if index < 0 or index >= l.size() or not is_rotatable(str(l[index]["id"])):
 		return false
-	l[index]["rot"] = norm_rot(int(round(deg)))
+	l[index]["rot"] = clamp_rot(str(l[index]["id"]), deg)
 	return true
 
 

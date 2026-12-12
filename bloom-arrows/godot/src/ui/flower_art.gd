@@ -27,7 +27,7 @@ static func variant_tint(colour: String) -> Color:
 
 
 ## Illustrated version. Returns false (nothing drawn) when the images are missing, so the caller falls back to code.
-static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float, variant: int = 0) -> bool:
+static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float, variant: int = 0, tilt: float = 0.0) -> bool:
 	var lv := clampi(level, 1, LEVEL_ART.size())
 	var spec: Array = LEVEL_ART[lv - 1]
 	var stage: String = spec[1]
@@ -55,7 +55,7 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 	var h := tex.get_height() * scale
 	var base := center + Vector2(0, size * 0.52)
 	var sway := sin(t * 1.6 + center.x * 0.01) * 0.04 if stage != "seed" else 0.0
-	var bloom := base + Vector2(0, -h * 0.72)
+	var bloom := base + Vector2(0, -h * 0.72).rotated(tilt)
 	var mature := growth >= 0.999
 	var tint := variant_tint(spec[0]) if (variant > 0 and not custom) else Color.WHITE
 	var aura := variant_tint(spec[0]).lerp(Color(1, 0.95, 0.7), 0.55)
@@ -65,7 +65,7 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 		var pulse := 0.5 + 0.5 * sin(t * 2.2 + center.x * 0.02)
 		ci.draw_circle(bloom, size * 0.6, Color(aura.r, aura.g, aura.b, 0.12 + 0.07 * pulse))
 		ci.draw_circle(bloom, size * 0.4, Color(aura.r, aura.g, aura.b, 0.16 + 0.1 * pulse))
-	ci.draw_set_transform(base, sway, Vector2.ONE)
+	ci.draw_set_transform(base, sway + tilt, Vector2.ONE)
 	ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, tint)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if lv >= 5 and mature and not custom:
@@ -85,14 +85,15 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 	if lv >= 8 and mature and not custom:   # gold ring
 		ci.draw_arc(bloom, size * 0.5, 0.0, TAU, 40, Color(1.0, 0.84, 0.3, 0.8), 3.0, false)
 	if lv >= 10 and mature and not custom:  # crown mark
-		var tip := bloom + Vector2(0, -size * 0.56)
+		var tip := bloom + Vector2(0, -size * 0.56).rotated(tilt)
 		ci.draw_colored_polygon(PackedVector2Array([tip + Vector2(-14, 8), tip + Vector2(-9, -8), tip + Vector2(-3, 2), tip + Vector2(0, -12), tip + Vector2(3, 2), tip + Vector2(9, -8), tip + Vector2(14, 8)]), Color("FFD54A"))
 	return true
 
 
-## growth 0..1 (sprout -> flower). `t` is time in seconds for a gentle sway.
-static func draw(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float, variant: int = 0) -> void:
-	if draw_art(ci, center, size, level, growth, t, variant):
+## growth 0..1 (sprout -> flower). `t` is time in seconds for a gentle sway. `tilt` (radians, painted flowers only) leans
+## the flower about its base.
+static func draw(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float, variant: int = 0, tilt: float = 0.0) -> void:
+	if draw_art(ci, center, size, level, growth, t, variant, tilt):
 		return
 	var lv := clampi(level, 1, 5)
 	var sway := sin(t * 1.6 + center.x * 0.01) * 0.05

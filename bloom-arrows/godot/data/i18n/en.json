@@ -443,6 +443,8 @@
 	"단풍 가을": "Autumn Leaves",
 	"눈 내린 겨울": "Snowy Winter",
 	"달빛 밤": "Moonlit Night",
-	"회전": "Rotate",
-	"돌리기": "Turn"
+	"돌리기": "Turn",
+	"아이템을 눌러 고르세요": "Tap a piece to pick it",
+	"왼쪽 회전": "Rotate left",
+	"오른쪽 회전": "Rotate right"
 }

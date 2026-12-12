@@ -413,3 +413,20 @@ func test_butterflies_leave_before_the_shower_and_return_one_by_one() -> void:
 			steps_up += 1
 	check(steps_up >= a.n_fly - 1, "they arrive separately (%d arrivals)" % steps_up)
 	a.queue_free()
+
+
+func test_night_background_keeps_its_painted_moon() -> void:
+	var m := _meta()
+	m.profile.owned.append("bg_night")
+	m.equip("bg_night")
+	var ys := _screen(m)
+	ys.enter_view()
+	check(ys._ambience.painted_moon, "the painted moon is used, no second moon is drawn")
+	ys.exit_view()
+	ys.queue_free()
+	var m2 := _meta()
+	var ys2 := _screen(m2)
+	ys2.enter_view()
+	check(not ys2._ambience.painted_moon, "other backgrounds get the drawn moon at night")
+	ys2.exit_view()
+	ys2.queue_free()

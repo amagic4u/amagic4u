@@ -14,11 +14,14 @@ class _P:
 	var st := 0        # butterflies: 0 flying about, 1 leaving the screen, 2 away (sheltering), 3 coming back in
 	var wait := 0.0
 
+## Where the night backdrop paints its moon: x, y (share of the screen) and radius (share of the width).
+const PAINTED_MOON := Vector3(0.858, 0.056, 0.074)
 const BUTTERFLY_COLORS := [Color("E69F00"), Color("56B4E9"), Color("F4A6B7"), Color("FFD35A")]
 
 var season := YardSky.Season.SPRING
 var phase := YardSky.Phase.DAY
 var reduced := false
+var painted_moon := false       # the backdrop already paints a moon (night background): only add its glow
 var horizon := 0.26             # where the painted ground starts (share of the height); the rainbow stands behind it
 var lights: Array = []          # lantern positions (local coordinates)
 var _rng := RandomNumberGenerator.new()
@@ -266,6 +269,14 @@ func _draw_sky() -> void:
 		var s := _stars[i]
 		var a := (0.35 + 0.65 * (0.5 + 0.5 * sin(_t * 1.8 + s.z))) * gain
 		draw_circle(Vector2(s.x, s.y), (1.6 + 0.8 * a) * (1.0 + 0.25 * (gain - 0.6)), Color(1, 1, 0.92, a))
+	if painted_moon:   # same place and size as the painted moon: a soft pulsing halo, no second disc
+		var pm := Vector2(size.x * PAINTED_MOON.x, size.y * PAINTED_MOON.y)
+		var pr := size.x * PAINTED_MOON.z
+		var pulse := 1.0 if reduced else 1.0 + 0.04 * sin(_t * 0.9)
+		draw_circle(pm, pr * 2.1 * pulse, Color(0.9, 0.94, 1.0, 0.05))
+		draw_circle(pm, pr * 1.55 * pulse, Color(0.92, 0.95, 1.0, 0.08))
+		draw_circle(pm, pr * 1.2 * pulse, Color(0.95, 0.97, 1.0, 0.1))
+		return
 	var m := Vector2(size.x * 0.8, size.y * 0.1)
 	draw_circle(m, 70.0, Color(0.95, 0.96, 1.0, 0.07))
 	draw_circle(m, 50.0, Color(0.95, 0.96, 1.0, 0.12))
@@ -326,13 +337,13 @@ func _draw_rain(p: _P, amount: float) -> void:
 ## screen sides and its feet vanish behind the horizon of the painted backdrop.
 func _draw_rainbow(amount: float) -> void:
 	var hy := size.y * horizon
-	var r := size.x * 0.6
-	var center := Vector2(size.x * 0.55, size.y * 0.07 + r)
+	var r := size.x * 0.75
+	var center := Vector2(size.x * 0.55, size.y * 0.09 + r)
 	var cols := [Color("E5483B"), Color("F29B38"), Color("F6DB4A"), Color("5DB85E"), Color("4A9BE0"), Color("4B58C4"), Color("8A56C2")]
 	var band := maxf(6.0, size.x * 0.014)
 	for i in cols.size():
 		var col: Color = cols[i]
-		col.a = 0.15 * amount
+		col.a = 0.12 * amount
 		var rr := r - band * float(i)
 		var ext := asin(clampf((center.y - hy) / rr, 0.0, 1.0))   # stop where the arc meets the horizon
 		draw_arc(center, rr, PI + ext, TAU - ext, 72, col, band)

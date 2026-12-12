@@ -22,6 +22,7 @@ const BUTTERFLY_COLORS := [Color("E69F00"), Color("56B4E9"), Color("F4A6B7"), Co
 var season := YardSky.Season.SPRING
 var phase := YardSky.Phase.DAY
 var reduced := false
+var moon_at := Vector2(0.5, 0.03)   # where the drawn moon hangs (see YardSky.moon_pos)
 var painted_moon := false       # the backdrop already paints a moon (night background): only add its glow
 var horizon := 0.26             # where the painted ground starts (share of the height); the rainbow stands behind it
 var lights: Array = []          # lantern positions (local coordinates)
@@ -278,12 +279,13 @@ func _draw_sky() -> void:
 		draw_circle(pm, pr * 1.55 * pulse, Color(0.92, 0.95, 1.0, 0.08))
 		draw_circle(pm, pr * 1.2 * pulse, Color(0.95, 0.97, 1.0, 0.1))
 		return
-	var m := Vector2(size.x * 0.8, size.y * 0.1)
-	draw_circle(m, 70.0, Color(0.95, 0.96, 1.0, 0.07))
-	draw_circle(m, 50.0, Color(0.95, 0.96, 1.0, 0.12))
-	draw_circle(m, 34.0, Color("F4F1DC"))
-	draw_circle(m + Vector2(-10, 4), 6.0, Color(0.85, 0.83, 0.7, 0.55))
-	draw_circle(m + Vector2(9, -9), 4.5, Color(0.85, 0.83, 0.7, 0.45))
+	var m := Vector2(size.x * moon_at.x, size.y * moon_at.y)
+	var mr := size.x * 0.034
+	draw_circle(m, mr * 2.2, Color(0.95, 0.96, 1.0, 0.07))
+	draw_circle(m, mr * 1.6, Color(0.95, 0.96, 1.0, 0.12))
+	draw_circle(m, mr, Color("F4F1DC"))
+	draw_circle(m + Vector2(-0.3, 0.12) * mr, mr * 0.18, Color(0.85, 0.83, 0.7, 0.55))
+	draw_circle(m + Vector2(0.26, -0.26) * mr, mr * 0.13, Color(0.85, 0.83, 0.7, 0.45))
 
 
 func _draw_rays() -> void:

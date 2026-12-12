@@ -448,3 +448,10 @@ func test_shooting_star_stays_high_in_the_sky() -> void:
 	check(seen > 0, "meteors appear")
 	check(lowest < 1280.0 * 0.15, "the meteor never gets near the yard (lowest y %.0f)" % lowest)
 	a.queue_free()
+
+
+func test_drawn_moon_hangs_high_in_the_open_sky() -> void:
+	for id in ["bg_default", "bg_day", "bg_gold", "bg_spring", "bg_autumn", "bg_winter"]:
+		var pos := YardSky.moon_pos(id)
+		check(pos.y <= 0.06 and pos.y > 0.0, "%s: the moon is high in the sky" % id)
+		check(pos.x > 0.2 and pos.x < 0.8, "%s: the moon is inside the sky" % id)

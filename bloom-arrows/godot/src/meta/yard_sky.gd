@@ -50,6 +50,17 @@ static func phase_for_plot(plot_id: String, clock_phase: int) -> int:
 	return Phase.NIGHT if plot_id == "bg_night" else clock_phase
 
 
+## Where the drawn moon hangs (share of width, share of height): in the open sky of each backdrop, high up and clear of the
+## trees and the arch, so it never sits in front of the scenery. (The night backdrop paints its own moon.)
+static func moon_pos(plot_id: String) -> Vector2:
+	match plot_id:
+		"bg_spring": return Vector2(0.6, 0.03)
+		"bg_autumn": return Vector2(0.66, 0.028)
+		"bg_winter": return Vector2(0.62, 0.03)
+		"bg_default": return Vector2(0.6, 0.075)
+	return Vector2(0.5, 0.03)   # bg_day, bg_gold
+
+
 static func season_name(season: int) -> String:
 	return SEASON_NAMES[clampi(season, 0, 3)]
 

@@ -484,7 +484,7 @@ func yard_set_plot(id: String) -> bool:
 
 func yard_buy_item(id: String) -> bool:
 	var it := Yard.item(id)
-	if it.is_empty() or Yard.owns_item(profile.yard, id, profile.garden.best_level) or not spend_coins(int(it["price"])):
+	if it.is_empty() or Yard.owns_item(profile.yard, id, profile.garden.best_level) or not Yard.sellable(id, equipped_id(Cosmetics.BG)) or not spend_coins(int(it["price"])):
 		return false
 	profile.yard["items"].append(id)
 	save()

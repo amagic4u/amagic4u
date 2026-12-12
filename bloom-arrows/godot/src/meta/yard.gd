@@ -55,6 +55,15 @@ const ITEMS := [
 ]
 
 ## Pieces that give off light at night (full view): id -> height of the glow above the base, in picture pixels.
+## Sold only while the winter background is equipped (already owned pieces stay usable everywhere).
+const WINTER_ONLY := ["snowman", "xmas_tree"]
+const WINTER_BG := "bg_winter"
+
+
+static func sellable(id: String, bg_id: String) -> bool:
+	return not WINTER_ONLY.has(id) or bg_id == WINTER_BG
+
+
 const LIGHT_AT := {"lantern": 86.0, "campfire": 26.0, "string_lights": 52.0, "xmas_tree": 110.0}
 
 ## Coziness milestones: id = needed score; one-time rewards.

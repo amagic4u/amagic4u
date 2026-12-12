@@ -295,8 +295,12 @@ func _process(delta: float) -> void:
 func _entries() -> Array:
 	var out: Array = []
 	if _tab == TAB_ITEMS:
+		var bg := meta.equipped_id(Cosmetics.BG)
+		var best := meta.profile.garden.best_level
 		for it in Yard.ITEMS:
-			out.append(it["id"])
+			var iid := str(it["id"])
+			if Yard.sellable(iid, bg) or Yard.owns_item(meta.yard(), iid, best):
+				out.append(iid)
 	else:
 		for lv in range(1, meta.profile.garden.best_level + 1):
 			out.append(Yard.flower_id(lv))

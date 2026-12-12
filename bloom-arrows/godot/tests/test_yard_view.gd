@@ -229,11 +229,34 @@ func test_seasonal_pieces() -> void:
 	for id in Yard.LIGHT_AT:
 		check(Yard.known(id), "glowing piece %s exists" % id)
 	var m := _meta()
+	check(not m.yard_buy_item("snowman"), "the snowman is not sold on the default background")
+	check(not m.yard_buy_item("xmas_tree"), "the Christmas tree is not sold on the default background")
+	check(m.profile.coins == 5000, "a refused purchase costs nothing")
+	check(m.yard_buy_item("maple"), "other seasonal pieces are sold everywhere")
+	m.profile.owned.append("bg_winter")
+	check(m.equip("bg_winter"), "equip the winter background")
 	for id in ["campfire", "xmas_tree", "string_lights", "snowman", "maple"]:
-		check(m.yard_buy_item(id), "buy %s" % id)
+		check(Yard.owns_item(m.yard(), id, 0) or m.yard_buy_item(id), "buy %s" % id)
 		check(m.yard_place(id) >= 0, "place %s" % id)
 	var ys := _screen(m)
 	ys.enter_view({"hour": 22})
 	eq(ys._ambience.lights.size(), 3, "campfire, Christmas tree and string lights glow")
 	ys.exit_view()
+	ys.queue_free()
+
+
+func test_winter_pieces_sold_only_on_winter() -> void:
+	var m := _meta()
+	for id in Yard.WINTER_ONLY:
+		check(Yard.sellable(id, "bg_winter"), "%s sells on winter" % id)
+		check(not Yard.sellable(id, "bg_default") and not Yard.sellable(id, "bg_night"), "%s hidden elsewhere" % id)
+	check(Yard.sellable("campfire", "bg_default"), "other pieces sell everywhere")
+	m.profile.owned.append("bg_winter")
+	m.equip("bg_winter")
+	check(m.yard_buy_item("snowman"), "buy on winter")
+	m.equip("bg_default")
+	var ys := _screen(m)
+	var ids: Array = ys._entries()
+	check(ids.has("snowman"), "an owned winter piece stays listed")
+	check(not ids.has("xmas_tree"), "an unowned winter piece is hidden off-season")
 	ys.queue_free()

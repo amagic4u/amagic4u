@@ -180,6 +180,13 @@ static func xform(id: String, at: Vector2, sc: float = 1.0, rot_deg: float = 0.0
 
 ## Draws piece `id` standing at `at` (bottom centre). `t` drives the sway; `lit` makes lanterns glow.
 static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0, rot_deg: float = 0.0, turn_scale: float = 1.0) -> void:
+	_draw_body(ci, id, at, t, lit, sc, rot_deg, turn_scale)
+	# Every path (including early returns) must leave the canvas transform clean, or whatever the caller draws next
+	# (selection ellipse, lift shadow, frame) inherits this piece's matrix and lands far from it.
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool, sc: float, rot_deg: float, turn_scale: float) -> void:
 	var sz := size_of(id)
 	# The ground shadow stays flat on the ground; only the piece itself tilts and turns.
 	ci.draw_set_transform_matrix(xform(id, at, sc, 0.0, 1.0))

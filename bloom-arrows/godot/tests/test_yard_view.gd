@@ -1,0 +1,189 @@
+extends TestCase
+## 내 뜰 전체보기: season / time rules, scenery pools, hidden controls, close button and the hand-made changes.
+
+const SAVE := "user://_test_yard_view.json"
+var _now := 1_800_000_000.0
+
+
+func _meta() -> MetaService:
+	for ext in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(SAVE + ext):
+			DirAccess.remove_absolute(SAVE + ext)
+	var m := MetaService.new(SAVE, func() -> float: return _now)
+	m.load_or_new()
+	m.profile.coins = 5000
+	return m
+
+
+func _screen(m: MetaService) -> YardScreen:
+	var ys := YardScreen.new()
+	TestCase.tree.root.add_child(ys)
+	var audio := GameAudio.new()
+	audio.sound_on = false
+	TestCase.tree.root.add_child(audio)
+	ys.start(m, audio)
+	return ys
+
+
+func test_season_and_phase_boundaries() -> void:
+	for pair in [[12, YardSky.Season.WINTER], [1, YardSky.Season.WINTER], [2, YardSky.Season.WINTER], [3, YardSky.Season.SPRING], [5, YardSky.Season.SPRING],
+			[6, YardSky.Season.SUMMER], [8, YardSky.Season.SUMMER], [9, YardSky.Season.AUTUMN], [11, YardSky.Season.AUTUMN]]:
+		eq(YardSky.season_of(pair[0]), pair[1], "month %d" % pair[0])
+	for pair in [[4, YardSky.Phase.NIGHT], [5, YardSky.Phase.DUSK], [6, YardSky.Phase.DAY], [16, YardSky.Phase.DAY], [17, YardSky.Phase.DUSK],
+			[18, YardSky.Phase.DUSK], [19, YardSky.Phase.NIGHT], [23, YardSky.Phase.NIGHT], [0, YardSky.Phase.NIGHT]]:
+		eq(YardSky.phase_of(pair[0]), pair[1], "hour %d" % pair[0])
+
+
+func test_counts_follow_the_mood() -> void:
+	for s in 4:
+		for p in 3:
+			var c := YardSky.counts(s, p, false)
+			check(int(c["fall"]) <= YardSky.MAX_FALL and int(c["butterfly"]) <= YardSky.MAX_BUTTERFLY and int(c["firefly"]) <= YardSky.MAX_FIREFLY and int(c["bird"]) <= YardSky.MAX_BIRD, "caps %d/%d" % [s, p])
+			var r := YardSky.counts(s, p, true)
+			for k in c:
+				eq(int(r[k]), int(c[k]) / 3, "reduced is a third (%s)" % k)
+	eq(int(YardSky.counts(YardSky.Season.WINTER, YardSky.Phase.DAY, false)["butterfly"]), 0, "no butterflies in winter")
+	check(int(YardSky.counts(YardSky.Season.WINTER, YardSky.Phase.DAY, false)["fall"]) > 0, "snow in winter")
+	eq(int(YardSky.counts(YardSky.Season.SPRING, YardSky.Phase.NIGHT, false)["bird"]), 0, "birds sleep at night")
+	check(int(YardSky.counts(YardSky.Season.SPRING, YardSky.Phase.NIGHT, false)["firefly"]) > 0, "fireflies in spring nights")
+	check(int(YardSky.counts(YardSky.Season.SUMMER, YardSky.Phase.NIGHT, false)["firefly"]) > 0, "fireflies in summer nights")
+	eq(int(YardSky.counts(YardSky.Season.SUMMER, YardSky.Phase.DAY, false)["firefly"]), 0, "no fireflies by day")
+	check(YardSky.tint(YardSky.Season.SPRING, YardSky.Phase.NIGHT).a > YardSky.tint(YardSky.Season.SPRING, YardSky.Phase.DAY).a, "night is darker")
+
+
+func test_ambience_simulation_stays_inside() -> void:
+	var a := YardAmbience.new()
+	TestCase.tree.root.add_child(a)
+	a.setup(Vector2(720, 1280))
+	for s in 4:
+		for p in 3:
+			a.set_env(s, p, false)
+			for i in 600:
+				a.step(1.0 / 30.0)
+			for arr in [a._fall, a._fly, a._glow, a._bird]:
+				for q in arr:
+					check(not is_nan(q.x) and not is_nan(q.y) and q.x > -80.0 and q.x < 800.0 and q.y > -120.0 and q.y < 1400.0, "particle stays near the screen (%d/%d)" % [s, p])
+	a.set_env(YardSky.Season.WINTER, YardSky.Phase.DAY, true)
+	var before := a._fall[0].y
+	a.step(0.5)
+	eq(a._fall[0].y, before, "reduced effects stand still")
+	a.queue_free()
+
+
+func test_view_hides_controls_and_restores() -> void:
+	var m := _meta()
+	var ys := _screen(m)
+	var before := {}
+	for c in ys._chrome:
+		before[c] = c.visible
+	m.yard_buy_item("bench")
+	ys._place("bench")
+	check(ys._selected >= 0, "something is selected")
+	ys.enter_view({"month": 1, "hour": 22})
+	check(ys.in_view(), "view open")
+	for c in ys._chrome:
+		check(not c.visible, "%s hidden" % c.name)
+	for b in [ys._remove_btn, ys._turn_btn, ys._discard_btn, ys._rot_btn, ys._rot_back_btn, ys._tool_hint]:
+		check(not b.visible, "tool %s hidden" % b.name)
+	eq(ys._selected, -1, "selection cleared")
+	check(ys._ambience.visible and ys._view_input.visible and not ys._view_close.visible, "scenery on, close button not yet shown")
+	eq(ys._view_season, YardSky.Season.WINTER, "device month picks the season")
+	eq(ys._view_phase, YardSky.Phase.NIGHT, "device hour picks the night")
+	eq(FlowerArt.wind, YardScreen.WIND_VIEW, "stronger wind")
+	ys.exit_view()
+	check(not ys.in_view(), "view closed")
+	for c in ys._chrome:
+		if not c in [ys._remove_btn, ys._turn_btn, ys._discard_btn, ys._rot_btn, ys._rot_back_btn, ys._tool_hint]:
+			eq(c.visible, before[c], "%s restored" % c.name)
+	check(ys._tool_hint.visible, "hint line is back")
+	check(not ys._ambience.visible and not ys._view_input.visible, "scenery off")
+	eq(FlowerArt.wind, 1.0, "wind back to normal")
+	ys.queue_free()
+
+
+func test_tap_close_long_press_and_double_tap() -> void:
+	var m := _meta()
+	var ys := _screen(m)
+	ys.enter_view({"month": 4, "hour": 12})
+	eq(ys._view_season, YardSky.Season.SPRING, "spring noon")
+	ys.view_tick(0.1)
+	ys.view_press()
+	ys.view_release()
+	check(ys._view_close.visible, "a tap shows the close button")
+	ys.view_tick(YardScreen.CLOSE_SHOW + 0.1)
+	check(not ys._view_close.visible, "the close button fades away")
+	# double tap -> night
+	ys.view_tick(1.0)
+	ys.view_press()
+	ys.view_release()
+	ys.view_tick(0.2)
+	ys.view_press()
+	ys.view_release()
+	eq(ys._view_phase, YardSky.Phase.NIGHT, "double tap switches to night")
+	ys.view_tick(1.0)
+	ys.view_press()
+	ys.view_release()
+	ys.view_tick(0.2)
+	ys.view_press()
+	ys.view_release()
+	eq(ys._view_phase, YardSky.Phase.DAY, "and back to day")
+	# two slow taps are not a double tap
+	ys.view_tick(1.0)
+	ys.view_press()
+	ys.view_release()
+	ys.view_tick(0.6)
+	ys.view_press()
+	ys.view_release()
+	eq(ys._view_phase, YardSky.Phase.DAY, "slow taps do nothing to the sky")
+	# long press -> next season, and the release afterwards is not a tap
+	ys.view_tick(1.0)
+	ys.view_press()
+	ys.view_tick(YardScreen.LONG_PRESS + 0.05)
+	eq(ys._view_season, YardSky.Season.SUMMER, "long press cycles the season")
+	ys.view_tick(YardScreen.LONG_PRESS * 3.0)
+	eq(ys._view_season, YardSky.Season.SUMMER, "once per press")
+	ys.view_release()
+	for i in 3:
+		ys.cycle_season()
+	eq(ys._view_season, YardSky.Season.SPRING, "four seasons wrap around")
+	# the close button leaves the view
+	ys._view_close.pressed.emit()
+	check(not ys.in_view(), "close button closes the view")
+	ys.queue_free()
+
+
+func test_back_key_closes_and_view_is_not_saved() -> void:
+	var m := _meta()
+	var ys := _screen(m)
+	ys.enter_view()
+	check(ys.handle_back(), "back is handled")
+	check(not ys.in_view(), "back closes the view")
+	check(not ys.handle_back(), "second back is left to the caller")
+	ys.enter_view({"month": 7, "hour": 12})
+	ys.cycle_season()
+	ys.exit_view()
+	ys.enter_view({"month": 7, "hour": 12})
+	eq(ys._view_season, YardSky.Season.SUMMER, "reopening returns to the device season")
+	ys.exit_view()
+	ys.queue_free()
+
+
+func test_reduced_effects_shrink_the_scenery() -> void:
+	var m := _meta()
+	m.profile.reduced_effects = true
+	var ys := _screen(m)
+	ys.enter_view({"month": 1, "hour": 12})
+	eq(ys._ambience.n_fall, 20, "a third of the snow")
+	ys.exit_view()
+	ys.queue_free()
+
+
+func test_lanterns_light_up_the_night() -> void:
+	var m := _meta()
+	m.yard_buy_item("lantern")
+	var ys := _screen(m)
+	ys._place("lantern")
+	ys.enter_view({"month": 7, "hour": 22})
+	eq(ys._ambience.lights.size(), 1, "one lantern glow")
+	ys.exit_view()
+	ys.queue_free()

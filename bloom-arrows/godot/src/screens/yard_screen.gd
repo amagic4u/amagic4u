@@ -12,6 +12,10 @@ const ACTION_H := 76.0
 const TOOL_H := 86.0           # fixed tool row between the field and the action row
 const TOOL_W := 160.0
 const TOOL_GAP := 10.0
+const LONG_PRESS := 0.6        # full view: hold to change the season
+const DOUBLE_TAP := 0.35       # full view: two quick taps switch day / night
+const CLOSE_SHOW := 3.0        # full view: how long the close button stays after a tap
+const WIND_VIEW := 2.5
 const CARDS := 4
 const CARD_W := 160.0
 const CARD_GAP := 10.0
@@ -51,6 +55,21 @@ var _toast_label: Label
 var _toast_t := 0.0
 var _t := 0.0
 var _redraw := 0.0
+var _view_mode := false
+var _chrome: Array[Control] = []        # everything the full view hides
+var _ambience: YardAmbience
+var _view_input: Control
+var _view_close: Button
+var _view_label: Label
+var _view_season := 0
+var _view_phase := 0
+var _vclock := 0.0
+var _v_down := false
+var _v_down_t := 0.0
+var _v_long := false
+var _v_last_tap := -10.0
+var _v_close_t := 0.0
+var _v_label_t := 0.0
 
 
 func start(p_meta: MetaService, p_audio: GameAudio) -> void:
@@ -74,8 +93,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_field.size = Vector2(720, _field_h)
 	_field.clip_contents = true
 	add_child(_field)
-	_header = GardenHeader.new().setup(_top, Loc.t("내 뜰"), "", func(): closed.emit(), func(): pass)
-	_header.right.visible = false   # styles (backgrounds etc.) are bought in 나의 정원
+	_header = GardenHeader.new().setup(_top, Loc.t("내 뜰"), Loc.t("전체보기"), func(): closed.emit(), func(): enter_view())
 	add_child(_header)
 	var pill := Panel.new()
 	pill.add_theme_stylebox_override("panel", UIKit.box(Color(Color("FBF3DF"), 0.94), 38, Color("A86F3E"), 6))
@@ -160,8 +178,49 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_toast_label.z_index = 7
 	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_toast_label)
+	for c in get_children():   # the full view hides all of these (the field, backdrop and toast stay)
+		if c != _backdrop and c != _field and c != _toast_label:
+			_chrome.append(c as Control)
+	_ambience = YardAmbience.new()
+	_ambience.name = "Ambience"
+	_ambience.position = Vector2(-float(_lay["ox"]), 0)
+	_ambience.z_index = 3
+	_ambience.visible = false
+	add_child(_ambience)
+	_ambience.setup(Vector2(float(_lay["w"]), float(_lay["h"])))
+	_view_input = _ViewInput.new()
+	_view_input.name = "ViewInput"
+	(_view_input as _ViewInput).screen = self
+	_view_input.position = _ambience.position
+	_view_input.size = _ambience.size
+	_view_input.mouse_filter = Control.MOUSE_FILTER_STOP
+	_view_input.z_index = 8
+	_view_input.visible = false
+	add_child(_view_input)
+	_view_label = UIKit.label("", 34, Color("FFF8E6"))
+	_view_label.name = "ViewLabel"
+	_view_label.add_theme_color_override("font_outline_color", Color("5A3A1E"))
+	_view_label.add_theme_constant_override("outline_size", 8)
+	_view_label.position = Vector2(20, float(_lay["h"]) - float(_lay["bottom"]) - 170.0)
+	_view_label.size = Vector2(680, 60)
+	_view_label.modulate.a = 0.0
+	_view_label.z_index = 9
+	_view_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_view_label)
+	_view_close = UIKit.button("", Vector2(76, 76), Palette.PAPER, Palette.INK, 44)
+	_view_close.name = "ViewClose"
+	Glyph.attach(_view_close, Glyph.Kind.CLOSE)
+	_view_close.position = Vector2(720.0 - 20.0 - 76.0, 24.0 + _top)
+	_view_close.z_index = 10
+	_view_close.visible = false
+	_view_close.pressed.connect(func(): exit_view())
+	add_child(_view_close)
 	_apply_plot()
 	_refresh()
+
+
+func _exit_tree() -> void:
+	FlowerArt.wind = 1.0
 
 
 # --- state helpers ------------------------------------------------------------------------------------------------
@@ -222,10 +281,12 @@ func _process(delta: float) -> void:
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast_label.modulate.a = clampf(_toast_t / 0.6, 0.0, 1.0)
+	if _view_mode:
+		view_tick(delta)
 	if not meta.profile.reduced_effects:
 		_t += delta
 		_redraw += delta
-		if _redraw >= 0.05:
+		if _redraw >= (0.033 if _view_mode else 0.05):
 			_redraw = 0.0
 			_field.queue_redraw()
 
@@ -418,8 +479,8 @@ func _claim_gift() -> void:
 # --- selection / drag (called by the field) ------------------------------------------------------------------------
 ## Lays the tool row out in its fixed place below the field (it never follows the piece, so it cannot cover it).
 func _update_tools() -> void:
-	var ok := _selected >= 0 and _selected < layout().size()
-	_tool_hint.visible = not ok
+	var ok := _selected >= 0 and _selected < layout().size() and not _view_mode
+	_tool_hint.visible = not ok and not _view_mode
 	for b in [_remove_btn, _discard_btn, _turn_btn, _rot_back_btn, _rot_btn]:
 		b.visible = false
 	if not ok:
@@ -449,7 +510,7 @@ func shown_rot(i: int, e: Dictionary) -> float:
 
 
 func _input(event: InputEvent) -> void:
-	if _overlay != null:
+	if _overlay != null or _view_mode:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -533,6 +594,151 @@ func drop(index: int) -> void:
 		meta.yard_move(index, float(l[index]["x"]), float(l[index]["y"]))
 
 
+# --- full view (all controls hidden, living scenery) --------------------------------------------------------------------
+## Opens the full view. `now` is a datetime dict (tests); empty = the device clock. The season and the day / night follow
+## it until the player changes them by hand, and are not saved.
+func enter_view(now: Dictionary = {}) -> void:
+	if _view_mode:
+		return
+	close_popup()
+	_field.cancel_drag()
+	_selected = -1
+	_store_hover = false
+	_twist_active = false
+	_touches.clear()
+	var d := now if not now.is_empty() else Time.get_datetime_dict_from_system()
+	_view_season = YardSky.season_of(int(d["month"]))
+	_view_phase = YardSky.phase_of(int(d["hour"]))
+	_view_mode = true
+	for c in _chrome:
+		c.visible = false
+	_update_tools()
+	FlowerArt.wind = WIND_VIEW
+	_ambience.lights = _lantern_lights()
+	_apply_view_env()
+	_ambience.visible = true
+	_view_input.visible = true
+	_vclock = 0.0
+	_v_down = false
+	_v_long = false
+	_v_last_tap = -10.0
+	_v_close_t = 0.0
+	_view_close.visible = false
+	if not meta.has_seen("yard_view"):
+		meta.mark_seen("yard_view")
+		_view_say(Loc.t("길게 누르면 계절, 두 번 누르면 낮/밤"), 3.5)
+	_field.queue_redraw()
+
+
+func exit_view() -> void:
+	if not _view_mode:
+		return
+	_view_mode = false
+	for c in _chrome:
+		c.visible = true
+	_ambience.visible = false
+	_view_input.visible = false
+	_view_close.visible = false
+	_view_label.modulate.a = 0.0
+	_v_label_t = 0.0
+	_v_down = false
+	FlowerArt.wind = 1.0
+	_refresh()
+
+
+func in_view() -> bool:
+	return _view_mode
+
+
+func _lantern_lights() -> Array:
+	var out: Array = []
+	for e in layout():
+		if str(e["id"]) == "lantern":
+			var sc := Yard.depth_scale(float(e["y"]))
+			out.append(Vector2(float(_lay["ox"]), 0.0) + _field.position + Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h - 86.0 * sc))
+	return out
+
+
+func _apply_view_env() -> void:
+	_ambience.set_env(_view_season, _view_phase, meta.profile.reduced_effects)
+
+
+func _view_say(text: String, secs: float = 1.2) -> void:
+	_view_label.text = text
+	UIKit.fit(_view_label, 24)
+	_view_label.modulate.a = 1.0
+	_v_label_t = secs
+
+
+func cycle_season() -> void:
+	_view_season = (_view_season + 1) % 4
+	_apply_view_env()
+	audio.play("tick")
+	_view_say(Loc.t(YardSky.season_name(_view_season)))
+
+
+func toggle_night() -> void:
+	_view_phase = YardSky.Phase.DAY if _view_phase == YardSky.Phase.NIGHT else YardSky.Phase.NIGHT
+	_apply_view_env()
+	audio.play("tick")
+	_view_say(Loc.t("밤") if _view_phase == YardSky.Phase.NIGHT else Loc.t("낮"))
+
+
+func view_press() -> void:
+	_v_down = true
+	_v_down_t = _vclock
+	_v_long = false
+
+
+func view_release() -> void:
+	_v_down = false
+	if _v_long:
+		_v_long = false
+		return
+	if _vclock - _v_last_tap <= DOUBLE_TAP:
+		toggle_night()
+		_v_last_tap = -10.0
+	else:
+		_v_last_tap = _vclock
+	_v_close_t = CLOSE_SHOW
+	_view_close.visible = true
+	_view_close.modulate.a = 1.0
+
+
+## Time-driven part of the full view (long press, close button fade, label fade, scenery).
+func view_tick(dt: float) -> void:
+	_vclock += dt
+	if _v_down and not _v_long and _vclock - _v_down_t >= LONG_PRESS:
+		_v_long = true
+		cycle_season()
+	if _v_close_t > 0.0:
+		_v_close_t -= dt
+		_view_close.modulate.a = clampf(_v_close_t / 0.5, 0.0, 1.0)
+		if _v_close_t <= 0.0:
+			_view_close.visible = false
+	if _v_label_t > 0.0:
+		_v_label_t -= dt
+		_view_label.modulate.a = clampf(_v_label_t / 0.4, 0.0, 1.0)
+	if not meta.profile.reduced_effects:
+		FlowerArt.wind = WIND_VIEW + 0.8 * sin(_vclock * 0.6)   # gentle gusts
+	_ambience.step(dt)
+
+
+## Catches the touches of the full view (a tap shows the close button, long press / double tap change the scene).
+class _ViewInput:
+	extends Control
+	var screen: YardScreen
+
+	func _gui_input(event: InputEvent) -> void:
+		if screen == null:
+			return
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				screen.view_press()
+			else:
+				screen.view_release()
+
+
 # --- popups ---------------------------------------------------------------------------------------------------------
 func _popup(title: String, height: float) -> Control:
 	close_popup()
@@ -566,6 +772,9 @@ func close_popup() -> void:
 
 
 func handle_back() -> bool:
+	if _view_mode:
+		exit_view()
+		return true
 	if _overlay != null:
 		close_popup()
 		return true

@@ -453,5 +453,13 @@
 	"%s을(를) 완전히 버려요": "Throw %s away for good",
 	"뜰에 놓은 것도 모두 사라지고 환불은 없어요": "Placed ones vanish too, no refund",
 	"취소": "Cancel",
-	"여기에 놓으면 보관함으로": "Drop here to store"
+	"여기에 놓으면 보관함으로": "Drop here to store",
+	"전체보기": "Full view",
+	"봄": "Spring",
+	"여름": "Summer",
+	"가을": "Autumn",
+	"겨울": "Winter",
+	"낮": "Day",
+	"밤": "Night",
+	"길게 누르면 계절, 두 번 누르면 낮/밤": "Hold to change the season, tap twice for day / night"
 }

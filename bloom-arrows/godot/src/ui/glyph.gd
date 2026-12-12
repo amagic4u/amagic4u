@@ -3,7 +3,7 @@ extends Control
 ## Code-drawn button symbols (chevrons, pause) so buttons read as icons in every language and font.
 ## `Glyph.attach(button, kind)` empties the button text and centres the symbol on it; it dims with the button when disabled.
 
-enum Kind { CHEV_L, CHEV_R, PAUSE }
+enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE }
 
 var kind := Kind.CHEV_L
 var _btn: Button
@@ -70,3 +70,13 @@ func _draw() -> void:
 			var bh := u * 0.38
 			for sx in [-1.0, 1.0]:
 				draw_style_box(UIKit.box(col, int(bw * 0.5)), Rect2(c + Vector2(sx * u * 0.12 - bw * 0.5, -bh * 0.5), Vector2(bw, bh)))
+		Kind.CLOSE:
+			var r := u * 0.2
+			var hl := Color(1.0, 0.96, 0.84, 0.75 * col.a)
+			for pass_i in 2:   # same engraved look as the chevrons
+				var o2 := Vector2(0, 1.5) if pass_i == 0 else Vector2.ZERO
+				var c2 := hl if pass_i == 0 else col
+				draw_line(c + o2 + Vector2(-r, -r), c + o2 + Vector2(r, r), c2, w, true)
+				draw_line(c + o2 + Vector2(r, -r), c + o2 + Vector2(-r, r), c2, w, true)
+				for q in [Vector2(-r, -r), Vector2(r, r), Vector2(r, -r), Vector2(-r, r)]:
+					draw_circle(c + o2 + q, w * 0.5, c2)

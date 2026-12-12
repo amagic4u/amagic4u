@@ -3,6 +3,9 @@ extends RefCounted
 ## Procedural flowers. Level 1 = daisy-like, each level adds petals, size and a distinct centre,
 ## so levels are readable by SHAPE (petal count) as well as colour.
 
+## Gust strength: 1 normally, higher while the yard's full view is open (trees, bushes and flowers sway more).
+static var wind := 1.0
+
 const PETAL_COLORS := [Color("F2A7C3"), Color("FFD35A"), Color("B79CED"), Color("FF8FA3"), Color("7FD8E8")]
 
 
@@ -54,7 +57,7 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 	var w := tex.get_width() * scale
 	var h := tex.get_height() * scale
 	var base := center + Vector2(0, size * 0.52)
-	var sway := sin(t * 1.6 + center.x * 0.01) * 0.04 if stage != "seed" else 0.0
+	var sway := sin(t * 1.6 + center.x * 0.01) * 0.04 * wind if stage != "seed" else 0.0
 	var bloom := base + Vector2(0, -h * 0.72).rotated(tilt)
 	var mature := growth >= 0.999
 	var tint := variant_tint(spec[0]) if (variant > 0 and not custom) else Color.WHITE
@@ -96,7 +99,7 @@ static func draw(ci: CanvasItem, center: Vector2, size: float, level: int, growt
 	if draw_art(ci, center, size, level, growth, t, variant, tilt):
 		return
 	var lv := clampi(level, 1, 5)
-	var sway := sin(t * 1.6 + center.x * 0.01) * 0.05
+	var sway := sin(t * 1.6 + center.x * 0.01) * 0.05 * wind
 	var stem_h := size * (0.18 + 0.2 * growth)
 	var base := center + Vector2(0, size * 0.32)
 	var top := base + Vector2(sin(sway) * 14.0, -stem_h * 2.0)

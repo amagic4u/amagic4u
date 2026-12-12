@@ -1,0 +1,85 @@
+class_name YardSky
+extends RefCounted
+## Season / time-of-day rules for the yard's full view. Pure functions: the device clock picks the defaults,
+## the player can cycle them by hand (see YardScreen). No weather data is used, it is only a seasonal mood.
+
+enum Season { SPRING, SUMMER, AUTUMN, WINTER }
+enum Phase { DAY, DUSK, NIGHT }
+
+const SEASON_NAMES := ["봄", "여름", "가을", "겨울"]
+const MAX_FALL := 60
+const MAX_BUTTERFLY := 6
+const MAX_FIREFLY := 24
+const MAX_BIRD := 3
+
+
+static func season_of(month: int) -> int:
+	if month == 12 or month <= 2:
+		return Season.WINTER
+	if month <= 5:
+		return Season.SPRING
+	if month <= 8:
+		return Season.SUMMER
+	return Season.AUTUMN
+
+
+## 6-16 day, 17-18 dusk, 5 dawn (looks like dusk), everything else night.
+static func phase_of(hour: int) -> int:
+	if hour >= 6 and hour < 17:
+		return Phase.DAY
+	if hour >= 17 and hour < 19:
+		return Phase.DUSK
+	if hour == 5:
+		return Phase.DUSK
+	return Phase.NIGHT
+
+
+static func season_name(season: int) -> String:
+	return SEASON_NAMES[clampi(season, 0, 3)]
+
+
+## How many of each thing to show. `reduced` (screen effects reduced) shows a third of everything, standing still.
+static func counts(season: int, phase: int, reduced: bool) -> Dictionary:
+	var fall := 0
+	var butterfly := 0
+	var firefly := 0
+	var bird := 0
+	var night := phase == Phase.NIGHT
+	match season:
+		Season.SPRING:
+			fall = 20 if night else 40
+			butterfly = 0 if night else (2 if phase == Phase.DUSK else 5)
+			firefly = 16 if night else 0
+			bird = 0 if night else 3
+		Season.SUMMER:
+			butterfly = 0 if night else (3 if phase == Phase.DUSK else 6)
+			firefly = 24 if night else 0
+			bird = 0 if night else 3
+		Season.AUTUMN:
+			fall = 24 if night else 40
+			butterfly = 0 if night else (1 if phase == Phase.DUSK else 3)
+			firefly = 6 if night else 0
+			bird = 0 if night else 3
+		_:
+			fall = 60
+			bird = 0 if night else (1 if phase == Phase.DUSK else 2)
+	var out := {"fall": mini(fall, MAX_FALL), "butterfly": mini(butterfly, MAX_BUTTERFLY), "firefly": mini(firefly, MAX_FIREFLY), "bird": mini(bird, MAX_BIRD)}
+	if reduced:
+		for k in out:
+			out[k] = int(out[k]) / 3
+	return out
+
+
+## Colour wash laid over the whole scene.
+static func tint(season: int, phase: int) -> Color:
+	match phase:
+		Phase.NIGHT:
+			return Color(0.08, 0.12, 0.34, 0.54) if season == Season.WINTER else Color(0.06, 0.1, 0.3, 0.5)
+		Phase.DUSK:
+			return Color(1.0, 0.6, 0.28, 0.22)
+	match season:
+		Season.AUTUMN:
+			return Color(1.0, 0.7, 0.35, 0.10)
+		Season.WINTER:
+			return Color(0.75, 0.88, 1.0, 0.14)
+	return Color(1, 1, 1, 0.0)

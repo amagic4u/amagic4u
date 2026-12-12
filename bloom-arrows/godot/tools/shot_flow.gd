@@ -262,7 +262,7 @@ func _init() -> void:
 			if what == "garden_full":
 				node._selected.assign([3, 4, 5])
 				node._refresh()
-		"yard", "yard_plots", "yard_mile", "yard_flowers":
+		"yard", "yard_plots", "yard_mile", "yard_flowers", "yard_view":
 			meta.profile.garden.best_level = 6
 			meta.profile.coins = 1500
 			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill", "mailbox", "scarecrow"]:
@@ -297,6 +297,16 @@ func _init() -> void:
 				node._show_milestones()
 			elif what == "yard_flowers":
 				node._set_tab(YardScreen.TAB_FLOWERS)
+			elif what == "yard_view":
+				var months := [4, 7, 10, 1]
+				var se := int(OS.get_environment("SHOT_SEASON")) if OS.get_environment("SHOT_SEASON") != "" else 0
+				meta.profile.seen_tips["yard_view"] = true
+				node.enter_view({"month": months[se % 4], "hour": 22 if OS.get_environment("SHOT_NIGHT") == "1" else 12})
+				if OS.get_environment("SHOT_CLOSE") == "1":
+					node.view_press()
+					node.view_release()
+				for i in 150:
+					node.view_tick(1.0 / 30.0)
 		"pause":
 			var gp := GameScreen.new()
 			root.add_child(gp)

@@ -375,12 +375,13 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 			_rect(ci, Rect2(-66, -56, 132, 11), WOOD_LIGHT)
 			_rect(ci, Rect2(-66, -26, 132, 11), WOOD_LIGHT)
 		"bush":
+			var bs := sin(t * 1.8) * 2.0 * (FlowerArt.wind - 1.0)   # still in the normal view, rustles in the full view
 			for p in [Vector3(-30, -28, 30), Vector3(30, -28, 30), Vector3(0, -44, 36)]:
-				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.8, LEAF_DARK)
+				_ellipse(ci, Vector2(p.x + bs, p.y), p.z, p.z * 0.8, LEAF_DARK)
 			for p in [Vector3(-30, -31, 26), Vector3(30, -31, 26), Vector3(0, -48, 31)]:
-				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.78, LEAF)
+				_ellipse(ci, Vector2(p.x + bs, p.y), p.z, p.z * 0.78, LEAF)
 			for p in [Vector2(-20, -50), Vector2(18, -60), Vector2(34, -34), Vector2(-38, -30)]:
-				ci.draw_circle(p, 5.0, Color("F4A6B7"))
+				ci.draw_circle(p + Vector2(bs, 0), 5.0, Color("F4A6B7"))
 		"lantern":
 			_rect(ci, Rect2(-5, -100, 10, 100), WOOD_DARK, WOOD_DARK)
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(-22, -104), Vector2(22, -104), Vector2(12, -122), Vector2(-12, -122)]), WOOD_DARK)
@@ -396,7 +397,7 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 			ci.draw_circle(Vector2(38, -33), 4.0, Color("F4A6B7"))
 		"tree":
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(-16, 0), Vector2(16, 0), Vector2(10, -110), Vector2(-10, -110)]), Color("7A5230"))
-			var sway := sin(t * 1.4) * 2.0
+			var sway := sin(t * 1.4) * 2.0 * FlowerArt.wind
 			for p in [Vector3(-44 + sway, -140, 52), Vector3(44 + sway, -140, 52), Vector3(0 + sway, -178, 62), Vector3(0 + sway, -126, 56)]:
 				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.85, LEAF_DARK)
 			for p in [Vector3(-44 + sway, -144, 46), Vector3(44 + sway, -144, 46), Vector3(0 + sway, -182, 55), Vector3(0 + sway, -130, 50)]:

@@ -260,3 +260,19 @@ func test_winter_pieces_sold_only_on_winter() -> void:
 	check(ids.has("snowman"), "an owned winter piece stays listed")
 	check(not ids.has("xmas_tree"), "an unowned winter piece is hidden off-season")
 	ys.queue_free()
+
+
+func test_device_clock_does_not_pick_the_season() -> void:
+	# enter_view() with no argument reads the real device clock; the season must still follow the background
+	var want := {"bg_default": YardSky.Season.SPRING, "bg_day": YardSky.Season.SUMMER, "bg_night": YardSky.Season.SUMMER,
+		"bg_gold": YardSky.Season.AUTUMN, "bg_autumn": YardSky.Season.AUTUMN, "bg_spring": YardSky.Season.SPRING, "bg_winter": YardSky.Season.WINTER}
+	for bg in want:
+		var m := _meta()
+		if bg != "bg_default":
+			m.profile.owned.append(bg)
+			m.equip(bg)
+		var ys := _screen(m)
+		ys.enter_view()
+		eq(ys._view_season, want[bg], "%s season ignores the device month" % bg)
+		ys.exit_view()
+		ys.queue_free()

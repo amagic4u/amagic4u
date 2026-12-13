@@ -82,7 +82,7 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	_build_ui()
 	view = BoardView.new()
 	add_child(view)
-	view.setup(session.board, Vector2(34, BOARD_ORIGIN_Y + _board_dy + 8.0), 652.0)
+	view.setup(session.board, Vector2(32, BOARD_ORIGIN_Y + _board_dy - 4.0), 656.0)
 	fx = Fx.new()
 	fx.reduced = meta != null and meta.profile.reduced_effects
 	view.reduced = fx.reduced

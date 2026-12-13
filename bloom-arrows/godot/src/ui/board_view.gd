@@ -305,7 +305,8 @@ func _draw_stone_ring(ps: Vector2) -> void:
 
 
 ## Bright honey-wood board frame: dark outline, warm honey body, light top bevel, shaded bottom, wood grain and corner rosettes.
-const FRAME_T := 28.0   # frame thickness around the board panel
+const FRAME_T := 26.0     # frame thickness left/right
+const FRAME_T_V := 52.0   # top/bottom: twice the sides
 const HONEY_OUTLINE := Color("8A5226")
 const HONEY := Color("E2A055")
 const HONEY_LIGHT := Color("F6C987")
@@ -313,29 +314,30 @@ const HONEY_DARK := Color("C07A3A")
 
 
 func _draw_wood_frame(ps: Vector2) -> void:
-	var t := FRAME_T
-	var outer := Rect2(origin - Vector2(t, t), ps + Vector2(t, t) * 2.0)
+	var tx := FRAME_T
+	var ty := FRAME_T_V
+	var outer := Rect2(origin - Vector2(tx, ty), ps + Vector2(tx, ty) * 2.0)
 	_rounded(outer, 30.0, HONEY_OUTLINE)
 	_rounded(outer.grow(-2.0), 28.0, HONEY_DARK)                                 # shaded lower body
 	_rounded(Rect2(outer.position + Vector2(2, 2), outer.size - Vector2(4, 7)), 28.0, HONEY)   # main body
-	_rounded(Rect2(outer.position + Vector2(5, 4), Vector2(outer.size.x - 10, t * 0.36)), 8.0, Color(HONEY_LIGHT, 0.85))   # top bevel light
-	_rounded(Rect2(outer.position + Vector2(4, 5), Vector2(t * 0.3, outer.size.y - 18)), 8.0, Color(HONEY_LIGHT, 0.45))    # left bevel light
+	_rounded(Rect2(outer.position + Vector2(5, 4), Vector2(outer.size.x - 10, ty * 0.3)), 8.0, Color(HONEY_LIGHT, 0.85))   # top bevel light
+	_rounded(Rect2(outer.position + Vector2(4, 5), Vector2(tx * 0.3, outer.size.y - 18)), 8.0, Color(HONEY_LIGHT, 0.45))    # left bevel light
 	# wood grain: short soft lines along the four sides
 	var gc := Color(HONEY_OUTLINE, 0.22)
 	var n_h := maxi(2, int(round(outer.size.x / 110.0)))
 	for i in n_h:
 		var x := outer.position.x + 40.0 + (outer.size.x - 80.0) * (i + 0.5) / n_h
-		draw_line(Vector2(x - 22, outer.position.y + t * 0.64), Vector2(x + 22, outer.position.y + t * 0.64), gc, 2.0, true)
-		draw_line(Vector2(x - 14, outer.end.y - t * 0.45), Vector2(x + 14, outer.end.y - t * 0.45), gc, 2.0, true)
+		draw_line(Vector2(x - 22, outer.position.y + ty * 0.62), Vector2(x + 22, outer.position.y + ty * 0.62), gc, 2.0, true)
+		draw_line(Vector2(x - 14, outer.end.y - ty * 0.45), Vector2(x + 14, outer.end.y - ty * 0.45), gc, 2.0, true)
 	var n_v := maxi(2, int(round(outer.size.y / 110.0)))
 	for j in n_v:
 		var y := outer.position.y + 40.0 + (outer.size.y - 80.0) * (j + 0.5) / n_v
-		draw_line(Vector2(outer.position.x + t * 0.62, y - 16), Vector2(outer.position.x + t * 0.62, y + 16), gc, 2.0, true)
-		draw_line(Vector2(outer.end.x - t * 0.5, y - 16), Vector2(outer.end.x - t * 0.5, y + 16), gc, 2.0, true)
+		draw_line(Vector2(outer.position.x + tx * 0.62, y - 16), Vector2(outer.position.x + tx * 0.62, y + 16), gc, 2.0, true)
+		draw_line(Vector2(outer.end.x - tx * 0.5, y - 16), Vector2(outer.end.x - tx * 0.5, y + 16), gc, 2.0, true)
 	# inner lip so the frame reads as raised above the board
 	_rounded(Rect2(origin - Vector2(3, 3), ps + Vector2(6, 6)), 24.0, Color(HONEY_OUTLINE, 0.9))
 	# corner rosettes
-	for p in [outer.position + Vector2(20, 20), outer.position + Vector2(outer.size.x - 20, 20), outer.position + Vector2(20, outer.size.y - 20), outer.end - Vector2(20, 20)]:
+	for p in [outer.position + Vector2(20, ty * 0.55), outer.position + Vector2(outer.size.x - 20, ty * 0.55), outer.position + Vector2(20, outer.size.y - ty * 0.55), outer.end - Vector2(20, ty * 0.55)]:
 		draw_circle(p, 17.0, HONEY_OUTLINE)
 		draw_circle(p, 14.5, HONEY_LIGHT)
 		draw_circle(p + Vector2(1, 1.5), 8.0, HONEY_DARK)

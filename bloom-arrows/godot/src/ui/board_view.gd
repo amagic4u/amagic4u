@@ -129,7 +129,7 @@ func _draw() -> void:
 		for x in board.width:
 			var c := cell_center(Vector2i(x, y))
 			var g := cell * GAP_K
-			_rounded(Rect2(c - Vector2(cell - g, cell_h - g) * 0.5 - Vector2(1, 1), Vector2(cell - g, cell_h - g) + Vector2(2, 2)), cell * 0.18, Palette.PANEL_WELL)
+			_rounded(Rect2(c - Vector2(cell - g, cell_h - g) * 0.5 + Vector2(3, 3), Vector2(cell - g, cell_h - g) - Vector2(6, 6)), cell * 0.26, Palette.PANEL_WELL)
 	var on_path := {}
 	for p in path:
 		on_path[p] = true

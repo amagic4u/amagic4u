@@ -628,7 +628,6 @@ func enter_view(now: Dictionary = {}) -> void:
 	_vclock = 0.0
 	_v_down = false
 	_v_long = false
-	_ambience.restore_persimmons()
 	_v_last_tap = -10.0
 	_v_close_t = 0.0
 	_view_close.visible = false
@@ -710,8 +709,6 @@ func view_release() -> void:
 	_v_down = false
 	if _v_long:
 		_v_long = false
-		return
-	if _ambience.tap_persimmon(_v_pos):   # a persimmon was touched away: that was not a tap on the scene
 		return
 	if _vclock - _v_last_tap <= DOUBLE_TAP:
 		toggle_night()

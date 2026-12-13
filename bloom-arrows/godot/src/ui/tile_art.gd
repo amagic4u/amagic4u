@@ -6,9 +6,13 @@ extends RefCounted
 static var _cache: Dictionary = {}
 ## 3D look strength chosen in the settings: 0 soft, 1 normal (default), 2 strong.
 static var depth: int = 1
-const DEPTH_SIZE := [0.92, 1.0, 1.05]        # icon size factor
-const DEPTH_SHADOW := [0.0, 0.5, 1.0]        # silhouette drop shadow strength
+const DEPTH_SIZE := [0.92, 1.0, 1.08]        # icon size factor
+const DEPTH_SHADOW := [0.0, 0.6, 1.0]        # silhouette drop shadow strength
 const DEPTH_BEVEL := [0.0, 0.55, 1.0]        # tile edge bevel strength
+const DEPTH_BEVEL_W := [0.0, 0.03, 0.05]     # bevel line width (tile units)
+const DEPTH_THICK := [0.0, 0.05, 0.09]       # dark thickness band along the bottom edge (tile units)
+const DEPTH_GLOSS := [0.0, 0.12, 0.26]       # glossy highlight on the upper-left of the face (alpha)
+const DEPTH_INNER := [0.0, 0.12, 0.26]       # dark inner line that separates the face from the wooden frame (alpha)
 
 
 static func _poly(key: String) -> PackedVector2Array:
@@ -102,6 +106,7 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 	ci.draw_colored_polygon(_poly("tile"), _a(base, alpha))
 	ci.draw_colored_polygon(_poly("tile_top"), _a(Palette.lighten(base, 0.22), alpha * 0.55))
 	ci.draw_polyline(_poly("tile_in"), _a(Palette.lighten(base, 0.38), alpha * 0.7), 0.014, true)   # stitched rim
+	_draw_bevel(ci, alpha)
 
 	ci.draw_set_transform(center + Vector2(0, -cell * 0.02 * sc), 0.0, Vector2(s, s))
 	if t.type == Tile.Type.ARROW:
@@ -223,18 +228,31 @@ static func _draw_icon(ci: CanvasItem, icon: Texture2D, half: float, alpha: floa
 	ci.draw_texture_rect(icon, r, false, Color(1, 1, 1, alpha))
 
 
-## Light upper-left edge and dark lower-right edge inside the tile body (bevel). Transform must be the tile's.
+## Tile face depth: bevel (light upper-left, dark lower-right), dark inner line, thickness band, gloss.
+## Everything scales with the chosen level; level 0 draws nothing. Transform must be the tile's.
 static func _draw_bevel(ci: CanvasItem, alpha: float) -> void:
-	var k: float = DEPTH_BEVEL[clampi(depth, 0, 2)]
+	var d := clampi(depth, 0, 2)
+	var k: float = DEPTH_BEVEL[d]
 	if k <= 0.0:
 		return
-	alpha *= k
 	var ring := _poly("tile_in")
+	var inner: float = DEPTH_INNER[d]
+	if inner > 0.0:
+		ci.draw_polyline(ring, Color(0.1, 0.05, 0.02, inner * alpha), 0.022, true)
+	var thick: float = DEPTH_THICK[d]
+	if thick > 0.0:
+		var hy := maxf(thick, 0.045)
+		ci.draw_colored_polygon(_rounded_rect(0.4, hy, minf(0.04, hy * 0.9), Vector2(0.0, 0.41 - hy)), Color(0.12, 0.06, 0.02, 0.3 * k * alpha))
+	var gloss: float = DEPTH_GLOSS[d]
+	if gloss > 0.0:
+		ci.draw_colored_polygon(_ellipse(0.27, 0.1, deg_to_rad(-20.0), Vector2(-0.1, -0.3)), Color(1, 1, 1, gloss * alpha))
+	var w: float = DEPTH_BEVEL_W[d]
+	var ka := alpha * k
 	for i in range(ring.size() - 1):
 		var m := (ring[i] + ring[i + 1]) * 0.5
 		var lit := m.x + m.y < 0.0
-		var col := Color(1, 1, 1, 0.42 * alpha) if lit else Color(0.15, 0.07, 0.02, 0.34 * alpha)
-		ci.draw_line(ring[i], ring[i + 1], col, 0.026, true)
+		var col := Color(1, 1, 1, 0.42 * ka) if lit else Color(0.15, 0.07, 0.02, 0.34 * ka)
+		ci.draw_line(ring[i], ring[i + 1], col, w, true)
 
 
 ## Garden item in the middle of a plain tile. Five different silhouettes (seed, sprout, leaf, flower, berry)

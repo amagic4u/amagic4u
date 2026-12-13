@@ -50,3 +50,15 @@ func test_flower_images_have_expected_dominant_colour() -> void:
 				check(r > b * 1.5 and g > b * 1.3, "yellow petals have low blue")
 			"purple":
 				check(b > g * 1.1 and r > g, "purple petals have blue and red above green")
+
+
+func test_tile_depth_levels_are_distinct_and_monotonic() -> void:
+	for arr in [TileArt.DEPTH_SIZE, TileArt.DEPTH_SHADOW, TileArt.DEPTH_BEVEL, TileArt.DEPTH_BEVEL_W, TileArt.DEPTH_THICK, TileArt.DEPTH_GLOSS, TileArt.DEPTH_INNER]:
+		check(arr.size() == 3, "three levels")
+		check(arr[0] <= arr[1] and arr[1] < arr[2], "non-decreasing and strong > normal")
+	# soft draws no extra face effects
+	for arr in [TileArt.DEPTH_SHADOW, TileArt.DEPTH_BEVEL, TileArt.DEPTH_BEVEL_W, TileArt.DEPTH_THICK, TileArt.DEPTH_GLOSS, TileArt.DEPTH_INNER]:
+		check(arr[0] == 0.0, "soft level is flat")
+	# strong is clearly stronger than normal, not a nuance
+	check(TileArt.DEPTH_THICK[2] >= TileArt.DEPTH_THICK[1] * 1.6, "thickness band clearly differs")
+	check(TileArt.DEPTH_GLOSS[2] >= TileArt.DEPTH_GLOSS[1] * 1.8, "gloss clearly differs")

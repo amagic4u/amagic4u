@@ -140,11 +140,11 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 	var s := cell * sc
 	if opts.get("shadow", true):
 		ci.draw_set_transform(center + Vector2(0, cell * 0.05 * sc), 0.0, Vector2(s, s * y_stretch))
-		ci.draw_colored_polygon(_poly("tile"), Color(0, 0, 0, 0.28 * alpha))
+		ci.draw_colored_polygon(_rounded_rect(0.47, 0.47, 0.2), Color(0, 0, 0, 0.22 * alpha))
 	var c := center + Vector2(0, -cell * 0.02 * sc)
 	ci.draw_set_transform(c, 0.0, Vector2(s, s))
 	# Block thickness: a darker honey slab peeking out under the tile (the side of the wooden block)
-	var slab := _rounded_rect(0.47, 0.47 * y_stretch, 0.22, Vector2(0.0, 0.024))
+	var slab := _rounded_rect(0.47, 0.47 * y_stretch, 0.2, Vector2(0.0, 0.024))
 	ci.draw_colored_polygon(slab, _a(FRAME_SIDE, alpha))
 	ci.draw_polyline(_closed(slab), _a(FRAME_INNER, alpha * 0.9), 0.014, true)
 	ci.draw_texture_rect(art, Rect2(-0.49, -0.49 * y_stretch, 0.98, 0.98 * y_stretch), false, Color(1, 1, 1, alpha))

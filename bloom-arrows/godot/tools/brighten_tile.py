@@ -19,6 +19,7 @@ CREAM = (255, 251, 238)
 OUTLINE = (105, 36, 4)
 BAND = 24.0       # frame band width in px (outline included)
 OUT_W = 3.0       # outline width in px
+BEVEL = 7.0       # raised bevel width in px along the outer edge
 
 
 def sd_round(px: float, py: float, cx: float, cy: float, hx: float, hy: float, r: float) -> float:
@@ -54,13 +55,23 @@ def main() -> None:
             if sdo > -OUT_W:
                 col = OUTLINE
             else:
+                # outward normal of the outer rounded rect, for the raised bevel (light from the upper left)
+                e = 0.75
+                nx = sd_round(fx + e, fy, cx, cy, w / 2, h / 2, radius) - sd_round(fx - e, fy, cx, cy, w / 2, h / 2, radius)
+                ny = sd_round(fx, fy + e, cx, cy, w / 2, h / 2, radius) - sd_round(fx, fy - e, cx, cy, w / 2, h / 2, radius)
+                nl = math.hypot(nx, ny) or 1.0
+                facing = (nx / nl) * -0.5 + (ny / nl) * -0.86      # +1 faces the light, -1 faces away
+                bw = max(0.0, 1.0 - (-sdo - OUT_W) / BEVEL)        # bevel only along the outer edge
                 hh, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
                 face = (s < 0.30 and v > 0.78) or sdi < -1.5
                 f = honey(x, y, w, h)
                 if sdi > 0.5:
-                    col = f
+                    amt = 46 * facing * bw
+                    col = tuple(min(255, max(0, round(c + amt))) for c in f)
                 else:
-                    cr = tuple(round(c * 0.05 + k * 0.95) for c, k in zip((r, g, b), CREAM))
+                    kk = y / (h - 1)   # gentle top-to-bottom face shading
+                    face_c = tuple(round(a0 + (a1 - a0) * kk) for a0, a1 in zip((255, 253, 246), (249, 240, 218)))
+                    cr = face_c
                     t = min(1.0, max(0.0, sdi + 0.5))   # soft edge between cream and honey
                     col = tuple(round(cr[i] * (1 - t) + f[i] * t) for i in range(3))
             px[x, y] = (col[0], col[1], col[2], round(255 * cover))

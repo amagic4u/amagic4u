@@ -6,6 +6,7 @@ extends RefCounted
 static var _cache: Dictionary = {}
 ## 3D look strength chosen in the settings: 0 soft, 1 normal (default), 2 strong.
 static var depth: int = 1
+static var y_stretch := 1.0   # board cells are slightly taller than wide; only the body stretches, icons stay round
 const ICON_HALF := 0.31                       # half icon size in tile units (padding inside the frame)
 const ICON_HALF_SPECIAL := 0.33
 const DEPTH_SIZE := [0.96, 1.0, 1.04]        # icon size factor
@@ -134,11 +135,11 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: float, t: Tile, art: Texture2D, alpha: float, opts: Dictionary) -> void:
 	var s := cell * sc
 	if opts.get("shadow", true):
-		ci.draw_set_transform(center + Vector2(0, cell * 0.05 * sc), 0.0, Vector2(s, s))
+		ci.draw_set_transform(center + Vector2(0, cell * 0.05 * sc), 0.0, Vector2(s, s * y_stretch))
 		ci.draw_colored_polygon(_poly("tile"), Color(0, 0, 0, 0.28 * alpha))
 	var c := center + Vector2(0, -cell * 0.02 * sc)
 	ci.draw_set_transform(c, 0.0, Vector2(s, s))
-	ci.draw_texture_rect(art, Rect2(-0.49, -0.49, 0.98, 0.98), false, Color(1, 1, 1, alpha))
+	ci.draw_texture_rect(art, Rect2(-0.49, -0.49 * y_stretch, 0.98, 0.98 * y_stretch), false, Color(1, 1, 1, alpha))
 	# The painted body already has its own wooden frame and shading: no code bevel on top (it only muddied it).
 	var sp := _special_icon(t)
 	if sp != null:
@@ -150,10 +151,10 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 		ci.draw_set_transform(c + Vector2(0.3, 0.3) * s, 0.0, Vector2(s, s))
 		ci.draw_colored_polygon(_circle(0.15, 18), _a(Color.WHITE, alpha))
 		ci.draw_colored_polygon(_circle(0.11, 18), _a(tint, alpha))
-	ci.draw_set_transform(c, 0.0, Vector2(s, s))
+	ci.draw_set_transform(c, 0.0, Vector2(s, s * y_stretch))
 	_draw_obstacle(ci, t, alpha)
 	if opts.get("selected", false):
-		ci.draw_set_transform(center, 0.0, Vector2(s * 1.04, s * 1.04))
+		ci.draw_set_transform(center, 0.0, Vector2(s * 1.04, s * 1.04 * y_stretch))
 		var ring := _poly("tile").duplicate()
 		ring.append(ring[0])
 		ci.draw_polyline(ring, _a(Color("FFD54A"), alpha), 0.085, false)   # bright gold rim + white edge: unmistakable selection

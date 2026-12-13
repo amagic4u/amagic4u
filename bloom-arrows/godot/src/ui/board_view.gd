@@ -3,11 +3,14 @@ extends Node2D
 ## Renders a Board and the in-progress path. Pure view: owns no rules.
 
 const MIN_CELL := 96.0
+const CELL_H_RATIO := 1.06
+const GAP_K := 0.06   # gap between neighbouring tiles = this x cell width, the same up/down/left/right
 
 var board: Board
 var path: Array[Vector2i] = []
 var origin := Vector2.ZERO   # top-left of the board panel
 var cell := 104.0
+var cell_h := 104.0   # cell height: slightly taller than the width (CELL_H_RATIO)
 var pad := 14.0
 var hint_cells: Array[Vector2i] = []
 var hint_path: Array[Vector2i] = []   # path shown by the hint item
@@ -64,27 +67,28 @@ func setup(p_board: Board, p_origin: Vector2, available_width: float) -> void:
 	origin = p_origin
 	pad = 14.0
 	cell = clampf(floorf((available_width - pad * 2.0) / board.width), MIN_CELL, 124.0)
+	cell_h = floorf(cell * CELL_H_RATIO)
 	queue_redraw()
 
 
 func panel_size() -> Vector2:
-	return Vector2(board.width * cell + pad * 2.0, board.height * cell + pad * 2.0)
+	return Vector2(board.width * cell + pad * 2.0, board.height * cell_h + pad * 2.0)
 
 
 func cell_center(p: Vector2i) -> Vector2:
-	return origin + Vector2(pad + (p.x + 0.5) * cell, pad + (p.y + 0.5) * cell)
+	return origin + Vector2(pad + (p.x + 0.5) * cell, pad + (p.y + 0.5) * cell_h)
 
 
 ## Screen point to cell, or (-1,-1). Uses a slightly shrunken hit area so diagonal drags do not skip cells.
 func point_to_cell(pt: Vector2) -> Vector2i:
 	var local := pt - origin - Vector2(pad, pad)
 	var cx := int(floorf(local.x / cell))
-	var cy := int(floorf(local.y / cell))
+	var cy := int(floorf(local.y / cell_h))
 	var p := Vector2i(cx, cy)
 	if board == null or not board.in_bounds(p):
 		return Vector2i(-1, -1)
-	var off := local - Vector2((cx + 0.5) * cell, (cy + 0.5) * cell)
-	if absf(off.x) > cell * 0.42 or absf(off.y) > cell * 0.42:
+	var off := local - Vector2((cx + 0.5) * cell, (cy + 0.5) * cell_h)
+	if absf(off.x) > cell * 0.42 or absf(off.y) > cell_h * 0.42:
 		return Vector2i(-1, -1)
 	return p
 
@@ -124,7 +128,8 @@ func _draw() -> void:
 	for y in board.height:
 		for x in board.width:
 			var c := cell_center(Vector2i(x, y))
-			_rounded(Rect2(c - Vector2(cell, cell) * 0.46, Vector2(cell, cell) * 0.92), cell * 0.18, Palette.PANEL_WELL)
+			var g := cell * GAP_K
+			_rounded(Rect2(c - Vector2(cell - g, cell_h - g) * 0.5 - Vector2(1, 1), Vector2(cell - g, cell_h - g) + Vector2(2, 2)), cell * 0.18, Palette.PANEL_WELL)
 	var on_path := {}
 	for p in path:
 		on_path[p] = true
@@ -145,10 +150,12 @@ func _draw() -> void:
 				else:
 					scale = 0.92
 					alpha = 0.78
-			TileArt.draw_tile(self, cell_center(p), cell * 0.94, t, {"scale": scale, "alpha": alpha, "selected": on_path.has(p)})
+			TileArt.y_stretch = (cell_h - cell * GAP_K) / (cell * (1.0 - GAP_K))
+			TileArt.draw_tile(self, cell_center(p), cell * (1.0 - GAP_K), t, {"scale": scale, "alpha": alpha, "selected": on_path.has(p)})
 	for g in _ghosts:
 		var k: float = maxf(0.0, g["t"]) / GHOST_TIME
-		TileArt.draw_tile(self, g["pos"], cell * 0.94, g["tile"], {"scale": 1.0 + 0.25 * k, "alpha": 1.0 - k, "shadow": false})
+		TileArt.draw_tile(self, g["pos"], cell * (1.0 - GAP_K), g["tile"], {"scale": 1.0 + 0.25 * k, "alpha": 1.0 - k, "shadow": false})
+	TileArt.y_stretch = 1.0
 	_draw_hint_path()
 	_draw_path()
 	for h in hint_cells:

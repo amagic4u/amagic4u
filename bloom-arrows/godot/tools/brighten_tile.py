@@ -30,6 +30,9 @@ def main() -> None:
                 t = 0.95
                 r, g, b = (round(c * (1 - t) + k * t) for c, k in zip((r, g, b), CREAM))
                 px[x, y] = (min(255, r), min(255, g), min(255, b), a)
+            elif v < 0.62 and 9 <= min(x, w - 1 - x, y, h - 1 - y) <= 27:   # dark inner groove of the painted frame: it read as carved in
+                k = 0.7
+                px[x, y] = (round(r * (1 - k) + 206 * k), round(g * (1 - k) + 122 * k), round(b * (1 - k) + 44 * k), a)
             else:                         # wooden frame: a bit more saturated and lighter
                 s = min(1.0, s * 1.10)
                 v = min(1.0, v * 1.06)

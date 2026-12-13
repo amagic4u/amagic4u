@@ -47,6 +47,7 @@ var _met_t := -1.0              # shooting star progress (-1 = none)
 var _met_wait := 4.0
 var _met_from := Vector2.ZERO
 var _met_to := Vector2.ZERO
+var _eaten := [false, false, false, false]   # persimmons the player has touched away
 
 
 func setup(p_size: Vector2, seed_value: int = 7) -> void:
@@ -468,12 +469,38 @@ func _draw_meadow() -> void:
 
 
 ## Magpie food (kkachi-bap): persimmons left on the bare branch for the birds, with a cap of snow.
+func _persimmon_top(k: int) -> Vector2:
+	var a := Vector2(size.x * 0.02, size.y * 0.045)
+	var b := Vector2(size.x * 0.36, size.y * 0.075)
+	return a.lerp(b, 0.3 + 0.2 * float(k))
+
+
+## A touch on a persimmon takes it away (the magpies got it); they all hang again the next time the full view opens.
+## Returns whether the touch hit one.
+func tap_persimmon(pos: Vector2) -> bool:
+	if season != YardSky.Season.WINTER:
+		return false
+	for k in 4:
+		if _eaten[k]:
+			continue
+		if pos.distance_to(_persimmon_top(k) + Vector2(0, 26.0)) <= 34.0:
+			_eaten[k] = true
+			return true
+	return false
+
+
+func restore_persimmons() -> void:
+	_eaten = [false, false, false, false]
+
+
 func _draw_persimmons() -> void:
 	var a := Vector2(size.x * 0.02, size.y * 0.045)
 	var b := Vector2(size.x * 0.36, size.y * 0.075)
 	draw_line(a, b, Color("5A3A1E"), 5.0)
 	for k in 4:
-		var top := a.lerp(b, 0.3 + 0.2 * float(k))
+		if _eaten[k]:
+			continue
+		var top := _persimmon_top(k)
 		var c := top + Vector2(0, 26.0)
 		draw_line(top, c, Color("5A3A1E"), 2.0)
 		draw_circle(c, 14.0, Color("E8731A"))

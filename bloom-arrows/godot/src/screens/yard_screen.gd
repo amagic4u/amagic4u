@@ -56,6 +56,7 @@ var _toast_t := 0.0
 var _t := 0.0
 var _redraw := 0.0
 var _view_mode := false
+var _v_pos := Vector2.ZERO
 var _chrome: Array[Control] = []        # everything the full view hides
 var _ambience: YardAmbience
 var _view_input: Control
@@ -627,6 +628,7 @@ func enter_view(now: Dictionary = {}) -> void:
 	_vclock = 0.0
 	_v_down = false
 	_v_long = false
+	_ambience.restore_persimmons()
 	_v_last_tap = -10.0
 	_v_close_t = 0.0
 	_view_close.visible = false
@@ -697,7 +699,8 @@ func toggle_night() -> void:
 	_view_say(Loc.t("밤") if _view_phase == YardSky.Phase.NIGHT else Loc.t("낮"))
 
 
-func view_press() -> void:
+func view_press(pos: Vector2 = Vector2(-1e6, -1e6)) -> void:
+	_v_pos = pos
 	_v_down = true
 	_v_down_t = _vclock
 	_v_long = false
@@ -707,6 +710,8 @@ func view_release() -> void:
 	_v_down = false
 	if _v_long:
 		_v_long = false
+		return
+	if _ambience.tap_persimmon(_v_pos):   # a persimmon was touched away: that was not a tap on the scene
 		return
 	if _vclock - _v_last_tap <= DOUBLE_TAP:
 		toggle_night()
@@ -747,7 +752,7 @@ class _ViewInput:
 			return
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
-				screen.view_press()
+				screen.view_press(event.position)
 			else:
 				screen.view_release()
 
@@ -939,7 +944,7 @@ class _Field:
 			draw_string(UIKit.font(), Vector2(0, size.y - 26.0), Loc.t("여기에 놓으면 보관함으로"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 32, Color("FFF8E6"))
 		if not frame.is_empty():
 			_draw_frame(frame[0], frame[1], frame[2], frame[3])
-		if l.is_empty():
+		if l.is_empty() and not screen._view_mode:
 			var f := UIKit.font()
 			draw_string(f, Vector2(0, size.y * 0.5), Loc.t("아래에서 아이템을 골라 놓아 보세요"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, Color("FFF8E6"))
 

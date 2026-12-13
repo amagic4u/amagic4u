@@ -576,3 +576,19 @@ func test_stars_only_in_the_open_sky_and_fireflies_stay_low() -> void:
 			moved += 1
 	check(moved >= a.n_glow / 2, "fireflies drift around")
 	a.queue_free()
+
+
+func test_touching_a_persimmon_takes_it_away_until_the_view_reopens() -> void:
+	var a := YardAmbience.new()
+	a.setup(Vector2(720, 1280))
+	a.season = YardSky.Season.WINTER
+	var spot: Vector2 = a._persimmon_top(1) + Vector2(0, 26.0)
+	check(a.tap_persimmon(spot), "touching a persimmon takes it")
+	check(not a.tap_persimmon(spot), "it is gone: a second touch hits nothing")
+	check(not a.tap_persimmon(Vector2(400, 700)), "touching the scenery elsewhere takes nothing")
+	a.restore_persimmons()
+	check(a.tap_persimmon(spot), "they hang again after the view reopens")
+	a.season = YardSky.Season.SPRING
+	a.restore_persimmons()
+	check(not a.tap_persimmon(spot), "no persimmons outside winter")
+	a.free()

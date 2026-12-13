@@ -68,6 +68,13 @@ func setup(p_board: Board, p_origin: Vector2, available_width: float) -> void:
 	pad = 14.0
 	cell = clampf(floorf((available_width - pad * 2.0) / board.width), MIN_CELL, 124.0)
 	cell_h = floorf(cell * CELL_H_RATIO)
+	if _back == null:
+		_back = _Back.new()
+		_back.view = self
+		_back.show_behind_parent = true
+		add_child(_back)
+	_back.queue_redraw()
+	_bake.clear()
 	queue_redraw()
 
 
@@ -117,9 +124,27 @@ func set_path(p: Array[Vector2i]) -> void:
 	queue_redraw()
 
 
-func _draw() -> void:
-	if board == null:
-		return
+## The board frame, panel and wells never change while a stage is played: they live in their own canvas item that is
+## recorded once (setup), so the per-frame tile redraw does not re-record ~100 static shapes.
+class _Back extends Node2D:
+	var view: BoardView
+
+	func _draw() -> void:
+		if view != null and view.board != null:
+			view._draw_back()
+
+
+var _back: _Back
+var _drawing_back := false
+
+
+## Canvas item the static frame helpers draw on: the back layer while it is being recorded, otherwise the view itself.
+func _ci() -> CanvasItem:
+	return _back if _drawing_back and _back != null else self
+
+
+func _draw_back() -> void:
+	_drawing_back = true
 	var ps := panel_size()
 	_rounded(Rect2(origin + Vector2(-8, 6), ps + Vector2(16, 16)), 32.0, Color(0, 0, 0, 0.25))
 	_draw_wood_frame(ps)
@@ -130,6 +155,12 @@ func _draw() -> void:
 			var c := cell_center(Vector2i(x, y))
 			var g := cell * GAP_K
 			_rounded(Rect2(c - Vector2(cell - g, cell_h - g) * 0.5 + Vector2(3, 3), Vector2(cell - g, cell_h - g) - Vector2(6, 6)), cell * 0.26, Palette.PANEL_WELL)
+	_drawing_back = false
+
+
+func _draw() -> void:
+	if board == null:
+		return
 	var on_path := {}
 	for p in path:
 		on_path[p] = true
@@ -150,8 +181,13 @@ func _draw() -> void:
 				else:
 					scale = 0.92
 					alpha = 0.86
-			TileArt.y_stretch = (cell_h - cell * GAP_K) / (cell * (1.0 - GAP_K))
-			TileArt.draw_tile(self, cell_center(p), cell * (1.0 - GAP_K), t, {"scale": scale, "alpha": alpha, "selected": on_path.has(p)})
+			TileArt.y_stretch = _y_stretch()
+			var tex: Texture2D = null if on_path.has(p) else _baked(t)
+			if tex != null:   # one textured quad instead of ~15 primitives
+				var side := _bake_side() * scale
+				draw_texture_rect(tex, Rect2(cell_center(p) - Vector2(side, side) * 0.5, Vector2(side, side)), false, Color(1, 1, 1, alpha))
+			else:
+				TileArt.draw_tile(self, cell_center(p), cell * (1.0 - GAP_K), t, {"scale": scale, "alpha": alpha, "selected": on_path.has(p)})
 	for g in _ghosts:
 		var k: float = maxf(0.0, g["t"]) / GHOST_TIME
 		TileArt.draw_tile(self, g["pos"], cell * (1.0 - GAP_K), g["tile"], {"scale": 1.0 + 0.25 * k, "alpha": 1.0 - k, "shadow": false})
@@ -252,7 +288,7 @@ func _rounded(r: Rect2, radius: float, col: Color) -> void:
 	sb.bg_color = col
 	sb.set_corner_radius_all(int(radius))
 	sb.anti_aliasing = true
-	draw_style_box(sb, r)
+	_ci().draw_style_box(sb, r)
 
 
 func _leaf_at(pos: Vector2, angle: float, len: float, col: Color) -> void:
@@ -267,7 +303,7 @@ func _leaf_at(pos: Vector2, angle: float, len: float, col: Color) -> void:
 	var out := PackedVector2Array()
 	for p in pts:
 		out.append(xf * p)
-	draw_colored_polygon(out, col)
+	_ci().draw_colored_polygon(out, col)
 
 
 ## Vines, leaves and little blossoms around the board, so it reads as a garden bed.
@@ -288,8 +324,8 @@ func _draw_frame(ps: Vector2) -> void:
 	for p in [origin + Vector2(22, 4), origin + Vector2(ps.x - 22, 4), origin + Vector2(ps.x * 0.5, -2)]:
 		for i in 5:
 			var a := TAU * i / 5.0
-			draw_circle(p + Vector2(cos(a), sin(a)) * 9.0, 7.0, Palette.ACCENT)
-		draw_circle(p, 5.0, Color("FFD35A"))
+			_ci().draw_circle(p + Vector2(cos(a), sin(a)) * 9.0, 7.0, Palette.ACCENT)
+		_ci().draw_circle(p, 5.0, Color("FFD35A"))
 
 
 ## Dry-stone border like the concept art: alternating light/dark blocks with seams.
@@ -334,18 +370,74 @@ func _draw_wood_frame(ps: Vector2) -> void:
 	var n_h := maxi(2, int(round(outer.size.x / 110.0)))
 	for i in n_h:
 		var x := outer.position.x + 40.0 + (outer.size.x - 80.0) * (i + 0.5) / n_h
-		draw_line(Vector2(x - 22, outer.position.y + ty * 0.62), Vector2(x + 22, outer.position.y + ty * 0.62), gc, 2.0, true)
-		draw_line(Vector2(x - 14, outer.end.y - ty * 0.45), Vector2(x + 14, outer.end.y - ty * 0.45), gc, 2.0, true)
+		_ci().draw_line(Vector2(x - 22, outer.position.y + ty * 0.62), Vector2(x + 22, outer.position.y + ty * 0.62), gc, 2.0, true)
+		_ci().draw_line(Vector2(x - 14, outer.end.y - ty * 0.45), Vector2(x + 14, outer.end.y - ty * 0.45), gc, 2.0, true)
 	var n_v := maxi(2, int(round(outer.size.y / 110.0)))
 	for j in n_v:
 		var y := outer.position.y + 40.0 + (outer.size.y - 80.0) * (j + 0.5) / n_v
-		draw_line(Vector2(outer.position.x + tx * 0.62, y - 16), Vector2(outer.position.x + tx * 0.62, y + 16), gc, 2.0, true)
-		draw_line(Vector2(outer.end.x - tx * 0.5, y - 16), Vector2(outer.end.x - tx * 0.5, y + 16), gc, 2.0, true)
+		_ci().draw_line(Vector2(outer.position.x + tx * 0.62, y - 16), Vector2(outer.position.x + tx * 0.62, y + 16), gc, 2.0, true)
+		_ci().draw_line(Vector2(outer.end.x - tx * 0.5, y - 16), Vector2(outer.end.x - tx * 0.5, y + 16), gc, 2.0, true)
 	# inner lip so the frame reads as raised above the board
 	_rounded(Rect2(origin - Vector2(3, 3), ps + Vector2(6, 6)), 24.0, Color(HONEY_OUTLINE, 0.9))
 	# corner rosettes
 	for p in [outer.position + Vector2(20, ty * 0.55), outer.position + Vector2(outer.size.x - 20, ty * 0.55), outer.position + Vector2(20, outer.size.y - ty * 0.55), outer.end - Vector2(20, ty * 0.55)]:
-		draw_circle(p, 17.0, HONEY_OUTLINE)
-		draw_circle(p, 14.5, HONEY_LIGHT)
-		draw_circle(p + Vector2(1, 1.5), 8.0, HONEY_DARK)
-		draw_circle(p + Vector2(-1, -1), 3.0, Color("FFF3D6"))
+		_ci().draw_circle(p, 17.0, HONEY_OUTLINE)
+		_ci().draw_circle(p, 14.5, HONEY_LIGHT)
+		_ci().draw_circle(p + Vector2(1, 1.5), 8.0, HONEY_DARK)
+		_ci().draw_circle(p + Vector2(-1, -1), 3.0, Color("FFF3D6"))
+
+
+# --- Baked tiles -------------------------------------------------------------------------------------------------
+# Each distinct tile look (type, colour, obstacle, depth setting) is drawn once into a small SubViewport and then reused
+# as a single textured quad. The tile art code stays the only source of the look; this only caches its result.
+
+const BAKE_SS := 2.0        # supersampling: sharp up to a 2x denser screen
+const BAKE_PAD := 1.3       # texture side = tile width x this (room for the shadow and the lift)
+var _bake: Dictionary = {}  # key -> {"vp": SubViewport, "ready_ms": int}
+
+
+func _y_stretch() -> float:
+	return (cell_h - cell * GAP_K) / (cell * (1.0 - GAP_K))
+
+
+func _bake_side() -> float:
+	return cell * (1.0 - GAP_K) * BAKE_PAD
+
+
+class _BakeNode extends Node2D:
+	var tile: Tile
+	var cell_px := 100.0
+	var stretch := 1.0
+	var side := 100.0
+
+	func _draw() -> void:
+		var old := TileArt.y_stretch
+		TileArt.y_stretch = stretch
+		TileArt.draw_tile(self, Vector2(side, side) * 0.5, cell_px, tile, {})
+		TileArt.y_stretch = old
+
+
+## The baked texture for this tile look, or null while it is still being rendered (or when it cannot be baked).
+func _baked(t: Tile) -> Texture2D:
+	if not is_inside_tree() or t.type == Tile.Type.EMPTY:
+		return null
+	var key := "%d_%d_%d_%d_%d_%d_%d" % [t.type, t.color_id, t.obstacle, t.durability, t.portal_pair, TileArt.depth, int(cell_h)]
+	if _bake.has(key):
+		var e: Dictionary = _bake[key]
+		return e["vp"].get_texture() if Time.get_ticks_msec() >= int(e["ready_ms"]) else null
+	var px := int(ceil(_bake_side() * BAKE_SS))
+	var vp := SubViewport.new()
+	vp.size = Vector2i(px, px)
+	vp.transparent_bg = true
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var n := _BakeNode.new()
+	n.tile = t.clone()
+	n.cell_px = cell * (1.0 - GAP_K) * BAKE_SS
+	n.stretch = _y_stretch()
+	n.side = float(px)
+	vp.add_child(n)
+	add_child(vp)
+	_bake[key] = {"vp": vp, "ready_ms": Time.get_ticks_msec() + 120}
+	get_tree().create_timer(0.16).timeout.connect(queue_redraw)
+	return null

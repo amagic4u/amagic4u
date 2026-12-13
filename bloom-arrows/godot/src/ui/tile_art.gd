@@ -445,7 +445,7 @@ static func _draw_obstacle(ci: CanvasItem, t: Tile, alpha: float) -> void:
 			ci.draw_colored_polygon(_ribbon(PackedVector2Array([Vector2(-0.3, -0.12), Vector2(-0.12, -0.22), Vector2(0.02, -0.34)]), 0.026), Color(1, 1, 1, 0.7 * alpha))
 		var rim := _rounded_rect(0.46, 0.46, 0.17)
 		rim.append(rim[0])
-		ci.draw_colored_polygon(_ribbon(rim, 0.034), Color(0.45, 0.78, 0.95, 0.95 * alpha))
+		ci.draw_polyline(rim, Color(0.45, 0.78, 0.95, 0.95 * alpha), 0.034, false)   # a closed loop cannot be a ribbon polygon (it self-overlaps)
 	elif t.obstacle == Tile.Obstacle.THORN:
 		_draw_thorn_vine(ci, alpha)
 

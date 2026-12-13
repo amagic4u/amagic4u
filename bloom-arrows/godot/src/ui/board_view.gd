@@ -119,7 +119,7 @@ func _draw() -> void:
 	var ps := panel_size()
 	_rounded(Rect2(origin + Vector2(-8, 6), ps + Vector2(16, 16)), 32.0, Color(0, 0, 0, 0.25))
 	_draw_wood_frame(ps)
-	_rounded(Rect2(origin, ps), 22.0, Color("7A5A3C") if ArtLib.has("tile_c0") else Palette.SOIL)
+	_rounded(Rect2(origin, ps), 22.0, Color("9A7448") if ArtLib.has("tile_c0") else Palette.SOIL)
 	_draw_frame(ps)
 	for y in board.height:
 		for x in board.width:
@@ -144,7 +144,7 @@ func _draw() -> void:
 					scale = 1.0 if reduced else 1.0 + 0.035 * sin(_clock * 7.0)
 				else:
 					scale = 0.92
-					alpha = 0.7
+					alpha = 0.78
 			TileArt.draw_tile(self, cell_center(p), cell * 0.94, t, {"scale": scale, "alpha": alpha, "selected": on_path.has(p)})
 	for g in _ghosts:
 		var k: float = maxf(0.0, g["t"]) / GHOST_TIME

@@ -6,7 +6,9 @@ extends RefCounted
 static var _cache: Dictionary = {}
 ## 3D look strength chosen in the settings: 0 soft, 1 normal (default), 2 strong.
 static var depth: int = 1
-const DEPTH_SIZE := [0.92, 1.0, 1.08]        # icon size factor
+const ICON_HALF := 0.31                       # half icon size in tile units (padding inside the frame)
+const ICON_HALF_SPECIAL := 0.33
+const DEPTH_SIZE := [0.96, 1.0, 1.04]        # icon size factor
 const DEPTH_SHADOW := [0.0, 0.6, 1.0]        # silhouette drop shadow strength
 const DEPTH_BEVEL := [0.0, 0.55, 1.0]        # tile edge bevel strength
 const DEPTH_BEVEL_W := [0.0, 0.03, 0.05]     # bevel line width (tile units)
@@ -140,7 +142,7 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 	# The painted body already has its own wooden frame and shading: no code bevel on top (it only muddied it).
 	var sp := _special_icon(t)
 	if sp != null:
-		_draw_icon(ci, sp, 0.43, alpha)
+		_draw_icon(ci, sp, ICON_HALF_SPECIAL, alpha)
 	if t.type == Tile.Type.ARROW:
 		_draw_item(ci, c, s, t.color_id, Palette.tile_color(t.color_id), alpha)
 	elif t.type == Tile.Type.PORTAL:   # portal: the pair is told apart by a small tinted dot
@@ -218,15 +220,15 @@ static func _draw_icon(ci: CanvasItem, icon: Texture2D, half: float, alpha: floa
 	half *= DEPTH_SIZE[d]
 	var r := Rect2(-half, -half - 0.035 * sh - 0.02 * (1.0 - sh), half * 2.0, half * 2.0)
 	if sh <= 0.0:   # soft: only a faint contact shadow
-		ci.draw_colored_polygon(_ellipse(half * 0.7, 0.07, 0.0, Vector2(0.0, 0.33)), Color(0.2, 0.1, 0.05, 0.2 * alpha))
+		ci.draw_colored_polygon(_ellipse(half * 0.7, 0.07, 0.0, Vector2(0.0, 0.33)), Color(0.2, 0.1, 0.05, 0.12 * alpha))
 	else:
 		# recess under the icon: the item looks lifted off the tile surface
-		ci.draw_colored_polygon(_ellipse(half * 0.86, 0.11, 0.0, Vector2(0.02, 0.33)), Color(0.12, 0.06, 0.02, 0.26 * sh * alpha))
-		ci.draw_colored_polygon(_ellipse(half * 0.62, 0.06, 0.0, Vector2(0.02, 0.34)), Color(0.12, 0.06, 0.02, 0.3 * sh * alpha))
+		ci.draw_colored_polygon(_ellipse(half * 0.86, 0.11, 0.0, Vector2(0.02, 0.33)), Color(0.12, 0.06, 0.02, 0.14 * sh * alpha))
+		ci.draw_colored_polygon(_ellipse(half * 0.62, 0.06, 0.0, Vector2(0.02, 0.34)), Color(0.12, 0.06, 0.02, 0.16 * sh * alpha))
 		# soft silhouette shadow: three offset copies fake a blur
 		for i in 3:
 			var o := Vector2(0.02, 0.04) * (1.0 + 0.7 * i)
-			ci.draw_texture_rect(icon, Rect2(r.position + o, r.size), false, Color(0.14, 0.07, 0.02, (0.22 - 0.05 * i) * sh * alpha))
+			ci.draw_texture_rect(icon, Rect2(r.position + o, r.size), false, Color(0.14, 0.07, 0.02, (0.14 - 0.03 * i) * sh * alpha))
 	ci.draw_texture_rect(icon, r, false, Color(1, 1, 1, alpha))
 
 
@@ -266,7 +268,7 @@ static func _draw_item(ci: CanvasItem, center: Vector2, s: float, color_id: int,
 	ci.draw_set_transform(center + Vector2(0.0, 0.02) * s, 0.0, Vector2(s, s) * 1.0)
 	var icon := ArtLib.tex("tile_item_%d" % posmod(color_id, 5))
 	if icon != null:   # 3D-render icon; the code-drawn shapes below are the fallback
-		_draw_icon(ci, icon, 0.41, alpha)
+		_draw_icon(ci, icon, ICON_HALF, alpha)
 		return
 	match posmod(color_id, 5):
 		0:   # seed: plump round seed with a highlight (no point, so it never looks like the leaf)

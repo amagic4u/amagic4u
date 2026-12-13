@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Brightens the cream body of tile_blank.png (frame saturation up, cream pushed toward a clean warm white).
+
+Always starts from art/source/tile_blank_orig.png so re-running never compounds. Alpha untouched.
+Usage: python3 godot/tools/brighten_tile.py
+"""
+import colorsys
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "art" / "source" / "tile_blank_orig.png"
+DST = ROOT / "godot" / "assets" / "art" / "tile_blank.png"
+CREAM = (255, 247, 226)
+
+
+def main() -> None:
+    im = Image.open(SRC).convert("RGBA")
+    w, h = im.size
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            hh, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if s < 0.30 and v > 0.78:   # cream face
+                # flatten the top-to-bottom darkening and pull toward the clean cream
+                t = 0.80
+                r, g, b = (round(c * (1 - t) + k * t) for c, k in zip((r, g, b), CREAM))
+                px[x, y] = (min(255, r), min(255, g), min(255, b), a)
+            else:                         # wooden frame: a bit more saturated and lighter
+                s = min(1.0, s * 1.10)
+                v = min(1.0, v * 1.06)
+                r2, g2, b2 = colorsys.hsv_to_rgb(hh, s, v)
+                px[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
+    im.save(DST)
+    print("saved", DST, im.size)
+
+
+if __name__ == "__main__":
+    main()

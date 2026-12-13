@@ -31,4 +31,29 @@ func test_fixed_stages_untouched_and_target_grows_capped() -> void:
 	var t := EndlessLevels.template_for(1000)
 	var base: int = LevelLoader.load_stage(t)["level"].objective.target_count
 	var got: int = LevelLoader.load_stage(1000)["level"].objective.target_count
-	check(got <= int(ceil(base * 1.25)) + 1 and got >= base, "target grows at most 25 percent")
+	check(got <= int(ceil(base * 1.5)) + 1 and got >= base, "target grows at most 50 percent")
+
+
+func test_chapters_waves_and_moves() -> void:
+	check(EndlessLevels.is_chapter_start(101) and EndlessLevels.is_chapter_start(111) and not EndlessLevels.is_chapter_start(102), "chapters start every 10")
+	check(EndlessLevels.chapter(101) == 1 and EndlessLevels.chapter(111) == 2, "chapter numbers")
+	check(EndlessLevels.pressure(101) == 0.0 and EndlessLevels.pressure(108) == 1.0, "ramp 0..1 inside a chapter")
+	check(EndlessLevels.pressure(109) == 0.0 and EndlessLevels.pressure(110) == 0.0, "last two stages of a chapter are breathers")
+	check(not EndlessLevels.is_chapter_start(20000) and EndlessLevels.moves_for(20000, 20) == 20, "daily/weekly boards keep the legacy curve")
+	var prev_ok := true
+	for st in range(101, 401):
+		var res := LevelLoader.load_stage(st)
+		if not res["ok"] or not Availability.has_any_valid_path(res["level"].build_board()) or res["level"].moves < EndlessLevels.MIN_MOVES:
+			prev_ok = false
+			break
+	check(prev_ok, "stages 101-400 load, have a path and keep at least MIN_MOVES")
+	check(EndlessLevels.moves_for(300, 20) <= 20 and EndlessLevels.moves_for(300, 20) >= 18, "hard stages lose at most 2 moves")
+	check(EndlessLevels.moves_for(109, 20) == 20, "breather keeps all moves")
+
+
+func test_milestone_rewards() -> void:
+	check(EndlessLevels.is_milestone(125) and EndlessLevels.is_milestone(150) and not EndlessLevels.is_milestone(100) and not EndlessLevels.is_milestone(126), "milestones every 25 after 100")
+	var a := StageRewards.for_clear(125, 0, true)
+	var b := StageRewards.for_clear(126, 0, true)
+	check(a["coins"] >= b["coins"] + 150 and a["seeds"] == b["seeds"] + 1, "milestone pays extra on first clear")
+	check(StageRewards.for_clear(125, 0, false)["coins"] < a["coins"], "replays do not repeat the bonus")

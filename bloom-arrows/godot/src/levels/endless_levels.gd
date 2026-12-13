@@ -7,13 +7,62 @@ extends RefCounted
 const LAST_FIXED := 100
 const FIRST_TEMPLATE := 41           # templates: fixed stages 41-99 (no intro cards)
 const LAST_TEMPLATE := 99
-const MAX_BONUS := 0.25              # objective target grows at most +25% [추정]
-const BONUS_PER_STAGE := 0.0025      # reaches the cap after 100 extra stages [추정]
+const MAX_BONUS := 0.25              # legacy cap, still used by the daily board / weekly challenge (stage >= PROGRESS_LIMIT)
+const BONUS_PER_STAGE := 0.0025
 const SHUFFLE_TRIES := 60
+const PROGRESS_LIMIT := 5000         # below: the endless progression; above: daily / weekly boards keep the gentle legacy curve
+const CYCLE := 10                    # a chapter = 10 stages: 8 climbing stages, then 2 easier ones [추정]
+const REST := 2
+const PROG_MAX_BONUS := 0.5          # objective target grows at most +50% in progression [추정]
+const PROG_BONUS_PER_STAGE := 0.003
+const MIN_MOVES := 8
+const TIER_EVERY := 60               # every 60 stages the hardest stages of a chapter lose one more move (max 2)
 
 
 static func is_endless(stage: int) -> bool:
 	return stage > LAST_FIXED
+
+
+## Chapters: every CYCLE stages after the fixed set. Position 0 starts a chapter.
+static func cycle_pos(stage: int) -> int:
+	return posmod(stage - LAST_FIXED - 1, CYCLE)
+
+
+static func chapter(stage: int) -> int:
+	return (stage - LAST_FIXED - 1) / CYCLE + 1
+
+
+static func is_chapter_start(stage: int) -> bool:
+	return is_endless(stage) and stage < PROGRESS_LIMIT and cycle_pos(stage) == 0
+
+
+## Every 25th endless stage pays a milestone bonus (see StageRewards).
+static func is_milestone(stage: int) -> bool:
+	return is_endless(stage) and stage < PROGRESS_LIMIT and stage % 25 == 0
+
+
+## 0..1: how hard this stage is inside its chapter (the last REST stages of a chapter are 0 = a breather).
+static func pressure(stage: int) -> float:
+	var p := cycle_pos(stage)
+	if p >= CYCLE - REST:
+		return 0.0
+	return float(p) / float(CYCLE - REST - 1)
+
+
+## Objective growth factor and move count for a progression stage; daily / weekly boards use the legacy gentle curve.
+static func growth(stage: int) -> float:
+	if stage >= PROGRESS_LIMIT:
+		return 1.0 + minf(MAX_BONUS, float(stage - LAST_FIXED) * BONUS_PER_STAGE)
+	var base := minf(PROG_MAX_BONUS, float(stage - LAST_FIXED) * PROG_BONUS_PER_STAGE)
+	return 1.0 + base * (0.5 + 0.5 * pressure(stage))
+
+
+static func moves_for(stage: int, base_moves: int) -> int:
+	if stage >= PROGRESS_LIMIT:
+		return base_moves
+	var tier := mini(2, (stage - LAST_FIXED) / TIER_EVERY)
+	var cut := int(round(float(tier) * pressure(stage)))
+	return maxi(MIN_MOVES, base_moves - cut) if base_moves > MIN_MOVES else base_moves
 
 
 ## Template stage for `stage`: same "every 5th" class, picked by a stage seed.
@@ -59,16 +108,16 @@ static func make(stage: int) -> Dictionary:
 
 
 static func _dict(stage: int, src: LevelDef, tiles: Array, rng: RandomNumberGenerator) -> Dictionary:
-	var grow := 1.0 + minf(MAX_BONUS, float(stage - LAST_FIXED) * BONUS_PER_STAGE)
+	var grow := growth(stage)
 	var count := int(round(float(src.objective.target_count) * grow))
-	var d := {"stage_id": stage, "width": src.width, "height": src.height, "moves": src.moves, "colors": src.colors,
+	var d := {"stage_id": stage, "width": src.width, "height": src.height, "moves": moves_for(stage, src.moves), "colors": src.colors,
 		"intro": "", "tiles": tiles,
 		"spawn": {"bomb": src.spawn.bomb_permille, "rainbow": src.spawn.rainbow_permille, "color_change": src.spawn.color_change_permille},
 		"objective": {"type": "collect_color" if src.objective.type == PuzzleSession.ObjectiveType.COLLECT_COLOR else "score",
 			"color": rng.randi_range(0, src.colors - 1), "count": count},
 		"mission": {"shape": ["line", "l", "square"][stage % 3], "count": 2},
 		"meta": {"endless": true, "template": src.stage_id}}
-	var secs := TimeLimit.seconds_for(stage, src.moves)
+	var secs := TimeLimit.seconds_for(stage, moves_for(stage, src.moves))
 	if secs > 0:
 		d["time_limit"] = secs
 	return d

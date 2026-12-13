@@ -40,7 +40,20 @@ const STAGE_LINES := {
 }
 
 
+## Lines for the first stage of each endless chapter (cycled).
+const CHAPTER_LINES := [
+	"새 장이 열렸어요. 정원은 끝없이 자라요!",
+	"바람이 바뀌었어요. 새 꽃을 기다려요.",
+	"햇살이 좋아요. 오늘도 꽃길을 이어요!",
+	"정원이 더 넓어졌어요. 같이 가꿔요.",
+	"꽃씨가 또 도착했어요. 힘내요!",
+	"끝없는 꽃길, 다음 장으로 가요.",
+]
+
+
 static func line_for(stage_id: int) -> String:
+	if EndlessLevels.is_chapter_start(stage_id):
+		return Loc.t(str(CHAPTER_LINES[(EndlessLevels.chapter(stage_id) - 1) % CHAPTER_LINES.size()]))
 	return Loc.t(str(STAGE_LINES.get(stage_id, "")))
 
 

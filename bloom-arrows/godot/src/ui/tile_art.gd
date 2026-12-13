@@ -7,6 +7,10 @@ static var _cache: Dictionary = {}
 ## 3D look strength chosen in the settings: 0 soft, 1 normal (default), 2 strong.
 static var depth: int = 1
 static var y_stretch := 1.0   # board cells are slightly taller than wide; only the body stretches, icons stay round
+const FRAME_HONEY := Color("EE9C45")
+const FRAME_SIDE := Color("B9742F")
+const FRAME_INNER := Color("8A5226")
+const FRAME_EXTRA := 0.045                    # extra frame band width in tile units
 const ICON_HALF := 0.31                       # half icon size in tile units (padding inside the frame)
 const ICON_HALF_SPECIAL := 0.33
 const DEPTH_SIZE := [0.96, 1.0, 1.04]        # icon size factor
@@ -139,7 +143,17 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 		ci.draw_colored_polygon(_poly("tile"), Color(0, 0, 0, 0.28 * alpha))
 	var c := center + Vector2(0, -cell * 0.02 * sc)
 	ci.draw_set_transform(c, 0.0, Vector2(s, s))
+	# Block thickness: a darker honey slab peeking out under the tile (the side of the wooden block)
+	var slab := _rounded_rect(0.47, 0.47 * y_stretch, 0.13, Vector2(0.0, 0.05))
+	ci.draw_colored_polygon(slab, _a(FRAME_SIDE, alpha))
+	ci.draw_polyline(_closed(slab), _a(FRAME_INNER, alpha * 0.9), 0.014, true)
 	ci.draw_texture_rect(art, Rect2(-0.49, -0.49 * y_stretch, 0.98, 0.98 * y_stretch), false, Color(1, 1, 1, alpha))
+	# Thicker tile frame: an extra honey band over the inner edge of the painted frame, with a thin dark inner line
+	var ys := y_stretch
+	ci.draw_polyline(_closed(_rounded_rect(0.37, 0.37 * ys, 0.10)), _a(FRAME_HONEY, alpha), FRAME_EXTRA, true)
+	var hl := _rounded_rect(0.385, 0.385 * ys, 0.11)
+	ci.draw_polyline(hl.slice(18, 29), _a(Color(1, 0.9, 0.62), alpha * 0.8), 0.016, true)   # lit upper-left rim
+	ci.draw_polyline(_closed(_rounded_rect(0.343, 0.343 * ys, 0.085)), _a(FRAME_INNER, alpha * 0.7), 0.012, true)
 	# The painted body already has its own wooden frame and shading: no code bevel on top (it only muddied it).
 	var sp := _special_icon(t)
 	if sp != null:

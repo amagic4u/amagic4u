@@ -84,7 +84,9 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 	var s := cell * sc
 	var art: Texture2D = null
 	if t.type == Tile.Type.ARROW:
-		art = ArtLib.tex("tile_c%d" % posmod(t.color_id, 5))
+		art = ArtLib.tex("tile_blank")   # cream body for every garden item; the icon carries the kind
+		if art == null:
+			art = ArtLib.tex("tile_c%d" % posmod(t.color_id, 5))
 	elif t.type == Tile.Type.PORTAL:
 		art = ArtLib.tex("tile_portal")
 	elif t.type == Tile.Type.BOMB:

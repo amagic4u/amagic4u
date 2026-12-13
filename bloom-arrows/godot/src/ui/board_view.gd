@@ -149,7 +149,7 @@ func _draw() -> void:
 					scale = 1.0 if reduced else 1.0 + 0.035 * sin(_clock * 7.0)
 				else:
 					scale = 0.92
-					alpha = 0.78
+					alpha = 0.86
 			TileArt.y_stretch = (cell_h - cell * GAP_K) / (cell * (1.0 - GAP_K))
 			TileArt.draw_tile(self, cell_center(p), cell * (1.0 - GAP_K), t, {"scale": scale, "alpha": alpha, "selected": on_path.has(p)})
 	for g in _ghosts:

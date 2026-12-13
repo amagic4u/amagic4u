@@ -253,7 +253,7 @@ func _build_ui() -> void:
 	mascot.react(Mascot.Mood.HAPPY, Loc.t("이어 볼까요?"), 2.4)
 	if session.mission_shape != Shapes.Kind.NONE:
 		_mission_chip = MissionChip.new()
-		_mission_chip.position = Vector2(452, 1132 + _by)
+		_mission_chip.position = Vector2(430, 1132 + _by)
 		_mission_chip.z_index = 4
 		add_child(_mission_chip)
 		_mission_chip.setup(session.mission_shape, session.mission_target)
@@ -272,7 +272,7 @@ func _build_ui() -> void:
 				if st == "pressed":
 					sb.modulate_color = Color(0.86, 0.86, 0.86)
 				_hint_btn.add_theme_stylebox_override(st, sb)
-		_hint_btn.position = Vector2(318, 1130 + _by)
+		_hint_btn.position = Vector2(298, 1130 + _by)
 		_hint_btn.z_index = 4
 		_hint_btn.pressed.connect(_on_hint)
 		add_child(_hint_btn)

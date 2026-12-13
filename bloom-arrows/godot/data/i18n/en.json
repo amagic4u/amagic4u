@@ -477,5 +477,7 @@
 	"달빛 정원은 언제나 밤이에요": "The moonlit garden is always night",
 	"언어: %s": "Language: %s",
 	"코인 +%d": "Coins +%d",
-	"씨앗 +%d": "Seeds +%d"
+	"씨앗 +%d": "Seeds +%d",
+	"길게 이어 보세요": "Try long paths",
+	"길게 이을수록 점수가 커져요.\n5칸 이상이면 블룸!\n연달아 이으면 콤보가 쌓여요.": "Longer paths score more.\n5 or more tiles make a bloom!\nChain paths to build a combo."
 }

@@ -127,6 +127,9 @@ func _start_tutorial() -> void:
 	if level.time_limit > 0 and not meta.has_seen("time"):
 		_show_tip("time")
 		return
+	if level.stage_id >= 4 and not meta.has_seen("combo"):   # first minutes: long paths and combos pay more
+		_show_tip("combo")
+		return
 	var line := Story.line_for(level.stage_id)
 	if line != "" and not meta.has_seen(Story.seen_key(level.stage_id)):
 		mascot.react(Mascot.Mood.HAPPY, line, 4.5)

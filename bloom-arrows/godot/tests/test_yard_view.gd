@@ -442,12 +442,45 @@ func test_shooting_star_stays_high_in_the_sky() -> void:
 	for k in 3000:
 		a.step(0.05)
 		if a._met_t >= 0.0:
-			var head: Vector2 = a._met_from + Vector2(-0.96, 0.28).normalized() * 720.0 * 0.4 * (a._met_t / YardAmbience.METEOR_SECS)
+			var head: Vector2 = a._met_from.lerp(a._met_to, a._met_t / YardAmbience.METEOR_SECS)
 			lowest = maxf(lowest, head.y)
 			seen += 1
 	check(seen > 0, "meteors appear")
 	check(lowest < 1280.0 * 0.15, "the meteor never gets near the yard (lowest y %.0f)" % lowest)
 	a.queue_free()
+
+
+func test_shooting_star_stays_in_the_open_sky_of_each_backdrop() -> void:
+	var size := Vector2(720, 1280)
+	for id in ["bg_default", "bg_day", "bg_gold", "bg_spring", "bg_autumn", "bg_winter", "bg_night"]:
+		var r := YardSky.sky_rect(id)
+		var sky_px := Rect2(r.position * size, r.size * size)
+		var avoid := Vector3.ZERO
+		if id == "bg_night":
+			avoid = Vector3(size.x * YardAmbience.PAINTED_MOON.x, size.y * YardAmbience.PAINTED_MOON.y, size.x * YardAmbience.PAINTED_MOON.z)
+		elif YardSky.moon_shown(id):
+			var m := YardSky.moon_pos(id)
+			avoid = Vector3(size.x * m.x, size.y * m.y, size.x * YardAmbience.MOON_R)
+		var tail := size.x * YardAmbience.METEOR_TAIL
+		var made := 0
+		for k in 200:
+			var u1 := float(k % 14) / 13.0
+			var u2 := float(k / 14) / 14.0
+			var p := YardAmbience.meteor_path(sky_px, avoid, u1, u2, tail, size.x * 0.4)
+			if p.is_empty():
+				continue
+			made += 1
+			var tip: Vector2 = p[0] - YardAmbience.METEOR_DIR * tail   # the streak's upper end
+			var inside := sky_px.grow(0.5)
+			check(inside.has_point(tip) and inside.has_point(p[1]), "%s: the whole streak is inside the open sky (%s -> %s)" % [id, tip, p[1]])
+			if avoid.z > 0.0:
+				for t in 11:
+					var q: Vector2 = tip.lerp(p[1], float(t) / 10.0)
+					check(q.distance_to(Vector2(avoid.x, avoid.y)) > avoid.z * 1.2, "%s: the streak keeps clear of the moon" % id)
+		if r.size == Vector2.ZERO:
+			eq(made, 0, "%s: no open sky, no shooting star" % id)
+		else:
+			check(made > 0, "%s: shooting stars have room" % id)
 
 
 func test_drawn_moon_hangs_high_in_the_open_sky() -> void:

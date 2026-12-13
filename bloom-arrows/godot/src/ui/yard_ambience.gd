@@ -16,6 +16,9 @@ class _P:
 
 ## Where the night backdrop paints its moon: x, y (share of the screen) and radius (share of the width).
 const METEOR_SECS := 1.1
+const METEOR_TAIL := 0.07          # streak tail, share of the width
+const METEOR_DIR := Vector2(-0.9602, 0.2801)   # (-0.96, 0.28) normalised
+const MOON_R := 0.034              # drawn moon radius, share of the width
 const PAINTED_MOON := Vector3(0.858, 0.056, 0.074)
 const BUTTERFLY_COLORS := [Color("E69F00"), Color("56B4E9"), Color("F4A6B7"), Color("FFD35A")]
 
@@ -43,6 +46,7 @@ var n_bird := 0
 var _met_t := -1.0              # shooting star progress (-1 = none)
 var _met_wait := 4.0
 var _met_from := Vector2.ZERO
+var _met_to := Vector2.ZERO
 
 
 func setup(p_size: Vector2, seed_value: int = 7) -> void:
@@ -219,8 +223,62 @@ func _step_meteor(dt: float) -> void:
 		return
 	_met_wait -= dt
 	if _met_wait <= 0.0:
+		var path := meteor_path(_sky_px(), _moon_avoid(), _rng.randf(), _rng.randf(), size.x * METEOR_TAIL, size.x * 0.4)
+		if path.is_empty():   # no open sky on this backdrop: stay quiet
+			_met_wait = 8.0
+			return
 		_met_t = 0.0
-		_met_from = Vector2(size.x * (0.4 + _rng.randf() * 0.55), size.y * (0.015 + _rng.randf() * 0.045))   # high in the sky
+		_met_from = path[0]
+		_met_to = path[1]
+
+
+func _sky_px() -> Rect2:
+	return Rect2(sky.position * size, sky.size * size)
+
+
+## The moon (centre and radius in pixels) the shooting star keeps clear of; radius 0 = none.
+func _moon_avoid() -> Vector3:
+	if not moon_on:
+		return Vector3.ZERO
+	if painted_moon:
+		return Vector3(size.x * PAINTED_MOON.x, size.y * PAINTED_MOON.y, size.x * PAINTED_MOON.z)
+	return Vector3(size.x * moon_at.x, size.y * moon_at.y, size.x * MOON_R)
+
+
+## Where a shooting star runs: the head goes from path[0] to path[1], and the whole streak (tail included) stays inside the
+## open sky `sky_px`, away from the moon `avoid` (cx, cy, r), so it never crosses a tree, the arch or the fence. `u1`, `u2`
+## in 0..1 pick the spot. Empty when there is no room for a streak of at least `min_len`.
+static func meteor_path(sky_px: Rect2, avoid: Vector3, u1: float, u2: float, tail: float, max_len: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if sky_px.size.x <= 0.0 or sky_px.size.y <= 0.0:
+		return out
+	var x0 := sky_px.position.x
+	var x1 := sky_px.end.x
+	if avoid.z > 0.0:
+		var left := avoid.x - avoid.z * 1.6
+		var right := avoid.x + avoid.z * 1.6
+		if left > x0 and right < x1:   # the moon is inside the sky patch: use the roomier side
+			if left - x0 >= x1 - right:
+				x1 = left
+			else:
+				x0 = right
+		elif left <= x0 and right > x0 and right < x1:
+			x0 = right
+		elif right >= x1 and left > x0 and left < x1:
+			x1 = left
+	var dir := METEOR_DIR
+	var span := minf(max_len + tail, minf((x1 - x0) * 0.9 / absf(dir.x), sky_px.size.y * 0.9 / dir.y))
+	if span < tail + 40.0:
+		return out
+	var dx := absf(dir.x) * span
+	var dy := dir.y * span
+	# the upper right end of the streak (tail tip) and the lower left end (the head's finish)
+	var tip_x := lerpf(x0 + dx, x1, clampf(u1, 0.0, 1.0)) if x1 - x0 > dx else x1
+	var tip_y := lerpf(sky_px.position.y, sky_px.end.y - dy, clampf(u2, 0.0, 1.0))
+	var tip := Vector2(tip_x, tip_y)
+	out.append(tip + dir * tail)
+	out.append(tip + dir * span)
+	return out
 
 
 func _draw() -> void:
@@ -295,7 +353,7 @@ func _draw_sky() -> void:
 		draw_circle(pm, pr * 1.2 * pulse, Color(0.95, 0.97, 1.0, 0.1))
 		return
 	var m := Vector2(size.x * moon_at.x, size.y * moon_at.y)
-	var mr := size.x * 0.034
+	var mr := size.x * MOON_R
 	draw_circle(m, mr * 2.2, Color(0.95, 0.96, 1.0, 0.07))
 	draw_circle(m, mr * 1.6, Color(0.95, 0.96, 1.0, 0.12))
 	draw_circle(m, mr, Color("F4F1DC"))
@@ -436,13 +494,14 @@ func _draw_snow_cover() -> void:
 
 
 func _draw_meteor() -> void:
-	# a far-away streak: short, shallow and faint, always well above the horizon
-	var dir := Vector2(-0.96, 0.28).normalized()
-	var head := _met_from + dir * size.x * 0.4 * (_met_t / METEOR_SECS)
-	var fade := sin(PI * clampf(_met_t / METEOR_SECS, 0.0, 1.0))
-	var tail := size.x * 0.07
-	for k in 4:
-		var f := float(k) / 4.0
+	# a far-away streak: short, shallow and faint, kept inside the open sky (see meteor_path)
+	var dir := METEOR_DIR
+	var k := _met_t / METEOR_SECS
+	var head := _met_from.lerp(_met_to, k)
+	var fade := sin(PI * clampf(k, 0.0, 1.0))
+	var tail := size.x * METEOR_TAIL   # at the start the tail tip sits at the streak's upper end, still in the sky
+	for k2 in 4:
+		var f := float(k2) / 4.0
 		draw_line(head - dir * tail * f, head - dir * tail * (f + 0.25), Color(1, 1, 0.92, 0.6 * fade * (1.0 - f)), 2.4 - 1.4 * f)
 	draw_circle(head, 2.2, Color(1, 1, 0.95, 0.8 * fade))
 

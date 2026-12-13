@@ -24,6 +24,14 @@ def main() -> None:
             r, g, b, a = px[x, y]
             if a == 0:
                 continue
+            d = min(x, w - 1 - x, y, h - 1 - y)
+            if 4 <= d <= 22:   # wooden frame band: smooth honey gradient instead of the painted wood grain (grain looked dull)
+                k = y / (h - 1)
+                col = [round(t0 + (t1 - t0) * k) for t0, t1 in zip((250, 176, 78), (234, 146, 52))]
+                if min(x, y) < min(w - 1 - x, h - 1 - y):   # lit upper-left half
+                    col = [min(255, c + 10) for c in col]
+                px[x, y] = (col[0], col[1], col[2], a)
+                continue
             hh, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
             if s < 0.30 and v > 0.78:   # cream face
                 # flatten the top-to-bottom darkening and pull toward the clean cream

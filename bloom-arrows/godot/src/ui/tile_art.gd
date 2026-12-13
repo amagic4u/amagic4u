@@ -137,7 +137,7 @@ static func _draw_art_tile(ci: CanvasItem, center: Vector2, cell: float, sc: flo
 	var c := center + Vector2(0, -cell * 0.02 * sc)
 	ci.draw_set_transform(c, 0.0, Vector2(s, s))
 	ci.draw_texture_rect(art, Rect2(-0.49, -0.49, 0.98, 0.98), false, Color(1, 1, 1, alpha))
-	_draw_bevel(ci, alpha)
+	# The painted body already has its own wooden frame and shading: no code bevel on top (it only muddied it).
 	var sp := _special_icon(t)
 	if sp != null:
 		_draw_icon(ci, sp, 0.43, alpha)

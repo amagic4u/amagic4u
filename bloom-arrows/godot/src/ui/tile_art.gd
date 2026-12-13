@@ -447,9 +447,9 @@ static func _draw_obstacle(ci: CanvasItem, t: Tile, alpha: float) -> void:
 		_draw_thorn_vine(ci, alpha)
 
 
-const VINE_DARK := Color(0.1, 0.27, 0.13)
-const VINE_LIGHT := Color(0.36, 0.62, 0.3)
-const THORN_TIP := Color(0.62, 0.2, 0.14)
+const VINE_DARK := Color(0.27, 0.4, 0.2)    # soft moss green, in step with the painted garden (not a hard black-green)
+const VINE_LIGHT := Color(0.55, 0.72, 0.4)
+const THORN_TIP := Color(0.55, 0.32, 0.2)
 
 
 ## Two curling thorny vines across the tile (a bramble): clearly "blocked", and it belongs in a garden.
@@ -473,15 +473,15 @@ static func _vine_points(key: String) -> PackedVector2Array:
 
 
 static func _draw_thorn_vine(ci: CanvasItem, alpha: float) -> void:
-	ci.draw_colored_polygon(_poly("tile"), Color(0.06, 0.14, 0.08, 0.3 * alpha))
+	ci.draw_colored_polygon(_poly("tile"), Color(0.18, 0.25, 0.12, 0.2 * alpha))
 	for key in ["vine_a", "vine_b"]:
 		var pts := _vine_points(key)
-		ci.draw_polyline(pts, Color(VINE_DARK, alpha), 0.075, true)
-		ci.draw_polyline(pts, Color(VINE_LIGHT, 0.55 * alpha), 0.03, true)
+		ci.draw_polyline(pts, Color(VINE_DARK, 0.85 * alpha), 0.05, true)
+		ci.draw_polyline(pts, Color(VINE_LIGHT, 0.5 * alpha), 0.02, true)
 		for i in range(2, 11, 3):
 			var dir := (pts[i + 1] - pts[i - 1]).normalized()
 			var nrm := Vector2(-dir.y, dir.x) * (1.0 if (i / 3) % 2 == 0 else -1.0)
 			var base := pts[i]
-			ci.draw_colored_polygon(PackedVector2Array([base + dir * 0.04 + nrm * 0.03, base - dir * 0.04 + nrm * 0.03, base + nrm * 0.15]), Color(THORN_TIP, alpha))
+			ci.draw_colored_polygon(PackedVector2Array([base + dir * 0.028 + nrm * 0.02, base - dir * 0.028 + nrm * 0.02, base + nrm * 0.1]), Color(THORN_TIP, 0.85 * alpha))
 		var leaf_at := pts[6]
-		ci.draw_circle(leaf_at + Vector2(0.0, -0.05), 0.06, Color(0.3, 0.6, 0.25, alpha))
+		ci.draw_circle(leaf_at + Vector2(0.0, -0.04), 0.045, Color(0.42, 0.65, 0.3, 0.9 * alpha))

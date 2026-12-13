@@ -305,6 +305,7 @@ func _draw_stone_ring(ps: Vector2) -> void:
 
 
 ## Bright honey-wood board frame: dark outline, warm honey body, light top bevel, shaded bottom, wood grain and corner rosettes.
+const FRAME_T := 28.0   # frame thickness around the board panel
 const HONEY_OUTLINE := Color("8A5226")
 const HONEY := Color("E2A055")
 const HONEY_LIGHT := Color("F6C987")
@@ -312,19 +313,19 @@ const HONEY_DARK := Color("C07A3A")
 
 
 func _draw_wood_frame(ps: Vector2) -> void:
-	var t := 18.0
+	var t := FRAME_T
 	var outer := Rect2(origin - Vector2(t, t), ps + Vector2(t, t) * 2.0)
 	_rounded(outer, 30.0, HONEY_OUTLINE)
 	_rounded(outer.grow(-2.0), 28.0, HONEY_DARK)                                 # shaded lower body
 	_rounded(Rect2(outer.position + Vector2(2, 2), outer.size - Vector2(4, 7)), 28.0, HONEY)   # main body
-	_rounded(Rect2(outer.position + Vector2(5, 4), Vector2(outer.size.x - 10, t * 0.42)), 8.0, Color(HONEY_LIGHT, 0.85))   # top bevel light
-	_rounded(Rect2(outer.position + Vector2(4, 5), Vector2(t * 0.34, outer.size.y - 18)), 8.0, Color(HONEY_LIGHT, 0.45))    # left bevel light
+	_rounded(Rect2(outer.position + Vector2(5, 4), Vector2(outer.size.x - 10, t * 0.36)), 8.0, Color(HONEY_LIGHT, 0.85))   # top bevel light
+	_rounded(Rect2(outer.position + Vector2(4, 5), Vector2(t * 0.3, outer.size.y - 18)), 8.0, Color(HONEY_LIGHT, 0.45))    # left bevel light
 	# wood grain: short soft lines along the four sides
 	var gc := Color(HONEY_OUTLINE, 0.22)
 	var n_h := maxi(2, int(round(outer.size.x / 110.0)))
 	for i in n_h:
 		var x := outer.position.x + 40.0 + (outer.size.x - 80.0) * (i + 0.5) / n_h
-		draw_line(Vector2(x - 18, outer.position.y + t * 0.62), Vector2(x + 18, outer.position.y + t * 0.62), gc, 2.0, true)
+		draw_line(Vector2(x - 22, outer.position.y + t * 0.64), Vector2(x + 22, outer.position.y + t * 0.64), gc, 2.0, true)
 		draw_line(Vector2(x - 14, outer.end.y - t * 0.45), Vector2(x + 14, outer.end.y - t * 0.45), gc, 2.0, true)
 	var n_v := maxi(2, int(round(outer.size.y / 110.0)))
 	for j in n_v:
@@ -334,8 +335,8 @@ func _draw_wood_frame(ps: Vector2) -> void:
 	# inner lip so the frame reads as raised above the board
 	_rounded(Rect2(origin - Vector2(3, 3), ps + Vector2(6, 6)), 24.0, Color(HONEY_OUTLINE, 0.9))
 	# corner rosettes
-	for p in [outer.position + Vector2(16, 16), outer.position + Vector2(outer.size.x - 16, 16), outer.position + Vector2(16, outer.size.y - 16), outer.end - Vector2(16, 16)]:
-		draw_circle(p, 13.0, HONEY_OUTLINE)
-		draw_circle(p, 11.0, HONEY_LIGHT)
-		draw_circle(p + Vector2(1, 1.5), 6.0, HONEY_DARK)
-		draw_circle(p + Vector2(-1, -1), 2.2, Color("FFF3D6"))
+	for p in [outer.position + Vector2(20, 20), outer.position + Vector2(outer.size.x - 20, 20), outer.position + Vector2(20, outer.size.y - 20), outer.end - Vector2(20, 20)]:
+		draw_circle(p, 17.0, HONEY_OUTLINE)
+		draw_circle(p, 14.5, HONEY_LIGHT)
+		draw_circle(p + Vector2(1, 1.5), 8.0, HONEY_DARK)
+		draw_circle(p + Vector2(-1, -1), 3.0, Color("FFF3D6"))

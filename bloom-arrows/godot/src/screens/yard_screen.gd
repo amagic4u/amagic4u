@@ -94,7 +94,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_field.size = Vector2(720, _field_h)
 	_field.clip_contents = true
 	add_child(_field)
-	_header = GardenHeader.new().setup(_top, Loc.t("내 뜰"), Loc.t("전체보기"), func(): closed.emit(), func(): enter_view())
+	_header = GardenHeader.new().setup(_top, Loc.t("내 뜰"), Loc.t("감상"), func(): closed.emit(), func(): enter_view())
 	add_child(_header)
 	var pill := Panel.new()
 	pill.add_theme_stylebox_override("panel", UIKit.box(Color(Color("FBF3DF"), 0.94), 38, Color("A86F3E"), 6))

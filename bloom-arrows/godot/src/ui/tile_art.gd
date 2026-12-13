@@ -434,15 +434,18 @@ static func _semi(r: float, top: bool) -> PackedVector2Array:
 
 static func _draw_obstacle(ci: CanvasItem, t: Tile, alpha: float) -> void:
 	if t.obstacle == Tile.Obstacle.ICE:
+		# Clear glass cover: the icon stays readable underneath. Solid polygons only (a scaled polyline's anti-aliasing
+		# feather smears into a wide blue halo); one thin crisp rim, a corner shine and one or two cracks.
 		var layers := clampi(t.durability, 1, 2)
-		ci.draw_colored_polygon(_poly("tile"), Color(0.78, 0.93, 1.0, (0.42 if layers == 1 else 0.62) * alpha))
-		ci.draw_line(Vector2(-0.3, 0.2), Vector2(0.1, -0.3), Color(1, 1, 1, 0.85 * alpha), 0.05, true)
-		ci.draw_line(Vector2(-0.12, 0.3), Vector2(0.3, -0.12), Color(1, 1, 1, 0.6 * alpha), 0.035, true)
+		var body := _rounded_rect(0.45, 0.45, 0.16)
+		ci.draw_colored_polygon(body, Color(0.8, 0.94, 1.0, (0.26 if layers == 1 else 0.4) * alpha))
+		ci.draw_colored_polygon(_rounded_rect(0.4, 0.14, 0.1, Vector2(-0.02, -0.28)), Color(1, 1, 1, 0.3 * alpha))   # top shine band
+		ci.draw_colored_polygon(_ribbon(PackedVector2Array([Vector2(-0.3, 0.3), Vector2(-0.08, 0.06), Vector2(0.06, 0.12), Vector2(0.28, -0.24)]), 0.03), Color(1, 1, 1, 0.8 * alpha))
 		if layers == 2:
-			ci.draw_line(Vector2(-0.34, -0.05), Vector2(-0.05, -0.34), Color(1, 1, 1, 0.7 * alpha), 0.035, true)
-		var ring := _poly("tile").duplicate()
-		ring.append(ring[0])
-		ci.draw_polyline(ring, Color(0.55, 0.82, 0.98, alpha), 0.04, true)
+			ci.draw_colored_polygon(_ribbon(PackedVector2Array([Vector2(-0.3, -0.12), Vector2(-0.12, -0.22), Vector2(0.02, -0.34)]), 0.026), Color(1, 1, 1, 0.7 * alpha))
+		var rim := _rounded_rect(0.46, 0.46, 0.17)
+		rim.append(rim[0])
+		ci.draw_colored_polygon(_ribbon(rim, 0.034), Color(0.45, 0.78, 0.95, 0.95 * alpha))
 	elif t.obstacle == Tile.Obstacle.THORN:
 		_draw_thorn_vine(ci, alpha)
 

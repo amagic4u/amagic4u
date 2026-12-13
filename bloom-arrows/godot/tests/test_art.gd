@@ -62,3 +62,77 @@ func test_tile_depth_levels_are_distinct_and_monotonic() -> void:
 	# strong is clearly stronger than normal, not a nuance
 	check(TileArt.DEPTH_THICK[2] >= TileArt.DEPTH_THICK[1] * 1.6, "thickness band clearly differs")
 	check(TileArt.DEPTH_GLOSS[2] >= TileArt.DEPTH_GLOSS[1] * 1.8, "gloss clearly differs")
+
+
+func _alpha_mask(img: Image, n: int) -> PackedByteArray:
+	var im := img.duplicate() as Image
+	im.resize(n, n, Image.INTERPOLATE_BILINEAR)
+	var m := PackedByteArray()
+	m.resize(n * n)
+	for y in n:
+		for x in n:
+			m[y * n + x] = 1 if im.get_pixel(x, y).a > 0.5 else 0
+	return m
+
+
+func _mean_rgb(img: Image) -> Color:
+	var r := 0.0
+	var g := 0.0
+	var b := 0.0
+	var n := 0.0
+	for y in range(0, img.get_height(), 3):
+		for x in range(0, img.get_width(), 3):
+			var px := img.get_pixel(x, y)
+			if px.a > 0.9:
+				r += px.r
+				g += px.g
+				b += px.b
+				n += 1.0
+	return Color(r / maxf(n, 1.0), g / maxf(n, 1.0), b / maxf(n, 1.0))
+
+
+func test_item_icons_have_distinct_silhouettes() -> void:
+	## The five block items must be told apart by outline (colour-blind safe). Pairs whose
+	## outlines overlap a lot (round seed vs round fruit) must at least differ in fill colour.
+	var masks: Array = []
+	var means: Array = []
+	for i in 5:
+		var tex := ArtLib.tex("tile_item_%d" % i)
+		if tex == null:
+			return   # art not shipped
+		masks.append(_alpha_mask(tex.get_image(), 32))
+		means.append(_mean_rgb(tex.get_image()))
+	for a in 5:
+		for b in range(a + 1, 5):
+			var inter := 0
+			var uni := 0
+			for k in (masks[a] as PackedByteArray).size():
+				var pa: int = (masks[a] as PackedByteArray)[k]
+				var pb: int = (masks[b] as PackedByteArray)[k]
+				inter += pa & pb
+				uni += pa | pb
+			var iou := float(inter) / maxf(1.0, float(uni))
+			check(iou < 0.96, "items %d/%d silhouettes nearly identical (IoU %.2f)" % [a, b, iou])
+			if iou >= 0.8:
+				var d := Vector3((means[a] as Color).r - (means[b] as Color).r, (means[a] as Color).g - (means[b] as Color).g, (means[a] as Color).b - (means[b] as Color).b).length()
+				check(d > 0.12, "items %d/%d similar outline AND fill colour (IoU %.2f, dRGB %.2f)" % [a, b, iou, d])
+
+
+func test_item_and_special_icons_have_no_magenta_fringe() -> void:
+	var names: Array = []
+	for i in 5:
+		names.append("tile_item_%d" % i)
+	for s in ["bomb", "rainbow", "jump", "well", "rake", "color_change"]:
+		names.append("tile_special_" + s)
+	for nm in names:
+		var tex := ArtLib.tex(nm)
+		if tex == null:
+			continue
+		var img := tex.get_image()
+		var bad := 0
+		for y in img.get_height():
+			for x in img.get_width():
+				var px := img.get_pixel(x, y)
+				if px.a > 0.6 and px.r > 0.8 and px.b > 0.8 and px.g < 0.35:
+					bad += 1
+		check(bad < 6, "%s has %d magenta-ish opaque pixels" % [nm, bad])

@@ -8,6 +8,10 @@ var ratio := 0.0:
 		ratio = clampf(v, 0.0, 1.0)
 		queue_redraw()
 var flower_color := Color("F2A7C3")
+var caption := "":   # e.g. "0/16", so an empty bar never looks broken
+	set(v):
+		caption = v
+		queue_redraw()
 var _pulse := 0.0
 
 
@@ -76,6 +80,13 @@ func _draw_art(art: Texture2D) -> void:
 			var a := TAU * i / 6.0 + 0.3
 			draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.62, r * 0.46, flower_color)
 		draw_circle(c, r * 0.42, Color("FFD35A"))
+	if caption != "":
+		var f := UIKit.font()
+		var fs := int(cap.size.y * 0.62)
+		var tw := f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		var tp := Vector2(cap.get_center().x - tw.x * 0.5, cap.get_center().y + fs * 0.36)
+		draw_string_outline(f, tp, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(1, 1, 1, 0.9))
+		draw_string(f, tp, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("3A2A1A"))
 
 
 func _map_x(map: Array, src: float) -> float:

@@ -104,7 +104,7 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 	if with_effects_toggle and meta != null:
 		y = _screen_box(parent, meta, x, y, w)
 	if on_language.is_valid() and meta != null:
-		var lb := UIKit.button("Language: " + Loc.pref_label(meta.profile.language), Vector2(w, 90), Palette.PAPER, Palette.INK, 30)
+		var lb := UIKit.button(Loc.t("언어: %s") % Loc.pref_label(meta.profile.language), Vector2(w, 90), Palette.PAPER, Palette.INK, 30)
 		lb.position = Vector2(x, y)
 		lb.pressed.connect(func():
 			meta.profile.language = Loc.next_pref(meta.profile.language)

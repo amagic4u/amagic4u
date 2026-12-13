@@ -284,6 +284,14 @@ func close_overlay() -> void:
 		_overlay = null
 
 
+## "코인 +30  씨앗 +1": zero amounts are left out ("씨앗 +0" reads like a bug).
+func _reward_text(coins: int, seeds: int, extra: String) -> String:
+	var t := Loc.t("코인 +%d") % coins
+	if seeds > 0:
+		t += "  " + Loc.t("씨앗 +%d") % seeds
+	return t + extra
+
+
 func _show_missions(weekly: bool = false) -> void:
 	if weekly:
 		_show_weekly()
@@ -309,7 +317,7 @@ func _show_missions(weekly: bool = false) -> void:
 		prog.position = Vector2(124, y + 66)
 		prog.size = Vector2(350, 34)
 		ov.add_child(prog)
-		var rew := UIKit.label(Loc.t("코인 +%d  씨앗 +%d%s") % [it["coins"], it["seeds"], extra], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		var rew := UIKit.label(_reward_text(int(it["coins"]), int(it["seeds"]), extra), 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		rew.position = Vector2(124, y + 104)
 		rew.size = Vector2(350, 34)
 		ov.add_child(rew)
@@ -377,7 +385,7 @@ func _show_challenge() -> void:
 		name_l.size = Vector2(350, 50)
 		ov.add_child(name_l)
 		var hint_extra := Loc.t("  힌트 +%d") % int(cfg[2]) if int(cfg[2]) > 0 else ""
-		var rew := UIKit.label(Loc.t("코인 +%d  씨앗 +%d%s") % [cfg[0], cfg[1], hint_extra], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		var rew := UIKit.label(_reward_text(int(cfg[0]), int(cfg[1]), hint_extra), 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		rew.position = Vector2(124, y + 74)
 		rew.size = Vector2(350, 34)
 		ov.add_child(rew)

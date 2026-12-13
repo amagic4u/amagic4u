@@ -340,6 +340,7 @@ func _refresh_hud() -> void:
 	else:
 		_goal_label.text = Loc.t("점수 %d / %d") % [mini(cur, o.target_count), o.target_count]
 	UIKit.fit(_goal_label, Metrics.FONT_SMALL)
+	_vine.caption = "%d/%d" % [mini(cur, o.target_count), o.target_count]
 	var show_score := o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR
 	if show_score and session.score != _shown_score:
 		var from := _shown_score
@@ -908,7 +909,7 @@ func _show_result(cleared: bool) -> void:
 	if coin_price > 0:
 		var ct := Loc.t("코인 %d · 시간 +%d초 이어하기") % [coin_price, int(TimeLimit.REVIVE_SECONDS)] if session.timed_out \
 			else Loc.t("코인 %d · 이동 +%d 이어하기") % [coin_price, REVIVE_MOVES]
-		var cb := UIKit.button(ct, Vector2(480, BTN_H), Palette.PAPER, Palette.INK, 30)
+		var cb := UIKit.button(ct, Vector2(480, 68), Palette.PAPER, Palette.INK, 26)
 		cb.name = "CoinRevive"
 		cb.position = Vector2(120, y)
 		cb.disabled = not meta.can_afford(coin_price)
@@ -917,7 +918,7 @@ func _show_result(cleared: bool) -> void:
 				_coin_revives += 1
 				_revive())
 		ov.add_child(cb)
-		y += BTN_H + Metrics.GAP_S
+		y += 68.0 + Metrics.GAP_S
 	if has_garden:
 		var g_text := Loc.t("정원에 심으러 가기")
 		if garden_cue == "merge":

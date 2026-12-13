@@ -444,12 +444,44 @@ static func _draw_obstacle(ci: CanvasItem, t: Tile, alpha: float) -> void:
 		ring.append(ring[0])
 		ci.draw_polyline(ring, Color(0.55, 0.82, 0.98, alpha), 0.04, true)
 	elif t.obstacle == Tile.Obstacle.THORN:
-		ci.draw_colored_polygon(_poly("tile"), Color(0.08, 0.14, 0.1, 0.38 * alpha))
-		for i in 4:
-			var a := i * PI / 2.0 + PI / 4.0
-			var tip := Vector2(cos(a), sin(a)) * 0.5
-			var l := Vector2(cos(a - 0.22), sin(a - 0.22)) * 0.26
-			var r := Vector2(cos(a + 0.22), sin(a + 0.22)) * 0.26
-			ci.draw_colored_polygon(PackedVector2Array([tip, l, r]), Color(0.1, 0.34, 0.18, alpha))
-		ci.draw_line(Vector2(-0.28, -0.28), Vector2(0.28, 0.28), Color(0.1, 0.34, 0.18, alpha), 0.04, true)
-		ci.draw_line(Vector2(0.28, -0.28), Vector2(-0.28, 0.28), Color(0.1, 0.34, 0.18, alpha), 0.04, true)
+		_draw_thorn_vine(ci, alpha)
+
+
+const VINE_DARK := Color(0.1, 0.27, 0.13)
+const VINE_LIGHT := Color(0.36, 0.62, 0.3)
+const THORN_TIP := Color(0.62, 0.2, 0.14)
+
+
+## Two curling thorny vines across the tile (a bramble): clearly "blocked", and it belongs in a garden.
+## Geometry is cached once; the vine points are quadratic bezier samples in tile units.
+static func _vine_points(key: String) -> PackedVector2Array:
+	if _cache.has(key):
+		return _cache[key]
+	var a := Vector2(-0.4, -0.02)   # two arches that never cross (a crossing reads as a cancelling X)
+	var b := Vector2(-0.02, -0.52)
+	var c := Vector2(0.4, 0.06)
+	if key == "vine_b":
+		a = Vector2(-0.4, 0.34)
+		b = Vector2(0.04, -0.08)
+		c = Vector2(0.4, 0.3)
+	var pts := PackedVector2Array()
+	for i in 13:
+		var t := i / 12.0
+		pts.append(a.lerp(b, t).lerp(b.lerp(c, t), t))
+	_cache[key] = pts
+	return pts
+
+
+static func _draw_thorn_vine(ci: CanvasItem, alpha: float) -> void:
+	ci.draw_colored_polygon(_poly("tile"), Color(0.06, 0.14, 0.08, 0.3 * alpha))
+	for key in ["vine_a", "vine_b"]:
+		var pts := _vine_points(key)
+		ci.draw_polyline(pts, Color(VINE_DARK, alpha), 0.075, true)
+		ci.draw_polyline(pts, Color(VINE_LIGHT, 0.55 * alpha), 0.03, true)
+		for i in range(2, 11, 3):
+			var dir := (pts[i + 1] - pts[i - 1]).normalized()
+			var nrm := Vector2(-dir.y, dir.x) * (1.0 if (i / 3) % 2 == 0 else -1.0)
+			var base := pts[i]
+			ci.draw_colored_polygon(PackedVector2Array([base + dir * 0.04 + nrm * 0.03, base - dir * 0.04 + nrm * 0.03, base + nrm * 0.15]), Color(THORN_TIP, alpha))
+		var leaf_at := pts[6]
+		ci.draw_circle(leaf_at + Vector2(0.0, -0.05), 0.06, Color(0.3, 0.6, 0.25, alpha))

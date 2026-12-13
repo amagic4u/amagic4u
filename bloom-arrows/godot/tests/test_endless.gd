@@ -86,3 +86,7 @@ func test_watering_once_per_flower() -> void:
 	check(float(g.slots[0]["ready_at"]) == 1000.0 + GardenState.GROW_SECONDS - GardenState.WATER_SECONDS, "ready time shortened by 60s")
 	var back := GardenState.from_dict(g.to_dict())
 	check(not back.water(0, 1000.0), "watered flag survives save/load")
+
+
+func test_moonlit_background_never_turns_to_day() -> void:
+	check(YardSky.phase_for_plot("bg_night", YardSky.Phase.DAY) == YardSky.Phase.NIGHT, "night background stays night")

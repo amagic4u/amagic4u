@@ -692,6 +692,10 @@ func cycle_season() -> void:
 
 
 func toggle_night() -> void:
+	if plot_id() == "bg_night":   # the painted moon is always up: this background has no day
+		_view_phase = YardSky.Phase.NIGHT
+		_view_say(Loc.t("달빛 정원은 언제나 밤이에요"))
+		return
 	_view_phase = YardSky.Phase.DAY if _view_phase == YardSky.Phase.NIGHT else YardSky.Phase.NIGHT
 	_apply_view_env()
 	audio.play("tick")

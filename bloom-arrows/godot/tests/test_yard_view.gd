@@ -491,9 +491,9 @@ func test_drawn_moon_hangs_high_in_the_open_sky() -> void:
 
 
 func test_moon_depends_on_the_backdrop_and_painted_lights_glow() -> void:
-	for id in ["bg_night", "bg_day", "bg_spring", "bg_winter"]:
+	for id in ["bg_night", "bg_spring", "bg_winter"]:
 		check(YardSky.moon_shown(id), "%s shows the moon" % id)
-	for id in ["bg_default", "bg_gold", "bg_autumn"]:
+	for id in ["bg_default", "bg_day", "bg_gold", "bg_autumn"]:
 		check(not YardSky.moon_shown(id), "%s has no moon" % id)
 	var m := _meta()
 	m.profile.owned.append("bg_night")

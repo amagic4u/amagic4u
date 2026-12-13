@@ -63,7 +63,7 @@ static func moon_pos(plot_id: String) -> Vector2:
 
 ## Whether the moon shows at night depends on the backdrop: it is shown where the sky is open and the night one paints its
 ## own; the leafy default and the sunset-coloured gold / autumn skies have no moon.
-const MOON_BACKDROPS := ["bg_night", "bg_day", "bg_spring", "bg_winter"]
+const MOON_BACKDROPS := ["bg_night", "bg_spring", "bg_winter"]   # bg_day is painted with a sun-lit sky from the upper left: a moon there fights its light
 
 
 static func moon_shown(plot_id: String) -> bool:

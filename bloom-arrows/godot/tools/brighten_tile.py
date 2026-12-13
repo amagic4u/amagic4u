@@ -12,7 +12,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "art" / "source" / "tile_blank_orig.png"
 DST = ROOT / "godot" / "assets" / "art" / "tile_blank.png"
-CREAM = (255, 247, 226)
+CREAM = (255, 251, 238)
 
 
 def main() -> None:
@@ -27,7 +27,7 @@ def main() -> None:
             hh, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
             if s < 0.30 and v > 0.78:   # cream face
                 # flatten the top-to-bottom darkening and pull toward the clean cream
-                t = 0.80
+                t = 0.95
                 r, g, b = (round(c * (1 - t) + k * t) for c, k in zip((r, g, b), CREAM))
                 px[x, y] = (min(255, r), min(255, g), min(255, b), a)
             else:                         # wooden frame: a bit more saturated and lighter

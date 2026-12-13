@@ -68,7 +68,23 @@ static func _circle(r: float, n: int, center: Vector2 = Vector2.ZERO) -> PackedV
 	return pts
 
 
+static var _rr_cache: Dictionary = {}
+const RR_CACHE_MAX := 256
+
+
+## Cached: a board redraws 40+ tiles per frame with the same few shapes (callers never mutate the result).
 static func _rounded_rect(hx: float, hy: float, r: float, offset: Vector2 = Vector2.ZERO) -> PackedVector2Array:
+	var key := Vector4(hx, hy, r, offset.y * 7.0 + offset.x)
+	if _rr_cache.has(key):
+		return _rr_cache[key]
+	var pts := _build_rounded_rect(hx, hy, r, offset)
+	if _rr_cache.size() >= RR_CACHE_MAX:
+		_rr_cache.clear()
+	_rr_cache[key] = pts
+	return pts
+
+
+static func _build_rounded_rect(hx: float, hy: float, r: float, offset: Vector2) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var corners := [Vector2(hx - r, -hy + r), Vector2(hx - r, hy - r), Vector2(-hx + r, hy - r), Vector2(-hx + r, -hy + r)]
 	var starts := [-PI / 2.0, 0.0, PI / 2.0, PI]

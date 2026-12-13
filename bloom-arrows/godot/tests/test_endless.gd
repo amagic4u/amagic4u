@@ -57,3 +57,21 @@ func test_milestone_rewards() -> void:
 	var b := StageRewards.for_clear(126, 0, true)
 	check(a["coins"] >= b["coins"] + 150 and a["seeds"] == b["seeds"] + 1, "milestone pays extra on first clear")
 	check(StageRewards.for_clear(125, 0, false)["coins"] < a["coins"], "replays do not repeat the bonus")
+
+
+func test_rounded_rect_cache_matches_fresh_build() -> void:
+	var a := TileArt._rounded_rect(0.4, 0.38, 0.17, Vector2(0, 0.02))
+	var b := TileArt._build_rounded_rect(0.4, 0.38, 0.17, Vector2(0, 0.02))
+	check(a == b and a.size() == 28, "cached rounded rect equals a fresh one")
+	check(TileArt._rounded_rect(0.4, 0.38, 0.17, Vector2(0, 0.02)) == a, "second call hits the cache")
+
+
+func test_perf_overlay_five_taps() -> void:
+	var o := PerfOverlay.new()
+	var hit := false
+	for i in 5:
+		hit = o.register_tap(1000 + i * 200)
+	check(hit, "5 quick taps toggle")
+	check(not o.register_tap(9000), "single later tap does not")
+	check(PerfOverlay.is_corner(Vector2(50, 50)) and not PerfOverlay.is_corner(Vector2(400, 50)), "corner hit test")
+	o.free()

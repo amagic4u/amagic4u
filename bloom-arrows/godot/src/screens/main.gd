@@ -14,8 +14,20 @@ var _intro: IntroStory
 var _loading: LoadingView
 
 
+var _perf: PerfOverlay
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and PerfOverlay.is_corner(event.position):
+		if _perf != null and _perf.register_tap(Time.get_ticks_msec()):
+			_perf.toggle()
+
+
 func _ready() -> void:
+	Engine.max_fps = 60   # battery / heat: never render faster than the screen shows
 	Trace.begin()
+	_perf = PerfOverlay.new()
+	add_child(_perf)
 	_boot()
 
 

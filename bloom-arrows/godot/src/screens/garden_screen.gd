@@ -211,6 +211,10 @@ func _tap(i: int) -> void:
 				_selected.clear()
 			_selected.append(i)
 		audio.play("button")
+	elif meta.water(i):
+		audio.play("pop")
+		audio.haptic(10)
+		mascot.react(Mascot.Mood.HAPPY, Loc.t("물을 줬어요! 쑥쑥 자라요"), 1.6)
 	else:
 		mascot.react(Mascot.Mood.IDLE, Loc.t("아직 자라는 중이에요"), 1.4)
 	_refresh()

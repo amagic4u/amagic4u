@@ -53,6 +53,18 @@ func plant(i: int, now: float, instant: bool = false) -> bool:
 	return true
 
 
+const WATER_SECONDS := 60.0   # one watering per flower shortens its growth by this much [추정]; optional, never required
+
+
+## Waters a growing flower once. Returns true if it helped.
+func water(i: int, now: float) -> bool:
+	if i < 0 or i >= SLOTS or slots[i] == null or is_mature(i, now) or bool(slots[i].get("watered", false)):
+		return false
+	slots[i]["ready_at"] = float(slots[i]["ready_at"]) - WATER_SECONDS
+	slots[i]["watered"] = true
+	return true
+
+
 ## Growth clock: real time plus the extra growth the buff has given so far.
 func gnow(now: float) -> float:
 	return now + buff_bonus + maxf(0.0, minf(now, buff_until) - buff_start)
@@ -202,7 +214,7 @@ static func from_dict(d: Variant) -> GardenState:
 		var s: Variant = arr[i]
 		if typeof(s) == TYPE_DICTIONARY and s.has("level") and s.has("ready_at"):
 			var lv := clampi(int(s["level"]), 1, MAX_LEVEL)
-			g.slots[i] = {"level": lv, "ready_at": float(s["ready_at"]), "variant": 1 if (lv >= 2 and int(s.get("variant", 0)) > 0) else 0}
+			g.slots[i] = {"level": lv, "ready_at": float(s["ready_at"]), "variant": 1 if (lv >= 2 and int(s.get("variant", 0)) > 0) else 0, "watered": bool(s.get("watered", false)) and lv == 1}
 			g.best_level = maxi(g.best_level, int(g.slots[i]["level"]))
 	g.best_level = clampi(maxi(g.best_level, int(d.get("best_level", 1))), 1, MAX_LEVEL)
 	g.buff_start = maxf(0.0, float(d.get("buff_start", 0.0)))

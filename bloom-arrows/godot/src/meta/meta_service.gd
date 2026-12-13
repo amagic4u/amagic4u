@@ -114,6 +114,13 @@ func plant(slot: int) -> bool:
 	return true
 
 
+func water(slot: int) -> bool:
+	if not profile.garden.water(slot, now()):
+		return false
+	save()
+	return true
+
+
 const BOOK_COINS_PER_LEVEL := 50      # one-time coins for the first flower of each new level [추정]
 var last_book_reward := {"level": 0, "coins": 0}   # set by merge(): the new flower-book entry, if any
 

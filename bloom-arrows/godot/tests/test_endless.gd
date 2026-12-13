@@ -75,3 +75,14 @@ func test_perf_overlay_five_taps() -> void:
 	check(not o.register_tap(9000), "single later tap does not")
 	check(PerfOverlay.is_corner(Vector2(50, 50)) and not PerfOverlay.is_corner(Vector2(400, 50)), "corner hit test")
 	o.free()
+
+
+func test_watering_once_per_flower() -> void:
+	var g := GardenState.new()
+	g.plant(0, 1000.0)
+	check(g.water(0, 1000.0), "first watering helps")
+	check(not g.water(0, 1000.0), "second watering does nothing")
+	check(not g.water(1, 1000.0), "empty slot cannot be watered")
+	check(float(g.slots[0]["ready_at"]) == 1000.0 + GardenState.GROW_SECONDS - GardenState.WATER_SECONDS, "ready time shortened by 60s")
+	var back := GardenState.from_dict(g.to_dict())
+	check(not back.water(0, 1000.0), "watered flag survives save/load")

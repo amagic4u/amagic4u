@@ -447,41 +447,62 @@ static func _draw_obstacle(ci: CanvasItem, t: Tile, alpha: float) -> void:
 		_draw_thorn_vine(ci, alpha)
 
 
-const VINE_DARK := Color(0.27, 0.4, 0.2)    # soft moss green, in step with the painted garden (not a hard black-green)
-const VINE_LIGHT := Color(0.55, 0.72, 0.4)
-const THORN_TIP := Color(0.55, 0.32, 0.2)
+const VINE_GREEN := Color("6FBF3F")    # the same flat, bright greens and thick warm-brown outlines as the item icons
+const VINE_SHADE := Color("4E9A2E")
+const THORN_FILL := Color("F6E7B8")
 
 
-## Two curling thorny vines across the tile (a bramble): clearly "blocked", and it belongs in a garden.
-## Geometry is cached once; the vine points are quadratic bezier samples in tile units.
+## Two parallel wavy vines across the tile, drawn like the item icons: a thick brown outline, a flat green fill, one
+## highlight, cream thorns with the same outline. Parallel (never crossing) so it does not read as an X.
 static func _vine_points(key: String) -> PackedVector2Array:
 	if _cache.has(key):
 		return _cache[key]
-	var a := Vector2(-0.4, -0.02)   # two arches that never cross (a crossing reads as a cancelling X)
-	var b := Vector2(-0.02, -0.52)
-	var c := Vector2(0.4, 0.06)
-	if key == "vine_b":
-		a = Vector2(-0.4, 0.34)
-		b = Vector2(0.04, -0.08)
-		c = Vector2(0.4, 0.3)
+	var dy := -0.19 if key == "vine_a" else 0.19
 	var pts := PackedVector2Array()
-	for i in 13:
-		var t := i / 12.0
-		pts.append(a.lerp(b, t).lerp(b.lerp(c, t), t))
+	for i in 17:
+		var t := i / 16.0
+		pts.append(Vector2(lerpf(-0.4, 0.4, t), dy + 0.11 * sin(t * TAU * 1.0 + 0.4)))
 	_cache[key] = pts
 	return pts
 
 
+## A thick line as a solid polygon. (draw_polyline's anti-aliasing feather is measured in the scaled tile units, which
+## blurs a tile-sized stroke into a smear.)
+static func _ribbon(pts: PackedVector2Array, width: float, shift: Vector2 = Vector2.ZERO) -> PackedVector2Array:
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	var h := width * 0.5
+	for i in pts.size():
+		var a := pts[maxi(i - 1, 0)]
+		var b := pts[mini(i + 1, pts.size() - 1)]
+		var n := Vector2(-(b - a).y, (b - a).x).normalized() * h
+		left.append(pts[i] + n + shift)
+		right.append(pts[i] - n + shift)
+	right.reverse()
+	left.append_array(right)
+	return left
+
+
 static func _draw_thorn_vine(ci: CanvasItem, alpha: float) -> void:
-	ci.draw_colored_polygon(_poly("tile"), Color(0.18, 0.25, 0.12, 0.2 * alpha))
+	var line := Color(ITEM_OUTLINE, alpha)
 	for key in ["vine_a", "vine_b"]:
 		var pts := _vine_points(key)
-		ci.draw_polyline(pts, Color(VINE_DARK, 0.85 * alpha), 0.05, true)
-		ci.draw_polyline(pts, Color(VINE_LIGHT, 0.5 * alpha), 0.02, true)
-		for i in range(2, 11, 3):
+		var thorns: Array = []
+		for i in [3, 8, 13]:
 			var dir := (pts[i + 1] - pts[i - 1]).normalized()
-			var nrm := Vector2(-dir.y, dir.x) * (1.0 if (i / 3) % 2 == 0 else -1.0)
-			var base := pts[i]
-			ci.draw_colored_polygon(PackedVector2Array([base + dir * 0.028 + nrm * 0.02, base - dir * 0.028 + nrm * 0.02, base + nrm * 0.1]), Color(THORN_TIP, 0.85 * alpha))
-		var leaf_at := pts[6]
-		ci.draw_circle(leaf_at + Vector2(0.0, -0.04), 0.045, Color(0.42, 0.65, 0.3, 0.9 * alpha))
+			var nrm := Vector2(-dir.y, dir.x) * (1.0 if i != 8 else -1.0)
+			thorns.append([pts[i] + nrm * 0.02, dir, nrm])
+		# outlines first (thorns, leaf, stem) so the fills sit cleanly on top
+		for th in thorns:
+			var b: Vector2 = th[0]
+			var d: Vector2 = th[1]
+			var n: Vector2 = th[2]
+			ci.draw_colored_polygon(PackedVector2Array([b + d * 0.062 - n * 0.01, b - d * 0.062 - n * 0.01, b + n * 0.17]), line)
+		ci.draw_colored_polygon(_ribbon(pts, 0.125), line)
+		ci.draw_colored_polygon(_ribbon(pts, 0.068), Color(VINE_GREEN, alpha))
+		ci.draw_colored_polygon(_ribbon(pts.slice(1, 14), 0.02, Vector2(0.0, -0.016)), Color(1, 1, 1, 0.5 * alpha))
+		for th in thorns:
+			var b: Vector2 = th[0]
+			var d: Vector2 = th[1]
+			var n: Vector2 = th[2]
+			ci.draw_colored_polygon(PackedVector2Array([b + d * 0.04, b - d * 0.04, b + n * 0.12]), Color(THORN_FILL, alpha))

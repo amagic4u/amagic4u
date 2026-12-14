@@ -19,6 +19,16 @@ var bubble_side_offset := Vector2(100.0, -70.0)   # side bubble position relativ
 var bubble_min_y := -INF   # screen-space floor for the bubble top (keeps it below a title/subtitle)
 var auto_hide := false   # true: invisible until react() is called, fades out again shortly after the line ends
 var _hold := 0.0
+## Idle behaviours of the painted gardener (only while she is calm): every 6-12 s she does something small.
+enum Idle { NONE, LOOK, WAVE, STRETCH, WATER, SKIP }
+var _idle := Idle.NONE
+var _idle_t := 0.0          # seconds into the current behaviour
+var _idle_wait := 5.0       # seconds until the next one
+var _idle_last := Idle.NONE
+var _squash := 0.0          # landing squash after a jump
+var _was_hop := 0.0
+var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
+const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 2.2, Idle.SKIP: 1.1}
 
 
 func _ready() -> void:
@@ -72,6 +82,33 @@ func _place_bubble() -> void:
 	_bubble_panel.position = (screen - global_position) / scale
 
 
+## The next idle behaviour: never the same twice in a row. Pure so the variety can be tested.
+static func next_idle(rng: RandomNumberGenerator, last: int) -> int:
+	var pool := [Idle.LOOK, Idle.WAVE, Idle.STRETCH, Idle.WATER, Idle.SKIP]
+	pool.erase(last)
+	return pool[rng.randi_range(0, pool.size() - 1)]
+
+
+## Whole-body transform of a behaviour at `t` seconds: {"rot": radians, "scale": Vector2, "lift": px, "pose": ""}
+## ("pose" names a painted pose to show instead of idle). Rotation/scale pivot on the feet.
+static func idle_motion(kind: int, t: float) -> Dictionary:
+	var dur: float = IDLE_LEN.get(kind, 1.0)
+	var k := clampf(t / dur, 0.0, 1.0)
+	var env := sin(k * PI)   # fade in and out so behaviours never pop
+	match kind:
+		Idle.LOOK:
+			return {"rot": 0.05 * sin(k * TAU * 1.5) * env, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
+		Idle.WAVE:
+			return {"rot": 0.07 * sin(t * 11.0) * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "happy"}
+		Idle.STRETCH:
+			return {"rot": 0.0, "scale": Vector2(1.0 - 0.025 * env, 1.0 + 0.06 * env), "lift": 0.0, "pose": ""}
+		Idle.WATER:
+			return {"rot": 0.04 * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "happy"}
+		Idle.SKIP:
+			return {"rot": 0.0, "scale": Vector2.ONE, "lift": -absf(sin(k * TAU)) * 16.0 * env, "pose": ""}
+	return {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
+
+
 ## Idle up-and-down sway; none with reduced effects (no jump either, see _process).
 func _bob() -> float:
 	return 0.0 if EffectsPref.reduced else sin(_t * 2.4) * 3.0
@@ -83,6 +120,11 @@ func _process(delta: float) -> void:
 		_hold = maxf(0.0, _hold - delta)
 		modulate.a = move_toward(modulate.a, 1.0 if _hold > 0.0 else 0.0, delta * 4.0)
 	_hop = 0.0 if EffectsPref.reduced else maxf(0.0, _hop - delta * 2.2)
+	if _was_hop > 0.0 and _hop <= 0.0:
+		_squash = 1.0   # landed
+	_was_hop = _hop
+	_squash = maxf(0.0, _squash - delta * 4.5)
+	_step_idle(delta)
 	bloom = maxf(0.0, bloom - delta * 0.12) if mood != Mood.CHEER else bloom
 	if _mood_left > 0.0:
 		_mood_left -= delta
@@ -96,6 +138,33 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _step_idle(delta: float) -> void:
+	if EffectsPref.reduced or mood != Mood.IDLE or (auto_hide and modulate.a < 0.5):
+		_idle = Idle.NONE
+		_drops.clear()
+		return
+	if _idle == Idle.NONE:
+		_idle_wait -= delta
+		if _idle_wait <= 0.0:
+			var rng := RandomNumberGenerator.new()
+			rng.randomize()
+			_idle = next_idle(rng, _idle_last)
+			_idle_last = _idle
+			_idle_t = 0.0
+			_idle_wait = rng.randf_range(6.0, 12.0)
+	else:
+		_idle_t += delta
+		if _idle == Idle.WATER and _idle_t > 0.5 and _idle_t < 1.8 and _drops.size() < 8 and fmod(_idle_t, 0.2) < delta:
+			_drops.append([Vector2(58, -2), Vector2(randf_range(8, 26), randf_range(-20, 10)), 1.0])
+		if _idle_t >= float(IDLE_LEN[_idle]):
+			_idle = Idle.NONE
+	for d in _drops:
+		d[0] += d[1] * delta
+		d[1] += Vector2(0, 220) * delta
+		d[2] -= delta * 1.3
+	_drops = _drops.filter(func(d): return d[2] > 0.0 and d[0].y < 80.0)
+
+
 func _draw() -> void:
 	var bob := _bob()
 	var hop := -absf(sin(_hop * PI)) * 46.0 * _hop
@@ -103,11 +172,22 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, 66), 0.0, Vector2(1.0, 0.28))
 	draw_circle(Vector2.ZERO, 58.0 * (1.0 + hop * 0.003), Color(0, 0, 0, 0.18))
 	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
-	var pose := ArtLib.tex("gardener_" + ["idle", "happy", "cheer", "oops", "worried", "sad"][clampi(mood, 0, 5)])
+	var pose_name: String = ["idle", "happy", "cheer", "oops", "worried", "sad"][clampi(mood, 0, 5)]
+	var im := idle_motion(_idle, _idle_t) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
+	if im["pose"] != "":
+		pose_name = im["pose"]
+	var pose := ArtLib.tex("gardener_" + pose_name)
 	if pose != null:   # painted full-body gardener, feet on the ground shadow
 		var k := 232.0 / 520.0     # all poses were prepared with the same 520 px height
 		var sz := Vector2(pose.get_width(), pose.get_height()) * k
-		draw_texture_rect(pose, Rect2(Vector2(-sz.x * 0.5, 74.0 - sz.y), sz), false)
+		var breath := 1.0 if EffectsPref.reduced else 1.0 + 0.012 * sin(_t * 1.9)
+		var sc: Vector2 = im["scale"] * Vector2(breath * (1.0 + 0.07 * _squash), (2.0 - breath) * (1.0 - 0.09 * _squash))
+		# pivot on the soles: rotation and scale never lift her off the ground
+		draw_set_transform(Vector2(0, 74.0 + bob + hop + im["lift"]), im["rot"], sc)
+		draw_texture_rect(pose, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false)
+		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
+		for d in _drops:
+			draw_circle(d[0], 4.0 * clampf(d[2], 0.3, 1.0), Color("8FD8F2", clampf(d[2], 0.0, 1.0)))
 		return
 	var skin := Color("F8D3B0")
 	var skin_edge := Color("E0AE85")

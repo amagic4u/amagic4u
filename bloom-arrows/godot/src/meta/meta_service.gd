@@ -380,7 +380,8 @@ func claim_attendance() -> Dictionary:
 # Rewarded ads are limited by AdPolicy (Placement.HINT), coin purchases by HINT_BUY_PER_DAY.   All numbers [추정].
 const HINT_CAP := 9
 const HINT_FREE_PER_DAY := 3
-const HINT_PRICE := 300
+const HINT_PRICES := [300, 450, 600]   # 1st, 2nd, 3rd purchase of the day
+const HINT_PRICE := 300               # the first price (kept for texts that name one number)
 const HINT_BUY_PER_DAY := 3
 const HINT_USES_PER_ATTEMPT := 3
 const HINT_MISSIONS_PER_REWARD := 3
@@ -434,15 +435,21 @@ func on_bonus_mission_done() -> bool:
 	return true
 
 
+## Price of the next hint today (rises with each purchase).
+func hint_price() -> int:
+	_roll_hint_day()
+	return int(HINT_PRICES[clampi(int(profile.hint_state["bought"]), 0, HINT_PRICES.size() - 1)])
+
+
 func can_buy_hint() -> bool:
 	_roll_hint_day()
-	return profile.hints < HINT_CAP and profile.coins >= HINT_PRICE and int(profile.hint_state["bought"]) < HINT_BUY_PER_DAY
+	return profile.hints < HINT_CAP and profile.coins >= hint_price() and int(profile.hint_state["bought"]) < HINT_BUY_PER_DAY
 
 
 func buy_hint() -> bool:
 	if not can_buy_hint():
 		return false
-	profile.coins -= HINT_PRICE
+	profile.coins -= hint_price()
 	profile.hints += 1
 	profile.hint_state["bought"] += 1
 	save()
@@ -451,14 +458,20 @@ func buy_hint() -> bool:
 
 # --- Coin sinks ---------------------------------------------------------------------------------------------------
 # Coin revive on the fail/timeout card: each use within one attempt costs more.   All prices [추정].
-const REVIVE_COIN_PRICES := [300, 600, 1200]
+const BOMB_TOOL_PRICE := 350      # in-game tool: drops one bomb tile on the board [추정]
+const BOMB_TOOL_PER_ATTEMPT := 2
+const BOMB_TOOL_FROM_STAGE := 10
+const REVIVE_USES_MAX := 3
+const REVIVE_BASE := 200
+const REVIVE_PER_STAGE := 4
 
 
 ## Price of the next coin revive after `uses` earlier ones in this attempt; -1 when the limit is reached.
-func revive_price(uses: int) -> int:
-	if uses < 0 or uses >= REVIVE_COIN_PRICES.size():
+## The base grows with the stage (200 + 4 per stage up to stage 100), each further use costs one more base.
+func revive_price(uses: int, stage_id: int = 25) -> int:
+	if uses < 0 or uses >= REVIVE_USES_MAX:
 		return -1
-	return int(REVIVE_COIN_PRICES[uses])
+	return (REVIVE_BASE + REVIVE_PER_STAGE * clampi(stage_id, 0, 100)) * (uses + 1)
 
 
 func can_afford(price: int) -> bool:
@@ -502,6 +515,16 @@ func yard_buy_item(id: String) -> bool:
 	if it.is_empty() or Yard.owns_item(profile.yard, id, profile.garden.best_level) or not Yard.sellable(id, equipped_id(Cosmetics.BG)) or not spend_coins(int(it["price"])):
 		return false
 	profile.yard["items"].append(id)
+	save()
+	return true
+
+
+## Buys the next yard expansion (+10 places). False when everything is bought or the coins are short.
+func yard_expand() -> bool:
+	var price := Yard.next_expand_price(profile.yard)
+	if price < 0 or not spend_coins(price):
+		return false
+	profile.yard["slots"] = Yard.expansions(profile.yard) + 1
 	save()
 	return true
 

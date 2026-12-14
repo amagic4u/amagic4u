@@ -23,11 +23,11 @@ const GOOD := Color("2E9E6B")
 const WARN := Color("D55E00")
 
 const TILE_COLORS: Array[Color] = [
-	Color("E69F00"),  # 0 orange   - circle
+	Color("E8A317"),  # 0 amber    - circle
 	Color("56B4E9"),  # 1 sky      - diamond
 	Color("009E73"),  # 2 green    - triangle
 	Color("CC79A7"),  # 3 pink     - star
-	Color("D55E00"),  # 4 vermilion- clover
+	Color("DC4A38"),  # 4 coral red- clover
 ]
 const GLYPH_NAMES: Array[String] = ["circle", "diamond", "triangle", "star", "clover"]
 const PORTAL_TINTS: Array[Color] = [Color("7FE0E8"), Color("FF9BD2"), Color("B8F27F")]

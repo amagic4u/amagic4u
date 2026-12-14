@@ -35,6 +35,7 @@ var _tray: Control
 var _tab := TAB_ITEMS
 var _page := 0
 var _gift_btn: Button
+var _expand_btn: Button
 var _action_y := 0.0
 var _field_h := 0.0
 var _selected := -1
@@ -107,11 +108,16 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 		add_child(gci)
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins_label.position = Vector2(90, 112 + _top)
-	_coins_label.size = Vector2(240, 76)
+	_coins_label.size = Vector2(200, 76)
 	add_child(_coins_label)
+	_expand_btn = UIKit.button("", Vector2(150, 56), Palette.ACCENT, Palette.INK, 26)
+	_expand_btn.name = "ExpandButton"
+	_expand_btn.position = Vector2(274, 122 + _top)
+	_expand_btn.pressed.connect(_expand)
+	add_child(_expand_btn)
 	_cozy_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	_cozy_label.position = Vector2(330, 112 + _top)
-	_cozy_label.size = Vector2(350, 76)
+	_cozy_label.position = Vector2(430, 112 + _top)
+	_cozy_label.size = Vector2(250, 76)
 	add_child(_cozy_label)
 	# action row: plots / visitor gift / coziness rewards
 	var plot_btn := UIKit.button(Loc.t("뜰 바꾸기"), Vector2(210, ACTION_H), Palette.PAPER, Palette.INK, 28)
@@ -234,8 +240,12 @@ func layout() -> Array:
 
 func _refresh() -> void:
 	_coins_label.text = Loc.t("코인 %d") % meta.profile.coins
-	_cozy_label.text = Loc.t("아늑함 %d  (%d/%d)") % [meta.yard_cozy(), layout().size(), Yard.MAX_PLACED]
-	UIKit.fit(_cozy_label, 22)
+	_cozy_label.text = Loc.t("아늑함 %d  (%d/%d)") % [meta.yard_cozy(), layout().size(), Yard.max_placed(meta.yard())]
+	UIKit.fit(_cozy_label, 20)
+	var xp := Yard.next_expand_price(meta.yard())
+	_expand_btn.text = Loc.t("확장 %d") % xp if xp > 0 else Loc.t("확장 완료")
+	_expand_btn.disabled = xp < 0
+	_expand_btn.add_theme_font_size_override("font_size", UIKit.fit_font(_expand_btn.text, 26, 128.0, 20))
 	var c := meta.yard_cozy()
 	if c <= 0:
 		_gift_btn.text = Loc.t("놓아 보세요")
@@ -270,6 +280,19 @@ func _apply_plot() -> void:
 		move_child(_backdrop, 0)
 	var pc := Cosmetics.plank_colors(meta.equipped_value(Cosmetics.PLANK))
 	_header.set_plank(pc[0], pc[1])
+
+
+## Buys the next +10 places for the yard (coin sink that never runs out).
+func _expand() -> void:
+	var price := Yard.next_expand_price(meta.yard())
+	if price < 0:
+		return
+	if meta.yard_expand():
+		audio.play("bloom")
+		_toast(Loc.t("자리가 %d칸 늘었어요") % Yard.EXPAND_STEP)
+	else:
+		_toast(Loc.t("코인이 %d 필요해요") % price)
+	_refresh()
 
 
 func _toast(text: String) -> void:
@@ -436,7 +459,7 @@ func _buy(id: String) -> void:
 		if i >= 0:
 			_selected = i
 			_toast(Loc.t("샀어요! 뜰에 놓았어요"))
-		elif layout().size() >= Yard.MAX_PLACED:
+		elif layout().size() >= Yard.max_placed(meta.yard()):
 			_toast(Loc.t("샀어요! 뜰이 가득 찼어요. 꽃이나 아이템을 보관함에 넣어 주세요"))
 		else:
 			_toast(Loc.t("샀어요!"))
@@ -452,7 +475,7 @@ func _place(id: String) -> void:
 		audio.play("tick")
 		_selected = i
 		_refresh()
-	elif layout().size() >= Yard.MAX_PLACED:
+	elif layout().size() >= Yard.max_placed(meta.yard()):
 		_toast(Loc.t("뜰이 가득 찼어요. 꽃이나 아이템을 보관함에 넣어 주세요"))
 	else:
 		_toast(Loc.t("이미 모두 놓았어요"))

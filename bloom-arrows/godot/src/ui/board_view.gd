@@ -41,6 +41,12 @@ func play_removal(snap: Array, delays: Array = []) -> void:
 	set_process(true)
 
 
+## A tile that was just put on the board (bomb tool) grows in like a refilled one.
+func pop_cell(c: Vector2i) -> void:
+	_pop_in[c] = 0.0
+	set_process(true)
+
+
 func _process(delta: float) -> void:
 	var alive := false
 	for g in _ghosts:
@@ -50,16 +56,52 @@ func _process(delta: float) -> void:
 		_pop_in[k] += delta
 		if _pop_in[k] >= POP_TIME + GHOST_TIME * 0.5:
 			_pop_in.erase(k)
+	if not _wiggle.is_empty():
+		_wiggle["t"] += delta
+		if _wiggle["t"] >= WIGGLE_LEN:
+			_wiggle = {}
 	_clock += delta
-	alive = not _ghosts.is_empty() or not _pop_in.is_empty() or (not path.is_empty() and not reduced) or not hint_path.is_empty()
+	alive = not _wiggle.is_empty() or not _ghosts.is_empty() or not _pop_in.is_empty() or (not path.is_empty() and not reduced) or not hint_path.is_empty()
 	queue_redraw()
 	if not alive:
 		set_process(false)
 
 
 
+var _wiggle := {}            # {"cell": Vector2i, "t": float}: one tile now and then jiggles like jelly
+var _wiggle_timer: Timer
+const WIGGLE_LEN := 0.7
+
+
 func _ready() -> void:
 	set_process(false)
+	_wiggle_timer = Timer.new()
+	_wiggle_timer.one_shot = true
+	_wiggle_timer.timeout.connect(_start_wiggle)
+	add_child(_wiggle_timer)
+	_wiggle_timer.start(randf_range(3.0, 5.0))
+
+
+func _start_wiggle() -> void:
+	_wiggle_timer.start(randf_range(3.5, 6.0))
+	if reduced or EffectsPref.reduced or board == null or not path.is_empty() or not _ghosts.is_empty() or not _pop_in.is_empty():
+		return
+	var cells: Array[Vector2i] = []
+	for y in board.height:
+		for x in board.width:
+			if board.get_tile(Vector2i(x, y)).type != Tile.Type.EMPTY:
+				cells.append(Vector2i(x, y))
+	if cells.is_empty():
+		return
+	_wiggle = {"cell": cells[randi() % cells.size()], "t": 0.0}
+	set_process(true)
+
+
+## Jelly squash of a wiggling tile: (width factor, height factor) at `t` seconds.
+static func wiggle_factors(t: float) -> Vector2:
+	var k := clampf(t / WIGGLE_LEN, 0.0, 1.0)
+	var a := sin(k * TAU * 2.0) * (1.0 - k) * 0.11
+	return Vector2(1.0 + a, 1.0 - a * 0.8)
 
 
 func setup(p_board: Board, p_origin: Vector2, available_width: float) -> void:
@@ -194,7 +236,10 @@ func _draw() -> void:
 			var tex: Texture2D = null if on_path.has(p) else _baked(t)
 			if tex != null:   # one textured quad instead of ~15 primitives
 				var side := _bake_side() * scale
-				draw_texture_rect(tex, Rect2(cell_center(p) - Vector2(side, side) * 0.5, Vector2(side, side)), false, Color(1, 1, 1, alpha))
+				var dims := Vector2(side, side)
+				if not _wiggle.is_empty() and _wiggle["cell"] == p:
+					dims *= wiggle_factors(_wiggle["t"])
+				draw_texture_rect(tex, Rect2(cell_center(p) - dims * 0.5, dims), false, Color(1, 1, 1, alpha))
 			else:
 				TileArt.draw_tile(self, cell_center(p), cell * (1.0 - GAP_K), t, {"scale": scale, "alpha": alpha, "selected": on_path.has(p)})
 	_draw_corner_art()

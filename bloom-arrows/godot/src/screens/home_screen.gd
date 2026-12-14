@@ -147,6 +147,11 @@ func _build() -> void:
 	_play.pressed.connect(func():
 		play_requested.emit())
 	add_child(_play)
+	if not EffectsPref.reduced:   # the start button breathes softly: it is the one thing to press
+		_play.pivot_offset = _play.size * 0.5
+		var bt := create_tween().set_loops()
+		bt.tween_property(_play, "scale", Vector2(1.018, 1.018), 1.3).set_trans(Tween.TRANS_SINE)
+		bt.tween_property(_play, "scale", Vector2.ONE, 1.3).set_trans(Tween.TRANS_SINE)
 	_time_clock = _PlayClock.new()   # clock on the start button marks a timed stage
 	_time_clock.position = Vector2(34, CLOCK_CY - CLOCK_PX * 0.5)
 	_time_clock.size = Vector2(CLOCK_PX, CLOCK_PX)

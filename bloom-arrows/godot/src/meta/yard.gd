@@ -6,7 +6,9 @@ extends RefCounted
 ## All prices, scores and rewards are [추정]; to add content append one row to ITEMS.
 ## State: {items: [bought ids], layouts: {bg_id: [{id, x, y, rot?}]}, day, claimed: [milestone ids]}
 
-const MAX_PLACED := 40
+const MAX_PLACED := 40          # free limit of pieces on one plot
+const EXPAND_STEP := 10         # each expansion adds this many places
+const EXPAND_PRICES := [800, 1600, 2400, 3200]   # coins, one per step [추정]: a coin sink that never runs out of use
 const FLOWER_MAX := 3          # copies of each reached flower level
 const FLOWER_PREFIX := "flower_"
 const GIFT_PER_COZY := 2
@@ -82,7 +84,7 @@ const MILESTONES := [
 
 
 static func fresh() -> Dictionary:
-	return {"items": [], "layouts": {}, "day": "", "claimed": []}
+	return {"items": [], "layouts": {}, "day": "", "claimed": [], "slots": 0}
 
 
 ## Layout key = a garden background cosmetic id.
@@ -213,8 +215,24 @@ static func count_placed(st: Dictionary, plot_id: String, id: String) -> int:
 	return n
 
 
+## How many expansions were bought (0..EXPAND_PRICES.size()).
+static func expansions(st: Dictionary) -> int:
+	return clampi(int(st.get("slots", 0)), 0, EXPAND_PRICES.size())
+
+
+## Pieces allowed on one plot: the free limit plus the bought expansions.
+static func max_placed(st: Dictionary) -> int:
+	return MAX_PLACED + EXPAND_STEP * expansions(st)
+
+
+## Price of the next expansion, or -1 when all are bought.
+static func next_expand_price(st: Dictionary) -> int:
+	var n := expansions(st)
+	return -1 if n >= EXPAND_PRICES.size() else int(EXPAND_PRICES[n])
+
+
 static func can_place(st: Dictionary, plot_id: String, id: String, best_level: int) -> bool:
-	return owns_item(st, id, best_level) and allowed_on(id, plot_id) and layout(st, plot_id).size() < MAX_PLACED \
+	return owns_item(st, id, best_level) and allowed_on(id, plot_id) and layout(st, plot_id).size() < max_placed(st) \
 		and count_placed(st, plot_id, id) < max_copies(id)
 
 
@@ -322,6 +340,7 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 	var st := fresh()
 	if typeof(raw) != TYPE_DICTIONARY:
 		return st
+	st["slots"] = clampi(int(raw.get("slots", 0)), 0, EXPAND_PRICES.size())
 	for id in raw.get("items", []) if typeof(raw.get("items")) == TYPE_ARRAY else []:
 		var it := item(str(id))
 		if not it.is_empty() and not st["items"].has(it["id"]):
@@ -337,7 +356,7 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 			var out: Array = []
 			var counts := {}
 			for e in lay[raw_pid]:
-				if typeof(e) != TYPE_DICTIONARY or out.size() >= MAX_PLACED:
+				if typeof(e) != TYPE_DICTIONARY or out.size() >= max_placed(st):
 					continue
 				var id := str(e.get("id", ""))
 				if not known(id) or not owns_item(st, id, best_level) or int(counts.get(id, 0)) >= max_copies(id) or not allowed_on(id, pid):

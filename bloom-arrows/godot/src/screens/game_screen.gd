@@ -61,6 +61,12 @@ var _last_moves := -1
 var _bar_tw: Tween
 var _mission_chip: MissionChip
 var _hint_btn: Button
+var _bomb_btn: Button
+var _portrait: Gardener
+var _last_stars := [true, false, false]
+var _last_combo := 0
+var _hud_seen := false   # the first HUD refresh only sets the start state
+var _bomb_uses := 0
 var _time_bar: TimeBar
 var _last_tick := -1
 var _hints_used := 0
@@ -272,9 +278,9 @@ func _build_ui() -> void:
 	_stage_label.add_theme_constant_override("outline_size", 6)
 	UIKit.fit(_stage_label, Metrics.FONT_SMALL)
 
-	var portrait := Gardener.new()
-	portrait.position = HudLayout.PORTRAIT_CENTER + Vector2(0, _top)
-	add_child(portrait)
+	_portrait = Gardener.new()
+	_portrait.position = HudLayout.PORTRAIT_CENTER + Vector2(0, _top)
+	add_child(_portrait)
 	var pause := UIKit.button("", Vector2(84, 84), Palette.PAPER, Palette.INK, 34)
 	if ArtLib.has("btn_round"):
 		for st in ["normal", "hover", "pressed", "disabled"]:
@@ -373,6 +379,19 @@ func _build_ui() -> void:
 		_hint_btn.pressed.connect(_on_hint)
 		add_child(_hint_btn)
 		_refresh_hint_button()
+		if not challenge and level.stage_id >= MetaService.BOMB_TOOL_FROM_STAGE:
+			_bomb_btn = UIKit.button("", Vector2(118, 84), Palette.PAPER, Palette.INK, 26)
+			for st in ["normal", "hover", "pressed", "disabled"]:
+				var bsb := ArtLib.nine("btn_round", 0, 0, 0, 0) if ArtLib.has("btn_round") else null
+				if bsb != null:
+					if st == "pressed":
+						bsb.modulate_color = Color(0.86, 0.86, 0.86)
+					_bomb_btn.add_theme_stylebox_override(st, bsb)
+			_bomb_btn.position = Vector2(170, 1130 + _by)
+			_bomb_btn.z_index = 4
+			_bomb_btn.pressed.connect(_on_bomb)
+			add_child(_bomb_btn)
+			_refresh_bomb_button()
 
 
 func _exit_tree() -> void:
@@ -450,6 +469,9 @@ func _refresh_hud() -> void:
 	var star2 := session.mission_count >= session.mission_target if has_shape and session.mission_target > 0 else float(session.moves_left) / float(maxi(1, _start_moves)) >= 0.25
 	var star3 := session.moves_left >= Stars.need_for_third(_start_moves, level.star_moves)
 	_vine.set_stars([true, star2, star3])
+	if _hud_seen and ((star2 and not _last_stars[1]) or (star3 and not _last_stars[2])):
+		_portrait.cheer()
+	_last_stars = [true, star2, star3]
 	if _bar_tw != null and _bar_tw.is_valid():
 		_bar_tw.kill()
 	if ratio > _vine.ratio + 0.001:
@@ -462,6 +484,10 @@ func _refresh_hud() -> void:
 		_punch(_combo_pill, 1.0 + minf(0.5, session.combo.combo * 0.1))
 		_punch(_combo_label, 1.0 + minf(0.5, session.combo.combo * 0.1))
 	_combo_label.text = combo_text
+	if _hud_seen and running and session.combo.combo > _last_combo:
+		_portrait.cheer(session.combo.combo >= 3)
+	_last_combo = session.combo.combo
+	_hud_seen = true
 	create_tween().tween_property(_combo_pill, "modulate:a", 1.0 if running else 0.0, 0.18)
 	_update_urgency()
 
@@ -500,6 +526,7 @@ func _update_urgency() -> void:
 	if lv == _urgency:
 		return
 	_urgency = lv
+	_portrait.urgency = maxi(lv, 0)
 	_style_moves_plate(lv)
 	_edge.level = lv
 	_moves_label.add_theme_color_override("font_color", [Color("FFF8E6"), Color("FFB380"), Color("FF7A55")][lv])
@@ -700,6 +727,53 @@ func _after(delay: float, fn: Callable) -> void:
 
 ## Extra flair for special tiles in the path: bomb shockwave, rainbow sweep, ice cracks, portal swirls.
 ## Bonus shape completed: ribbon + petals, score text, and the reward item that now sits on the path's last cell.
+func _refresh_bomb_button() -> void:
+	if _bomb_btn == null:
+		return
+	var left := MetaService.BOMB_TOOL_PER_ATTEMPT - _bomb_uses
+	_bomb_btn.text = Loc.t("폭탄 %d") % MetaService.BOMB_TOOL_PRICE
+	_bomb_btn.add_theme_font_size_override("font_size", UIKit.fit_font(_bomb_btn.text, 26, 96.0, 20))
+	_bomb_btn.modulate.a = 1.0 if left > 0 else 0.5
+
+
+## Bomb tool: pays coins (or a rewarded ad when the coins are short) and puts one bomb tile on a normal tile.
+func _on_bomb() -> void:
+	if _paused or _ended or meta == null or view == null or _dragging:
+		return
+	if _bomb_uses >= MetaService.BOMB_TOOL_PER_ATTEMPT:
+		mascot.react(Mascot.Mood.WORRIED, Loc.t("이번 판의 폭탄을 다 썼어요"), 2.0)
+		return
+	var price := MetaService.BOMB_TOOL_PRICE
+	if meta.can_afford(price):
+		if meta.spend_coins(price):
+			_drop_bomb()
+	elif ads != null and ads.can_offer(AdPolicy.Placement.BOMB_TOOL, _attempt_id):
+		ads.request(AdPolicy.Placement.BOMB_TOOL, _attempt_id, func(): _drop_bomb(), true, _ad_missed)
+	else:
+		mascot.react(Mascot.Mood.WORRIED, Loc.t("코인이 %d 필요해요") % price, 2.0)
+
+
+func _drop_bomb() -> void:
+	var cells: Array[Vector2i] = []
+	for y in session.board.height:
+		for x in session.board.width:
+			var c := Vector2i(x, y)
+			var t := session.board.get_tile(c)
+			if t.type == Tile.Type.ARROW and t.obstacle == Tile.Obstacle.NONE and not _path.has(c):
+				cells.append(c)
+	if cells.is_empty():
+		return
+	var pick := cells[rng.randi_range(0, cells.size() - 1)]
+	session.board.set_tile(pick, Tile.of(Tile.Type.BOMB))
+	_bomb_uses += 1
+	view.pop_cell(pick)
+	fx.ring(view.cell_center(pick), Color("FF9A3C"), 18, 70, 0.4)
+	audio.play("star")
+	audio.haptic(20)
+	mascot.react(Mascot.Mood.HAPPY, Loc.t("폭탄이 생겼어요!"), 1.8)
+	_refresh_bomb_button()
+
+
 func _refresh_hint_button() -> void:
 	if _hint_btn == null or meta == null:
 		return
@@ -760,7 +834,7 @@ func _show_hint_shop() -> void:
 				_resume(), true, _ad_missed))
 		ov.add_child(ad_btn)
 		y += 102.0
-	var buy := UIKit.button(Loc.t("코인 %d  힌트 +1") % MetaService.HINT_PRICE, Vector2(480, 92), Palette.PAPER, Palette.INK, 32)
+	var buy := UIKit.button(Loc.t("코인 %d  힌트 +1") % meta.hint_price(), Vector2(480, 92), Palette.PAPER, Palette.INK, 32)
 	buy.position = Vector2(120, y)
 	buy.disabled = not meta.can_buy_hint()
 	buy.pressed.connect(func():
@@ -921,6 +995,7 @@ func _badge_text() -> String:
 func _end(cleared: bool) -> void:
 	_ended = true
 	_edge.level = 0   # the warning glow stops as soon as the stage is decided
+	_portrait.urgency = 0
 	_urgency = -1
 	if _urg_tw != null and _urg_tw.is_valid():
 		_urg_tw.kill()
@@ -1004,7 +1079,7 @@ func _show_result(cleared: bool) -> void:
 	var has_garden := garden_cue != ""
 	var coin_price := -1
 	if not cleared and (session.moves_left <= 0 or session.timed_out) and meta != null:
-		coin_price = meta.revive_price(_coin_revives)
+		coin_price = meta.revive_price(_coin_revives, level.stage_id)
 	var btn_rows := 1 + (1 if ad_kind != -1 else 0) + (1 if coin_price > 0 else 0) + (1 if has_garden else 0)
 	const BTN_H := 92.0
 	const SMALL_H := 84.0

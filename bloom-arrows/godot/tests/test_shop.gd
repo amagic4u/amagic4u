@@ -74,10 +74,14 @@ func test_save_roundtrip_and_old_save_compat() -> void:
 
 func test_coin_revive_prices_rise_and_cap() -> void:
 	var m := _meta(2000)
-	eq(m.revive_price(0), 300)
+	eq(m.revive_price(0), 300)   # default stage 25: 200 + 4 * 25
 	eq(m.revive_price(1), 600)
-	eq(m.revive_price(2), 1200)
+	eq(m.revive_price(2), 900)
 	eq(m.revive_price(3), -1)
+	eq(m.revive_price(0, 3), 212, "early stages are cheap")
+	eq(m.revive_price(0, 100), 600, "the price stops growing at stage 100")
+	eq(m.revive_price(0, 5000), 600, "endless stages use the same ceiling")
+	check(m.revive_price(0, 40) > m.revive_price(0, 10), "dearer on later stages")
 	check(m.spend_coins(300))
 	eq(m.profile.coins, 1700)
 	var poor := _meta(100)
@@ -110,7 +114,7 @@ func test_coin_revive_button_spends_and_continues() -> void:
 	check(b != null, "button shown on a failed card")
 	check(not b.disabled)
 	b.pressed.emit()
-	eq(gs.meta.profile.coins, 700)
+	eq(gs.meta.profile.coins, 1000 - 212)   # stage 3: 200 + 4 * 3
 	check(gs.session.moves_left > 0, "moves were added")
 	check(gs._overlay == null, "card closed")
 	# second failure: dearer
@@ -119,7 +123,7 @@ func test_coin_revive_button_spends_and_continues() -> void:
 	gs._ended = true
 	gs._show_result(false)
 	var b2 := _coin_btn(gs)
-	check(b2 != null and b2.text.contains("600"), "second revive costs 600")
+	check(b2 != null and b2.text.contains("424"), "second revive costs twice the first")
 	gs.free()
 
 

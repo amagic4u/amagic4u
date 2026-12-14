@@ -504,5 +504,12 @@
 	"꽃길 끝": "End of the Flower Path",
 	"%d점 남음": "%d to go",
 	"목표 달성!": "Goal reached!",
-	"마지막 이동!": "Last move!"
+	"마지막 이동!": "Last move!",
+	"폭탄 %d": "Bomb %d",
+	"이번 판의 폭탄을 다 썼어요": "No more bombs this stage",
+	"폭탄이 생겼어요!": "A bomb appeared!",
+	"코인이 %d 필요해요": "You need %d coins",
+	"확장 %d": "Expand %d",
+	"확장 완료": "Maxed",
+	"자리가 %d칸 늘었어요": "%d more places!"
 }

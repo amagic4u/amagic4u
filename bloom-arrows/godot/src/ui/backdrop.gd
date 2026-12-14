@@ -15,6 +15,10 @@ var _clouds: Array = []
 var _time := 0.0
 var _flowers: Array = []
 var _static_layer: Node2D
+var _bugs: Array = []     # butterflies: {p, to, ph, col, wait}
+var _bird: Dictionary = {}   # one bird now and then: {p, v, ph}
+var _bird_wait := 14.0
+const MAX_BUGS := 3
 
 
 func _ready() -> void:
@@ -34,6 +38,10 @@ func _ready() -> void:
 	for i in count:
 		_flowers.append({"x": rng.randf_range(10, vw - 10), "y": rng.randf_range(meadow_top, vh - 10), "r": rng.randf_range(7, 13), "c": FLOWER_COLORS[rng.randi() % FLOWER_COLORS.size()]})
 	_flowers.sort_custom(func(a, b): return a["y"] < b["y"])
+	for i in MAX_BUGS:
+		_bugs.append({"p": Vector2(rng.randf_range(60, vw - 60), rng.randf_range(vh * 0.30, vh * 0.62)), "to": Vector2.ZERO, "ph": rng.randf() * TAU,
+			"col": [Color("FFB4D2"), Color("FFD36B"), Color("BFA7FF")][i % 3], "wait": 0.0})
+		_bugs[i]["to"] = _bugs[i]["p"]
 	_static_layer = _StaticLayer.new()
 	_static_layer.owner_backdrop = self
 	add_child(_static_layer)
@@ -75,10 +83,52 @@ func _process(delta: float) -> void:
 		c["x"] += c["v"] * delta
 		if c["x"] > vw + 160:
 			c["x"] = -200.0
+	step_critters(delta, rng)
 	queue_redraw()
 
 
+## Butterflies wander between spots (and rest a moment); now and then a bird crosses the sky. Plain data, no nodes.
+func step_critters(delta: float, rng: RandomNumberGenerator) -> void:
+	for b in _bugs:
+		b["ph"] += delta * 13.0
+		if b["wait"] > 0.0:
+			b["wait"] -= delta
+			continue
+		var d: Vector2 = b["to"] - b["p"]
+		if d.length() < 8.0:
+			b["wait"] = rng.randf_range(0.4, 1.8)
+			b["to"] = Vector2(rng.randf_range(40.0, vw - 40.0), rng.randf_range(vh * 0.28, vh * 0.66))
+		else:
+			b["p"] += d.normalized() * 48.0 * delta + Vector2(0, sin(b["ph"] * 0.31) * 26.0 * delta)
+	if _bird.is_empty():
+		_bird_wait -= delta
+		if _bird_wait <= 0.0:
+			var dir := 1.0 if rng.randf() < 0.5 else -1.0
+			_bird = {"p": Vector2(-40.0 if dir > 0 else vw + 40.0, rng.randf_range(vh * 0.07, vh * 0.2)), "v": Vector2(dir * 90.0, -6.0), "ph": 0.0}
+			_bird_wait = rng.randf_range(25.0, 45.0)
+	else:
+		_bird["p"] += _bird["v"] * delta
+		_bird["ph"] += delta * 9.0
+		if _bird["p"].x < -80.0 or _bird["p"].x > vw + 80.0:
+			_bird = {}
+
+
 func _draw() -> void:
+	for b in _bugs:   # butterflies: two wings that flap by squeezing sideways
+		var flap := 0.25 + 0.75 * absf(sin(b["ph"]))
+		draw_set_transform(b["p"], 0.0, Vector2(flap, 1.0))
+		draw_circle(Vector2(-8, -3), 7.0, Color(b["col"], 0.92))
+		draw_circle(Vector2(8, -3), 7.0, Color(b["col"], 0.92))
+		draw_circle(Vector2(-6, 5), 5.0, Color(b["col"].darkened(0.12), 0.92))
+		draw_circle(Vector2(6, 5), 5.0, Color(b["col"].darkened(0.12), 0.92))
+		draw_set_transform(b["p"], 0.0, Vector2.ONE)
+		draw_line(Vector2(0, -7), Vector2(0, 8), Color("5A3A1E"), 2.2, true)
+	if not _bird.is_empty():   # a small bird: two arcs that beat up and down
+		var wy := sin(_bird["ph"]) * 7.0
+		var bp: Vector2 = _bird["p"]
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_polyline(PackedVector2Array([bp + Vector2(-14, wy), bp + Vector2(-6, -wy * 0.4 - 3), bp, bp + Vector2(6, -wy * 0.4 - 3), bp + Vector2(14, wy)]), Color("4A3A2C", 0.75), 2.6, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not ArtLib.has("bg_full"):
 		for c in _clouds:
 			_cloud(Vector2(c["x"], c["y"]), c["s"])

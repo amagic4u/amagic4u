@@ -45,4 +45,4 @@ static func bonus(stage_id: int) -> Dictionary:
 	if not is_end(stage_id):
 		return {}
 	var ch := of(stage_id)
-	return {"chapter": ch, "coins": 100 + 40 * ch, "seeds": 1 + (2 if ch % 5 == 0 else 0), "hints": 1 if ch % 2 == 0 else 0}
+	return {"chapter": ch, "coins": 100 + 20 * ch, "seeds": 1 + (2 if ch % 5 == 0 else 0), "hints": 1 if ch % 2 == 0 else 0}

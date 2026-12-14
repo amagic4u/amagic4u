@@ -59,11 +59,15 @@ func test_mission_progress_kept_when_daily_cap_is_full() -> void:
 func test_coin_purchase_limits() -> void:
 	var m := _meta()
 	check(not m.buy_hint(), "no coins")
-	m.profile.coins = MetaService.HINT_PRICE * 10
+	m.profile.coins = 3000
+	var spent := 0
 	for i in MetaService.HINT_BUY_PER_DAY:
+		eq(m.hint_price(), MetaService.HINT_PRICES[i], "price of purchase %d" % i)
 		check(m.buy_hint(), "buy %d" % i)
+		spent += MetaService.HINT_PRICES[i]
 	check(not m.buy_hint(), "daily purchase limit")
-	eq(m.profile.coins, MetaService.HINT_PRICE * (10 - MetaService.HINT_BUY_PER_DAY))
+	eq(m.profile.coins, 3000 - spent)
+	check(MetaService.HINT_PRICES[0] < MetaService.HINT_PRICES[1] and MetaService.HINT_PRICES[1] < MetaService.HINT_PRICES[2], "each hint of the day costs more")
 
 
 func test_old_save_without_hint_fields() -> void:

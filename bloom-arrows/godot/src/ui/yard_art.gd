@@ -300,13 +300,48 @@ static func _fence_rails(ci: CanvasItem, ps: PackedVector2Array) -> void:
 		ci.draw_line(p0, p1, WOOD_LIGHT, 9.0)
 
 
+## Soft light: stacked translucent discs, brightest in the middle.
+static func _glow(ci: CanvasItem, c: Vector2, r: float, col: Color, rows: int = 6) -> void:
+	for i in rows:
+		var k := float(i) / float(rows)
+		ci.draw_circle(c, r * (1.0 - k * 0.8), Color(col, col.a * 0.32))
+
+
+static func _ring(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 29:
+		var an := TAU * float(i) / 28.0
+		pts.append(c + Vector2(cos(an) * rx, sin(an) * ry))
+	ci.draw_polyline(pts, col, w, true)
+
+
+## A rounded lump lit from the upper left: dark rim, body, soft highlight.
+static func _lump(ci: CanvasItem, c: Vector2, r: float, base: Color, dark: Color) -> void:
+	_ellipse(ci, c + Vector2(r * 0.05, r * 0.1), r * 1.04, r * 0.88, dark)
+	_ellipse(ci, c, r, r * 0.84, base)
+	_ellipse(ci, c + Vector2(-r * 0.32, -r * 0.34), r * 0.5, r * 0.3, base.lightened(0.22))
+
+
 static func _draw_tree(ci: CanvasItem, t: float, dark: Color, light: Color) -> void:
-	ci.draw_colored_polygon(PackedVector2Array([Vector2(-16, 0), Vector2(16, 0), Vector2(10, -110), Vector2(-10, -110)]), Color("7A5230"))
-	var sway := sin(t * 1.4) * 2.0 * FlowerArt.wind
-	for p in [Vector3(-44 + sway, -140, 52), Vector3(44 + sway, -140, 52), Vector3(0 + sway, -178, 62), Vector3(0 + sway, -126, 56)]:
-		_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.85, dark)
-	for p in [Vector3(-44 + sway, -144, 46), Vector3(44 + sway, -144, 46), Vector3(0 + sway, -182, 55), Vector3(0 + sway, -130, 50)]:
-		_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.83, light)
+	var bark := Color("7A5230")
+	var bark_dark := Color("553819")
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-24, 0), Vector2(24, 0), Vector2(13, -32), Vector2(11, -118), Vector2(-11, -118), Vector2(-13, -32)]), bark)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(3, 0), Vector2(24, 0), Vector2(13, -32), Vector2(11, -118), Vector2(3, -118)]), bark_dark)
+	for y in [-18.0, -46.0, -74.0, -98.0]:
+		ci.draw_line(Vector2(-7, y), Vector2(-2, y - 11), bark_dark, 2.0)
+	ci.draw_line(Vector2(-10, -104), Vector2(-34, -132), bark, 7.0)
+	ci.draw_line(Vector2(10, -104), Vector2(34, -134), bark_dark, 7.0)
+	var sw := sin(t * 1.4) * 2.0 * FlowerArt.wind
+	var lumps := [Vector3(-48, -136, 46), Vector3(48, -138, 44), Vector3(0, -128, 54), Vector3(-26, -178, 48), Vector3(28, -174, 46), Vector3(0, -208, 40)]
+	var mid := dark.lerp(light, 0.55)
+	for l: Vector3 in lumps:
+		var k := 0.4 + 0.6 * clampf((-l.y - 120.0) / 100.0, 0.0, 1.0)
+		_lump(ci, Vector2(l.x + sw * k, l.y), l.z, mid, dark)
+	for l: Vector3 in lumps:   # leaf specks catch the light
+		var k2 := 0.4 + 0.6 * clampf((-l.y - 120.0) / 100.0, 0.0, 1.0)
+		for j in 3:
+			var an := float(j) * 2.1 + l.x * 0.07
+			ci.draw_circle(Vector2(l.x + sw * k2 + cos(an) * l.z * 0.5, l.y + sin(an) * l.z * 0.38), 3.2, light.lightened(0.3))
 
 
 static func _draw_xmas_tree(ci: CanvasItem, t: float, lit: bool) -> void:
@@ -334,37 +369,64 @@ static func _draw_xmas_tree(ci: CanvasItem, t: float, lit: bool) -> void:
 	ci.draw_polyline(star + PackedVector2Array([star[0]]), Color("B8860B"), 2.0)
 
 
-static func _draw_snowman(ci: CanvasItem) -> void:
+static func _draw_snowman(ci: CanvasItem, t: float) -> void:
 	var white := Color("F6FAFF")
-	var edge := Color("9FB6CC")
+	var shade := Color("C9D9EA")
+	var edge := Color("8FA9C4")
 	for b in [Vector3(0, -30, 30), Vector3(0, -82, 23), Vector3(0, -122, 17)]:
-		ci.draw_circle(Vector2(b.x, b.y), b.z, white)
-		ci.draw_arc(Vector2(b.x, b.y), b.z, 0.0, TAU, 28, edge, 2.5)
-	ci.draw_line(Vector2(-20, -88), Vector2(-48, -104), WOOD_DARK, 4.0)
-	ci.draw_line(Vector2(20, -88), Vector2(48, -102), WOOD_DARK, 4.0)
-	ci.draw_rect(Rect2(-19, -106, 38, 8), Color("D8402F"))
-	ci.draw_rect(Rect2(10, -106, 8, 24), Color("D8402F"))
-	ci.draw_circle(Vector2(-6, -126), 2.6, Color("2B2B2B"))
-	ci.draw_circle(Vector2(6, -126), 2.6, Color("2B2B2B"))
-	ci.draw_colored_polygon(PackedVector2Array([Vector2(0, -122), Vector2(16, -119), Vector2(0, -116)]), Color("F08A24"))
+		ci.draw_circle(Vector2(b.x, b.y), b.z, edge)
+		ci.draw_circle(Vector2(b.x + b.z * 0.08, b.y + b.z * 0.08), b.z - 2.5, shade)
+		ci.draw_circle(Vector2(b.x - b.z * 0.1, b.y - b.z * 0.1), b.z - 5.0, white)
+		ci.draw_circle(Vector2(b.x - b.z * 0.38, b.y - b.z * 0.4), b.z * 0.22, Color(1, 1, 1, 0.95))
+	ci.draw_line(Vector2(-20, -88), Vector2(-50, -106), WOOD_DARK, 4.0)
+	ci.draw_line(Vector2(-40, -99), Vector2(-46, -112), WOOD_DARK, 2.5)
+	ci.draw_line(Vector2(20, -88), Vector2(50, -104), WOOD_DARK, 4.0)
+	ci.draw_line(Vector2(40, -97), Vector2(47, -110), WOOD_DARK, 2.5)
+	ci.draw_rect(Rect2(-20, -108, 40, 9), Color("C93A2B"))
+	ci.draw_rect(Rect2(-20, -108, 40, 3), Color("E5584A"))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(8, -100), Vector2(20, -100), Vector2(18, -72), Vector2(9, -74)]), Color("C93A2B"))
+	for fx in [10.0, 14.0, 18.0]:
+		ci.draw_line(Vector2(fx, -73), Vector2(fx, -66), Color("C93A2B"), 2.0)
+	ci.draw_circle(Vector2(-6, -127), 2.8, Color("2B2B2B"))
+	ci.draw_circle(Vector2(6, -127), 2.8, Color("2B2B2B"))
+	ci.draw_circle(Vector2(-10, -119), 3.4, Color(1.0, 0.6, 0.62, 0.55))
+	ci.draw_circle(Vector2(10, -119), 3.4, Color(1.0, 0.6, 0.62, 0.55))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(0, -123), Vector2(18, -119), Vector2(0, -115)]), Color("F08A24"))
 	for y in [-90.0, -76.0]:
-		ci.draw_circle(Vector2(0, y), 2.4, Color("2B2B2B"))
-	ci.draw_rect(Rect2(-13, -150, 26, 18), Color("2B2B2B"))
-	ci.draw_rect(Rect2(-20, -134, 40, 5), Color("2B2B2B"))
+		ci.draw_circle(Vector2(0, y), 2.8, Color("2B2B2B"))
+		ci.draw_circle(Vector2(-0.8, y - 0.9), 0.9, Color(1, 1, 1, 0.8))
+	ci.draw_rect(Rect2(-14, -152, 28, 20), Color("2B2B2B"))
+	ci.draw_rect(Rect2(-14, -140, 28, 4), Color("C93A2B"))
+	ci.draw_rect(Rect2(-22, -134, 44, 5), Color("1E1E1E"))
+	for i in 5:   # snow glitter
+		var a := 0.5 + 0.5 * sin(t * 2.4 + float(i) * 1.9)
+		ci.draw_circle(Vector2(-44.0 + float(i) * 22.0, -20.0 - float(i % 3) * 44.0), 2.0, Color(1, 1, 1, 0.25 + 0.6 * a))
 
 
 static func _draw_campfire(ci: CanvasItem, t: float, lit: bool) -> void:
 	if lit:
-		_ellipse(ci, Vector2(0, -26), 58.0 + sin(t * 7.0) * 3.0, 40.0, Color(1.0, 0.6, 0.2, 0.16))
-	ci.draw_line(Vector2(-30, -8), Vector2(26, -26), WOOD_DARK, 9.0)
-	ci.draw_line(Vector2(30, -8), Vector2(-26, -26), Color("7A5230"), 9.0)
-	for k in 9:
-		var an := float(k) / 9.0 * TAU
-		_ellipse(ci, Vector2(cos(an) * 40.0, -10.0 + sin(an) * 12.0), 9.0, 6.0, STONE_DARK)
-	for f in [[0.0, 46.0, Color("E5481F")], [-12.0, 34.0, Color("F08A24")], [10.0, 30.0, Color("F08A24")], [0.0, 26.0, Color("FFD35A")]]:
-		var h: float = f[1] * (1.0 + 0.18 * sin(t * 9.0 + f[0] * 0.3))
-		var w := 13.0 if f[1] > 40.0 else 9.0
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(f[0] - w, -22), Vector2(f[0] + w, -22), Vector2(f[0] + sin(t * 6.0 + f[0]) * 4.0, -22.0 - h)]), f[2])
+		_glow(ci, Vector2(0, -20), 84.0 + sin(t * 7.0) * 4.0, Color(1.0, 0.6, 0.2, 0.28))
+		_ellipse(ci, Vector2(0, -6), 70.0, 16.0, Color(1.0, 0.65, 0.25, 0.14))
+	for k in 10:   # ring of stones
+		var an := float(k) / 10.0 * TAU
+		var c := Vector2(cos(an) * 40.0, -10.0 + sin(an) * 12.0)
+		_ellipse(ci, c, 10.0, 7.0, STONE_DARK)
+		_ellipse(ci, c + Vector2(-1, -1.5), 8.0, 5.0, STONE)
+	ci.draw_line(Vector2(-32, -9), Vector2(26, -27), WOOD_DARK, 10.0)
+	ci.draw_line(Vector2(-32, -9), Vector2(26, -27), Color("7A5230"), 6.0)
+	ci.draw_line(Vector2(32, -9), Vector2(-26, -27), WOOD_DARK, 10.0)
+	ci.draw_line(Vector2(32, -9), Vector2(-26, -27), Color("8A6038"), 6.0)
+	ci.draw_circle(Vector2(-32, -9), 4.5, Color("C99A5B"))
+	ci.draw_circle(Vector2(32, -9), 4.5, Color("C99A5B"))
+	for f in [[0.0, 50.0, Color("D9381E")], [-12.0, 36.0, Color("F07A22")], [11.0, 32.0, Color("F07A22")], [0.0, 30.0, Color("FFB43A")], [0.0, 16.0, Color("FFF0A8")]]:
+		var h: float = f[1] * (1.0 + 0.16 * sin(t * 9.0 + f[0] * 0.3))
+		var w := 14.0 if f[1] > 40.0 else 9.0
+		var tip := Vector2(f[0] + sin(t * 6.0 + f[0]) * 4.0, -22.0 - h)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(f[0] - w, -22), Vector2(f[0] - w * 0.5, -22.0 - h * 0.5), tip, Vector2(f[0] + w * 0.5, -22.0 - h * 0.5), Vector2(f[0] + w, -22)]), f[2])
+	if lit:
+		for i in 6:   # rising sparks
+			var ph := fmod(t * 0.7 + float(i) * 0.17, 1.0)
+			ci.draw_circle(Vector2(sin(float(i) * 2.3 + ph * 4.0) * 18.0, -40.0 - ph * 70.0), 2.2 * (1.0 - ph), Color(1.0, 0.8, 0.35, 1.0 - ph))
 
 
 static func _draw_string_lights(ci: CanvasItem, t: float, lit: bool) -> void:
@@ -450,9 +512,15 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 		return
 	match id:
 		"stones":
-			for p in [Vector3(-26, -10, 20), Vector3(2, -14, 24), Vector3(30, -9, 17)]:
-				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.45, STONE_DARK)
-				_ellipse(ci, Vector2(p.x, p.y - 2), p.z - 3, p.z * 0.4, STONE)
+			for p in [Vector3(-27, -10, 20), Vector3(3, -15, 25), Vector3(32, -9, 17)]:
+				_ellipse(ci, Vector2(p.x + 2, p.y + 3), p.z, p.z * 0.46, Color(0, 0, 0, 0.18))
+				_ellipse(ci, Vector2(p.x, p.y), p.z, p.z * 0.5, STONE_DARK)
+				_ellipse(ci, Vector2(p.x - 1, p.y - 3), p.z - 2, p.z * 0.42, STONE)
+				_ellipse(ci, Vector2(p.x - p.z * 0.3, p.y - p.z * 0.28), p.z * 0.4, p.z * 0.14, Color(1, 1, 1, 0.3))
+				_ellipse(ci, Vector2(p.x + p.z * 0.35, p.y - p.z * 0.06), p.z * 0.3, p.z * 0.1, Color(LEAF, 0.7))
+			for gx in [-46.0, -8.0, 22.0, 46.0]:
+				ci.draw_line(Vector2(gx, -2), Vector2(gx - 3, -12), LEAF, 2.0)
+				ci.draw_line(Vector2(gx, -2), Vector2(gx + 4, -11), LEAF_DARK, 2.0)
 		"fence":
 			for i in 4:
 				var x := -60.0 + float(i) * 40.0
@@ -462,25 +530,57 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 			_rect(ci, Rect2(-66, -26, 132, 11), WOOD_LIGHT)
 		"bush":
 			var bs := sin(t * 1.8) * 2.0 * (FlowerArt.wind - 1.0)   # still in the normal view, rustles in the full view
-			for p in [Vector3(-30, -28, 30), Vector3(30, -28, 30), Vector3(0, -44, 36)]:
-				_ellipse(ci, Vector2(p.x + bs, p.y), p.z, p.z * 0.8, LEAF_DARK)
-			for p in [Vector3(-30, -31, 26), Vector3(30, -31, 26), Vector3(0, -48, 31)]:
-				_ellipse(ci, Vector2(p.x + bs, p.y), p.z, p.z * 0.78, LEAF)
-			for p in [Vector2(-20, -50), Vector2(18, -60), Vector2(34, -34), Vector2(-38, -30)]:
-				ci.draw_circle(p + Vector2(bs, 0), 5.0, Color("F4A6B7"))
+			var blumps := [Vector3(-32, -28, 30), Vector3(32, -28, 30), Vector3(0, -44, 36), Vector3(-12, -22, 30), Vector3(14, -20, 28)]
+			for l: Vector3 in blumps:
+				_lump(ci, Vector2(l.x + bs, l.y), l.z, LEAF, LEAF_DARK)
+			for p in [Vector2(-22, -52), Vector2(18, -62), Vector2(36, -34), Vector2(-40, -30), Vector2(4, -40)]:
+				var q: Vector2 = p + Vector2(bs, 0)
+				for k in 5:
+					var an := float(k) / 5.0 * TAU + 0.4
+					ci.draw_circle(q + Vector2(cos(an), sin(an)) * 4.2, 3.0, Color("F7B6C6"))
+				ci.draw_circle(q, 2.4, Color("FFE28A"))
 		"lantern":
-			_rect(ci, Rect2(-5, -100, 10, 100), WOOD_DARK, WOOD_DARK)
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(-22, -104), Vector2(22, -104), Vector2(12, -122), Vector2(-12, -122)]), WOOD_DARK)
+			_ellipse(ci, Vector2(0, -2), 46.0, 12.0, Color(1.0, 0.85, 0.4, 0.2 if lit else 0.0))
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-14, 0), Vector2(14, 0), Vector2(7, -14), Vector2(-7, -14)]), Color("3A2A1A"))
+			ci.draw_rect(Rect2(-4, -100, 8, 88), Color("4A3524"))
+			ci.draw_rect(Rect2(-4, -100, 3, 88), Color("6B4E34"))
+			ci.draw_rect(Rect2(-18, -108, 36, 6), Color("3A2A1A"))
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-22, -108), Vector2(22, -108), Vector2(10, -124), Vector2(-10, -124)]), Color("3A2A1A"))
+			ci.draw_circle(Vector2(0, -128), 4.0, Color("3A2A1A"))
 			if lit:
-				_ellipse(ci, Vector2(0, -86), 34.0 + sin(t * 3.0) * 2.0, 34.0 + sin(t * 3.0) * 2.0, Color(1.0, 0.85, 0.4, 0.22))
-			_rect(ci, Rect2(-15, -104, 30, 34), Color("FFE38A") if lit else Color("D8CFA8"))
-			ci.draw_line(Vector2(-15, -87), Vector2(15, -87), WOOD_DARK, 2.0)
+				var fl := sin(t * 3.0) * 2.0 + sin(t * 7.3) * 1.2
+				_glow(ci, Vector2(0, -88), 62.0 + fl, Color(1.0, 0.82, 0.4, 0.34))
+			ci.draw_rect(Rect2(-14, -106, 28, 34), Color("FFD76A") if lit else Color("CFC7A6"))
+			if lit:
+				_ellipse(ci, Vector2(0, -89), 8.0, 13.0 + sin(t * 8.0) * 1.2, Color("FFF6C8"))
+			ci.draw_rect(Rect2(-14, -106, 28, 34), Color("3A2A1A"), false, 2.5)
+			ci.draw_line(Vector2(0, -106), Vector2(0, -72), Color("3A2A1A"), 2.0)
+			ci.draw_rect(Rect2(-16, -74, 32, 5), Color("3A2A1A"))
 		"pond":
-			_ellipse(ci, Vector2(0, -34), 98.0, 36.0, STONE_DARK)
-			_ellipse(ci, Vector2(0, -36), 90.0, 30.0, WATER)
-			_ellipse(ci, Vector2(-24, -40), 28.0, 7.0, Color(1, 1, 1, 0.35))
-			_ellipse(ci, Vector2(38, -30), 14.0, 6.0, LEAF)
-			ci.draw_circle(Vector2(38, -33), 4.0, Color("F4A6B7"))
+			_ellipse(ci, Vector2(0, -32), 104.0, 40.0, Color(0, 0, 0, 0.16))
+			for k in 16:   # stone rim
+				var an := float(k) / 16.0 * TAU
+				var c := Vector2(cos(an) * 94.0, -34.0 + sin(an) * 33.0)
+				_ellipse(ci, c, 14.0, 9.0, STONE_DARK)
+				_ellipse(ci, c + Vector2(-1, -2), 11.5, 6.5, STONE)
+			_ellipse(ci, Vector2(0, -36), 86.0, 28.0, Color("4E9CC8"))
+			_ellipse(ci, Vector2(0, -38), 76.0, 23.0, WATER)
+			_ellipse(ci, Vector2(0, -42), 56.0, 13.0, Color("A9DBF3"))
+			for i in 2:
+				var ph := fmod(t * 0.45 + float(i) * 0.5, 1.0)
+				_ring(ci, Vector2(14, -34), 10.0 + ph * 44.0, 3.0 + ph * 12.0, Color(1, 1, 1, 0.5 * (1.0 - ph)), 2.0)
+			_ellipse(ci, Vector2(-30, -45), 26.0, 5.0, Color(1, 1, 1, 0.38))
+			_ellipse(ci, Vector2(20, -49), 14.0, 3.0, Color(1, 1, 1, 0.3))
+			_ellipse(ci, Vector2(40, -30), 17.0, 7.0, LEAF_DARK)
+			_ellipse(ci, Vector2(39, -32), 15.0, 6.0, LEAF)
+			for k in 6:
+				var an := float(k) / 6.0 * TAU
+				_ellipse(ci, Vector2(39, -35) + Vector2(cos(an) * 5.0, sin(an) * 2.2), 4.0, 2.4, Color("F7B6C6"))
+			ci.draw_circle(Vector2(39, -35), 2.2, Color("FFE28A"))
+			for rx in [-80.0, -74.0, -68.0]:   # reeds
+				var tip := Vector2(rx + sin(t * 1.3 + rx) * 2.0 * FlowerArt.wind, -92.0 - (rx + 80.0) * 1.5)
+				ci.draw_line(Vector2(rx, -50), tip, LEAF_DARK, 2.5)
+			ci.draw_line(Vector2(-74, -50), Vector2(-73, -84), WOOD_DARK, 4.0)
 		"tree":
 			_draw_tree(ci, t, LEAF_DARK, LEAF)
 		"maple":
@@ -488,20 +588,33 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 		"xmas_tree":
 			_draw_xmas_tree(ci, t, lit)
 		"snowman":
-			_draw_snowman(ci)
+			_draw_snowman(ci, t)
 		"campfire":
 			_draw_campfire(ci, t, lit)
 		"string_lights":
 			_draw_string_lights(ci, t, lit)
 		"fountain":
-			_ellipse(ci, Vector2(0, -22), 82.0, 24.0, STONE_DARK)
-			_ellipse(ci, Vector2(0, -26), 74.0, 19.0, WATER)
-			_rect(ci, Rect2(-9, -92, 18, 70), STONE, STONE_DARK)
-			_ellipse(ci, Vector2(0, -96), 34.0, 11.0, STONE_DARK)
-			_ellipse(ci, Vector2(0, -98), 30.0, 8.0, WATER)
-			for i in 5:
-				var a := -0.9 + 0.45 * float(i)
-				ci.draw_polyline(PackedVector2Array([Vector2(0, -100), Vector2(sin(a) * 26.0, -130 + absf(a) * 16.0), Vector2(sin(a) * 52.0, -92)]), Color(0.75, 0.9, 1.0, 0.85), 3.0)
+			_ellipse(ci, Vector2(0, -20), 92.0, 30.0, Color(0, 0, 0, 0.14))
+			_ellipse(ci, Vector2(0, -22), 86.0, 27.0, STONE_DARK)
+			_ellipse(ci, Vector2(0, -26), 82.0, 23.0, STONE)
+			_ellipse(ci, Vector2(0, -28), 72.0, 18.0, Color("4E9CC8"))
+			_ellipse(ci, Vector2(0, -30), 66.0, 14.0, WATER)
+			for i in 2:
+				var ph := fmod(t * 0.6 + float(i) * 0.5, 1.0)
+				_ring(ci, Vector2(0, -30), 12.0 + ph * 50.0, 4.0 + ph * 11.0, Color(1, 1, 1, 0.55 * (1.0 - ph)), 2.0)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-12, -28), Vector2(12, -28), Vector2(8, -78), Vector2(-8, -78)]), STONE)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(2, -28), Vector2(12, -28), Vector2(8, -78), Vector2(2, -78)]), STONE_DARK)
+			_ellipse(ci, Vector2(0, -80), 40.0, 13.0, STONE_DARK)
+			_ellipse(ci, Vector2(0, -83), 37.0, 11.0, STONE)
+			_ellipse(ci, Vector2(0, -84), 31.0, 8.0, WATER)
+			ci.draw_rect(Rect2(-5, -108, 10, 26), STONE)
+			ci.draw_circle(Vector2(0, -110), 8.0, STONE_DARK)
+			for j in 7:
+				var a2 := -0.9 + 0.3 * float(j)
+				for d in 4:
+					var ph2 := fmod(t * 0.85 + float(d) * 0.25 + float(j) * 0.11, 1.0)
+					var pos := Vector2(sin(a2) * ph2 * 54.0, -112.0 - 40.0 * sin(ph2 * PI) * (1.0 - absf(a2) * 0.3) + ph2 * 32.0)
+					ci.draw_circle(pos, 3.2 - ph2, Color(0.85, 0.95, 1.0, 0.9 - ph2 * 0.4))
 		_:
 			ci.draw_circle(Vector2(0, -sz.y * 0.5), minf(sz.x, sz.y) * 0.4, STONE)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

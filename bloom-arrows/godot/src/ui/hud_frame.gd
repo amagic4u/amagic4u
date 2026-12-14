@@ -43,4 +43,4 @@ func _draw() -> void:
 	rule.set_corner_radius_all(6)
 	rule.anti_aliasing = true
 	draw_style_box(rule, inner.grow(-7.0))
-	FrameArt.draw_bars(self, outer)   # all four corners alike; the portrait sits over the top-left one
+	FrameArt.draw_bars(self, outer, FrameArt.FLIP_TL)   # top-left is the bottom-left cap flipped, so all corners match

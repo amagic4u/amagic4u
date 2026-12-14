@@ -9,6 +9,7 @@ const FK := 0.82
 const BAR := 23.0
 const ANCHOR := {"tl": Vector2(31, 39), "tr": Vector2(641, 39), "bl": Vector2(31, 411), "br": Vector2(641, 411)}
 const SRC := {"tl": Rect2(0, 0, 152, 126), "tr": Rect2(503, 0, 152, 126), "bl": Rect2(0, 294, 186, 126), "br": Rect2(500, 294, 155, 126)}
+const FLIP_TL := "tl_flip"   # `skip` value: draw the top-left corner as the flipped bottom-left piece
 const NAMES := ["tl", "tr", "bl", "br", "top", "bottom", "left", "right"]
 
 
@@ -62,5 +63,10 @@ static func draw_bars(ci: CanvasItem, outer: Rect2, skip := "") -> void:
 
 static func draw_corners(ci: CanvasItem, outer: Rect2, skip := "") -> void:
 	for k in SRC:
-		if k != skip:
+		if k == "tl" and skip == FLIP_TL:   # the bottom-left cap turned upside down: copper cap and vines, no big flower (HUD portrait sits here)
+			var b := piece_rect("bl", Rect2(outer.position, Vector2(outer.size.x, 0.0)))   # same geometry as at the bottom edge, measured from the top
+			ci.draw_set_transform(Vector2(0.0, outer.position.y), 0.0, Vector2(1.0, -1.0))   # mirror in y around the outer top edge
+			ci.draw_texture_rect(ArtLib.tex("board_f_bl"), Rect2(b.position.x, b.position.y - outer.position.y, b.size.x, b.size.y), false)
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		elif k != skip:
 			ci.draw_texture_rect(ArtLib.tex("board_f_" + k), piece_rect(k, outer), false)

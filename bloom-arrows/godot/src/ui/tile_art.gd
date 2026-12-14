@@ -11,6 +11,8 @@ const FRAME_HONEY := Color("EE9C45")
 const FRAME_SIDE := Color("B9742F")
 const FRAME_INNER := Color("8A5226")
 const FRAME_EXTRA := 0.012                    # extra frame band width in tile units
+## Block look chosen in the settings: 0 = classic (wooden frame + painted item), 1 = clay (one jelly tile image per colour)
+static var style := 1
 const ICON_HALF := 0.31                       # half icon size in tile units (padding inside the frame)
 const ICON_HALF_SPECIAL := 0.33
 const DEPTH_SIZE := [0.96, 1.0, 1.04]        # icon size factor
@@ -105,6 +107,11 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 		return
 	var base := _base_color(t)
 	var s := cell * sc
+	if style == 1 and t.type == Tile.Type.ARROW:
+		var clay := clay_tex(t.color_id)
+		if clay != null:
+			_draw_clay_tile(ci, center, cell, sc, t, clay, alpha, opts)
+			return
 	var art: Texture2D = null
 	if t.type == Tile.Type.ARROW:
 		art = ArtLib.tex("tile_blank")   # cream body for every garden item; the icon carries the kind
@@ -146,6 +153,34 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 		var ring := _poly("tile").duplicate()
 		ring.append(ring[0])
 		ci.draw_polyline(ring, _a(Color("FFD54A"), alpha), 0.085, false)   # bright gold rim + white edge: unmistakable selection
+		ci.draw_polyline(ring, _a(Color.WHITE, alpha), 0.03, false)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The clay jelly tile image of a garden colour, or null when the art is missing (then the classic look is used).
+static func clay_tex(color_id: int) -> Texture2D:
+	return ArtLib.tex("tile_clay_%d" % posmod(color_id, 5))
+
+
+## Clay look: the whole tile (jelly body + its own sculpted item) is one picture; the code only adds a soft
+## contact shadow (strength follows the depth setting), obstacles and the selection ring.
+static func _draw_clay_tile(ci: CanvasItem, center: Vector2, cell: float, sc: float, t: Tile, art: Texture2D, alpha: float, opts: Dictionary) -> void:
+	var s := cell * sc
+	var d := clampi(depth, 0, 2)
+	var sh: float = [0.10, 0.22, 0.34][d]
+	if opts.get("shadow", true):
+		ci.draw_set_transform(center + Vector2(0, cell * 0.04 * sc), 0.0, Vector2(s, s * y_stretch))
+		ci.draw_colored_polygon(_rounded_rect(0.455, 0.455, 0.265), Color(0.25, 0.12, 0.03, sh * alpha))
+	var c := center + Vector2(0, -cell * 0.015 * sc)
+	ci.draw_set_transform(c, 0.0, Vector2(s, s))
+	ci.draw_texture_rect(art, Rect2(-0.49, -0.49 * y_stretch, 0.98, 0.98 * y_stretch), false, Color(1, 1, 1, alpha))
+	ci.draw_set_transform(c, 0.0, Vector2(s, s * y_stretch))
+	_draw_obstacle(ci, t, alpha)
+	if opts.get("selected", false):
+		ci.draw_set_transform(center, 0.0, Vector2(s * 1.04, s * 1.04 * y_stretch))
+		var ring := _poly("tile").duplicate()
+		ring.append(ring[0])
+		ci.draw_polyline(ring, _a(Color("FFD54A"), alpha), 0.085, false)
 		ci.draw_polyline(ring, _a(Color.WHITE, alpha), 0.03, false)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

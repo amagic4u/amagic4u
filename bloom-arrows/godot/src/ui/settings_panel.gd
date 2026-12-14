@@ -119,8 +119,9 @@ static func build(parent: Control, audio: GameAudio, meta: MetaService, x: float
 ## One cream box for everything about how the screen looks: "블록 입체감" (three presets for the tile 3D look) and the
 ## "화면 효과 줄이기" switch. Both apply and save immediately. Returns the y below the box.
 const BOX_PAD := 16.0
-const BOX_H := 286.0
-const EFFECTS_ROW_Y := 164.0
+const STYLE_H := 140.0   # extra height of the block-style row on top
+const BOX_H := 286.0 + STYLE_H
+const EFFECTS_ROW_Y := 164.0 + STYLE_H
 const EFFECTS_ROW_H := 110.0
 
 
@@ -132,9 +133,40 @@ static func _screen_box(parent: Control, meta: MetaService, x: float, y: float, 
 	box.add_theme_stylebox_override("panel", UIKit._chunky(Palette.BTN_CREAM, Palette.BTN_CREAM_EDGE, 8))
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
 	parent.add_child(box)
+	# block style: clay (default) or classic
+	var sl := UIKit.label(Loc.t("블록 스타일"), 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	sl.position = Vector2(BOX_PAD + 4.0, 12)
+	sl.size = Vector2(w - 2.0 * BOX_PAD, 40)
+	box.add_child(sl)
+	var snames := [Loc.t("기본"), Loc.t("클레이")]
+	var sbtns: Array[Button] = []
+	var sseg_w := (w - 2.0 * BOX_PAD - 10.0) / 2.0
+	var srefresh := func():
+		for i in 2:
+			sbtns[i].add_theme_stylebox_override("normal", UIKit._chunky(Palette.BUTTON, Palette.BUTTON_EDGE, 8) if i == meta.profile.tile_style else UIKit._chunky(Palette.PAPER, Palette.BTN_CREAM_EDGE, 8))
+	for i in 2:
+		var sb := UIKit.button(snames[i], Vector2(sseg_w, 70), Palette.PAPER, Palette.INK, 30)
+		sb.name = "Style%d" % i
+		sb.position = Vector2(BOX_PAD + i * (sseg_w + 10.0), 56)
+		var sidx := i
+		sb.pressed.connect(func():
+			meta.profile.tile_style = sidx
+			TileArt.style = sidx
+			srefresh.call()
+			meta.save())
+		box.add_child(sb)
+		sbtns.append(sb)
+	srefresh.call()
+	var sline := ColorRect.new()
+	sline.color = Palette.BTN_CREAM_EDGE
+	sline.color.a = 0.45
+	sline.position = Vector2(BOX_PAD, STYLE_H - 8.0)
+	sline.size = Vector2(w - 2.0 * BOX_PAD, 2)
+	sline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(sline)
 	# block depth
 	var tl := UIKit.label(Loc.t("블록 입체감"), 30, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	tl.position = Vector2(BOX_PAD + 4.0, 12)
+	tl.position = Vector2(BOX_PAD + 4.0, 12 + STYLE_H)
 	tl.size = Vector2(w - 2.0 * BOX_PAD, 40)
 	box.add_child(tl)
 	var names := [Loc.t("약하게"), Loc.t("보통"), Loc.t("강하게")]
@@ -146,7 +178,7 @@ static func _screen_box(parent: Control, meta: MetaService, x: float, y: float, 
 	for i in 3:
 		var b := UIKit.button(names[i], Vector2(seg_w, 80), Palette.PAPER, Palette.INK, 30)
 		b.name = "Depth%d" % i
-		b.position = Vector2(BOX_PAD + i * (seg_w + 10.0), 58)
+		b.position = Vector2(BOX_PAD + i * (seg_w + 10.0), 58 + STYLE_H)
 		var idx := i
 		b.pressed.connect(func():
 			meta.profile.tile_depth = idx
@@ -159,7 +191,7 @@ static func _screen_box(parent: Control, meta: MetaService, x: float, y: float, 
 	var line := ColorRect.new()
 	line.color = Palette.BTN_CREAM_EDGE
 	line.color.a = 0.45
-	line.position = Vector2(BOX_PAD, 152)
+	line.position = Vector2(BOX_PAD, 152 + STYLE_H)
 	line.size = Vector2(w - 2.0 * BOX_PAD, 2)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(line)

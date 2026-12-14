@@ -421,7 +421,7 @@ class _BakeNode extends Node2D:
 func _baked(t: Tile) -> Texture2D:
 	if not is_inside_tree() or t.type == Tile.Type.EMPTY:
 		return null
-	var key := "%d_%d_%d_%d_%d_%d_%d" % [t.type, t.color_id, t.obstacle, t.durability, t.portal_pair, TileArt.depth, int(cell_h)]
+	var key := "%d_%d_%d_%d_%d_%d_%d_%d" % [t.type, t.color_id, t.obstacle, t.durability, t.portal_pair, TileArt.depth, TileArt.style, int(cell_h)]
 	if _bake.has(key):
 		var e: Dictionary = _bake[key]
 		return e["vp"].get_texture() if Time.get_ticks_msec() >= int(e["ready_ms"]) else null

@@ -1115,8 +1115,8 @@ func _on_pause() -> void:
 	_dragging = false
 	_path = []
 	view.set_path(_path)
-	var ov := _overlay_base(Loc.t("일시정지"), Palette.INK, 90.0, 1060.0, _resume)
-	var by := SettingsPanel.build(ov, audio, meta, 140.0, 295.0, 440.0, true) + 15.0   # incl. tile depth and reduced effects
+	var ov := _overlay_base(Loc.t("일시정지"), Palette.INK, 90.0, 1150.0, _resume)
+	var by := SettingsPanel.build(ov, audio, meta, 140.0, 245.0, 440.0, true) + 15.0   # incl. tile depth and reduced effects
 	var how := UIKit.button(Loc.t("방법"), Vector2(210, 96), Palette.PAPER, Palette.INK, 30)
 	how.position = Vector2(370, by)
 	how.pressed.connect(_show_how_to)

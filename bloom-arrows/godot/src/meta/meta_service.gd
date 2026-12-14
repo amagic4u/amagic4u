@@ -32,6 +32,7 @@ func load_or_new() -> void:
 		profile = PlayerProfile.new()
 		last_load_error = r["error"]
 	TileArt.depth = profile.tile_depth
+	TileArt.style = profile.tile_style
 	EffectsPref.reduced = profile.reduced_effects
 	ad_policy = AdPolicy.new(_now, profile.ads_state)
 	ad_policy.ads_removed = profile.ads_removed

@@ -136,3 +136,27 @@ func test_item_and_special_icons_have_no_magenta_fringe() -> void:
 				if px.a > 0.6 and px.r > 0.8 and px.b > 0.8 and px.g < 0.35:
 					bad += 1
 		check(bad < 6, "%s has %d magenta-ish opaque pixels" % [nm, bad])
+
+
+func test_clay_tiles_exist_and_style_falls_back() -> void:
+	for i in 5:
+		var t := ArtLib.tex("tile_clay_%d" % i)
+		check(t != null, "clay tile %d exists" % i)
+		if t != null:
+			check(t.get_width() == 256 and t.get_height() == 256, "clay tile is 256 px square")
+			var img := t.get_image()
+			check(img.get_pixel(2, 2).a < 0.05, "corner is transparent (magenta removed)")
+			check(img.get_pixel(128, 128).a > 0.95, "centre is opaque")
+	ArtLib.disabled = true
+	check(TileArt.clay_tex(0) == null, "no art -> classic look is used")
+	ArtLib.disabled = false
+	# the draw call works in both styles
+	var holder := Node2D.new()
+	var tile := Tile.new()
+	tile.type = Tile.Type.ARROW
+	tile.color_id = 3
+	for st in [0, 1]:
+		TileArt.style = st
+		TileArt.draw_tile(holder, Vector2(50, 50), 90.0, tile, {"selected": true})
+	TileArt.style = 1
+	holder.free()

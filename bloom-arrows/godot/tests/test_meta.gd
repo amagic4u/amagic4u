@@ -328,3 +328,12 @@ func test_tile_depth_defaults_and_roundtrip() -> void:
 	check(PlayerProfile.from_dict(p.to_dict()).tile_depth == 2, "saved and loaded")
 	check(PlayerProfile.from_dict({"tile_depth": 9}).tile_depth == 2, "clamped high")
 	check(PlayerProfile.from_dict({}).tile_depth == 1, "old saves get the default")
+
+
+func test_tile_style_defaults_and_roundtrip() -> void:
+	check(PlayerProfile.new().tile_style == 1, "clay is the default look")
+	var p := PlayerProfile.new()
+	p.tile_style = 0
+	check(PlayerProfile.from_dict(p.to_dict()).tile_style == 0, "classic saved and loaded")
+	check(PlayerProfile.from_dict({"tile_style": 7}).tile_style == 1, "clamped")
+	check(PlayerProfile.from_dict({}).tile_style == 1, "old saves get clay")

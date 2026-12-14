@@ -25,6 +25,14 @@ const STONE_DARK := Color("7C7466")
 const WATER := Color("7FC4E8")
 
 
+## True when all five painted views of this flower level exist (then it turns freely in the yard).
+static func flower_turns(level: int) -> bool:
+	for k in FLOWER_VIEWS:
+		if not ArtLib.has("yflower_%d_%d" % [level, k]):
+			return false
+	return true
+
+
 ## Which painted view shows flower `level` turned by `rot_deg`: [art name, mirrored].
 static func flower_view(level: int, rot_deg: float) -> Array:
 	var idx := posmod(int(round(rot_deg / 45.0)), 8)
@@ -483,9 +491,6 @@ static func _wind_shear(id: String, t: float, phase_x: float = 0.0) -> float:
 ## Moving light and water drawn over a baked 3D piece: flames, glows, twinkling bulbs, fountain spray, ripples. They are
 ## placed with Yard3D.local_point so they stay on the piece whichever side it shows.
 static func _overlay(ci: CanvasItem, id: String, t: float, lit: bool, rot_deg: float) -> void:
-	if Yard.is_flower(id) and Yard.level_of(id) >= 5:
-		_flower_sparkles(ci, id, t, rot_deg)
-		return
 	match id:
 		"campfire":
 			_campfire_flames(ci, t, lit)
@@ -560,7 +565,7 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 	# The ground shadow stays flat on the ground; only the piece itself tilts and turns.
 	ci.draw_set_transform_matrix(xform(id, at, sc, 0.0))
 	_ellipse(ci, Vector2(0, -2), sz.x * 0.4, maxf(5.0, sz.y * 0.07), Color(0, 0, 0, 0.18))
-	if Yard.is_flower(id):
+	if Yard.is_flower(id) and Yard.is_yaw(id):
 		var fv := flower_view(Yard.level_of(id), rot_deg)
 		var ftex := ArtLib.tex(str(fv[0]))
 		if ftex != null:
@@ -572,13 +577,14 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 			ci.draw_set_transform_matrix(xform(id, at, sc, 0.0) * Transform2D(Vector2(flip, 0), Vector2(sway, 1), Vector2.ZERO))
 			ci.draw_texture_rect(ftex, Rect2(-fw * 0.5, -fh, fw, fh), false)
 			return
-	if Yard.is_flower(id) and not (Yard3D.has_model(id) and Yard3D.texture(id, rot_deg, t) != null):
-		# Until the 3D sprite is ready (and where nothing can render) the flat picture stands in, upright.
+	if Yard.is_flower(id):
+		# The flat painting leans about the middle of the piece like every other flat piece.
 		var fsize := 96.0 * sc
 		var c := at + Vector2(0, -sz.y * 0.5 * sc)
+		var tilt := deg_to_rad(rot_deg)
 		var d := Vector2(0, fsize * 0.52)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		FlowerArt.draw(ci, c - d - (-d), fsize, Yard.level_of(id), 1.0, t, 0, 0.0)
+		FlowerArt.draw(ci, c - d - (-d).rotated(tilt), fsize, Yard.level_of(id), 1.0, t, 0, tilt)
 		return
 	var body_tf := xform(id, at, sc, frame_rot(id, rot_deg))
 	ci.draw_set_transform_matrix(body_tf)
@@ -718,15 +724,3 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 			ci.draw_circle(Vector2(0, -sz.y * 0.5), minf(sz.x, sz.y) * 0.4, STONE)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-
-## Level 5+ flowers shimmer: small stars orbit the bloom (placed with Yard3D.local_point so they follow the head).
-static func _flower_sparkles(ci: CanvasItem, id: String, t: float, rot_deg: float) -> void:
-	var lv := Yard.level_of(id)
-	var head := Yard3D.local_point(rot_deg, Vector3(0, Yard3D.flower_h(lv), 0))
-	var rr := Yard3D.flower_r(lv) * Yard3D.UNIT * 1.55
-	var n := 3 + (lv - 5) / 2
-	for k in n:
-		var a := t * 0.9 + TAU * float(k) / float(n)
-		var p := head + Vector2(cos(a) * rr, sin(a) * rr * 0.6 - 4.0)
-		var tw := 0.5 + 0.5 * sin(t * 4.0 + float(k) * 1.7)
-		ci.draw_circle(p, 2.0 + 1.6 * tw, Color(1, 1, 0.9, 0.5 + 0.45 * tw))

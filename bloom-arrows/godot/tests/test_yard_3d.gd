@@ -10,8 +10,7 @@ func test_snap_and_framing() -> void:
 		check(Yard3D.center_px(id).y < 0.0, "%s sprite centre sits above the base" % id)
 	for lv in range(1, 11):
 		var fid := Yard.flower_id(lv)
-		check(Yard3D.has_model(fid) and Yard.is_yaw(fid), "flower level %d is a 3D piece" % lv)
-		check(Yard3D.side_px(fid) > 100.0 and Yard3D.center_px(fid).y < 0.0, "flower %d has a sprite frame" % lv)
+		check(not Yard3D.has_model(fid), "flower level %d is painted, not baked" % lv)
 	check(not Yard3D.has_model("flower_x") and not Yard3D.has_model("nothing"), "unknown ids have no model")
 	check(Yard3D.flower_h(10) > Yard3D.flower_h(1) and Yard3D.flower_r(10) > Yard3D.flower_r(1), "higher levels grow bigger")
 	check(Yard3D.FLOWER_SPEC.size() == 10, "one spec per flower level")

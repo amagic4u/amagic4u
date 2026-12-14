@@ -15,6 +15,7 @@ const GIFT_SEED_AT := 30
 ## Every piece, flowers included, is a real 3D model (see Yard3D): turning it shows another side, it never tilts like a
 ## picture, and it turns freely (-179..180 in ROT_STEP degrees).
 const ROT_STEP := 15
+const STAND_MAX := 45   # a flat flower painting leans at most this far
 ## Depth: a piece near the top of the yard is far away (small), near the bottom it is close (large). Nothing stands in the
 ## sky strip above Y_MIN. All numbers are estimates to tune on a phone.
 const Y_MIN := 0.18
@@ -125,14 +126,17 @@ static func is_rotatable(id: String) -> bool:
 	return is_flower(id) or not item(id).is_empty()
 
 
-## Every piece (bought items and flowers) is a 3D model turned about its vertical axis.
+## Every bought item is a 3D model turned about its vertical axis. A flower turns the same way only when its painted
+## turntable exists (see YardArt.flower_turns); otherwise it is the flat painting and leans up to STAND_MAX degrees.
 static func is_yaw(id: String) -> bool:
-	return not item(id).is_empty() or is_flower(id)
+	if is_flower(id):
+		return YardArt.flower_turns(level_of(id))
+	return not item(id).is_empty()
 
 
 ## Largest turn in degrees for a piece (180 = free turning).
 static func max_rot(id: String) -> int:
-	return 180 if is_yaw(id) else 0
+	return 180 if is_yaw(id) else (STAND_MAX if is_flower(id) else 0)
 
 
 ## Snaps any angle to a multiple of ROT_STEP inside -179..180.
@@ -141,11 +145,14 @@ static func norm_rot(deg: int) -> int:
 	return posmod(r + 179, 360) - 179
 
 
-## Snaps to a step; turning wraps around. Unknown ids stay at 0.
+## Snaps to a step: turning pieces wrap around, a flat flower is clamped. Unknown ids stay at 0.
 static func clamp_rot(id: String, deg: float) -> int:
 	if not is_rotatable(id):
 		return 0
-	return norm_rot(int(round(deg)))
+	if is_yaw(id):
+		return norm_rot(int(round(deg)))
+	var m := max_rot(id)
+	return clampi(int(round(deg / float(ROT_STEP))) * ROT_STEP, -m, m)
 
 
 static func rot_of(e: Dictionary) -> int:

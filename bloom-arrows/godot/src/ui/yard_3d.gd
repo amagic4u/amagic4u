@@ -43,7 +43,7 @@ static func supported() -> bool:
 
 
 static func has_model(id: String) -> bool:
-	return DIMS.has(id) or Yard.is_flower(id)
+	return DIMS.has(id)   # flowers have a model too (_flower) but the yard paints them instead
 
 
 ## World width / height of the model (the shared flower frame for flowers).

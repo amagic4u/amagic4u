@@ -277,11 +277,18 @@ func _toast(text: String) -> void:
 	_toast_t = 2.2
 
 
+var _tray_cool := 0.0
+
+
 func _process(delta: float) -> void:
+	_tray_cool -= delta
 	if Yard3D.dirty:
-		Yard3D.dirty = false
 		_field.queue_redraw()
-		_build_tray()
+		# the tray is rebuilt at most twice a second: every freshly baked sprite used to rebuild all of it
+		if _tray_cool <= 0.0:
+			Yard3D.dirty = false
+			_tray_cool = 0.5
+			_build_tray()
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast_label.modulate.a = clampf(_toast_t / 0.6, 0.0, 1.0)

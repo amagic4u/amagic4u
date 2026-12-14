@@ -28,6 +28,7 @@ const FLOWER_DIMS := Vector2(1.15, 1.5)   # tall frame: the bloom tips towards t
 static var _node: Yard3D
 static var cache: Dictionary = {}            # "id|yaw|phase" -> ImageTexture
 static var dirty := false                    # a new sprite arrived: redraw
+static var _shown: Dictionary = {}           # id -> the sprite last drawn for it (kept on screen while the new facing bakes)
 static var enabled := true
 
 var _queue: Array = []
@@ -67,30 +68,45 @@ static func texture(id: String, rot_deg: float, t: float = 0.0) -> Texture2D:
 	var phase := int(floor(t * 1.6 * float(SAILS_PHASES) / 4.0)) % SAILS_PHASES if id == "windmill" else 0
 	var k := _key(id, yaw, phase)
 	if cache.has(k):
+		_shown[id] = cache[k]
 		return cache[k]
-	_request(id, yaw, phase)
+	# the facing the player asked for is baked first, its neighbours right after, so turning step by step is instant
+	_request(id, yaw, phase, true)
+	var n := int(360.0 / YAW_STEP)
+	for d in [1, -1, 2, -2]:
+		if not cache.has(_key(id, posmod(yaw + d, n), phase)):
+			_request(id, posmod(yaw + d, n), phase, false)
 	if id == "windmill":   # keep the sails turning with whatever phase of this facing exists
 		for p in SAILS_PHASES:
 			var k2 := _key(id, yaw, p)
 			if cache.has(k2):
 				return cache[k2]
-	return null
+	# nothing for this facing yet: keep the previous sprite instead of flashing the flat picture
+	return _shown.get(id, null)
 
 
-static func _request(id: String, yaw: int, phase: int) -> void:
+static func _request(id: String, yaw: int, phase: int, urgent: bool = false) -> void:
 	if _node == null or not is_instance_valid(_node):
 		_node = Yard3D.new()
 		_node.name = "Yard3DBaker"
 		((Engine.get_main_loop() as SceneTree).root).add_child.call_deferred(_node)
-	_node.enqueue(id, yaw, phase)
+	_node.enqueue(id, yaw, phase, urgent)
 
 
-func enqueue(id: String, yaw: int, phase: int) -> void:
+func enqueue(id: String, yaw: int, phase: int, urgent: bool = false) -> void:
 	var k := _key(id, yaw, phase)
 	if _key_pending.has(k):
+		if urgent:   # already waiting further back: move it to the front
+			for i in _queue.size():
+				if _key(str(_queue[i][0]), int(_queue[i][1]), int(_queue[i][2])) == k:
+					_queue.push_front(_queue.pop_at(i))
+					break
 		return
 	_key_pending[k] = true
-	_queue.append([id, yaw, phase])
+	if urgent:
+		_queue.push_front([id, yaw, phase])
+	else:
+		_queue.append([id, yaw, phase])
 
 
 func _process(_dt: float) -> void:

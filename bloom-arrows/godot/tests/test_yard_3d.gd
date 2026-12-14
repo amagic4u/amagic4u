@@ -91,3 +91,14 @@ func test_all_ten_flower_levels_turn_and_grow() -> void:
 	for lv in [6, 7, 8, 9, 10]:
 		check(YardArt.FLOWER_HALO.has(lv), "level %d has a halo" % lv)
 	check(not YardArt.FLOWER_HALO.has(5) and YardArt.FLOWER_HALO[9][0] != YardArt.FLOWER_HALO[10][0], "halos start at 6 and 9 differs from 10")
+
+
+func test_bake_queue_serves_the_asked_facing_first() -> void:
+	var b := Yard3D.new()
+	b.enqueue("tree", 3, 0)
+	b.enqueue("tree", 4, 0)
+	b.enqueue("tree", 5, 0, true)
+	check(b._queue[0][1] == 5, "an urgent facing jumps the queue")
+	b.enqueue("tree", 4, 0, true)
+	check(b._queue[0][1] == 4 and b._queue.size() == 3, "an already queued facing moves to the front without duplicating")
+	b.free()

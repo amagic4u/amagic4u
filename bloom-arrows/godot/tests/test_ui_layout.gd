@@ -63,9 +63,10 @@ func test_hud_columns_share_edges() -> void:
 	check(r["score"].end.y + 8.0 <= r["vine"].position.y - VineBar.MEDAL_R * 0.0, "score clears the goal row")
 
 
-func test_time_plate_is_centred_on_the_frame() -> void:
+func test_time_plate_matches_the_goal_bar_width() -> void:
 	var r := HudLayout.rects(0.0)
-	near(r["time"].get_center().x, r["band"].get_center().x, 1.0, "time plate centred under the HUD")
+	near(r["time"].position.x, r["vine"].position.x, 0.5, "time plate and goal bar share the left edge")
+	near(r["time"].end.x, r["vine"].end.x, 0.5, "time plate and goal bar share the right edge")
 
 
 func test_left_text_column_clears_portrait_and_moves_block() -> void:

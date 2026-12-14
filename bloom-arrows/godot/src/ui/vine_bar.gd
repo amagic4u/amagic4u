@@ -58,16 +58,27 @@ func pulse() -> void:
 		_petals.append([tip, Vector2(randf_range(-70.0, -20.0), randf_range(-60.0, 10.0)), 1.0])
 
 
-## [bool, bool, bool]: which stars the player would earn if the stage ended now.
+## The three stage stars are separate goals (cleared / bonus shape / moves left), so the lit ones can be 1 and 3.
+## The HUD shows only HOW MANY would be earned, filled from the left, exactly like the result screen.
+static func fill_left(p_lit: Array) -> Array:
+	var n := 0
+	for v in p_lit:
+		if v:
+			n += 1
+	return [n >= 1, n >= 2, n >= 3]
+
+
+## [bool, bool, bool]: which stars the player would earn if the stage ended now (shown filled from the left).
 func set_stars(p_lit: Array) -> void:
+	var fill := fill_left(p_lit)
 	for i in 3:
-		var on: bool = p_lit[i]
+		var on: bool = fill[i]
 		if _stars_seen and on and not stars[i]:
 			_star_pop[i] = 1.0
 		elif _stars_seen and not on and stars[i]:
 			_star_pop[i] = -1.0
 	_stars_seen = true
-	stars = [p_lit[0], p_lit[1], p_lit[2]]
+	stars = fill
 	queue_redraw()
 
 

@@ -75,12 +75,31 @@ func test_stars_preview_and_caption() -> void:
 func test_vine_bar_first_stars_do_not_pop() -> void:
 	var bar := VineBar.new()
 	bar.set_stars([true, false, true])
-	eq(bar._star_pop[2], 0.0, "start state is silent")
+	eq(bar._star_pop[1], 0.0, "start state is silent")
 	bar.set_stars([true, true, true])
-	check(bar._star_pop[1] > 0.0, "a newly lit star pops")
+	check(bar._star_pop[2] > 0.0, "a newly lit star pops")
 	bar.set_stars([true, true, false])
 	check(bar._star_pop[2] < 0.0, "a lost star shakes")
 	bar.free()
+
+
+func test_vine_bar_stars_fill_from_the_left() -> void:
+	eq(VineBar.fill_left([true, false, true]), [true, true, false], "goals 1 and 3 show as two filled stars")
+	eq(VineBar.fill_left([true, false, false]), [true, false, false], "one star")
+	eq(VineBar.fill_left([true, true, true]), [true, true, true], "three stars")
+	eq(VineBar.fill_left([false, false, false]), [false, false, false], "none")
+
+
+func test_hud_star_count_matches_the_result_count() -> void:
+	var gs := _make()
+	gs._refresh_hud()
+	var lit := 0
+	for v in gs._vine.stars:
+		if v:
+			lit += 1
+	eq(lit, gs._star_count(), "the HUD shows as many stars as the stage would award now")
+	check(not (gs._vine.stars[2] and not gs._vine.stars[1]), "stars are filled from the left")
+	gs.queue_free()
 
 
 func test_vine_bar_reduced_has_no_petals() -> void:

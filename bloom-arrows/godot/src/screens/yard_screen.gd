@@ -358,6 +358,10 @@ func _build_tray() -> void:
 		_tray.remove_child(c)
 		c.queue_free()
 	var list := _entries()
+	var warm_ids: Array = []
+	for e in layout():
+		warm_ids.append(str(e["id"]))
+	Yard3D.warm(warm_ids + list)   # the 3D sprites of what is placed and what the tray shows load in the background
 	var pages := maxi(1, int(ceil(float(list.size()) / float(CARDS))))
 	_page = clampi(_page, 0, pages - 1)
 	if list.is_empty():

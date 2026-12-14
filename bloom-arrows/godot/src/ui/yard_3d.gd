@@ -10,7 +10,7 @@ const YAW_STEP := 15.0
 const CACHE_MAX := 320            # sprites kept; the oldest are dropped beyond this
 const UNIT := 100.0               # 1 world unit = 100 local picture pixels (the yard art uses ~pixels)
 const PITCH := 30.0               # camera looks down at the piece by this much (2.5D feel, but truly 3D)
-const SAILS_PHASES := 8
+const SAILS_PHASES := 4
 
 # world-unit height / width of each model, used to frame the camera
 const DIMS := {
@@ -61,12 +61,72 @@ static func _key(id: String, yaw: int, phase: int) -> String:
 	return "%s|%d|%d" % [id, yaw, phase]
 
 
+# --- shipped atlases (assets/art/y3d_<id>.png, made by tools/bake_yard_3d.gd) ------------------------------------------
+const ATLAS_COLS := 6            # 8 for the windmill (its sheet would otherwise be taller than 4096 px, too much for old GPUs)
+const FRAMES_PER_PHASE := 24     # 360 / YAW_STEP
+static var _atlas_frames: Dictionary = {}   # "id|yaw|phase" -> AtlasTexture
+
+
+## Edge of one atlas frame in pixels (about one texel per local picture pixel, capped).
+static func frame_px(id: String) -> int:
+	return mini(320, int(round(side_px(id) / 8.0)) * 8)
+
+
+static func atlas_cols(id: String) -> int:
+	return 8 if id == "windmill" else ATLAS_COLS
+
+
+static func phases_of(id: String) -> int:
+	return SAILS_PHASES if id == "windmill" else 1
+
+
+## Atlas size in pixels for `id`.
+static func atlas_size(id: String) -> Vector2i:
+	var rows := int(ceil(float(FRAMES_PER_PHASE * phases_of(id)) / float(atlas_cols(id))))
+	return Vector2i(atlas_cols(id) * frame_px(id), rows * frame_px(id))
+
+
+## Starts loading the atlases of these pieces in the background (the yard screen calls this when it opens, so the
+## first turn of a piece never waits for a file).
+static func warm(ids: Array) -> void:
+	for id in ids:
+		var path := ArtLib.DIR + "y3d_" + str(id) + ".png"
+		if has_model(str(id)) and not ArtLib.disabled and ResourceLoader.exists(path):
+			ResourceLoader.load_threaded_request(path)
+
+
+static func has_atlas(id: String) -> bool:
+	return has_model(id) and ArtLib.has("y3d_" + id)
+
+
+## The ready-made sprite for one facing, or null when no atlas ships for this piece.
+static func atlas_frame(id: String, yaw: int, phase: int) -> Texture2D:
+	var sheet := ArtLib.tex("y3d_" + id)
+	if sheet == null or not has_model(id):
+		return null
+	var k := _key(id, yaw, phase)
+	if _atlas_frames.has(k) and (_atlas_frames[k] as AtlasTexture).atlas == sheet:
+		return _atlas_frames[k]
+	var i := phase * FRAMES_PER_PHASE + yaw
+	var fp := frame_px(id)
+	var at := AtlasTexture.new()
+	at.atlas = sheet
+	at.region = Rect2(float(i % atlas_cols(id)) * fp, float(i / atlas_cols(id)) * fp, fp, fp)
+	_atlas_frames[k] = at
+	return at
+
+
 ## Sprite of `id` turned by `rot_deg`, or null while it is still being rendered / when 3D is unavailable.
 static func texture(id: String, rot_deg: float, t: float = 0.0) -> Texture2D:
-	if not supported() or not has_model(id):
+	if not has_model(id):
 		return null
 	var yaw := snap(rot_deg)
-	var phase := int(floor(t * 1.6 * float(SAILS_PHASES) / 4.0)) % SAILS_PHASES if id == "windmill" else 0
+	var phase := int(floor(t * 1.6)) % SAILS_PHASES if id == "windmill" else 0
+	var baked := atlas_frame(id, yaw, phase)
+	if baked != null:
+		return baked
+	if not supported():
+		return null
 	var k := _key(id, yaw, phase)
 	if cache.has(k):
 		_shown[id] = cache[k]
@@ -156,8 +216,19 @@ func _ensure_viewport() -> void:
 
 
 func _bake(id: String, yaw: int, phase: int) -> void:
+	var img := await render_image(id, yaw, phase, bake_px(id))
+	if img != null and not img.is_empty():
+		cache[_key(id, yaw, phase)] = ImageTexture.create_from_image(img)
+		dirty = true
+		if cache.size() > CACHE_MAX:
+			for k in cache.keys().slice(0, 60):
+				cache.erase(k)
+
+
+## Renders `id` turned by `yaw` steps into a square image of `px` pixels (needs a real renderer). Used by the runtime
+## fallback baker and by tools/bake_yard_3d.gd, which fills the shipped atlases.
+func render_image(id: String, yaw: int, phase: int, px: int) -> Image:
 	_ensure_viewport()
-	var px := bake_px(id)
 	_vp.size = Vector2i(px, px)
 	var model := Yard3D.build(id, phase)
 	model.rotation_degrees.y = -float(yaw) * YAW_STEP
@@ -172,14 +243,9 @@ func _bake(id: String, yaw: int, phase: int) -> void:
 	await RenderingServer.frame_post_draw
 	await get_tree().process_frame
 	var img := _vp.get_texture().get_image()
-	if img != null and not img.is_empty():
-		cache[_key(id, yaw, phase)] = ImageTexture.create_from_image(img)
-		dirty = true
-		if cache.size() > CACHE_MAX:
-			for k in cache.keys().slice(0, 60):
-				cache.erase(k)
 	model.queue_free()
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	return img
 
 
 ## World size covered by the (square) bake of `id`.

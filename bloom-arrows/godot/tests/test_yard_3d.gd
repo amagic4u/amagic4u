@@ -23,7 +23,9 @@ func test_snap_and_framing() -> void:
 func test_headless_falls_back_to_2d() -> void:
 	# the test runner has no renderer: textures are simply absent and YardArt keeps its 2D pictures
 	if DisplayServer.get_name() == "headless":
-		check(Yard3D.texture("mailbox", 0.0) == null, "no sprite without a renderer")
+		ArtLib.disabled = true   # the shipped atlases would answer without a renderer
+		check(Yard3D.texture("mailbox", 0.0) == null, "no sprite without a renderer or atlas")
+		ArtLib.disabled = false
 	check(Yard3D.build("windmill", 3).get_child_count() > 5, "the model builds from primitives")
 	check(Yard3D.build("bench").get_child_count() > 4, "bench builds")
 
@@ -102,3 +104,52 @@ func test_bake_queue_serves_the_asked_facing_first() -> void:
 	b.enqueue("tree", 4, 0, true)
 	check(b._queue[0][1] == 4 and b._queue.size() == 3, "an already queued facing moves to the front without duplicating")
 	b.free()
+
+
+func test_shipped_turntable_atlases() -> void:
+	for id in Yard3D.DIMS.keys():
+		var sheet := ArtLib.tex("y3d_" + id)
+		check(sheet != null, "%s has a shipped atlas" % id)
+		if sheet == null:
+			continue
+		var want := Yard3D.atlas_size(id)
+		check(sheet.get_width() == want.x and sheet.get_height() == want.y, "%s atlas is %dx%d" % [id, want.x, want.y])
+		check(sheet.get_width() <= 4096 and sheet.get_height() <= 4096, "%s atlas fits old GPUs (4096)" % id)
+		var seen := {}
+		for yaw in Yard3D.FRAMES_PER_PHASE:
+			var f := Yard3D.texture(id, float(yaw) * Yard3D.YAW_STEP, 0.0)
+			check(f is AtlasTexture, "%s facing %d comes from the atlas without baking" % [id, yaw])
+			if f is AtlasTexture:
+				seen[(f as AtlasTexture).region.position] = true
+		check(seen.size() == Yard3D.FRAMES_PER_PHASE, "%s has 24 different frames" % id)
+	# frames are not empty and turning shows a different picture
+	var img := ArtLib.tex("y3d_mailbox").get_image()
+	var fp := Yard3D.frame_px("mailbox")
+	var solid := 0
+	for y in range(0, fp, 4):
+		for x in range(0, fp, 4):
+			if img.get_pixel(x, y).a > 0.5:
+				solid += 1
+	check(solid > 20, "the mailbox front frame is drawn")
+	var back_i := 12   # 180 degrees
+	var diff := 0
+	for y in range(0, fp, 4):
+		for x in range(0, fp, 4):
+			var a := img.get_pixel(x, y)
+			var b := img.get_pixel((back_i % Yard3D.atlas_cols("mailbox")) * fp + x, (back_i / Yard3D.atlas_cols("mailbox")) * fp + y)
+			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) + absf(a.a - b.a) > 0.4:
+				diff += 1
+	check(diff > 30, "the back of the mailbox looks different from its front")
+	# the windmill sails turn: phases give different frames
+	var w0 := Yard3D.texture("windmill", 0.0, 0.0) as AtlasTexture
+	var w1 := Yard3D.texture("windmill", 0.0, 0.7) as AtlasTexture
+	check(w0 != null and w1 != null and w0.region != w1.region, "windmill sails move between phases")
+	check(Yard3D.SAILS_PHASES == 4 and Yard3D.phases_of("windmill") == 4 and Yard3D.phases_of("tree") == 1, "phase counts")
+
+
+func test_atlas_missing_falls_back_and_stays_out_of_preload() -> void:
+	ArtLib.disabled = true
+	check(Yard3D.texture("tree", 0.0, 0.0) == null, "without the atlas the headless fallback is the flat picture")
+	ArtLib.disabled = false
+	for p in Preloader.asset_paths():
+		check(not p.get_file().begins_with("y3d_"), "atlases load on demand, not at boot")

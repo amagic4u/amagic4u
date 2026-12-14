@@ -29,5 +29,5 @@ static func rects(top: float) -> Dictionary:
 		"moves_title": Rect2(PLATE_X, 35.0 + d, PLATE_W, 22.0),
 		"moves": Rect2(PLATE_X, 59.0 + d, PLATE_W, 54.0),
 		"vine": Rect2(TEXT_X, 127.0 + d, 660.0 - TEXT_X, 46.0),        # its medal (R 25) reaches 2 px beyond: bottom edge 175 = content bottom
-		"time": Rect2(TEXT_X, 192.0 + d, 660.0 - TEXT_X, 40.0),   # same left/right edges as the goal bar; wooden clock plate hanging over the bottom bar of the frame (timed stages only)
+		"time": Rect2(TEXT_X, 189.0 + d, 660.0 - TEXT_X, 46.0),   # same left/right edges as the goal bar; wooden clock plate hanging over the bottom bar of the frame (timed stages only)
 	}

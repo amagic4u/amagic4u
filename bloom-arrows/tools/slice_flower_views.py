@@ -17,15 +17,32 @@ OUT = Path(__file__).resolve().parent.parent / "godot" / "assets" / "art"
 
 
 def key_out(img):
-    a = np.asarray(img.convert("RGB")).astype(int)
+    """Background = magenta connected to the sheet border (flood fill), so pink or purple petals are never punched out."""
+    from PIL import ImageDraw
+    rgb = img.convert("RGB")
+    marked = rgb.copy()
+    sentinel = (1, 2, 3)
+    w, h = rgb.size
+    for seed in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)] + [(x, 0) for x in range(0, w, 60)] + [(x, h - 1) for x in range(0, w, 60)]:
+        if marked.getpixel(seed) != sentinel and sum(abs(c - m) for c, m in zip(marked.getpixel(seed), (250, 10, 250))) < 90:
+            ImageDraw.floodfill(marked, seed, sentinel, thresh=70)
+    a = np.asarray(rgb).astype(int)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    mag = (r > 170) & (b > 170) & (g < 120) & (np.abs(r - b) < 90)
-    # despill: pixels near magenta lose their pink fringe
-    near = (r - g > 60) & (b - g > 60)
-    alpha = np.where(mag, 0, 255).astype(np.uint8)
-    alpha = np.where(near & ~mag, 140, alpha).astype(np.uint8)
+    bg = np.all(np.asarray(marked) == np.array(sentinel), axis=-1)
+    # fringe: pixels within 2 px of the background that still lean magenta get half alpha and lose the pink cast
+    ring = bg.copy()
+    for _ in range(2):
+        grown = ring.copy()
+        grown[1:] |= ring[:-1]
+        grown[:-1] |= ring[1:]
+        grown[:, 1:] |= ring[:, :-1]
+        grown[:, :-1] |= ring[:, 1:]
+        ring = grown
+    near = (r - g > 60) & (b - g > 60) & (np.abs(r - b) < 90) & (r > 170) & (b > 170)
+    alpha = np.where(bg, 0, 255).astype(np.uint8)
+    alpha = np.where(near & ring & ~bg, 140, alpha).astype(np.uint8)
     rgba = np.dstack([a.astype(np.uint8), alpha])
-    fr = rgba[..., 3] < 255
+    fr = (rgba[..., 3] < 255) & ~bg
     rgba[..., 0][fr] = np.minimum(rgba[..., 0][fr], rgba[..., 1][fr] + 30)
     rgba[..., 2][fr] = np.minimum(rgba[..., 2][fr], rgba[..., 1][fr] + 30)
     return Image.fromarray(rgba, "RGBA")

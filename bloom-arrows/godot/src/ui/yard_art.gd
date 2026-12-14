@@ -40,14 +40,43 @@ static func flower_view(level: int, rot_deg: float) -> Array:
 	return ["yflower_%d_%d" % [level, k], idx > FLOWER_VIEWS - 1]
 
 
+## How big each painted level is drawn, so a higher level reads as a grander bloom even when the paintings look alike.
+const FLOWER_SCALE := [0.78, 0.84, 0.90, 0.95, 1.0, 1.06, 1.12, 1.18, 1.25, 1.34]
+const FLOWER_BASE_H := 140.0
+## Halo colour behind levels 6 and up (the paintings carry no glow, the game adds it): level -> [colour, ring].
+const FLOWER_HALO := {
+	6: [Color("C9A8FF"), false], 7: [Color("FFD966"), false], 8: [Color("B38CFF"), false],
+	9: [Color("FF8AC0"), false], 10: [Color("FFD27A"), true],
+}
+
+
+static func flower_scale(level: int) -> float:
+	return float(FLOWER_SCALE[clampi(level, 1, 10) - 1])
+
+
 ## Painted flower height in local pixels (bigger levels are taller).
 static func flower_art_h(level: int) -> float:
-	return 120.0 + 5.0 * float(clampi(level, 1, 10))
+	return FLOWER_BASE_H * flower_scale(level)
+
+
+## Soft halo behind the bloom of level 6 and up; it only breathes when effects are on.
+static func _flower_halo(ci: CanvasItem, level: int, c: Vector2, r: float, t: float) -> void:
+	if not FLOWER_HALO.has(level):
+		return
+	var spec: Array = FLOWER_HALO[level]
+	var col: Color = spec[0]
+	var pulse := 1.0 if EffectsPref.reduced else 1.0 + 0.06 * sin(t * 2.0)
+	for k in 5:
+		var f := 1.0 - float(k) * 0.17
+		ci.draw_circle(c, r * f * pulse, Color(col, 0.08 + 0.03 * float(k)))
+	if bool(spec[1]):
+		ci.draw_arc(c, r * 0.92 * pulse, 0.0, TAU, 48, Color(col, 0.55), 2.5, true)
 
 
 static func size_of(id: String) -> Vector2:
 	if Yard.is_flower(id):
-		return FLOWER_SIZE
+		var lv := Yard.level_of(id)
+		return FLOWER_SIZE * flower_scale(lv) if flower_turns(lv) else FLOWER_SIZE
 	return SIZES.get(id, Vector2(80, 80))
 
 
@@ -575,6 +604,7 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 			var flip: float = -1.0 if bool(fv[1]) else 1.0
 			# the base of the stem stays put; the top leans in the wind
 			ci.draw_set_transform_matrix(xform(id, at, sc, 0.0) * Transform2D(Vector2(flip, 0), Vector2(sway, 1), Vector2.ZERO))
+			_flower_halo(ci, Yard.level_of(id), Vector2(sway * fh * 0.8, -fh * 0.76), fh * 0.46, t)
 			ci.draw_texture_rect(ftex, Rect2(-fw * 0.5, -fh, fw, fh), false)
 			return
 	if Yard.is_flower(id):

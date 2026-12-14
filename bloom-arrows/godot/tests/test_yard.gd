@@ -118,6 +118,7 @@ func test_milestones_once_and_follow_best_plot() -> void:
 
 
 func test_rotate_rules() -> void:
+	ArtLib.disabled = true   # no painted turntable: flowers are the flat painting that tilts
 	var m := _meta()
 	m.profile.garden.best_level = 3
 	for id in ["bench", "tree"]:
@@ -173,6 +174,7 @@ func test_rotate_rules() -> void:
 	var m2 := MetaService.new(SAVE, func() -> float: return _now)
 	m2.load_or_new()
 	check(Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[b]) == 45 and Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[t]) == 165, "rotation survives a save")
+	ArtLib.disabled = false
 
 
 func test_depth_and_ground() -> void:
@@ -223,6 +225,7 @@ func _screen(m: MetaService) -> YardScreen:
 
 
 func test_screen_buy_place_drag_remove() -> void:
+	ArtLib.disabled = true   # no painted turntable: flowers are the flat painting that tilts
 	var m := _meta()
 	var ys := _screen(m)
 	check(ys.find_child("Buy_bench", true, false) != null or ys.find_children("Buy_*", "Button", true, false).size() > 0, "shop cards are built")
@@ -331,6 +334,7 @@ func test_screen_buy_place_drag_remove() -> void:
 		ys._input(t1)
 	check(not ys._twist_active and Yard.rot_of(ys.layout()[0]) == 15, "released twist snaps to 15 degrees and is stored")
 	ys.free()
+	ArtLib.disabled = false
 
 
 func test_screen_popups_and_gift() -> void:
@@ -357,6 +361,7 @@ func test_screen_popups_and_gift() -> void:
 
 
 func test_yaw_pieces_and_storage() -> void:
+	ArtLib.disabled = true   # no painted turntable: flowers are the flat painting that tilts
 	var m := _meta()
 	for id in ["mailbox", "windmill", "scarecrow", "tree"]:
 		m.yard_buy_item(id)
@@ -377,6 +382,7 @@ func test_yaw_pieces_and_storage() -> void:
 	m.yard_place("mailbox")
 	check(m.yard_discard("mailbox") and not Yard.owns_item(m.yard(), "mailbox", 0) and Yard.count_placed(m.yard(), "bg_default", "mailbox") == 0, "discard removes ownership and placed copies")
 	check(not m.yard_discard("mailbox") and not m.yard_discard("flower_1"), "nothing to discard twice, flowers are free")
+	ArtLib.disabled = false
 
 
 func test_lighting_pieces_purchase_flow() -> void:

@@ -66,3 +66,28 @@ func test_painted_flower_views() -> void:
 	check(YardArt.flower_view(4, -45.0) == ["yflower_4_1", true] and YardArt.flower_view(4, -90.0) == ["yflower_4_2", true], "the other side is mirrored")
 	check(YardArt.flower_view(4, 150.0)[0] == "yflower_4_3" and YardArt.flower_view(4, -165.0)[0] == "yflower_4_4", "nearest view wins")
 	check(YardArt.flower_art_h(10) > YardArt.flower_art_h(1), "higher levels are taller")
+
+
+func test_all_ten_flower_levels_turn_and_grow() -> void:
+	for lv in range(1, 11):
+		check(YardArt.flower_turns(lv), "level %d has all five painted views" % lv)
+		for k in 5:
+			var t := ArtLib.tex("yflower_%d_%d" % [lv, k])
+			check(t != null and t.get_width() == 256 and t.get_height() == 320, "level %d view %d is 256x320" % [lv, k])
+			if t != null:
+				var img := t.get_image()
+				var holes := 0
+				var magenta := 0
+				for y in range(0, 320, 2):
+					for x in range(0, 256, 2):
+						var c := img.get_pixel(x, y)
+						if c.a > 0.9 and c.r > 0.8 and c.b > 0.8 and c.g < 0.25:
+							magenta += 1
+				check(magenta < 40, "level %d view %d keeps no magenta background" % [lv, k])
+		if lv > 1:
+			check(YardArt.flower_scale(lv) > YardArt.flower_scale(lv - 1), "level %d is drawn larger than level %d" % [lv, lv - 1])
+			check(YardArt.flower_art_h(lv) > YardArt.flower_art_h(lv - 1), "level %d is taller" % lv)
+			check(YardArt.size_of("flower_%d" % lv).y > YardArt.size_of("flower_%d" % (lv - 1)).y, "the selection frame grows with the level")
+	for lv in [6, 7, 8, 9, 10]:
+		check(YardArt.FLOWER_HALO.has(lv), "level %d has a halo" % lv)
+	check(not YardArt.FLOWER_HALO.has(5) and YardArt.FLOWER_HALO[9][0] != YardArt.FLOWER_HALO[10][0], "halos start at 6 and 9 differs from 10")

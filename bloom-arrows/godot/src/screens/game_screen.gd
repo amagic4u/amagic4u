@@ -56,6 +56,7 @@ var fx: Fx
 var _flash: ColorRect
 var _shake := 0.0
 var _start_moves := 1
+var assist_moves := 0    # free moves after repeated failures (also counted inside booster_moves)
 var booster_moves := 0   # extra moves from the start booster; they never count toward the stars
 var _shown_score := 0
 var _last_moves := -1
@@ -124,10 +125,13 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 func _start_tutorial() -> void:
 	if meta == null or challenge:
 		return
+	meta.funnel_start(level.stage_id)
 	_show_chapter_banner()
 	if Boss.is_boss(level.stage_id) and level.intro == "" and meta.has_seen("basic"):
 		mascot.react(Mascot.Mood.WORRIED, Loc.t("보스 정원이에요! 힘내요"), 3.0)
-	if booster_moves > 0:
+	if assist_moves > 0:
+		mascot.react(Mascot.Mood.CHEER, Loc.t("힘내요! 이동 +%d 도와드려요") % assist_moves, 3.5)
+	elif booster_moves > 0:
 		mascot.react(Mascot.Mood.HAPPY, Loc.t("이동 +%d 적용!") % booster_moves, 3.0)
 	if level.stage_id <= 2 and not meta.has_seen("basic"):
 		var path := _demo_path()
@@ -1023,6 +1027,7 @@ func _end(cleared: bool) -> void:
 			meta.on_stage_failed(maxi(0, session.score - _rec_score), maxi(0, bloom_paths - _rec_bloom), {"longest_path": _longest_path, "max_combo": _max_combo})
 			_rec_score = session.score
 			_rec_bloom = bloom_paths
+		meta.funnel_end(level.stage_id, cleared)
 	audio.play("win" if cleared else "lose")
 	if cleared and Boss.is_boss(level.stage_id) and not challenge:
 		audio.play("full_bloom")

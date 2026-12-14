@@ -293,6 +293,8 @@ func _start_game_now(stage_id: int, challenge := false, daily := false) -> void:
 	gs.daily = daily
 	if not challenge and not daily:
 		gs.booster_moves = meta.take_booster()
+		gs.assist_moves = meta.take_assist(stage_id)
+		gs.booster_moves += gs.assist_moves
 	gs.start(res["level"], audio, meta)
 	gs.finished.connect(func(cleared: bool, sid: int, _score: int, _collected: int):
 		if cleared and not challenge and sid == LAST_STAGE and not meta.has_seen("ending"):

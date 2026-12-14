@@ -55,7 +55,7 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	holder.add_child(privacy)
 	var note := UIKit.label("", 22, Color(Palette.INK, 0.75))
 	note.position = Vector2(0, 268)
-	note.size = Vector2(rect.size.x, 70)
+	note.size = Vector2(rect.size.x, 150)
 	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	holder.add_child(note)
 	var eco := {"taps": 0}   # tapping the address line five times shows the coin totals (diagnostic)
@@ -63,8 +63,9 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	note.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			eco["taps"] += 1
-			if eco["taps"] >= 5 and eco_meta != null:
-				note.text = EconomyLog.summary(eco_meta.profile.economy))
+			if eco["taps"] >= 5 and eco_meta != null:   # the fifth tap shows the coin totals, every further tap the next page
+				var pg: int = (eco["taps"] - 5) % 3
+				note.text = EconomyLog.summary(eco_meta.profile.economy) if pg == 0 else StageLog.report(eco_meta.profile.funnel, pg))
 	var prev := UIKit.button("", Vector2(BTN_W, BTN_W), Palette.PAPER, Palette.INK, 28)
 	prev.position = Vector2(0, row_y - 6.0)
 	prev.name = "PrevButton"

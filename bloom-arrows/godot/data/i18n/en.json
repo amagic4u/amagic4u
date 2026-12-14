@@ -515,5 +515,9 @@
 	"이동 +%d": "Moves +%d",
 	"준비됨": "Ready",
 	"이동 +%d 적용!": "Moves +%d applied!",
-	"코인 수입 %d / 지출 %d (오늘 %d / %d)": "Coins earned %d / spent %d (today %d / %d)"
+	"코인 수입 %d / 지출 %d (오늘 %d / %d)": "Coins earned %d / spent %d (today %d / %d)",
+	"힘내요! 이동 +%d 도와드려요": "Hang in there! Moves +%d on the house",
+	"시작/클리어/실패": "Starts / clears / fails",
+	"광고 시청 %d": "Ad views %d",
+	"도움 이동 %d회": "Assists %d"
 }

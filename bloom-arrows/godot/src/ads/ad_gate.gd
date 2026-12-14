@@ -35,6 +35,7 @@ func request(placement: int, attempt_id: String, on_reward: Callable, record: bo
 			if on_fail.is_valid():
 				on_fail.call()
 			return
+		meta.record_ad_view(placement)
 		if record:
 			meta.ad_policy.record_watched(placement, attempt_id)
 		on_reward.call()

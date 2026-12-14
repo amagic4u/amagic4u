@@ -480,6 +480,33 @@ func revive_price(uses: int, stage_id: int = 25) -> int:
 	return (REVIVE_BASE + REVIVE_PER_STAGE * clampi(stage_id, 0, 100)) * (uses + 1)
 
 
+# --- Funnel record and struggle assist ---------------------------------------------------------------------------
+func funnel_start(stage_id: int) -> void:
+	StageLog.record_start(profile.funnel, stage_id)
+	save()
+
+
+func funnel_end(stage_id: int, cleared: bool) -> void:
+	if cleared:
+		StageLog.record_clear(profile.funnel, stage_id)
+	else:
+		StageLog.record_fail(profile.funnel, stage_id)
+	save()
+
+
+func record_ad_view(placement: int) -> void:
+	StageLog.record_ad(profile.funnel, placement)
+
+
+## Free extra moves after several failed attempts in a row on this stage (0 = none). Consumes the assist.
+func take_assist(stage_id: int) -> int:
+	if not StageLog.assist_ready(profile.funnel, stage_id, today()):
+		return 0
+	var m := StageLog.use_assist(profile.funnel, today())
+	save()
+	return m
+
+
 # --- Start booster (home chip): +3 moves for the coming stage, paid when the stage starts, or free after a rewarded ad ---
 const BOOSTER_MOVES := 3
 const BOOSTER_PRICE := 250

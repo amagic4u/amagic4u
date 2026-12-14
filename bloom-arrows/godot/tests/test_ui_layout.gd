@@ -13,7 +13,7 @@ func test_hud_rects_inside_band_and_column() -> void:
 		for k in r:
 			if k == "band":
 				continue
-			if k == "time":   # the clock bar hangs over the bottom bar of the frame
+			if k == "time" or k == "chapter":   # the clock bar hangs over the bottom bar of the frame
 				check(r[k].position.y >= band.end.y - 40.0 and r[k].end.x <= COLUMN_W, "time bar sits on the frame's bottom bar (top %d)" % top)
 				continue
 			var rc: Rect2 = r[k]
@@ -97,3 +97,15 @@ func test_metrics_scale_is_ordered() -> void:
 	for i in range(1, s.size()):
 		check(s[i] > s[i - 1], "spacing scale increases")
 	check(Metrics.TOUCH_MIN >= 72.0, "touch target large enough")
+
+
+func test_chapter_chip_sits_between_the_hud_and_the_board() -> void:
+	for top in [0.0, 60.0]:
+		var r := HudLayout.rects(top)
+		var chip: Rect2 = r["chapter"]
+		var band: Rect2 = r["band"]
+		var tm: Rect2 = r["time"]
+		check(chip.position.y >= band.end.y, "below the HUD frame (top %f)" % top)
+		check(chip.position.y >= tm.end.y, "clear of the time plate (top %f)" % top)
+		check(chip.end.y <= 360.0 + top, "above the board frame (top %f)" % top)
+		check(absf(chip.get_center().x - 360.0) < 1.0, "centred on the column")

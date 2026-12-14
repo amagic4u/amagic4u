@@ -34,6 +34,8 @@ var _chapter_label: Label
 const CLOCK_PX := 54.0
 const CLOCK_CY := 62.5
 var _time_clock: Control
+var _play_label: Label
+var _play_lift := 0.0
 
 
 const CHALLENGE_H := 1018.0   # content ends 922 below the card top + PopupStyle.BOTTOM_PAD
@@ -166,13 +168,16 @@ func _build() -> void:
 	_time_clock.visible = false
 	_play.add_child(_time_clock)
 
-	_chapter_label = UIKit.label("", 26, Palette.INK, HORIZONTAL_ALIGNMENT_CENTER)
-	_chapter_label.position = Vector2(Metrics.EDGE, 880 + _mid + 136.0)
-	_chapter_label.size = Vector2(720.0 - 2.0 * Metrics.EDGE, 32)
-	_chapter_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_chapter_label.add_theme_color_override("font_outline_color", Palette.PAPER)
-	_chapter_label.add_theme_constant_override("outline_size", 8)
-	add_child(_chapter_label)
+	_play_label = UIKit.label("", 48, Palette.INK, HORIZONTAL_ALIGNMENT_CENTER)   # own label: the button's text cannot be lifted without growing the button
+	_play_label.size = Vector2(_play.size.x, 60.0)
+	_play_label.position = Vector2(0.0, 30.0)
+	_play.add_child(_play_label)
+	# chapter name sits INSIDE the start button, on a second line under the stage text
+	_chapter_label = UIKit.label("", 26, Color("2F5A1F"), HORIZONTAL_ALIGNMENT_CENTER)
+	_chapter_label.size = Vector2(_play.size.x - 80.0, 34.0)
+	_chapter_label.position = Vector2(40.0, 66.0)
+	_chapter_label.add_theme_font_override("font", UIKit.bold_font())
+	_play.add_child(_chapter_label)
 
 	var tab_w := (720.0 - 2.0 * Metrics.EDGE - 2.0 * Metrics.GAP_M) / 3.0
 	var tab_y := 1044.0 + _by
@@ -205,14 +210,20 @@ func _greeting() -> String:
 func _refresh() -> void:
 	_coins.text = Loc.t("코인 %d") % meta.profile.coins
 	_seeds.text = Loc.t("씨앗 %d") % meta.profile.seeds
-	_play.text = Loc.t("스테이지 %d 시작") % meta.next_stage()
+	_play_label.text = Loc.t("스테이지 %d 시작") % meta.next_stage()
 	var _ch := Chapters.of(meta.next_stage())
 	_chapter_label.text = (Loc.t("제 %d장  %s") % [_ch, Loc.t(Chapters.chapter_name(_ch))]) if _ch > 0 else ""
+	_chapter_label.add_theme_font_size_override("font_size", 26)
+	_chapter_label.set_meta("base_px", 26)
+	UIKit.fit(_chapter_label, 18)
+	_play_lift = 36.0 if _ch > 0 else 0.0
+	_play_label.position.y = 27.0 - _play_lift * 0.5
 	var _lv := LevelLoader.load_stage(maxi(meta.next_stage(), 1))
 	_time_clock.visible = _lv["ok"] and _lv["level"].time_limit > 0
 	# keep the clock right next to the (centered) label instead of at the far left edge
-	var tw := UIKit.font().get_string_size(_play.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
+	var tw := UIKit.font().get_string_size(_play_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
 	_time_clock.position.x = (_play.size.x - tw) * 0.5 - CLOCK_PX - 14.0
+	_time_clock.position.y = _play_label.position.y + 30.0 - CLOCK_PX * 0.5
 	DailyMissions.ensure_today(meta.profile.missions, meta.today())
 	var claimable := false
 	for it in meta.profile.missions["items"]:

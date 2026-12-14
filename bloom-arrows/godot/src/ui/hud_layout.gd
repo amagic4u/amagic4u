@@ -29,5 +29,6 @@ static func rects(top: float) -> Dictionary:
 		"moves_title": Rect2(PLATE_X, 35.0 + d, PLATE_W, 26.0),
 		"moves": Rect2(PLATE_X, 65.0 + d, PLATE_W, 50.0),             # the number is centred in this box (no per-font lift)
 		"vine": Rect2(TEXT_X, 127.0 + d, 660.0 - TEXT_X, 46.0),        # its medal (R 25) reaches 2 px beyond: bottom edge 175 = content bottom
+		"chapter": Rect2(FRAME_X + FRAME_W * 0.5 - 150.0, 258.0 + top, 300.0, 40.0),   # small chapter pill in the gap between the HUD frame and the board
 		"time": Rect2(TEXT_X, 189.0 + d, 660.0 - TEXT_X, 46.0),   # same left/right edges as the goal bar; wooden clock plate hanging over the bottom bar of the frame (timed stages only)
 	}

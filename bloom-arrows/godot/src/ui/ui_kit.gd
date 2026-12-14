@@ -144,6 +144,30 @@ static func recenter(l: Label) -> void:
 		center_on_baseline(l, l.get_meta("center_rect"))
 
 
+## Cream pill with a wooden-tan edge that carries one short line of text (not clickable). The label is `chip.get_child(0)`.
+static func chip(text: String, size: Vector2, font_px: int = 26) -> Panel:
+	var p := Panel.new()
+	p.size = size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(Palette.BTN_CREAM, 0.94)
+	sb.border_color = Palette.BTN_CREAM_EDGE
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(int(size.y * 0.5))
+	sb.shadow_color = Color(0, 0, 0, 0.18)
+	sb.shadow_size = 3
+	sb.shadow_offset = Vector2(0, 2)
+	p.add_theme_stylebox_override("panel", sb)
+	var l := label(text, font_px, Color("5A3A1E"), HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_font_override("font", bold_font())
+	l.size = Vector2(size.x - 28.0, size.y)
+	l.position = Vector2(14.0, 0.0)
+	p.add_child(l)
+	fit(l, 18)
+	center_on_baseline(l, Rect2(Vector2(14.0, 0.0), Vector2(size.x - 28.0, size.y)))
+	return p
+
+
 static func label(text: String, size: int, color: Color = Palette.INK, align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := Label.new()
 	l.text = text

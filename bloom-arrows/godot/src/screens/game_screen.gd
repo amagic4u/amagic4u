@@ -264,6 +264,13 @@ func _build_ui() -> void:
 	band.size = hud["band"].size
 	add_child(band)
 
+	var chap := Chapters.of(level.stage_id) if not challenge else 0
+	if chap > 0:   # which chapter this stage belongs to, always visible (home shows the same pill)
+		var cchip := UIKit.chip(Loc.t("제 %d장  %s") % [chap, Loc.t(Chapters.chapter_name(chap))], hud["chapter"].size, 22)
+		cchip.name = "ChapterChip"
+		cchip.position = hud["chapter"].position
+		add_child(cchip)
+
 	var stage_text := (Loc.t("오늘의 보드") if daily else Loc.t("이번 주 챌린지")) if challenge else Loc.t("스테이지 %d") % level.stage_id
 	var plaque_w := clampf(UIKit.bold_font().get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 56.0, 190.0, hud["stage"].size.x)
 	var plaque := Panel.new()   # small wooden plaque, same wood as the popup title boards

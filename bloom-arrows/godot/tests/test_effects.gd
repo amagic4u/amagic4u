@@ -55,3 +55,37 @@ func test_fx_caps_hold_under_spam() -> void:
 	check(fx._rings.size() <= Fx.MAX_RINGS, "rings")
 	check(fx._texts.size() <= Fx.MAX_TEXTS, "texts")
 	fx.free()
+
+
+func test_warm_up_builds_every_step_tone_ahead_of_the_drag() -> void:
+	Synth.warm_reset()
+	var n := 0
+	while Synth.warm_next():
+		n += 1
+	check(n == Synth.warm_total(), "built %d of %d" % [n, Synth.warm_total()])
+	check(Synth.warm_done(), "warm-up finished")
+	check(not Synth.warm_next(), "nothing left to build")
+	for c in 5:
+		for k in 12:
+			check(Synth._cache.has("step%dc%d" % [k, c]), "step %d colour %d cached" % [k, c])
+	check(Synth.step_c(4, 2) == Synth.step_c(4, 2), "cache hit returns the same stream")
+
+
+func test_drag_sounds_write_no_trace_lines() -> void:
+	var a := GameAudio.new()
+	a.vibration_on = true
+	var was := Trace.enabled
+	Trace.enabled = true
+	var before := Trace.count
+	for i in 20:
+		a.play_step(i % 12, i % 5)
+		a.haptic(8)
+	check(Trace.count == before, "per-step sound/haptic must not touch the trace file")
+	Trace.enabled = was
+	a.free()
+
+
+func test_candidate_pulse_redraws_at_half_rate() -> void:
+	check(BoardView.needs_full_rate(true, 0.0), "animating tiles redraw every frame")
+	check(not BoardView.needs_full_rate(false, 0.016), "pulse only: skip a 60 fps frame")
+	check(BoardView.needs_full_rate(false, 0.034), "pulse only: redraw once 33 ms passed")

@@ -10,6 +10,7 @@ var _taps: Array[int] = []
 var _acc := 0.0
 var _frames := 0
 var _worst := 0.0
+var _slow := 0   # frames above 50 ms since the overlay was opened
 
 
 static func is_corner(p: Vector2) -> bool:
@@ -44,9 +45,11 @@ func _process(delta: float) -> void:
 	_acc += delta
 	_frames += 1
 	_worst = maxf(_worst, delta)
+	if delta > 0.05:
+		_slow += 1
 	if _acc >= 1.0:
 		var calls := int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-		text = "FPS %d  worst %dms\\ndraw %d  mem %dMB" % [roundi(_frames / _acc), roundi(_worst * 1000.0), calls, roundi(OS.get_static_memory_usage() / 1048576.0)]
+		text = "FPS %d  worst %dms  >50ms x%d\\ndraw %d  mem %dMB" % [roundi(_frames / _acc), roundi(_worst * 1000.0), _slow, calls, roundi(OS.get_static_memory_usage() / 1048576.0)]
 		text = text.replace("\\n", "\n")
 		_acc = 0.0
 		_frames = 0

@@ -62,6 +62,7 @@ func _boot() -> void:
 
 func _init_app() -> void:
 	add_child(audio)
+	audio.warm_up.call_deferred()   # build all tones over a few frames so none is synthesized mid-drag
 	meta = MetaService.new(SAVE_PATH, func() -> float: return Time.get_unix_time_from_system())
 	meta.load_or_new()
 	Loc.set_pref(meta.profile.language)

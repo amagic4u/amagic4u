@@ -103,6 +103,36 @@ static func step_c(i: int, color: int) -> AudioStreamWAV:
 	return _cache[key]
 
 
+const WARM_SFX := ["pop", "bloom", "full_bloom", "reject", "button", "tick", "whoosh", "warn", "boom", "sweep", "crack", "star", "win", "lose"]
+static var _warm_i := 0
+
+
+## Number of sounds the warm-up builds: 5 colours x 12 steps x (step + removal tone) is capped by step_c's index clamp, plus effects.
+static func warm_total() -> int:
+	return 5 * 12 + WARM_SFX.size()
+
+
+static func warm_done() -> bool:
+	return _warm_i >= warm_total()
+
+
+## Builds the next sound of the warm-up list (cached afterwards); returns false when everything is already built.
+static func warm_next() -> bool:
+	if warm_done():
+		return false
+	var i := _warm_i
+	_warm_i += 1
+	if i < 60:
+		step_c(i % 12, i / 12)
+	else:
+		get_sfx(WARM_SFX[i - 60])
+	return true
+
+
+static func warm_reset() -> void:
+	_warm_i = 0
+
+
 ## Low-passed noise burst (for boom / crack / sweep). Deterministic so the cache is stable.
 static func noise(dur: float, vol: float, smooth: float = 0.5, decay: float = 2.0) -> AudioStreamWAV:
 	var n := int(RATE * dur)

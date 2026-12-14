@@ -86,6 +86,17 @@ func play_combo(level: int) -> void:
 	_play_stream(Synth.combo_chime(level), "combo")
 
 
+## Synthesizes every step/effect sound a few at a time (time-boxed per frame) so no tone is built in the middle of a drag.
+func warm_up(budget_ms: float = 3.0) -> void:
+	while not Synth.warm_done():
+		var t0 := Time.get_ticks_usec()
+		while not Synth.warm_done() and (Time.get_ticks_usec() - t0) < int(budget_ms * 1000.0):
+			Synth.warm_next()
+		if Synth.warm_done() or not is_inside_tree():
+			return
+		await get_tree().process_frame
+
+
 func play_step(index: int, color: int = -1) -> void:
 	_play_stream(Synth.step_c(index, color), "step")
 
@@ -102,14 +113,12 @@ func _play_stream(s: AudioStream, key: String, gain: float = 1.0) -> void:
 	if now - int(_last_play.get(key, -1000)) < 30:  # de-duplicate same sound within 30 ms
 		return
 	_last_play[key] = now
-	Trace.mark("snd %s pre" % key)
 	var p := _players[_next]
 	_next = (_next + 1) % VOICES
 	p.stream = s
 	p.volume_db = linear_to_db(maxf(0.0001, volume * gain))
 	p.pitch_scale = 1.0 + randf_range(-0.03, 0.03) if key == "pop" else 1.0   # tiny variation avoids ear fatigue
 	p.play()
-	Trace.mark("snd %s post" % key)
 
 
 ## Vibration strength: 0 off, 1 weak, 2 normal, 3 strong. Scales the duration and amplitude of every haptic.
@@ -119,9 +128,7 @@ func haptic(ms: int = 15) -> void:
 	if not vibration_on or vibration_level <= 0 or not OS.has_feature("mobile"):
 		return
 	var k: float = [0.0, 0.6, 1.0, 1.6][clampi(vibration_level, 0, 3)]
-	Trace.mark("haptic %d pre" % ms)
 	Input.vibrate_handheld(maxi(5, int(ms * k)), clampf(0.5 * k, 0.2, 1.0))
-	Trace.mark("haptic post")
 
 
 func set_sfx_volume(v: float) -> void:

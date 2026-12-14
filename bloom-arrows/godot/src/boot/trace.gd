@@ -9,6 +9,7 @@ const MAX_BYTES := 40000
 const TAIL_LINES := 16
 
 static var enabled := true
+static var count := 0   # marks written so far (tests use it to prove hot paths stay free of file I/O)
 
 
 ## Call once at startup: keeps the previous run's file and starts a fresh one.
@@ -28,6 +29,7 @@ static func begin() -> void:
 static func mark(tag: String) -> void:
 	if not enabled:
 		return
+	count += 1
 	var f: FileAccess = null
 	if FileAccess.file_exists(PATH):
 		f = FileAccess.open(PATH, FileAccess.READ_WRITE)

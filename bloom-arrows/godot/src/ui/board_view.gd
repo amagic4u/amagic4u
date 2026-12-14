@@ -61,11 +61,24 @@ func _process(delta: float) -> void:
 		if _wiggle["t"] >= WIGGLE_LEN:
 			_wiggle = {}
 	_clock += delta
-	alive = not _wiggle.is_empty() or not _ghosts.is_empty() or not _pop_in.is_empty() or (not path.is_empty() and not reduced) or not hint_path.is_empty()
-	queue_redraw()
+	var busy := not _wiggle.is_empty() or not _ghosts.is_empty() or not _pop_in.is_empty()
+	alive = busy or (not path.is_empty() and not reduced) or not hint_path.is_empty()
+	_lite_acc += delta
+	if needs_full_rate(busy, _lite_acc):
+		_lite_acc = 0.0
+		queue_redraw()
 	if not alive:
 		set_process(false)
 
+
+
+const LITE_STEP := 0.033
+var _lite_acc := 0.0
+
+
+## Full-rate redraw only while tiles animate; the candidate pulse alone is redrawn at about 30 fps (a whole-board redraw is the costly part).
+static func needs_full_rate(busy: bool, since_last: float) -> bool:
+	return busy or since_last >= LITE_STEP
 
 
 var _wiggle := {}            # {"cell": Vector2i, "t": float}: one tile now and then jiggles like jelly

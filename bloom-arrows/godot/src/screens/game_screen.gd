@@ -289,6 +289,7 @@ func _build_ui() -> void:
 
 	_portrait = Gardener.new()
 	_portrait.position = HudLayout.PORTRAIT_CENTER + Vector2(0, _top)
+	_portrait.scale = Vector2.ONE * HudLayout.PORTRAIT_SCALE
 	add_child(_portrait)
 	var pause := UIKit.button("", Vector2(84, 84), Palette.PAPER, Palette.INK, 34)
 	if ArtLib.has("btn_round"):

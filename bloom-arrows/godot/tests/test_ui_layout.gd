@@ -42,9 +42,24 @@ func test_moves_plate_holds_title_and_number_apart() -> void:
 		check(plate.end.y <= r["band"].end.y - FrameArt.thickness(), "plate inside the paper (top %d)" % top)
 
 
+func test_portrait_sits_inside_the_paper_above_the_vine_row() -> void:
+	for top in [0.0, 59.0]:
+		var r := HudLayout.rects(top)
+		var c := HudLayout.PORTRAIT_CENTER + Vector2(0.0, top)
+		var rad := 60.0 * HudLayout.PORTRAIT_SCALE
+		var paper: Rect2 = r["band"].grow(-FrameArt.thickness())
+		check(paper.encloses(Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2.0)), "portrait inside the paper (top %d)" % top)
+		check(c.y + rad <= r["vine"].position.y, "portrait ends above the vine row (top %d)" % top)
+
+
+func test_time_plate_is_centred_on_the_frame() -> void:
+	var r := HudLayout.rects(0.0)
+	near(r["time"].get_center().x, r["band"].get_center().x, 1.0, "time plate centred under the HUD")
+
+
 func test_left_text_column_clears_portrait_and_moves_block() -> void:
 	var r := HudLayout.rects(0.0)
-	var portrait_right := HudLayout.PORTRAIT_CENTER.x + 60.0
+	var portrait_right := HudLayout.PORTRAIT_CENTER.x + 60.0 * HudLayout.PORTRAIT_SCALE
 	for k in TEXT_KEYS:
 		var rc: Rect2 = r[k]
 		check(rc.position.x >= portrait_right, "%s starts right of the portrait" % k)

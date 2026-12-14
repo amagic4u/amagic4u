@@ -270,12 +270,11 @@ func _build_ui() -> void:
 	plaque.position = hud["stage"].position
 	plaque.size = Vector2(plaque_w, hud["stage"].size.y)
 	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color("A9733F")
-	psb.set_corner_radius_all(16)
+	var psb := StyleBoxFlat.new()   # dark wood + gold edge: the same plate as the moves value and the goal bar
+	psb.bg_color = Color("5A3A1E", 0.96)
+	psb.set_corner_radius_all(int(plaque.size.y * 0.5))
 	psb.set_border_width_all(3)
-	psb.border_width_bottom = 5
-	psb.border_color = Color("5A3A1E")
+	psb.border_color = Color("D9B46C")
 	psb.shadow_color = Color(0, 0, 0, 0.22)
 	psb.shadow_size = 4
 	psb.shadow_offset = Vector2(0, 2)
@@ -283,7 +282,7 @@ func _build_ui() -> void:
 	plaque.add_theme_stylebox_override("panel", psb)
 	add_child(plaque)
 	_stage_label = _hud_label(stage_text, 30, Color("FFF8E6"), Rect2(plaque.position + Vector2(0, -1), plaque.size), HORIZONTAL_ALIGNMENT_CENTER)
-	_stage_label.add_theme_color_override("font_outline_color", Color("5A3A1E"))
+	_stage_label.add_theme_color_override("font_outline_color", Color("2E1B0C"))
 	_stage_label.add_theme_constant_override("outline_size", 6)
 	UIKit.fit(_stage_label, Metrics.FONT_SMALL)
 

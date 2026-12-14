@@ -12,7 +12,10 @@ const CREAM := Color("FFF3D6")
 const STAR_ON := Color("FFD35A")
 const STAR_ON_EDGE := Color("9A6A10")
 const STAR_OFF := Color("8B6B4A")
-const STAR_BLOCK_W := 128.0
+const STAR_BLOCK_W := 136.0
+const STAR_CX_FROM_RIGHT := 80.0   # centre of the star trio = centre of the moves plate above (160 wide, right edge shared)
+const STAR_GAP := 38.0
+const STAR_R := 17.0
 const MEDAL_R := 25.0
 const TICK := 1.0 / 24.0     # redraw rate of the shimmer (keeps the bar cheap on weak phones)
 const MAX_PETALS := 14
@@ -219,6 +222,6 @@ func _draw() -> void:
 		line.append(poly[0])
 		draw_polyline(line, STAR_ON_EDGE, 2.0, true)
 	# the three stars
-	var sx0 := size.x - STAR_BLOCK_W + 4.0
+	var scx := size.x - STAR_CX_FROM_RIGHT
 	for i in 3:
-		_draw_star(Vector2(sx0 + 20.0 + i * 41.0, h * 0.5 + 1.0), 18.0, stars[i], _star_pop[i])
+		_draw_star(Vector2(scx + (i - 1) * STAR_GAP, h * 0.5 + 1.0), STAR_R, stars[i], _star_pop[i])

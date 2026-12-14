@@ -147,6 +147,10 @@ func test_clay_tiles_exist_and_style_falls_back() -> void:
 			var img := t.get_image()
 			check(img.get_pixel(2, 2).a < 0.05, "corner is transparent (magenta removed)")
 			check(img.get_pixel(128, 128).a > 0.95, "centre is opaque")
+	for n in ["bomb", "rainbow", "jump", "well", "rake", "color_change"]:
+		check(ArtLib.tex("tile_clay_" + n) != null, "clay special %s exists" % n)
+	for ty in [Tile.Type.BOMB, Tile.Type.RAINBOW, Tile.Type.JUMP, Tile.Type.PORTAL, Tile.Type.RAKE, Tile.Type.COLOR_CHANGE]:
+		check(TileArt.clay_tex_for(Tile.of(ty)) != null, "clay special type %d has art" % ty)
 	ArtLib.disabled = true
 	check(TileArt.clay_tex(0) == null, "no art -> classic look is used")
 	ArtLib.disabled = false

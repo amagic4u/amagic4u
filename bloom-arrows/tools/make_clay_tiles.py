@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Clay tile sheets (magenta background) -> godot/assets/art/tile_clay_{0..4}.png (RGBA, 256 px, tile trimmed square).
-usage: make_clay_tiles.py            (reads art/source/items/clay_{0..4}.png)
+usage: make_clay_tiles.py            (reads art/source/items/clay_{0..4}.png and clay_special_{bomb,rainbow,jump,well,rake,color_change}.png)
 The background is the magenta connected to the image border (flood fill), so pink tiles are never punched out."""
 import pathlib
 import numpy as np
@@ -39,13 +39,18 @@ def key_out(img):
     return Image.fromarray(np.dstack([out, alpha]).clip(0, 255).astype(np.uint8), "RGBA")
 
 
-for i in range(5):
-    im = key_out(Image.open(SRC / f"clay_{i}.png"))
+JOBS = [(f"clay_{i}.png", f"tile_clay_{i}.png") for i in range(5)] + [
+    (f"clay_special_{n}.png", f"tile_clay_{n}.png") for n in ("bomb", "rainbow", "jump", "well", "rake", "color_change")]
+for src, dst in JOBS:
+    if not (SRC / src).exists():
+        continue
+    i = src
+    im = key_out(Image.open(SRC / src))
     box = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     im = im.crop(box)
     w, h = im.size
     side = max(w, h)
     sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     sq.paste(im, ((side - w) // 2, (side - h) // 2))
-    sq.resize((SIZE, SIZE), Image.LANCZOS).save(OUT / f"tile_clay_{i}.png", optimize=True)
+    sq.resize((SIZE, SIZE), Image.LANCZOS).save(OUT / dst, optimize=True)
     print(i, box)

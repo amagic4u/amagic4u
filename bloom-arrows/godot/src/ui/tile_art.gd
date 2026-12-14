@@ -107,8 +107,8 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 		return
 	var base := _base_color(t)
 	var s := cell * sc
-	if style == 1 and t.type == Tile.Type.ARROW:
-		var clay := clay_tex(t.color_id)
+	if style == 1:
+		var clay := clay_tex_for(t)
 		if clay != null:
 			_draw_clay_tile(ci, center, cell, sc, t, clay, alpha, opts)
 			return
@@ -157,6 +157,26 @@ static func draw_tile(ci: CanvasItem, center: Vector2, cell: float, t: Tile, opt
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## Clay picture of a tile: garden colours, or the cream special tiles (bomb, rainbow, jump, well, rake, colour change).
+static func clay_tex_for(t: Tile) -> Texture2D:
+	match t.type:
+		Tile.Type.ARROW:
+			return clay_tex(t.color_id)
+		Tile.Type.BOMB:
+			return ArtLib.tex("tile_clay_bomb")
+		Tile.Type.RAINBOW:
+			return ArtLib.tex("tile_clay_rainbow")
+		Tile.Type.JUMP:
+			return ArtLib.tex("tile_clay_jump")
+		Tile.Type.PORTAL:
+			return ArtLib.tex("tile_clay_well")
+		Tile.Type.RAKE:
+			return ArtLib.tex("tile_clay_rake")
+		Tile.Type.COLOR_CHANGE:
+			return ArtLib.tex("tile_clay_color_change")
+	return null
+
+
 ## The clay jelly tile image of a garden colour, or null when the art is missing (then the classic look is used).
 static func clay_tex(color_id: int) -> Texture2D:
 	return ArtLib.tex("tile_clay_%d" % posmod(color_id, 5))
@@ -174,6 +194,11 @@ static func _draw_clay_tile(ci: CanvasItem, center: Vector2, cell: float, sc: fl
 	var c := center + Vector2(0, -cell * 0.015 * sc)
 	ci.draw_set_transform(c, 0.0, Vector2(s, s))
 	ci.draw_texture_rect(art, Rect2(-0.49, -0.49 * y_stretch, 0.98, 0.98 * y_stretch), false, Color(1, 1, 1, alpha))
+	if t.type == Tile.Type.PORTAL:   # the pair is told apart by a small tinted dot, as in the classic look
+		var tint := Palette.PORTAL_TINTS[posmod(t.portal_pair - 1, Palette.PORTAL_TINTS.size())]
+		ci.draw_set_transform(c + Vector2(0.3, 0.3) * s, 0.0, Vector2(s, s))
+		ci.draw_colored_polygon(_circle(0.15, 18), _a(Color.WHITE, alpha))
+		ci.draw_colored_polygon(_circle(0.11, 18), _a(tint, alpha))
 	ci.draw_set_transform(c, 0.0, Vector2(s, s * y_stretch))
 	_draw_obstacle(ci, t, alpha)
 	if opts.get("selected", false):

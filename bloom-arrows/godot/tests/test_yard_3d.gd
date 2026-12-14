@@ -90,9 +90,7 @@ func test_all_ten_flower_levels_turn_and_grow() -> void:
 			check(YardArt.flower_scale(lv) > YardArt.flower_scale(lv - 1), "level %d is drawn larger than level %d" % [lv, lv - 1])
 			check(YardArt.flower_art_h(lv) > YardArt.flower_art_h(lv - 1), "level %d is taller" % lv)
 			check(YardArt.size_of("flower_%d" % lv).y > YardArt.size_of("flower_%d" % (lv - 1)).y, "the selection frame grows with the level")
-	for lv in [6, 7, 8, 9, 10]:
-		check(YardArt.FLOWER_HALO.has(lv), "level %d has a halo" % lv)
-	check(not YardArt.FLOWER_HALO.has(5) and YardArt.FLOWER_HALO[9][0] != YardArt.FLOWER_HALO[10][0], "halos start at 6 and 9 differs from 10")
+
 
 
 func test_bake_queue_serves_the_asked_facing_first() -> void:

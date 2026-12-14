@@ -21,6 +21,22 @@ const LEVEL_ART := [
 ]   # levels 6-10 reuse the painted flowers and add glow, sparkles, a gold ring and a crown in code
 
 
+## The glow behind a mature flower of level 6 and up. The garden and the yard both call this, so a level looks the same
+## in both. `size` is the garden's flower size (a flower's picture is about 1.1 x size tall).
+static func aura_back(ci: CanvasItem, bloom: Vector2, size: float, lv: int) -> void:
+	if lv >= 6:
+		ci.draw_circle(bloom, size * (0.46 + 0.02 * (lv - 6)), Color(1.0, 0.88, 0.4, 0.14 + 0.03 * (lv - 6)))
+
+
+## White sparkles circling the level 5 flower (levels 6 and up have their own painting, so they only get the glow).
+static func aura_front(ci: CanvasItem, bloom: Vector2, size: float, lv: int, t: float, custom: bool) -> void:
+	if lv >= 5 and not custom:
+		var n := 6 + maxi(0, lv - 5) * 2
+		for i in n:
+			var sa := TAU * i / float(n) + t * (1.0 + 0.1 * (lv - 5))
+			ci.draw_circle(bloom + Vector2(cos(sa), sin(sa)) * size * 0.42, 3.5, Color(1, 1, 1, 0.85))
+
+
 ## Tint that turns a painted flower into its variant (multiplies the picture, so it shifts the hue).
 static func variant_tint(colour: String) -> Color:
 	match colour:
@@ -62,8 +78,8 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 	var mature := growth >= 0.999
 	var tint := variant_tint(spec[0]) if (variant > 0 and not custom) else Color.WHITE
 	var aura := variant_tint(spec[0]).lerp(Color(1, 0.95, 0.7), 0.55)
-	if lv >= 6 and mature:   # soft golden glow behind the flower
-		ci.draw_circle(bloom, size * (0.46 + 0.02 * (lv - 6)), Color(1.0, 0.88, 0.4, 0.14 + 0.03 * (lv - 6)))
+	if mature:
+		aura_back(ci, bloom, size, lv)
 	if variant > 0 and mature:   # pulsing halo behind a variant
 		var pulse := 0.5 + 0.5 * sin(t * 2.2 + center.x * 0.02)
 		ci.draw_circle(bloom, size * 0.6, Color(aura.r, aura.g, aura.b, 0.12 + 0.07 * pulse))
@@ -71,11 +87,8 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 	ci.draw_set_transform(base, sway + tilt, Vector2.ONE)
 	ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, tint)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if lv >= 5 and mature and not custom:
-		var n := 6 + maxi(0, lv - 5) * 2
-		for i in n:
-			var sa := TAU * i / float(n) + t * (1.0 + 0.1 * (lv - 5))
-			ci.draw_circle(bloom + Vector2(cos(sa), sin(sa)) * size * 0.42, 3.5, Color(1, 1, 1, 0.85))
+	if mature:
+		aura_front(ci, bloom, size, lv, t, custom)
 	if variant > 0 and mature and not custom:   # four-point twinkles circling a variant
 		for q in 3:
 			var ang := float(q) * 2.09 + t * 0.7

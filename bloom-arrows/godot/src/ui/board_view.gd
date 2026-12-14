@@ -149,7 +149,8 @@ func _draw_back() -> void:
 	_rounded(Rect2(origin + Vector2(-8, 6), ps + Vector2(16, 16)), 32.0, Color(0, 0, 0, 0.25))
 	_draw_wood_frame(ps)
 	_rounded(Rect2(origin, ps), 22.0, Color("9A7448") if ArtLib.has("tile_c0") else Palette.SOIL)
-	_draw_frame(ps)
+	if not _has_corner_art():
+		_draw_frame(ps)
 	for y in board.height:
 		for x in board.width:
 			var c := cell_center(Vector2i(x, y))
@@ -188,6 +189,7 @@ func _draw() -> void:
 				draw_texture_rect(tex, Rect2(cell_center(p) - Vector2(side, side) * 0.5, Vector2(side, side)), false, Color(1, 1, 1, alpha))
 			else:
 				TileArt.draw_tile(self, cell_center(p), cell * (1.0 - GAP_K), t, {"scale": scale, "alpha": alpha, "selected": on_path.has(p)})
+	_draw_corner_art()
 	for g in _ghosts:
 		var k: float = maxf(0.0, g["t"]) / GHOST_TIME
 		TileArt.draw_tile(self, g["pos"], cell * (1.0 - GAP_K), g["tile"], {"scale": 1.0 + 0.25 * k, "alpha": 1.0 - k, "shadow": false})
@@ -350,10 +352,34 @@ func _draw_stone_ring(ps: Vector2) -> void:
 ## Bright honey-wood board frame: dark outline, warm honey body, light top bevel, shaded bottom, wood grain and corner rosettes.
 const FRAME_T := 26.0     # frame thickness left/right
 const FRAME_T_V := 52.0   # top/bottom: twice the sides
-const HONEY_OUTLINE := Color("8A5226")
-const HONEY := Color("E2A055")
-const HONEY_LIGHT := Color("F6C987")
-const HONEY_DARK := Color("C07A3A")
+const HONEY_OUTLINE := Color("5E3B1C")   # same warm brown wood as the popup panels
+const HONEY := Color("A86F3C")
+const HONEY_LIGHT := Color("CC9660")
+const HONEY_DARK := Color("85532B")
+
+## Vine / flower corner pieces cut from the popup panel (tools/make_board_corners.py). The point of each piece
+## that sits on the outer corner of the wooden border (px in the 178x150 image) lines up with the frame corner.
+const CORNER_ART_SCALE := 0.86
+const CORNER_ANCHOR := {"tl": Vector2(28, 40), "tr": Vector2(151, 40), "bl": Vector2(28, 142), "br": Vector2(151, 142)}
+
+
+func _has_corner_art() -> bool:
+	return ArtLib.has("board_corner_tl") and ArtLib.has("board_corner_br")
+
+
+func _draw_corner_art() -> void:
+	if not _has_corner_art():
+		return
+	var ps := panel_size()
+	var outer := Rect2(origin - Vector2(FRAME_T, FRAME_T_V), ps + Vector2(FRAME_T, FRAME_T_V) * 2.0)
+	var pts := {"tl": outer.position, "tr": Vector2(outer.end.x, outer.position.y), "bl": Vector2(outer.position.x, outer.end.y), "br": outer.end}
+	for k in pts:
+		var tex := ArtLib.tex("board_corner_" + k)
+		if tex == null:
+			continue
+		var a: Vector2 = CORNER_ANCHOR[k] * CORNER_ART_SCALE
+		var inset := Vector2(8.0 if k.ends_with("l") else -8.0, 8.0 if k.begins_with("t") else -8.0)
+		draw_texture_rect(tex, Rect2(pts[k] + inset - a, tex.get_size() * CORNER_ART_SCALE), false)
 
 
 func _draw_wood_frame(ps: Vector2) -> void:
@@ -379,8 +405,8 @@ func _draw_wood_frame(ps: Vector2) -> void:
 		_ci().draw_line(Vector2(outer.end.x - tx * 0.5, y - 16), Vector2(outer.end.x - tx * 0.5, y + 16), gc, 2.0, true)
 	# inner lip so the frame reads as raised above the board
 	_rounded(Rect2(origin - Vector2(3, 3), ps + Vector2(6, 6)), 24.0, Color(HONEY_OUTLINE, 0.9))
-	# corner rosettes
-	for p in [outer.position + Vector2(20, ty * 0.55), outer.position + Vector2(outer.size.x - 20, ty * 0.55), outer.position + Vector2(20, outer.size.y - ty * 0.55), outer.end - Vector2(20, ty * 0.55)]:
+	# corner rosettes (the vine corner art carries its own brackets)
+	for p in ([] if _has_corner_art() else [outer.position + Vector2(20, ty * 0.55), outer.position + Vector2(outer.size.x - 20, ty * 0.55), outer.position + Vector2(20, outer.size.y - ty * 0.55), outer.end - Vector2(20, ty * 0.55)]):
 		_ci().draw_circle(p, 17.0, HONEY_OUTLINE)
 		_ci().draw_circle(p, 14.5, HONEY_LIGHT)
 		_ci().draw_circle(p + Vector2(1, 1.5), 8.0, HONEY_DARK)

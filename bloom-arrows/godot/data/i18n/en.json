@@ -491,5 +491,17 @@
 	"코인 +%d": "Coins +%d",
 	"씨앗 +%d": "Seeds +%d",
 	"길게 이어 보세요": "Try long paths",
-	"길게 이을수록 점수가 커져요.\n5칸 이상이면 블룸!\n연달아 이으면 콤보가 쌓여요.": "Longer paths score more.\n5 or more tiles make a bloom!\nChain paths to build a combo."
+	"길게 이을수록 점수가 커져요.\n5칸 이상이면 블룸!\n연달아 이으면 콤보가 쌓여요.": "Longer paths score more.\n5 or more tiles make a bloom!\nChain paths to build a combo.",
+	"제 %d장  %s": "Chapter %d  %s",
+	"제 %d장 완료!  코인 +%d 씨앗 +%d 힌트 +%d": "Chapter %d done!  Coins +%d Seeds +%d Hints +%d",
+	"새싹 마당": "Sprout Yard",
+	"덩굴 길": "Vine Path",
+	"샘물 정원": "Spring Garden",
+	"향기 언덕": "Fragrant Hill",
+	"벌들의 꽃밭": "Bee Meadow",
+	"연못가": "Pondside",
+	"새들의 숲": "Birds' Grove",
+	"바람 언덕": "Windy Hill",
+	"별빛 정원": "Starlight Garden",
+	"꽃길 끝": "End of the Flower Path"
 }

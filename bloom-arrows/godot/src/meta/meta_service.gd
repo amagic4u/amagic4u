@@ -65,6 +65,13 @@ func on_stage_cleared(stage_id: int, score: int, bloom_paths: int, double: bool 
 	profile.coins += reward["coins"]
 	profile.seeds += reward["seeds"]
 	profile.highest_cleared = maxi(profile.highest_cleared, stage_id)
+	if first:   # chapter bonus: first clear of the chapter's last stage only (kept out of the x2 ad reward)
+		var cb := Chapters.bonus(stage_id)
+		if not cb.is_empty():
+			profile.coins += int(cb["coins"])
+			profile.seeds += int(cb["seeds"])
+			profile.hints = mini(HINT_CAP, profile.hints + int(cb["hints"]))
+			reward["chapter"] = cb
 	profile.stats["clears"] += 1
 	profile.stats["blooms"] += bloom_paths
 	profile.stats["total_score"] += maxi(0, score)

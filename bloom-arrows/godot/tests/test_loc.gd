@@ -37,6 +37,8 @@ func _used_keys() -> Array:
 	for sid in Yard.ONLY_ON_SHORT:
 		keys[str(Yard.ONLY_ON_SHORT[sid])] = true
 		keys[str(Yard.ONLY_ON_HINT[sid])] = true
+	for cn in Chapters.NAMES:
+		keys[str(cn)] = true
 	for sn in YardSky.SEASON_NAMES:
 		keys[str(sn)] = true
 	for cat in Cosmetics.CATEGORY_NAMES:

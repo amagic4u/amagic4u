@@ -27,6 +27,7 @@ var _challenge_dot: ColorRect
 var _coins: Label
 var _seeds: Label
 var _play: Button
+var _chapter_label: Label
 ## Clock on the start button: as tall as the label glyphs (about 44 px) and centred on the glyphs, which sit above the
 ## geometric centre of the thick-bottomed button.
 const CLOCK_PX := 54.0
@@ -153,6 +154,14 @@ func _build() -> void:
 	_time_clock.visible = false
 	_play.add_child(_time_clock)
 
+	_chapter_label = UIKit.label("", 26, Palette.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_chapter_label.position = Vector2(Metrics.EDGE, 880 + _mid + 136.0)
+	_chapter_label.size = Vector2(720.0 - 2.0 * Metrics.EDGE, 32)
+	_chapter_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chapter_label.add_theme_color_override("font_outline_color", Palette.PAPER)
+	_chapter_label.add_theme_constant_override("outline_size", 8)
+	add_child(_chapter_label)
+
 	var tab_w := (720.0 - 2.0 * Metrics.EDGE - 2.0 * Metrics.GAP_M) / 3.0
 	var tab_y := 1044.0 + _by
 	var defs := [[Loc.t("정원"), "garden", Vector2(Metrics.EDGE, tab_y)], [Loc.t("미션"), "missions", Vector2(Metrics.EDGE + tab_w + Metrics.GAP_M, tab_y)], [Loc.t("출석"), "attendance", Vector2(Metrics.EDGE + 2.0 * (tab_w + Metrics.GAP_M), tab_y)]]
@@ -185,6 +194,8 @@ func _refresh() -> void:
 	_coins.text = Loc.t("코인 %d") % meta.profile.coins
 	_seeds.text = Loc.t("씨앗 %d") % meta.profile.seeds
 	_play.text = Loc.t("스테이지 %d 시작") % meta.next_stage()
+	var _ch := Chapters.of(meta.next_stage())
+	_chapter_label.text = (Loc.t("제 %d장  %s") % [_ch, Loc.t(Chapters.chapter_name(_ch))]) if _ch > 0 else ""
 	var _lv := LevelLoader.load_stage(maxi(meta.next_stage(), 1))
 	_time_clock.visible = _lv["ok"] and _lv["level"].time_limit > 0
 	# keep the clock right next to the (centered) label instead of at the far left edge

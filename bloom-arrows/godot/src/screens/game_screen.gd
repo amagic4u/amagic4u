@@ -105,6 +105,7 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 func _start_tutorial() -> void:
 	if meta == null or challenge:
 		return
+	_show_chapter_banner()
 	if Boss.is_boss(level.stage_id) and level.intro == "" and meta.has_seen("basic"):
 		mascot.react(Mascot.Mood.WORRIED, Loc.t("보스 정원이에요! 힘내요"), 3.0)
 	if level.stage_id <= 2 and not meta.has_seen("basic"):
@@ -134,6 +135,28 @@ func _start_tutorial() -> void:
 	if line != "" and not meta.has_seen(Story.seen_key(level.stage_id)):
 		mascot.react(Mascot.Mood.HAPPY, line, 4.5)
 		meta.mark_seen(Story.seen_key(level.stage_id))
+
+
+## One-time banner "Chapter N - name" on the first stage of chapters 2-10. Never blocks input.
+func _show_chapter_banner() -> void:
+	if not Chapters.is_start(level.stage_id) or meta.has_seen("chapter_%d" % level.stage_id):
+		return
+	meta.mark_seen("chapter_%d" % level.stage_id)
+	var ch := Chapters.of(level.stage_id)
+	var b := UIKit.label(Loc.t("제 %d장  %s") % [ch, Loc.t(Chapters.chapter_name(ch))], 38, Palette.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	b.position = Vector2(60, 256)
+	b.size = Vector2(600, 68)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_theme_color_override("font_outline_color", Palette.PAPER)
+	b.add_theme_constant_override("outline_size", 10)
+	b.z_index = 8
+	b.modulate.a = 0.0
+	add_child(b)
+	var tw := create_tween()
+	tw.tween_property(b, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(1.8)
+	tw.tween_property(b, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(b.queue_free)
 
 
 func _demo_path() -> Array:
@@ -195,6 +218,13 @@ func _hud_label(text: String, px: int, col: Color, r: Rect2, align := HORIZONTAL
 
 func _build_ui() -> void:
 	add_child(Backdrop.new())
+	if Chapters.is_fixed(level.stage_id) and not challenge:
+		var ctint := ColorRect.new()   # each chapter has its own faint colour wash
+		ctint.color = Chapters.tint(Chapters.of(level.stage_id))
+		ctint.position = Vector2(-1000, -1000)
+		ctint.size = Vector2(Layout.COLUMN_W + 2000, 6000)
+		ctint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(ctint)
 	if Boss.is_boss(level.stage_id) and not challenge:
 		var tint := ColorRect.new()   # warmer light on boss stages
 		tint.color = Color(1.0, 0.55, 0.25, 0.10)
@@ -859,8 +889,11 @@ func _show_result(cleared: bool) -> void:
 	var h := TOP_PAD + (STAR_H + Metrics.GAP_S if cleared else 0.0) + LINE_H
 	if session.timed_out:
 		h += LINE_H   # "time is up" gets its own row so the score row stays inside the card
+	var chapter_bonus: Dictionary = _reward.get("chapter", {}) if has_reward else {}
 	if has_reward:
 		h += Metrics.GAP_XS + LINE_H
+	if not chapter_bonus.is_empty():
+		h += LINE_H
 	h += Metrics.GAP_L + btn_rows * (BTN_H + Metrics.GAP_S) + SMALL_H + BOTTOM_PAD
 	var card_y := (Layout.MIN_H - h) * 0.5
 	var ov := _overlay_base(Loc.t("클리어!") if cleared else Loc.t("아쉬워요"), Palette.GOOD if cleared else Palette.INK, card_y, h)
@@ -884,6 +917,10 @@ func _show_result(cleared: bool) -> void:
 		rw_label = PopupStyle.line(ov, Loc.t("코인 +%d    씨앗 +%d") % [_reward["coins"], _reward["seeds"]], y, 38, Palette.GOOD)
 		rw_label.size.y = LINE_H
 		y += LINE_H
+		if not chapter_bonus.is_empty():
+			var cl := PopupStyle.line(ov, Loc.t("제 %d장 완료!  코인 +%d 씨앗 +%d 힌트 +%d") % [chapter_bonus["chapter"], chapter_bonus["coins"], chapter_bonus["seeds"], chapter_bonus["hints"]], y, 28, Palette.WARN)
+			cl.size.y = LINE_H
+			y += LINE_H
 	y += Metrics.GAP_L
 	var primary_used := false
 	if ad_kind != -1:

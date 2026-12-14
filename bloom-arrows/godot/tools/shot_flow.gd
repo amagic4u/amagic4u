@@ -198,6 +198,8 @@ func _init() -> void:
 		"home", "home_box", "missions", "weekly", "challenge", "daily", "badges", "attendance", "howto", "howto_info", "settings", "settings_on", "home_timed":
 			if what == "home_timed":
 				meta.profile.highest_cleared = 14
+			elif OS.get_environment("SHOT_CLEARED") != "":
+				meta.profile.highest_cleared = int(OS.get_environment("SHOT_CLEARED"))
 			node = HomeScreen.new()
 			node.ads = ads
 			root.add_child(node)
@@ -345,6 +347,8 @@ func _init() -> void:
 			root.add_child(gs)
 			gs.start(LevelLoader.load_stage(1)["level"], audio, meta)
 			gs._reward = {"coins": 62, "seeds": 2}
+			if OS.get_environment("SHOT_CHAPTER") != "":
+				gs._reward["chapter"] = Chapters.bonus(int(OS.get_environment("SHOT_CHAPTER")))
 			meta.profile.seeds = 2
 			meta.profile.highest_cleared = 8
 			if OS.get_environment("SHOT_PLANT") != "":

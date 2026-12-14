@@ -8,7 +8,13 @@ func test_snap_and_framing() -> void:
 		check(Yard3D.has_model(id) and Yard.is_yaw(id), "%s is a facing piece with a 3D model" % id)
 		check(Yard3D.side_px(id) > 100.0, "%s sprite has a size" % id)
 		check(Yard3D.center_px(id).y < 0.0, "%s sprite centre sits above the base" % id)
-	check(not Yard3D.has_model("flower_3"), "flowers stay 2D")
+	for lv in range(1, 11):
+		var fid := Yard.flower_id(lv)
+		check(Yard3D.has_model(fid) and Yard.is_yaw(fid), "flower level %d is a 3D piece" % lv)
+		check(Yard3D.side_px(fid) > 100.0 and Yard3D.center_px(fid).y < 0.0, "flower %d has a sprite frame" % lv)
+	check(not Yard3D.has_model("flower_x") and not Yard3D.has_model("nothing"), "unknown ids have no model")
+	check(Yard3D.flower_h(10) > Yard3D.flower_h(1) and Yard3D.flower_r(10) > Yard3D.flower_r(1), "higher levels grow bigger")
+	check(Yard3D.FLOWER_SPEC.size() == 10, "one spec per flower level")
 	for it in Yard.ITEMS:
 		check(Yard3D.DIMS.has(str(it["id"])) and YardArt.SIZES.has(str(it["id"])), "%s has a 3D model and a hit box" % it["id"])
 		check(absf(Yard3D.DIMS[str(it["id"])].x * 100.0 - YardArt.SIZES[str(it["id"])].x) < 30.0, "%s model width matches its hit box" % it["id"])
@@ -41,3 +47,15 @@ func test_overlay_points_follow_the_turn() -> void:
 	check(Yard3D.bulbs("xmas_tree").size() == 18 and Yard3D.bulbs("string_lights").size() == 7 and Yard3D.bulbs("tree").is_empty(), "bulbs of the lit pieces")
 	for bl in Yard3D.bulbs("xmas_tree"):
 		check((bl[0] as Vector3).y > 0.2 and (bl[0] as Vector3).y < 2.0, "tree bulbs hang on the branches")
+
+
+func test_every_flower_builds() -> void:
+	var prev := 0
+	for lv in range(1, 11):
+		var n := Yard3D.build(Yard.flower_id(lv), 0)
+		var c := n.get_child_count()
+		check(c >= 4, "flower %d builds from primitives" % lv)
+		check(c >= prev or lv == 1, "flower %d is not simpler than the one before" % lv)
+		prev = c
+		n.free()
+	check(Yard3D.local_point(0.0, Vector3(0, 1, 0)).y < 0.0, "a point above the base lands above it in the picture")

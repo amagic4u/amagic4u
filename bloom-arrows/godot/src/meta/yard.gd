@@ -12,10 +12,9 @@ const FLOWER_PREFIX := "flower_"
 const GIFT_PER_COZY := 2
 const GIFT_CAP := 200
 const GIFT_SEED_AT := 30
-## Every decoration is a real 3D piece (see Yard3D): turning it shows another side, it never tilts like a picture. Only the
-## flowers are flat drawings; they lean up to +-STAND_MAX degrees on screen.
+## Every piece, flowers included, is a real 3D model (see Yard3D): turning it shows another side, it never tilts like a
+## picture, and it turns freely (-179..180 in ROT_STEP degrees).
 const ROT_STEP := 15
-const STAND_MAX := 45
 ## Depth: a piece near the top of the yard is far away (small), near the bottom it is close (large). Nothing stands in the
 ## sky strip above Y_MIN. All numbers are estimates to tune on a phone.
 const Y_MIN := 0.18
@@ -126,14 +125,14 @@ static func is_rotatable(id: String) -> bool:
 	return is_flower(id) or not item(id).is_empty()
 
 
-## Every bought piece is a 3D model turned about its vertical axis; only flowers are flat pictures.
+## Every piece (bought items and flowers) is a 3D model turned about its vertical axis.
 static func is_yaw(id: String) -> bool:
-	return not item(id).is_empty()
+	return not item(id).is_empty() or is_flower(id)
 
 
-## Largest tilt in degrees for a piece (180 = free turning).
+## Largest turn in degrees for a piece (180 = free turning).
 static func max_rot(id: String) -> int:
-	return 180 if is_yaw(id) else STAND_MAX
+	return 180 if is_yaw(id) else 0
 
 
 ## Snaps any angle to a multiple of ROT_STEP inside -179..180.
@@ -142,14 +141,11 @@ static func norm_rot(deg: int) -> int:
 	return posmod(r + 179, 360) - 179
 
 
-## Snaps to a step and applies the limit of the piece: ground pieces wrap, standing ones are clamped.
+## Snaps to a step; turning wraps around. Unknown ids stay at 0.
 static func clamp_rot(id: String, deg: float) -> int:
 	if not is_rotatable(id):
 		return 0
-	if is_yaw(id):
-		return norm_rot(int(round(deg)))
-	var m := max_rot(id)
-	return clampi(int(round(deg / float(ROT_STEP))) * ROT_STEP, -m, m)
+	return norm_rot(int(round(deg)))
 
 
 static func rot_of(e: Dictionary) -> int:

@@ -276,8 +276,13 @@ func _init() -> void:
 			node.start(meta, audio)
 			var spots := [["tree", 0.18, 0.40], ["windmill", 0.82, 0.38], ["pond", 0.5, 0.62], ["fence", 0.2, 0.86], ["fence", 0.4, 0.88],
 				["bench", 0.78, 0.82], ["lantern", 0.62, 0.45], ["bush", 0.1, 0.62], ["flower_3", 0.3, 0.72], ["flower_5", 0.7, 0.68], ["flower_6", 0.55, 0.85], ["mailbox", 0.34, 0.52], ["scarecrow", 0.9, 0.62], ["xmas_tree", 0.08, 0.55], ["snowman", 0.45, 0.4], ["campfire", 0.3, 0.9], ["string_lights", 0.62, 0.7], ["maple", 0.95, 0.4], ["fountain", 0.5, 0.5], ["stones", 0.8, 0.95]]
+			if OS.get_environment("SHOT_FLOWERS") == "1":   # all ten flower levels in two rows, big and near
+				meta.profile.garden.best_level = 10
+				spots = []
+				for lv in range(1, 11):
+					spots.append([Yard.flower_id(lv), 0.12 + 0.19 * float((lv - 1) % 5), 0.62 if lv <= 5 else 0.9])
 			for sp in spots:
-				var idx: int = Yard.place(meta.yard(), meta.yard_plot(), sp[0], 6)
+				var idx: int = Yard.place(meta.yard(), meta.yard_plot(), sp[0], 10)
 				if idx >= 0:
 					meta.yard_move(idx, sp[1], sp[2])
 			# every piece turned by SHOT_ROT steps of 15 degrees (default: a mixed set), flowers lean a little
@@ -286,7 +291,7 @@ func _init() -> void:
 			for i in lay.size():
 				var rid := str(lay[i]["id"])
 				if Yard.is_flower(rid):
-					meta.yard_rotate(i, 2)
+					meta.yard_rotate(i, steps if (steps >= 0 and OS.get_environment("SHOT_FLOWERS") == "1") else 2)
 				elif steps >= 0:
 					meta.yard_rotate(i, steps)
 				else:

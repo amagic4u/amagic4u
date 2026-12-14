@@ -7,7 +7,7 @@ extends Node
 ## `texture()` returns null and the caller keeps drawing the old 2D picture.
 
 const YAW_STEP := 15.0
-const CACHE_MAX := 220            # sprites kept; the oldest are dropped beyond this
+const CACHE_MAX := 320            # sprites kept; the oldest are dropped beyond this
 const UNIT := 100.0               # 1 world unit = 100 local picture pixels (the yard art uses ~pixels)
 const PITCH := 30.0               # camera looks down at the piece by this much (2.5D feel, but truly 3D)
 const SAILS_PHASES := 8
@@ -21,6 +21,9 @@ const DIMS := {
 	"lantern": Vector2(0.64, 1.4), "campfire": Vector2(1.0, 1.1), "string_lights": Vector2(1.7, 0.9),
 	"fountain": Vector2(1.7, 1.7), "pond": Vector2(2.0, 1.0), "stones": Vector2(0.96, 0.4),
 }
+
+## Flowers share one frame; level 1 is small, level 10 big (see flower_h / flower_r).
+const FLOWER_DIMS := Vector2(1.15, 1.5)   # tall frame: the bloom tips towards the camera and its far petals rise
 
 static var _node: Yard3D
 static var cache: Dictionary = {}            # "id|yaw|phase" -> ImageTexture
@@ -40,7 +43,12 @@ static func supported() -> bool:
 
 
 static func has_model(id: String) -> bool:
-	return DIMS.has(id)
+	return DIMS.has(id) or Yard.is_flower(id)
+
+
+## World width / height of the model (the shared flower frame for flowers).
+static func dims(id: String) -> Vector2:
+	return FLOWER_DIMS if Yard.is_flower(id) else DIMS[id]
 
 
 static func snap(rot_deg: float) -> int:
@@ -135,7 +143,7 @@ func _bake(id: String, yaw: int, phase: int) -> void:
 	var side := side_units(id)
 	cam.size = side
 	# aim at the middle of the piece; the camera sits back along its own view direction
-	var target := Vector3(0, DIMS[id].y * 0.5, 0)
+	var target := Vector3(0, dims(id).y * 0.5, 0)
 	cam.position = target + Vector3(0, sin(deg_to_rad(PITCH)), cos(deg_to_rad(PITCH))) * 6.0
 	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
@@ -153,7 +161,7 @@ func _bake(id: String, yaw: int, phase: int) -> void:
 
 ## World size covered by the (square) bake of `id`.
 static func side_units(id: String) -> float:
-	var d: Vector2 = DIMS[id]
+	var d: Vector2 = dims(id)
 	return maxf(d.x, d.y) * 1.25
 
 
@@ -177,7 +185,7 @@ static func side_px(id: String) -> float:
 
 ## Where the sprite's centre sits in local picture coordinates (origin = base centre of the piece, y grows down).
 static func center_px(id: String) -> Vector2:
-	var d: Vector2 = DIMS[id]
+	var d: Vector2 = dims(id)
 	# the target is the piece's middle height; the base sits half a height lower, foreshortened by the pitch
 	return Vector2(0, -d.y * 0.5 * cos(deg_to_rad(PITCH)) * UNIT)
 
@@ -303,6 +311,9 @@ static func build(id: String, phase: int = 0) -> Node3D:
 			_pond(root)
 		"stones":
 			_stones(root)
+		_:
+			if Yard.is_flower(id):
+				_flower(root, Yard.level_of(id))
 	return root
 
 
@@ -591,3 +602,71 @@ static func _stones(r: Node3D) -> void:
 		_ball(r, p.w * 0.55, Vector3(p.x + p.w * 0.35, p.y + p.w * 0.3, p.z + p.w * 0.1), Color("5E9B45"), Vector3(1.0, 0.3, 0.8))   # moss
 	for gx in [-0.42, -0.1, 0.18, 0.44]:
 		_cyl(r, 0.0, 0.02, 0.13, Vector3(gx, 0.065, 0.14), Color("5E9B45"), 5, Vector3(0, 0, 8.0 * sign(gx)))
+
+
+# --- flowers -----------------------------------------------------------------------------------------------------------
+## Per level: petal colour, petals per ring, rings, centre colour. Higher levels bloom bigger with more rings and, from
+## level 7, a glowing heart. Levels differ by shape (ring count, petal count) as well as by colour.
+const FLOWER_SPEC := [
+	[Color("F6D54A"), 6, 1, Color("E8913A")], [Color("FFC93A"), 8, 1, Color("8A5A2B")],
+	[Color("B79CED"), 8, 2, Color("FFD35A")], [Color("FF8FA3"), 10, 2, Color("FFD35A")],
+	[Color("FF7FA0"), 12, 2, Color("FFE28A")], [Color("9F7FE0"), 12, 3, Color("FFD35A")],
+	[Color("FFC93A"), 14, 3, Color("FF9A3A")], [Color("A987F0"), 14, 3, Color("FFE9A0")],
+	[Color("FF86A8"), 16, 3, Color("FFF0B0")], [Color("FF7AA6"), 18, 3, Color("FFF4C0")],
+]
+
+
+static func flower_h(level: int) -> float:
+	return 0.62 + 0.035 * float(clampi(level, 1, 10))
+
+
+static func flower_r(level: int) -> float:
+	return 0.16 + 0.02 * float(clampi(level, 1, 10))
+
+
+## An ellipsoid petal/leaf of half length `len` (half width = len * `width`), pointing along `azimuth`, lifted by `lift`
+## degrees, rooted at `at`.
+static func _blade(parent: Node3D, at: Vector3, azimuth: float, lift: float, len: float, width: float, c: Color) -> MeshInstance3D:
+	var m := SphereMesh.new()
+	m.radius = 1.0
+	m.height = 2.0
+	m.radial_segments = 12
+	m.rings = 6
+	var mi := _add(parent, m, Vector3.ZERO, c)
+	var b := Basis(Vector3.UP, azimuth) * Basis(Vector3.RIGHT, -deg_to_rad(lift))
+	mi.basis = b * Basis.from_scale(Vector3(len * width, len * 0.22, len))
+	mi.position = at + b * Vector3(0, 0, len * 0.92)
+	return mi
+
+
+static func _flower(r: Node3D, level: int) -> void:
+	var lv := clampi(level, 1, 10)
+	var spec: Array = FLOWER_SPEC[lv - 1]
+	var col: Color = spec[0]
+	var n: int = spec[1]
+	var rings: int = spec[2]
+	var heart: Color = spec[3]
+	var h := flower_h(lv)
+	var rad := flower_r(lv)
+	var green := Color("3F8F4A")
+	_cyl(r, 0.022, 0.03, h, Vector3(0, h * 0.5, 0), Color("2F7A4B"), 8)
+	var leaves := [[0.30, 0.8, 0.9], [0.46, 3.9, 0.8], [0.18, 2.3, 0.7]]
+	for i in (3 if lv >= 5 else 2):
+		var lf: Array = leaves[i]
+		_blade(r, Vector3(0, h * float(lf[0]), 0), float(lf[1]), 38.0, 0.16 + 0.1 * float(lf[2]) * rad * 3.0, 0.4, green.lerp(Color("57B86A"), 0.35 * float(i)))
+	var head := Node3D.new()
+	head.position = Vector3(0, h, 0)
+	head.rotation_degrees.x = 24.0   # the bloom faces slightly towards the viewer
+	r.add_child(head)
+	_ball(head, rad * 0.34, Vector3(0, -rad * 0.12, 0), green, Vector3(1.0, 0.6, 1.0))   # sepals behind the petals
+	for j in rings:
+		var len := rad * (1.0 - 0.2 * float(j))
+		var pc := col.lightened(0.07 * float(j))
+		for k in n:
+			var a := TAU * (float(k) + 0.5 * float(j % 2)) / float(n)
+			_blade(head, Vector3(0, 0.012 * float(j), 0), a, 14.0 + 17.0 * float(j), len, clampf(3.3 / float(n), 0.18, 0.5) + 0.04 * float(j), pc)
+	var core := _ball(head, rad * 0.3, Vector3(0, rad * 0.1, 0), heart, Vector3(1.0, 0.7, 1.0))
+	if lv >= 7:
+		_emit(core, 1.2)
+	if lv >= 10:
+		_emit(_ring(head, rad * 0.92, 0.014, Vector3(0, 0.03, 0), Color("FFD35A")), 1.5)

@@ -133,24 +133,24 @@ func test_rotate_rules() -> void:
 	check(Yard.rot_of(lay[t]) == 180, "3D pieces reach a half turn (180)")
 	m.yard_rotate(t, 1)
 	check(Yard.rot_of(lay[t]) == -165, "and keep wrapping instead of stopping")
-	for i in 5:
+	for i in 6:
 		m.yard_rotate(f, 1)
-	check(Yard.rot_of(lay[f]) == 45, "flowers are flat pictures: they stop at 45 degrees")
-	for i in 8:
-		m.yard_rotate(f, -1)
-	check(Yard.rot_of(lay[f]) == -45, "and at -45 on the other side")
-	check(Yard.clamp_rot("flower_2", 400.0) == 45 and Yard.clamp_rot("bench", 195.0) == -165 and Yard.clamp_rot("tree", 195.0) == -165 and Yard.clamp_rot("nope", 30.0) == 0, "limits: flowers clamp, 3D pieces wrap, unknown 0")
-	check(Yard.max_rot("fence") == 180 and Yard.max_rot("tree") == 180 and Yard.max_rot("flower_2") == Yard.STAND_MAX, "limit per kind")
+	check(Yard.rot_of(lay[f]) == 90, "flowers are 3D now: no 45 degree stop")
+	for i in 12:
+		m.yard_rotate(f, 1)
+	check(Yard.rot_of(lay[f]) == -90, "and they wrap like every other piece")
+	check(Yard.clamp_rot("flower_2", 195.0) == -165 and Yard.clamp_rot("bench", 195.0) == -165 and Yard.clamp_rot("tree", 195.0) == -165 and Yard.clamp_rot("nope", 30.0) == 0, "limits: every known piece wraps, unknown 0")
+	check(Yard.max_rot("fence") == 180 and Yard.max_rot("tree") == 180 and Yard.max_rot("flower_2") == 180 and Yard.max_rot("nope") == 0, "limit per kind")
 	for id in Yard.ITEMS:
 		check(Yard.is_yaw(str(id["id"])) and Yard3D.has_model(str(id["id"])), "%s is a 3D piece" % id["id"])
-	check(not Yard.is_yaw("flower_1") and not Yard3D.has_model("flower_1"), "flowers stay flat drawings")
+	check(Yard.is_yaw("flower_1") and Yard3D.has_model("flower_1") and Yard3D.has_model("flower_10"), "flowers are 3D pieces")
 	for i in 23:
 		m.yard_rotate(b, 1)
 	check(int(lay[b]["rot"]) == 0 and int(lay[b]["rot"]) == Yard.rot_of(lay[b]), "24 steps wrap back to 0")
 	m.yard_rotate(b, -1)
 	check(int(lay[b]["rot"]) == -15, "negative step")
 	check(not m.yard_rotate(19, 1), "bad index ignored")
-	check(m.yard_set_rot(b, 47) and int(lay[b]["rot"]) == 45 and m.yard_set_rot(f, 30) and m.yard_set_rot(f, 170) and int(lay[f]["rot"]) == 45, "set_rot snaps; flowers clamp")
+	check(m.yard_set_rot(b, 47) and int(lay[b]["rot"]) == 45 and m.yard_set_rot(f, 30) and m.yard_set_rot(f, 170) and int(lay[f]["rot"]) == 165, "set_rot snaps; flowers turn all the way")
 	check(m.yard_set_rot(t, 170) and int(lay[t]["rot"]) == 165, "set_rot lets a 3D piece turn all the way")
 	check(not m.yard_set_rot(19, 10), "set_rot ignores a bad index")
 	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(10, 0), Vector2(0, 0), Vector2(0, 10)) - 90.0) < 0.01, "quarter twist = 90 degrees")
@@ -280,7 +280,7 @@ func test_screen_buy_place_drag_remove() -> void:
 	check(ys._rot_btn.visible and ys._rot_back_btn.visible, "a 3D tree offers both turn buttons")
 	ys._rot_btn.pressed.emit()
 	check(Yard.rot_of(ys.layout()[0]) == 15, "the turn button turns the tree, it does not squash it")
-	# two fingers on a flower tilt it inside the limit
+	# two fingers on a flower turn it like any piece
 	ys._remove_btn.pressed.emit()
 	m.profile.garden.best_level = 3
 	ys._place("flower_2")
@@ -300,12 +300,12 @@ func test_screen_buy_place_drag_remove() -> void:
 	tdr2.index = 1
 	tdr2.position = Vector2(100, 700)
 	ys._input(tdr2)
-	check(ys._twist_deg <= 45.0 and ys._twist_deg >= -45.0, "a flower stays inside its limit while twisting")
+	check(absf(ys._twist_deg) > 45.0, "a flower is not held to a 45 degree stop any more")
 	for idx in 2:
 		var tu := InputEventScreenTouch.new()
 		tu.index = idx
 		ys._input(tu)
-	check(not ys._twist_active and absi(Yard.rot_of(ys.layout()[0])) <= 45, "limit holds after release")
+	check(not ys._twist_active and Yard.rot_of(ys.layout()[0]) % 15 == 0 and absi(Yard.rot_of(ys.layout()[0])) > 45, "a flower snaps to a 15 degree step after the twist")
 	# two fingers on a ground piece tilt it and snap on release
 	ys._remove_btn.pressed.emit()
 	check(m.yard_buy_item("bench"), "buy bench")
@@ -365,7 +365,7 @@ func test_yaw_pieces_and_storage() -> void:
 	for i in 8:
 		m.yard_rotate(w, 1)
 	check(Yard.rot_of(Yard.layout(m.yard(), "bg_default")[w]) == 120, "a windmill keeps turning past 45 degrees")
-	check(YardArt.frame_rot("windmill", 90.0) == 0.0 and YardArt.frame_rot("tree", 30.0) == 0.0 and YardArt.frame_rot("flower_2", 30.0) == 30.0, "3D pieces never tilt as a picture, flowers do")
+	check(YardArt.frame_rot("windmill", 90.0) == 0.0 and YardArt.frame_rot("tree", 30.0) == 0.0 and YardArt.frame_rot("flower_2", 30.0) == 0.0, "3D pieces never tilt as a picture, flowers included")
 	var r0 := YardArt.local_rect("mailbox", 0.0)
 	var r90 := YardArt.local_rect("mailbox", 90.0)
 	check(r0.size.x > 0.0 and r0.size.y > 0.0 and r0.has_point(Vector2(0, -50)) and r90.size.x != r0.size.x, "mailbox box follows its turn")

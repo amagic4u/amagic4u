@@ -453,7 +453,9 @@ static func _draw_string_lights(ci: CanvasItem, t: float, lit: bool) -> void:
 
 
 ## Horizontal shear of a swaying plant's picture (negative y is up, so a negative factor leans the top to the right).
-static func _wind_shear(id: String, t: float) -> float:
+static func _wind_shear(id: String, t: float, phase_x: float = 0.0) -> float:
+	if Yard.is_flower(id):
+		return -sin(t * 1.6 + phase_x * 0.01) * 0.045 * FlowerArt.wind
 	match id:
 		"tree", "maple":
 			return -sin(t * 1.4) * 2.0 * FlowerArt.wind / 190.0
@@ -465,6 +467,9 @@ static func _wind_shear(id: String, t: float) -> float:
 ## Moving light and water drawn over a baked 3D piece: flames, glows, twinkling bulbs, fountain spray, ripples. They are
 ## placed with Yard3D.local_point so they stay on the piece whichever side it shows.
 static func _overlay(ci: CanvasItem, id: String, t: float, lit: bool, rot_deg: float) -> void:
+	if Yard.is_flower(id) and Yard.level_of(id) >= 5:
+		_flower_sparkles(ci, id, t, rot_deg)
+		return
 	match id:
 		"campfire":
 			_campfire_flames(ci, t, lit)
@@ -539,15 +544,13 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 	# The ground shadow stays flat on the ground; only the piece itself tilts and turns.
 	ci.draw_set_transform_matrix(xform(id, at, sc, 0.0))
 	_ellipse(ci, Vector2(0, -2), sz.x * 0.4, maxf(5.0, sz.y * 0.07), Color(0, 0, 0, 0.18))
-	if Yard.is_flower(id):
-		# FlowerArt takes absolute coordinates and leans about the base of the stem, so shift its centre until the
-		# tilt turns about the middle of the piece like every other piece (the selection frame turns about it too).
+	if Yard.is_flower(id) and not (Yard3D.has_model(id) and Yard3D.texture(id, rot_deg, t) != null):
+		# Until the 3D sprite is ready (and where nothing can render) the flat picture stands in, upright.
 		var fsize := 96.0 * sc
 		var c := at + Vector2(0, -sz.y * 0.5 * sc)
-		var tilt := deg_to_rad(rot_deg)
 		var d := Vector2(0, fsize * 0.52)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		FlowerArt.draw(ci, c - d - (-d).rotated(tilt), fsize, Yard.level_of(id), 1.0, t, 0, tilt)
+		FlowerArt.draw(ci, c - d - (-d), fsize, Yard.level_of(id), 1.0, t, 0, 0.0)
 		return
 	var body_tf := xform(id, at, sc, frame_rot(id, rot_deg))
 	ci.draw_set_transform_matrix(body_tf)
@@ -556,7 +559,7 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 		if tex != null:
 			var side := Yard3D.side_px(id)
 			# plants lean in the wind: the picture is sheared about its base, so the top moves most
-			var shear := _wind_shear(id, t)
+			var shear := _wind_shear(id, t, at.x)
 			if shear != 0.0:
 				ci.draw_set_transform_matrix(body_tf * Transform2D(Vector2(1, 0), Vector2(shear, 1), Vector2.ZERO))
 			ci.draw_texture_rect(tex, Rect2(Yard3D.center_px(id) - Vector2(side, side) * 0.5, Vector2(side, side)), false)
@@ -686,3 +689,16 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 		_:
 			ci.draw_circle(Vector2(0, -sz.y * 0.5), minf(sz.x, sz.y) * 0.4, STONE)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Level 5+ flowers shimmer: small stars orbit the bloom (placed with Yard3D.local_point so they follow the head).
+static func _flower_sparkles(ci: CanvasItem, id: String, t: float, rot_deg: float) -> void:
+	var lv := Yard.level_of(id)
+	var head := Yard3D.local_point(rot_deg, Vector3(0, Yard3D.flower_h(lv), 0))
+	var rr := Yard3D.flower_r(lv) * Yard3D.UNIT * 1.55
+	var n := 3 + (lv - 5) / 2
+	for k in n:
+		var a := t * 0.9 + TAU * float(k) / float(n)
+		var p := head + Vector2(cos(a) * rr, sin(a) * rr * 0.6 - 4.0)
+		var tw := 0.5 + 0.5 * sin(t * 4.0 + float(k) * 1.7)
+		ci.draw_circle(p, 2.0 + 1.6 * tw, Color(1, 1, 0.9, 0.5 + 0.45 * tw))

@@ -513,9 +513,9 @@ func yard_move(index: int, x: float, y: float) -> bool:
 	return ok
 
 
-func yard_rotate(index: int, dir: int) -> bool:
+func yard_rotate(index: int, dir: int, save_now: bool = true) -> bool:
 	var ok := Yard.rotate(profile.yard, yard_plot(), index, dir)
-	if ok:
+	if ok and save_now:
 		save()
 	return ok
 

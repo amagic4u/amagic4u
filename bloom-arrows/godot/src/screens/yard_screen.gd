@@ -219,6 +219,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 
 
 func _exit_tree() -> void:
+	_flush_save()
 	FlowerArt.wind = 1.0
 
 
@@ -280,7 +281,29 @@ func _toast(text: String) -> void:
 var _tray_cool := 0.0
 
 
+var _save_wait := 0.0
+
+
+func _flush_save() -> void:
+	if _save_wait > 0.0:
+		_flush_save_now()
+
+
+func _flush_save_now() -> void:
+	_save_wait = 0.0
+	meta.save()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_flush_save()
+
+
 func _process(delta: float) -> void:
+	if _save_wait > 0.0:
+		_save_wait -= delta
+		if _save_wait <= 0.0:
+			_flush_save_now()
 	_tray_cool -= delta
 	if Yard3D.dirty:
 		_field.queue_redraw()
@@ -488,10 +511,13 @@ func _tool_button(btn_name: String, text: String, on_press: Callable) -> Button:
 	return b
 
 
+## Turning only changes the picture, so it skips the disk write and the tray rebuild (both made every tap lag);
+## the save follows once the player stops tapping.
 func _rotate_selected(dir: int = 1) -> void:
-	if _selected >= 0 and meta.yard_rotate(_selected, dir):
+	if _selected >= 0 and meta.yard_rotate(_selected, dir, false):
 		audio.play("tick")
-		_refresh()
+		_save_wait = 0.8
+		_field.queue_redraw()
 
 
 func _claim_gift() -> void:

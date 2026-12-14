@@ -28,6 +28,7 @@ const FLOWER_DIMS := Vector2(1.15, 1.5)   # tall frame: the bloom tips towards t
 static var _node: Yard3D
 static var cache: Dictionary = {}            # "id|yaw|phase" -> ImageTexture
 static var dirty := false                    # a new sprite arrived: redraw
+static var _pre: Dictionary = {}
 static var _shown: Dictionary = {}           # id -> the sprite last drawn for it (kept on screen while the new facing bakes)
 static var enabled := true
 
@@ -69,6 +70,12 @@ static func texture(id: String, rot_deg: float, t: float = 0.0) -> Texture2D:
 	var k := _key(id, yaw, phase)
 	if cache.has(k):
 		_shown[id] = cache[k]
+		if not _pre.has(k):   # first time this facing is on screen: bake the neighbours while the game is idle
+			_pre[k] = true
+			var n0 := int(360.0 / YAW_STEP)
+			for d0 in [1, -1, 2, -2]:
+				if not cache.has(_key(id, posmod(yaw + d0, n0), phase)):
+					_request(id, posmod(yaw + d0, n0), phase, false)
 		return cache[k]
 	# the facing the player asked for is baked first, its neighbours right after, so turning step by step is instant
 	_request(id, yaw, phase, true)

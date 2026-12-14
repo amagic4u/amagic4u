@@ -27,6 +27,67 @@ def paperish(px: np.ndarray) -> np.ndarray:
     return (r > 225) & (g > 215) & (b > 180) & (r >= g) & (g >= b) & ((r - b) < 60)
 
 
+def _premult(a):
+    out = a.copy()
+    out[..., :3] *= (a[..., 3:4] / 255.0)
+    return out
+
+
+def _unpremult(a):
+    out = a.copy()
+    al = np.maximum(a[..., 3:4], 1e-3) / 255.0
+    out[..., :3] = np.where(a[..., 3:4] > 0.5, a[..., :3] / al, 0.0)
+    return out
+
+
+def _mirror_tile(src: np.ndarray, n: int, axis: int) -> np.ndarray:
+    """n entries along `axis` built by bouncing back and forth over `src` (grain stays natural, no hard seam)."""
+    m = src.shape[axis]
+    idx = [(i % (2 * m - 2)) if (i % (2 * m - 2)) < m else (2 * m - 2 - (i % (2 * m - 2))) for i in range(n)]
+    return np.take(src, idx, axis=axis)
+
+
+def _smooth(t):
+    t = np.clip(t, 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def shorten_vines(a: np.ndarray) -> np.ndarray:
+    """Make the long vines compact: each vine fades into clean wood/paper, only a short sprig stays at the corner.
+    (y0, y1, x0, x1) region + the clean source strip it is rebuilt from; w = how much of the original stays (0..1)."""
+    pm = _premult(a)
+    out = pm.copy()
+    # vertical bars (left / right): keep the corner sprigs, remove the long middle part
+    for x0, x1, src_x in ((0, 80, (0, 80)), (570, 655, (570, 655))):
+        y0, y1 = 100, 350
+        src = pm[232:260, src_x[0]:src_x[1]]
+        fill = _mirror_tile(src, y1 - y0, 0)
+        for y in range(y0, y1):
+            top = 1.0 - _smooth((y - TOP_KEEP) / TOP_FADE)         # stays 1 near the top corner, fades to 0
+            bot = _smooth((y - BOT_START) / BOT_FADE)              # 0 until BOT_START, then rises to 1
+            w = max(top, bot)
+            out[y, x0:x1] = pm[y, x0:x1] * w + fill[y - y0] * (1 - w)
+    # horizontal bars (top / bottom): shorten the runs that crawl toward the middle
+    def run(y0, y1, x0, x1, src, keep_left, start, fade, adjacent=False):
+        sx0, sx1 = src
+        fill = _mirror_tile(pm[y0:y1, sx0:sx1], x1 - x0, 1)
+        if adjacent:   # source strip touches the region: make the fill continue it without a seam
+            fill = _mirror_tile(pm[y0:y1, sx0:sx1][:, ::-1], x1 - x0, 1) if not keep_left else _mirror_tile(pm[y0:y1, sx0:sx1], x1 - x0, 1)[:, ::-1]
+        for x in range(x0, x1):
+            t = _smooth((x - start) / fade)
+            w = (1.0 - t) if keep_left else t
+            out[y0:y1, x] = pm[y0:y1, x] * w + fill[:, x - x0] * (1 - w)
+    run(10, 78, 116, 205, (472, 496), True, 128, 22)    # top-left vine: keep the part by the flower
+    run(10, 78, 494, 560, (472, 496), False, 522, 20)   # top-right vine: keep the part by the daisy
+    run(318, 420, 118, 232, (232, 286), True, 160, 20, True)    # bottom-left vine (keeps the little clover)
+    run(318, 420, 470, 570, (416, 470), False, 530, 22, True)   # bottom-right vine
+    return _unpremult(out)
+
+
+TOP_KEEP, TOP_FADE = 100.0, 22.0
+BOT_START, BOT_FADE = 312.0, 22.0
+
+
 def main() -> None:
     a = np.asarray(Image.open(RAW).convert("RGBA")).astype(np.float32)
     rng = np.random.default_rng(7)
@@ -60,6 +121,8 @@ def main() -> None:
             new[:3] += rng.normal(0, 1.2)
             new[3] = 255.0
             a[y, x] = a[y, x] * (1 - w) + new * w
+
+    a = shorten_vines(a)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(OUT, optimize=True)

@@ -34,7 +34,7 @@ func _box(r: Rect2, col: Color, rad: float) -> void:
 func _draw_art() -> bool:
 	var sb: StyleBoxTexture
 	if ropes:
-		sb = ArtLib.nine("panel_popup", 70, 90, 70, 120)
+		sb = ArtLib.nine("panel_popup", 70, 128, 70, 108)
 	else:
 		if size.y < 160.0:   # slim bands: keep the vine corners, stretch only the plain middle
 			sb = ArtLib.nine("hud_sign", 110, 45, 110, 45)

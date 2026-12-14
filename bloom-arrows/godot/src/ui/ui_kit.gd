@@ -15,6 +15,18 @@ static func font() -> SystemFont:
 	return _font
 
 
+static var _bold: SystemFont
+
+## Heavier face of the same family for HUD headlines (stage plaque, moves number, combo): reads from a distance.
+static func bold_font() -> SystemFont:
+	if _bold == null:
+		_bold = SystemFont.new()
+		_bold.font_names = font().font_names
+		_bold.font_weight = 800
+		_bold.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	return _bold
+
+
 static func make_theme() -> Theme:
 	var th := Theme.new()
 	th.default_font = font()
@@ -94,8 +106,9 @@ static func ad_button(text: String, sz: Vector2, color: Color, font_px: int = 30
 
 ## Largest font size <= `max_px` (not below `min_px`) at which the widest line of `text` fits in `max_w`.
 ## Keeps long translations on one line per line-break instead of clipping or wrapping mid-word.
-static func fit_font(text: String, max_px: int, max_w: float, min_px: int = Metrics.FONT_MIN_FIT) -> int:
-	var f := font()
+static func fit_font(text: String, max_px: int, max_w: float, min_px: int = Metrics.FONT_MIN_FIT, f: Font = null) -> int:
+	if f == null:
+		f = font()
 	var px := max_px
 	while px > min_px:
 		var widest := 0.0
@@ -111,7 +124,24 @@ static func fit_font(text: String, max_px: int, max_w: float, min_px: int = Metr
 static func fit(l: Label, min_px: int = Metrics.FONT_MIN_FIT) -> void:
 	var base := int(l.get_meta("base_px", l.get_theme_font_size("font_size")))
 	l.set_meta("base_px", base)
-	l.add_theme_font_size_override("font_size", fit_font(l.text, base, l.size.x, min_px))
+	l.add_theme_font_size_override("font_size", fit_font(l.text, base, l.size.x - 10.0 if l.has_theme_font_override("font") else l.size.x, min_px, l.get_theme_font("font")))
+
+
+## Puts the text's visual middle (about 0.36 em above the baseline for digits, Latin and Hangul) on the middle of `r`,
+## using the real metrics of whichever font the label ends up with, so it looks centred on any phone's system font.
+static func center_on_baseline(l: Label, r: Rect2) -> void:
+	var f: Font = l.get_theme_font("font")
+	var px := l.get_theme_font_size("font_size")
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	l.size = Vector2(r.size.x, f.get_height(px))
+	l.position = Vector2(r.position.x, r.get_center().y + 0.36 * float(px) - f.get_ascent(px))
+	l.set_meta("center_rect", r)
+
+
+## Re-centres after the text or the size changed.
+static func recenter(l: Label) -> void:
+	if l.has_meta("center_rect"):
+		center_on_baseline(l, l.get_meta("center_rect"))
 
 
 static func label(text: String, size: int, color: Color = Palette.INK, align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:

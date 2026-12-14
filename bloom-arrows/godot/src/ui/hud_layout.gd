@@ -24,10 +24,10 @@ static func rects(top: float) -> Dictionary:
 		"band": Rect2(FRAME_X, top + HUD_DY + 2.0, FRAME_W, FRAME_H),
 		"stage": Rect2(TEXT_X, 33.0 + d, TEXT_W, 42.0),               # wooden plaque, top-aligned with the moves plate
 		"score": Rect2(TEXT_X, 80.0 + d, 176.0, 30.0),
-		"combo": Rect2(398.0, 76.0 + d, 100.0, 38.0),                  # centred on the score line, clear of the plate
+		"combo": Rect2(368.0, 76.0 + d, 124.0, 38.0),                  # centred on the score line, clear of the plate; wide enough for "콤보 x10.5"
 		"moves_plate": Rect2(PLATE_X, 33.0 + d, PLATE_W, 82.0),       # dark wood plate; title, divider and number sit inside it
-		"moves_title": Rect2(PLATE_X, 35.0 + d, PLATE_W, 22.0),
-		"moves": Rect2(PLATE_X, 59.0 + d, PLATE_W, 54.0),
+		"moves_title": Rect2(PLATE_X, 35.0 + d, PLATE_W, 26.0),
+		"moves": Rect2(PLATE_X, 65.0 + d, PLATE_W, 50.0),             # the number is centred in this box (no per-font lift)
 		"vine": Rect2(TEXT_X, 127.0 + d, 660.0 - TEXT_X, 46.0),        # its medal (R 25) reaches 2 px beyond: bottom edge 175 = content bottom
 		"time": Rect2(TEXT_X, 189.0 + d, 660.0 - TEXT_X, 46.0),   # same left/right edges as the goal bar; wooden clock plate hanging over the bottom bar of the frame (timed stages only)
 	}

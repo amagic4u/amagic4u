@@ -123,3 +123,15 @@ func test_caption_stays_clear_of_the_growing_flower() -> void:
 		var flower_r := track.size.y * 0.42 * 1.4
 		check(tip + flower_r < x or tip - flower_r > x + text_w or r < 0.05, "ratio %.2f: flower clear of the text" % r)
 		check(x >= track.position.x and x + text_w <= track.end.x, "ratio %.2f: text stays inside the track" % r)
+
+
+func test_combo_text_fits_inside_its_pill() -> void:
+	var gs := _make()
+	for t in [Loc.t("콤보 x1.5"), Loc.t("콤보 x10.5")]:
+		gs._combo_label.text = t
+		UIKit.fit(gs._combo_label, 16)
+		UIKit.recenter(gs._combo_label)
+		var px := gs._combo_label.get_theme_font_size("font_size")
+		var w := UIKit.bold_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		check(w <= gs._combo_pill.size.x - 10.0, "'%s' fits the pill with room for the outline (%d of %d)" % [t, int(w), int(gs._combo_pill.size.x)])
+	gs.queue_free()

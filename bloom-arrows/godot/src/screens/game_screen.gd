@@ -265,7 +265,7 @@ func _build_ui() -> void:
 	add_child(band)
 
 	var stage_text := (Loc.t("오늘의 보드") if daily else Loc.t("이번 주 챌린지")) if challenge else Loc.t("스테이지 %d") % level.stage_id
-	var plaque_w := clampf(UIKit.font().get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 56.0, 190.0, hud["stage"].size.x)
+	var plaque_w := clampf(UIKit.bold_font().get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 56.0, 190.0, hud["stage"].size.x)
 	var plaque := Panel.new()   # small wooden plaque, same wood as the popup title boards
 	plaque.position = hud["stage"].position
 	plaque.size = Vector2(plaque_w, hud["stage"].size.y)
@@ -281,10 +281,12 @@ func _build_ui() -> void:
 	psb.anti_aliasing = true
 	plaque.add_theme_stylebox_override("panel", psb)
 	add_child(plaque)
-	_stage_label = _hud_label(stage_text, 30, Color("FFF8E6"), Rect2(plaque.position + Vector2(0, -1), plaque.size), HORIZONTAL_ALIGNMENT_CENTER)
+	_stage_label = _hud_label(stage_text, 32, Color("FFF8E6"), Rect2(plaque.position + Vector2(0, -1), plaque.size), HORIZONTAL_ALIGNMENT_CENTER)
 	_stage_label.add_theme_color_override("font_outline_color", Color("2E1B0C"))
-	_stage_label.add_theme_constant_override("outline_size", 6)
+	_stage_label.add_theme_constant_override("outline_size", 8)
+	_stage_label.add_theme_font_override("font", UIKit.bold_font())
 	UIKit.fit(_stage_label, Metrics.FONT_SMALL)
+	UIKit.center_on_baseline(_stage_label, Rect2(plaque.position, plaque.size))
 
 	_portrait = Gardener.new()
 	_portrait.position = HudLayout.PORTRAIT_CENTER + Vector2(0, _top)
@@ -313,13 +315,16 @@ func _build_ui() -> void:
 	_mdiv = ColorRect.new()   # thin rule between the caption and the value
 	_mdiv.color = Color("FFE2A0", 0.35)
 	_mdiv.size = Vector2(110, 2)
-	_mdiv.position = Vector2(hud["moves_plate"].position.x + 25.0, hud["moves_title"].end.y + 6.0)
+	_mdiv.position = Vector2(hud["moves_plate"].position.x + 25.0, hud["moves_title"].end.y + 2.0)
 	_mdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_mdiv)
-	_moves_label = _hud_label("0", 48, Color("FFF8E6"), hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
+	_moves_label = _hud_label("0", 54, Color("FFF8E6"), hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
 	_moves_label.add_theme_color_override("font_outline_color", Color("3A2410"))
 	_moves_label.add_theme_constant_override("outline_size", 8)
-	_moves_label.position.y -= 12.0   # the CJK font sits low in its line box: lift the number into the plate's centre
+	_moves_label.add_theme_font_override("font", UIKit.bold_font())
+	_moves_title.add_theme_font_override("font", UIKit.bold_font())
+	UIKit.center_on_baseline(_moves_label, hud["moves"])
+	UIKit.center_on_baseline(_moves_title, hud["moves_title"])
 	_vine = VineBar.new()
 	_vine.position = hud["vine"].position
 	_vine.size = hud["vine"].size
@@ -347,6 +352,8 @@ func _build_ui() -> void:
 	_combo_pill.modulate.a = 0.0
 	add_child(_combo_pill)
 	_combo_label = _hud_label("", 24, Color("FFF8E6"), hud["combo"], HORIZONTAL_ALIGNMENT_CENTER)
+	_combo_label.add_theme_font_override("font", UIKit.bold_font())
+	UIKit.center_on_baseline(_combo_label, hud["combo"])
 	_combo_label.add_theme_color_override("font_outline_color", Color("7A3210"))
 	_combo_label.add_theme_constant_override("outline_size", 5)
 	_combo_label.pivot_offset = _combo_label.size * 0.5
@@ -499,6 +506,8 @@ func _refresh_hud() -> void:
 		_punch(_combo_pill, 1.0 + minf(0.5, session.combo.combo * 0.1))
 		_punch(_combo_label, 1.0 + minf(0.5, session.combo.combo * 0.1))
 	_combo_label.text = combo_text
+	UIKit.fit(_combo_label, 16)
+	UIKit.recenter(_combo_label)
 	if _hud_seen and running and session.combo.combo > _last_combo:
 		_portrait.cheer(session.combo.combo >= 3)
 	_last_combo = session.combo.combo
@@ -549,6 +558,7 @@ func _update_urgency() -> void:
 	_moves_title.add_theme_color_override("font_color", Color("FFD0A0") if lv > 0 else Color("FFE2A0"))
 	_mdiv.color = Color("FFD0A0", 0.4) if lv > 0 else Color("FFE2A0", 0.35)
 	UIKit.fit(_moves_title, Metrics.FONT_MIN_FIT)
+	UIKit.recenter(_moves_title)
 	if _urg_tw != null and _urg_tw.is_valid():
 		_urg_tw.kill()
 	_mplate.scale = Vector2.ONE

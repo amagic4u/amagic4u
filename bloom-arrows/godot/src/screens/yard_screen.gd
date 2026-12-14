@@ -235,7 +235,8 @@ func layout() -> Array:
 
 func _refresh() -> void:
 	_coins_label.text = Loc.t("코인 %d") % meta.profile.coins
-	_cozy_label.text = Loc.t("아늑함 %d") % meta.yard_cozy()
+	_cozy_label.text = Loc.t("아늑함 %d  (%d/%d)") % [meta.yard_cozy(), layout().size(), Yard.MAX_PLACED]
+	UIKit.fit(_cozy_label, 22)
 	var c := meta.yard_cozy()
 	if c <= 0:
 		_gift_btn.text = Loc.t("놓아 보세요")
@@ -365,7 +366,6 @@ func _card(id: String, pos: Vector2) -> Control:
 		var used := Yard.count_placed(meta.yard(), plot_id(), id)
 		var mx := Yard.max_copies(id)
 		btn = UIKit.button(Loc.t("놓기 %d/%d") % [used, mx], Vector2(CARD_W - 16, 56), Palette.ACCENT, Palette.INK, 26)
-		btn.disabled = not Yard.can_place(meta.yard(), plot_id(), id, best)
 		var pid := id
 		btn.pressed.connect(func(): _place(pid))
 		btn.name = "Place_" + id
@@ -394,6 +394,8 @@ func _buy(id: String) -> void:
 		if i >= 0:
 			_selected = i
 			_toast(Loc.t("샀어요! 뜰에 놓았어요"))
+		elif layout().size() >= Yard.MAX_PLACED:
+			_toast(Loc.t("샀어요! 뜰이 가득 찼어요. 꽃이나 아이템을 보관함에 넣어 주세요"))
 		else:
 			_toast(Loc.t("샀어요!"))
 		_refresh()
@@ -405,6 +407,10 @@ func _place(id: String) -> void:
 		audio.play("tick")
 		_selected = i
 		_refresh()
+	elif layout().size() >= Yard.MAX_PLACED:
+		_toast(Loc.t("뜰이 가득 찼어요. 꽃이나 아이템을 보관함에 넣어 주세요"))
+	else:
+		_toast(Loc.t("이미 모두 놓았어요"))
 
 
 func _remove_selected() -> void:

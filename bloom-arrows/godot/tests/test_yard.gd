@@ -55,7 +55,13 @@ func test_total_cap_and_per_plot_layouts() -> void:
 		for k in 3:
 			if m.yard_place("flower_%d" % lv) >= 0:
 				n += 1
-	check(n == Yard.MAX_PLACED, "layout capped at %d (got %d)" % [Yard.MAX_PLACED, n])
+	check(n == 30, "all 3 copies of 10 flower levels fit (got %d)" % n)
+	check(Yard.MAX_PLACED == 40, "cap is 40")
+	var st: Dictionary = m.yard()
+	var lay: Array = Yard.layout(st, m.yard_plot())
+	while lay.size() < Yard.MAX_PLACED:
+		lay.append({"id": "flower_1", "x": 0.5, "y": 0.5, "rot": 0, "turn": 0})
+	check(not Yard.can_place(st, m.yard_plot(), "flower_1", 10), "full yard refuses another piece")
 	check(not m.yard_set_plot("bg_day"), "an unbought background cannot be chosen")
 	check(m.buy_cosmetic("bg_day") and m.yard_set_plot("bg_day") and m.yard_plot() == "bg_day", "buy in the style shop and switch")
 	check(m.yard_cozy() == 0, "new plot starts empty")
@@ -419,4 +425,31 @@ func test_buying_places_the_piece_in_the_yard() -> void:
 	check(btns.size() == 1 and (btns[0] as Button).text.begins_with("놓기") or (btns[0] as Button).text.begins_with("Place"), "owned card says place")
 	ys.store(ys._selected)
 	check(ys.layout().size() == before and Yard.owns_item(m.yard(), "windmill", 0), "storing keeps ownership")
+	ys.queue_free()
+
+
+func test_buying_in_a_full_yard_explains_why() -> void:
+	var m := _meta()
+	m.profile.coins = 5000
+	var ys := _screen(m)
+	var lay: Array = Yard.layout(m.yard(), m.yard_plot())
+	while lay.size() < Yard.MAX_PLACED:
+		lay.append({"id": "flower_1", "x": 0.5, "y": 0.5, "rot": 0, "turn": 0})
+	ys._buy("windmill")
+	check(Yard.owns_item(m.yard(), "windmill", m.profile.garden.best_level), "bought even though the yard is full")
+	check(Yard.count_placed(m.yard(), m.yard_plot(), "windmill") == 0, "not placed while full")
+	ys._page = ys._entries().find("windmill") / ys.CARDS
+	ys._build_tray()
+	var found := ys.find_children("Place_windmill", "Button", true, false)
+	var btn: Button = found[0] if found.size() > 0 else null
+	check(btn != null and not btn.disabled, "the place button stays pressable and explains (found %d, coins %d, owned %s)" % [found.size(), m.profile.coins, str(Yard.owns_item(m.yard(), "windmill", m.profile.garden.best_level))])
+	btn.pressed.emit()
+	check(Yard.count_placed(m.yard(), m.yard_plot(), "windmill") == 0, "still full after pressing")
+	ys.store(0)
+	ys._page = ys._entries().find("windmill") / ys.CARDS
+	ys._build_tray()
+	var again := ys.find_children("Place_windmill", "Button", true, false)
+	check(again.size() == 1, "card still there after storing")
+	(again[0] as Button).pressed.emit()
+	check(Yard.count_placed(m.yard(), m.yard_plot(), "windmill") == 1, "placing works after storing a piece")
 	ys.queue_free()

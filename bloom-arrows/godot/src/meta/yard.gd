@@ -6,7 +6,7 @@ extends RefCounted
 ## All prices, scores and rewards are [추정]; to add content append one row to ITEMS.
 ## State: {items: [bought ids], layouts: {bg_id: [{id, x, y, rot?, turn?}]}, day, claimed: [milestone ids]}
 
-const MAX_PLACED := 24
+const MAX_PLACED := 40
 const FLOWER_MAX := 3          # copies of each reached flower level
 const FLOWER_PREFIX := "flower_"
 const GIFT_PER_COZY := 2

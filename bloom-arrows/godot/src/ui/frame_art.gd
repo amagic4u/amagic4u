@@ -36,11 +36,12 @@ static func piece_rect(k: String, outer: Rect2) -> Rect2:
 	return Rect2(at + (src.position - anchor) * FK, src.size * FK)
 
 
-static func draw_bars(ci: CanvasItem, outer: Rect2) -> void:
+## `skip` names a corner piece to leave out (its bars then run to the outer corner), e.g. "tl" behind the HUD portrait.
+static func draw_bars(ci: CanvasItem, outer: Rect2, skip := "") -> void:
 	var pc := {}
 	for k in SRC:
 		pc[k] = piece_rect(k, outer)
-	var x0: float = pc["tl"].end.x
+	var x0: float = pc["tl"].end.x if skip != "tl" else outer.position.x + 2.0
 	var x1: float = pc["tr"].position.x
 	if x1 > x0:
 		ci.draw_texture_rect(ArtLib.tex("board_f_top"), Rect2(x0 - 1.0, outer.position.y - 3.0 * FK, x1 - x0 + 2.0, 28.0 * FK), false)
@@ -48,7 +49,7 @@ static func draw_bars(ci: CanvasItem, outer: Rect2) -> void:
 	x1 = pc["br"].position.x
 	if x1 > x0:
 		ci.draw_texture_rect(ArtLib.tex("board_f_bottom"), Rect2(x0 - 1.0, outer.end.y - 25.0 * FK, x1 - x0 + 2.0, 28.0 * FK), false)
-	var y0: float = pc["tl"].end.y
+	var y0: float = pc["tl"].end.y if skip != "tl" else outer.position.y + 20.0 * FK
 	var y1: float = pc["bl"].position.y
 	if y1 > y0:
 		ci.draw_texture_rect(ArtLib.tex("board_f_left"), Rect2(outer.position.x - 3.0 * FK, y0 - 1.0, 29.0 * FK, y1 - y0 + 2.0), false)
@@ -56,7 +57,7 @@ static func draw_bars(ci: CanvasItem, outer: Rect2) -> void:
 	y1 = pc["br"].position.y
 	if y1 > y0:
 		ci.draw_texture_rect(ArtLib.tex("board_f_right"), Rect2(outer.end.x - 26.0 * FK, y0 - 1.0, 29.0 * FK, y1 - y0 + 2.0), false)
-	draw_corners(ci, outer)
+	draw_corners(ci, outer, skip)
 
 
 static func draw_corners(ci: CanvasItem, outer: Rect2, skip := "") -> void:

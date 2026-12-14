@@ -43,4 +43,4 @@ func _draw() -> void:
 	rule.set_corner_radius_all(6)
 	rule.anti_aliasing = true
 	draw_style_box(rule, inner.grow(-7.0))
-	FrameArt.draw_bars(self, outer)
+	FrameArt.draw_bars(self, outer, "tl")   # no flower behind the portrait: its own wreath already has flowers

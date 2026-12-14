@@ -43,3 +43,10 @@ func test_frame_hugs_the_panel() -> void:
 	near(fr.size.x, v.panel_size().x + 2.0 * g, 0.01, "width")
 	check(fr.position.x > -2.0, "the frame stays on screen")
 	v.free()
+
+
+func test_skipped_corner_leaves_the_bars_running_to_the_outer_corner() -> void:
+	var outer := Rect2(0, 0, 688, 203)
+	var tl := FrameArt.piece_rect("tl", outer)
+	check(tl.end.x > outer.position.x + 40.0, "the corner piece normally covers the bar start")
+	check(FrameArt.NAMES.has("tl") and FrameArt.SRC.has("tl"))

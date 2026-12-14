@@ -25,9 +25,12 @@ func _input(event: InputEvent) -> void:
 
 func _ready() -> void:
 	Engine.max_fps = 60   # battery / heat: never render faster than the screen shows
-	Trace.begin()
-	_perf = PerfOverlay.new()
-	add_child(_perf)
+	# device-test diagnostics (breadcrumb log, perf overlay) exist only in debug builds
+	Trace.enabled = OS.is_debug_build()
+	if Trace.enabled:
+		Trace.begin()
+		_perf = PerfOverlay.new()
+		add_child(_perf)
 	_boot()
 
 
@@ -81,6 +84,8 @@ func _init_app() -> void:
 
 ## Device-test aid: when the last run ended without a pause/quit mark, show where it stopped.
 func _show_crash_report() -> void:
+	if not Trace.enabled:
+		return
 	var tail := Trace.previous_crash_tail()
 	if tail == "":
 		return

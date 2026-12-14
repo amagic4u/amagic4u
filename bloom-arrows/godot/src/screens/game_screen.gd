@@ -576,7 +576,7 @@ func _on_hint() -> void:
 	_refresh_hint_button()
 	view.set_hint_path(path)
 	audio.play("star")
-	var shows_mission := pending != Shapes.Kind.NONE and Shapes.detect(path) == pending
+	var shows_mission := pending != Shapes.Kind.NONE and Shapes.contains(path, pending)
 	mascot.react(Mascot.Mood.HAPPY, Loc.t("보너스 모양이에요!") if shows_mission else Loc.t("이 길을 이어 봐요!"), 2.0)
 	_hint_token += 1
 	var token := _hint_token

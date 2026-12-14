@@ -112,3 +112,33 @@ func test_loader_reads_mission_and_rake() -> void:
 	var bad := LevelLoader.parse({"stage_id": 1, "width": 1, "height": 1, "moves": 1, "mission": {"shape": "zigzag"}})
 	eq(bad["level"].mission_shape, Shapes.Kind.NONE)
 	check(not bad["warnings"].is_empty())
+
+
+func test_contains_allows_extra_cells() -> void:
+	check(Shapes.contains(_line(6), Shapes.Kind.LINE), "6 in a row contains a line of 5")
+	check(Shapes.contains(_line(8), Shapes.Kind.LINE))
+	check(not Shapes.contains(_line(4), Shapes.Kind.LINE))
+	# square with extra cells before, after and on both sides
+	check(Shapes.contains([v(0, 0), v(1, 0), v(1, 1), v(0, 1), v(0, 2)], Shapes.Kind.SQUARE))
+	check(Shapes.contains([v(3, 0), v(0, 0), v(1, 0), v(1, 1), v(0, 1)], Shapes.Kind.SQUARE))
+	check(Shapes.contains([v(0, 0), v(1, 0), v(2, 0), v(2, 1), v(1, 1), v(0, 1)], Shapes.Kind.SQUARE))
+	# L with an extra tail
+	check(Shapes.contains([v(0, 0), v(0, 1), v(0, 2), v(1, 2), v(2, 2), v(3, 2)], Shapes.Kind.L))
+	check(Shapes.contains([v(0, 0), v(1, 0), v(2, 0), v(2, 1), v(2, 2), v(1, 2)], Shapes.Kind.L))
+
+
+func test_contains_rejects_near_misses() -> void:
+	check(not Shapes.contains([v(0, 0), v(1, 0), v(1, 1), v(2, 1), v(2, 2), v(3, 2)], Shapes.Kind.SQUARE), "staircase")
+	check(not Shapes.contains([v(0, 0), v(1, 0), v(2, 0), v(3, 0), v(3, 1), v(3, 2)], Shapes.Kind.LINE), "4 + turn is not 5 straight")
+	check(not Shapes.contains([v(0, 0), v(1, 0), v(2, 0), v(3, 0), v(3, 1)], Shapes.Kind.L), "4+1 hook")
+	check(not Shapes.contains([v(0, 0), v(1, 0), v(1, 1)], Shapes.Kind.SQUARE))
+	check(not Shapes.contains(_line(6), Shapes.Kind.NONE))
+	check(not Shapes.contains([v(0, 2), v(2, 2), v(3, 2), v(4, 2), v(5, 2)], Shapes.Kind.LINE), "a skipped cell breaks the run")
+
+
+func test_mission_counts_longer_path() -> void:
+	var s := _mission_session(Shapes.Kind.SQUARE, 1)
+	var r := s.try_apply_path([v(0, 0), v(1, 0), v(1, 1), v(0, 1), v(0, 2)])
+	check(r.applied and r.mission_done, "square plus one extra cell")
+	eq(r.mission_reward_cell, v(0, 2))
+	eq(r.mission_reward_type, Tile.Type.RAINBOW)

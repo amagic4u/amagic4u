@@ -106,7 +106,7 @@ func try_apply_path(path: Array) -> MoveResult:
 		board.set_tile(p, _spawn.spawn(_rng))  # in-place refill, never obstacles/portals
 
 	var bonus := 0
-	if mission_shape != Shapes.Kind.NONE and mission_count < mission_target and Shapes.detect(path) == mission_shape:
+	if mission_shape != Shapes.Kind.NONE and mission_count < mission_target and Shapes.contains(path, mission_shape):
 		mission_count += 1
 		bonus = MISSION_BONUS
 		result.mission_done = true

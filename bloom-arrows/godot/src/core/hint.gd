@@ -33,7 +33,7 @@ func _extend(path: Array[Vector2i]) -> void:
 	if _nodes > NODE_BUDGET or not _shape_hit.is_empty():
 		return
 	if path.size() >= PathRules.MIN_PATH_LENGTH:
-		if _want_shape != Shapes.Kind.NONE and Shapes.detect(path) == _want_shape:
+		if _want_shape != Shapes.Kind.NONE and Shapes.contains(path, _want_shape):
 			_shape_hit = path.duplicate()
 			return
 		if path.size() > _best.size():

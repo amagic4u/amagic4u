@@ -167,7 +167,7 @@
 	"가시": "Thorn",
 	"가시 칸은 지나갈 수 없어요.\n옆에서 폭탄이나 무지개가 터지면 없앨 수 있어요.": "You can't pass through thorns.\nA nearby bomb or rainbow can remove them.",
 	"보너스 미션": "Bonus mission",
-	"아래 표시된 모양으로 길을 이으면 보너스예요!\n직선 5칸은 갈퀴, L자 5칸은 폭탄,\n네모 4칸은 무지개가 생겨요.\n못 해도 클리어할 수 있어요.": "Make the shape shown below for a bonus!\n5 in a line makes a rake, a 5-tile L makes a bomb,\na 2x2 square makes a rainbow.\nYou can still clear without it.",
+	"아래 표시된 모양이 길에 들어 있으면 보너스예요!\n직선 5칸은 갈퀴, L자 5칸은 폭탄,\n네모 4칸은 무지개가 생겨요.\n더 길게 이어도 괜찮아요.\n못 해도 클리어할 수 있어요.": "Include the shape shown below in your path for a bonus!\n5 in a line makes a rake, a 5-tile L makes a bomb,\na 2x2 square makes a rainbow.\nA longer path still counts.\nYou can still clear without it.",
 	"이 판은 시간도 정해져 있어요.\n위의 막대가 줄어들어요.\n이동이나 시간이 먼저 끝나면 실패예요.": "This stage has a time limit too.\nThe bar above shrinks.\nYou fail if moves or time run out first.",
 	"갈퀴": "Rake",
 	"갈퀴를 이으면 가로줄과 세로줄이 모두 사라져요.\n줄 위의 다른 특별한 칸은 터지지 않고 사라지기만 해요.": "A rake clears its whole row and column.\nOther special tiles in them just disappear without triggering.",

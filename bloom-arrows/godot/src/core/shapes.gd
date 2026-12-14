@@ -34,6 +34,38 @@ static func detect(path: Array) -> int:
 	return Kind.NONE
 
 
+## True when the path's cells include the whole shape; extra cells before, after or beside it are fine.
+## Judged from cell positions only (order and unit steps do not matter), so a jump or portal inside the path
+## cannot create a shape by itself: every cell of the shape must really be part of the path.
+static func contains(path: Array, kind: int) -> bool:
+	if kind == Kind.NONE or path.size() < SQUARE_LENGTH:
+		return false
+	var cells := {}
+	for c in path:
+		cells[c] = true
+	for c: Vector2i in cells:
+		match kind:
+			Kind.SQUARE:
+				if cells.has(c + Vector2i(1, 0)) and cells.has(c + Vector2i(0, 1)) and cells.has(c + Vector2i(1, 1)):
+					return true
+			Kind.LINE:
+				if _run(cells, c, Vector2i(1, 0), LINE_LENGTH) or _run(cells, c, Vector2i(0, 1), LINE_LENGTH):
+					return true
+			Kind.L:
+				for a: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0)]:
+					for b: Vector2i in [Vector2i(0, 1), Vector2i(0, -1)]:
+						if _run(cells, c, a, 3) and _run(cells, c, b, 3):
+							return true
+	return false
+
+
+static func _run(cells: Dictionary, start: Vector2i, d: Vector2i, n: int) -> bool:
+	for i in n:
+		if not cells.has(start + d * i):
+			return false
+	return true
+
+
 ## Item that spawns on the path's last cell when the shape is completed.
 static func reward_tile_type(kind: int) -> int:
 	match kind:

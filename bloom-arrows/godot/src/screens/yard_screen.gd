@@ -364,7 +364,7 @@ func _card(id: String, pos: Vector2) -> Control:
 	if owned:
 		var used := Yard.count_placed(meta.yard(), plot_id(), id)
 		var mx := Yard.max_copies(id)
-		btn = UIKit.button("%d/%d" % [used, mx], Vector2(CARD_W - 16, 56), Palette.ACCENT, Palette.INK, 26)
+		btn = UIKit.button(Loc.t("놓기 %d/%d") % [used, mx], Vector2(CARD_W - 16, 56), Palette.ACCENT, Palette.INK, 26)
 		btn.disabled = not Yard.can_place(meta.yard(), plot_id(), id, best)
 		var pid := id
 		btn.pressed.connect(func(): _place(pid))
@@ -389,7 +389,13 @@ func _card(id: String, pos: Vector2) -> Control:
 func _buy(id: String) -> void:
 	if meta.yard_buy_item(id):
 		audio.play("bloom")
-		_toast(Loc.t("샀어요!"))
+		# A bought piece goes straight into the yard so it never looks like it vanished.
+		var i := meta.yard_place(id)
+		if i >= 0:
+			_selected = i
+			_toast(Loc.t("샀어요! 뜰에 놓았어요"))
+		else:
+			_toast(Loc.t("샀어요!"))
 		_refresh()
 
 
@@ -409,7 +415,7 @@ func _remove_selected() -> void:
 func store(index: int) -> void:
 	if index >= 0 and index < layout().size() and meta.yard_remove(index):
 		audio.play("tick")
-		_toast(Loc.t("보관함에 넣었어요"))
+		_toast(Loc.t("보관함에 넣었어요. 아래 카드에서 다시 놓아요"))
 		_selected = -1
 		_store_hover = false
 		_refresh()

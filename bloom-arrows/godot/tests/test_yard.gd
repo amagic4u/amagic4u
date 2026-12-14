@@ -404,3 +404,19 @@ func test_lighting_pieces_purchase_flow() -> void:
 	w.equip("bg_winter")
 	check(w.yard_buy_item("xmas_tree"), "tree: sold on winter")
 	eq(w.profile.coins, 5000 - 700, "tree: price")
+
+
+func test_buying_places_the_piece_in_the_yard() -> void:
+	var m := _meta()
+	m.profile.coins = 5000
+	var ys := _screen(m)
+	var before := ys.layout().size()
+	ys._buy("windmill")
+	check(m.yard_owns("windmill") if m.has_method("yard_owns") else Yard.owns_item(m.yard(), "windmill", 0), "bought piece is owned")
+	check(ys.layout().size() == before + 1, "bought piece is placed in the yard right away")
+	check(ys._selected == ys.layout().size() - 1 and str(ys.layout()[ys._selected]["id"]) == "windmill", "bought piece is selected")
+	var btns := ys.find_children("Place_windmill", "Button", true, false)
+	check(btns.size() == 1 and (btns[0] as Button).text.begins_with("놓기") or (btns[0] as Button).text.begins_with("Place"), "owned card says place")
+	ys.store(ys._selected)
+	check(ys.layout().size() == before and Yard.owns_item(m.yard(), "windmill", 0), "storing keeps ownership")
+	ys.queue_free()

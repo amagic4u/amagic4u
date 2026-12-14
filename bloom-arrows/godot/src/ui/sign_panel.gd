@@ -44,7 +44,13 @@ func _draw_art() -> bool:
 		return false
 	draw_style_box(sb, Rect2(Vector2.ZERO, size))
 	if not ropes:   # cream plate so dark HUD text stays readable on the wood
-		_box(Rect2(48, 40, size.x - 96, size.y - 66), Color(PAPER_IN, 0.88), 24.0)
+		var plate := StyleBoxFlat.new()   # warm paper plate with a fine golden edge (the HUD text sits on it)
+		plate.bg_color = Color(PAPER_IN, 0.95)
+		plate.set_corner_radius_all(24)
+		plate.set_border_width_all(2)
+		plate.border_color = Color("C9A25F", 0.85)
+		plate.anti_aliasing = true
+		draw_style_box(plate, Rect2(48, 40, size.x - 96, size.y - 66))
 	return true
 
 

@@ -9,8 +9,8 @@ const BAND_RISE := 28.0   # the paper starts this far above the first text row: 
 const BAND_H := 262.0 + BAND_RISE
 const PORTRAIT_CENTER := Vector2(70.0, 66.0)   # centre of the round portrait (radius ~60 with its frame)
 const TEXT_X := 136.0                           # left edge of the text column, right of the portrait
-const MOVES_X := 480.0                          # left edge of the moves block
-const TEXT_W := MOVES_X - TEXT_X - Metrics.GAP_XS   # 336
+const MOVES_X := 452.0                          # left edge of the moves block (216 wide, centre 560)
+const TEXT_W := MOVES_X - TEXT_X - Metrics.GAP_XS   # 308
 
 
 static func rects(top: float) -> Dictionary:

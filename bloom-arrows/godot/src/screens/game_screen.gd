@@ -240,7 +240,28 @@ func _build_ui() -> void:
 	band.radius = 34.0
 	add_child(band)
 
-	_stage_label = _hud_label((Loc.t("오늘의 보드") if daily else Loc.t("이번 주 챌린지")) if challenge else Loc.t("스테이지 %d") % level.stage_id, 32, Palette.INK, hud["stage"])
+	var stage_text := (Loc.t("오늘의 보드") if daily else Loc.t("이번 주 챌린지")) if challenge else Loc.t("스테이지 %d") % level.stage_id
+	var plaque_w := clampf(UIKit.font().get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 56.0, 190.0, hud["stage"].size.x + 20.0)
+	var plaque := Panel.new()   # small wooden plaque, same wood as the popup title boards
+	plaque.position = hud["stage"].position + Vector2(-10, -1)
+	plaque.size = Vector2(plaque_w, 46)
+	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color("A9733F")
+	psb.set_corner_radius_all(16)
+	psb.set_border_width_all(3)
+	psb.border_width_bottom = 5
+	psb.border_color = Color("5A3A1E")
+	psb.shadow_color = Color(0, 0, 0, 0.22)
+	psb.shadow_size = 4
+	psb.shadow_offset = Vector2(0, 2)
+	psb.anti_aliasing = true
+	plaque.add_theme_stylebox_override("panel", psb)
+	add_child(plaque)
+	_stage_label = _hud_label(stage_text, 30, Color("FFF8E6"), Rect2(plaque.position + Vector2(0, -1), plaque.size), HORIZONTAL_ALIGNMENT_CENTER)
+	_stage_label.add_theme_color_override("font_outline_color", Color("5A3A1E"))
+	_stage_label.add_theme_constant_override("outline_size", 6)
+	UIKit.fit(_stage_label, Metrics.FONT_SMALL)
 
 	var portrait := Gardener.new()
 	portrait.position = HudLayout.PORTRAIT_CENTER + Vector2(0, _top)
@@ -257,14 +278,32 @@ func _build_ui() -> void:
 	pause.pressed.connect(_on_pause)
 	add_child(pause)
 
-	_hud_label(Loc.t("남은 이동"), Metrics.FONT_SMALL, Palette.INK, hud["moves_title"], HORIZONTAL_ALIGNMENT_CENTER)
-	_moves_label = _hud_label("0", 64, Palette.INK, hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
-	_goal_label = _hud_label("", 30, Palette.INK, hud["goal"])
+	var mplate := Panel.new()   # dark wood plate: the moves number is the most important HUD value
+	mplate.position = hud["moves_title"].position + Vector2(28, -4)   # 160 wide, centred on the moves text
+	mplate.size = Vector2(160, 106)
+	mplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var msb := StyleBoxFlat.new()
+	msb.bg_color = Color("5A3A1E", 0.94)
+	msb.set_corner_radius_all(22)
+	msb.set_border_width_all(3)
+	msb.border_color = Color("D9B46C")
+	msb.anti_aliasing = true
+	mplate.add_theme_stylebox_override("panel", msb)
+	add_child(mplate)
+	_hud_label(Loc.t("남은 이동"), Metrics.FONT_SMALL, Color("FFE2A0"), hud["moves_title"], HORIZONTAL_ALIGNMENT_CENTER)
+	_moves_label = _hud_label("0", 64, Color("FFF8E6"), hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
+	_moves_label.add_theme_color_override("font_outline_color", Color("3A2410"))
+	_moves_label.add_theme_constant_override("outline_size", 8)
+	_goal_label = _hud_label("", 30, Color("5A3A1E"), hud["goal"])
+	_goal_label.add_theme_color_override("font_outline_color", Color("FFF8E6"))
+	_goal_label.add_theme_constant_override("outline_size", 5)
 	_vine = VineBar.new()
 	_vine.position = hud["vine"].position
 	_vine.size = hud["vine"].size
 	add_child(_vine)
-	_score_label = _hud_label(Loc.t("점수 0"), 28, Palette.INK, hud["score"])
+	_score_label = _hud_label(Loc.t("점수 0"), 28, Color("9A5A22"), hud["score"])
+	_score_label.add_theme_color_override("font_outline_color", Color("FFF8E6"))
+	_score_label.add_theme_constant_override("outline_size", 5)
 	_combo_label = _hud_label("", 28, Palette.WARN, hud["combo"], HORIZONTAL_ALIGNMENT_CENTER)
 
 	_toast = UIKit.label("", 64, Palette.PAPER)
@@ -363,7 +402,7 @@ func _refresh_hud() -> void:
 			audio.play("warn")
 			audio.haptic(20)
 	_last_moves = session.moves_left
-	_moves_label.add_theme_color_override("font_color", Palette.WARN if session.moves_left <= 3 else Palette.INK)
+	_moves_label.add_theme_color_override("font_color", Color("FF9A6B") if session.moves_left <= 3 else Color("FFF8E6"))
 	var o := session.objective
 	var cur := session.collected if o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR else session.score
 	var ratio := clampf(float(cur) / maxf(1.0, o.target_count), 0.0, 1.0)

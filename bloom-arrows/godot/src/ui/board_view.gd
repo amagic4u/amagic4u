@@ -151,6 +151,7 @@ func _draw_back() -> void:
 	_rounded(Rect2(origin, ps), 22.0, Color("9A7448") if ArtLib.has("tile_c0") else Palette.SOIL)
 	if not _has_corner_art():
 		_draw_frame(ps)
+	_draw_inner_shadow(ps)
 	for y in board.height:
 		for x in board.width:
 			var c := cell_center(Vector2i(x, y))
@@ -382,6 +383,29 @@ func _draw_corner_art() -> void:
 		draw_texture_rect(tex, Rect2(pts[k] + inset - a, tex.get_size() * CORNER_ART_SCALE), false)
 
 
+## Soft shade along the inside edges so the board looks sunk into the frame.
+func _draw_inner_shadow(ps: Vector2) -> void:
+	for i in 7:
+		var a := 0.085 * float(7 - i) / 7.0
+		var r := Rect2(origin + Vector2(i * 2.0, i * 2.0), ps - Vector2(i * 4.0, i * 4.0))
+		_ci().draw_rect(r, Color(0.20, 0.10, 0.02, a), false, 2.0)
+
+
+## Thin golden inlay on the four straight sides of the frame (the corner art covers the ends).
+func _draw_inlay(outer: Rect2) -> void:
+	var gold := Color("E8C57A", 0.8)
+	var shade := Color(HONEY_OUTLINE, 0.5)
+	var m := 96.0   # stay clear of the vine corner pieces
+	var y_top := outer.position.y + 11.0
+	var y_bot := outer.end.y - 13.0
+	var x_l := outer.position.x + 9.0
+	var x_r := outer.end.x - 11.0
+	for seg in [[Vector2(outer.position.x + m, y_top), Vector2(outer.end.x - m, y_top)], [Vector2(outer.position.x + m, y_bot), Vector2(outer.end.x - m, y_bot)],
+			[Vector2(x_l, outer.position.y + m), Vector2(x_l, outer.end.y - m)], [Vector2(x_r, outer.position.y + m), Vector2(x_r, outer.end.y - m)]]:
+		_ci().draw_line(seg[0] + Vector2(1, 1.5), seg[1] + Vector2(1, 1.5), shade, 2.0, true)
+		_ci().draw_line(seg[0], seg[1], gold, 2.0, true)
+
+
 func _draw_wood_frame(ps: Vector2) -> void:
 	var tx := FRAME_T
 	var ty := FRAME_T_V
@@ -403,6 +427,8 @@ func _draw_wood_frame(ps: Vector2) -> void:
 		var y := outer.position.y + 40.0 + (outer.size.y - 80.0) * (j + 0.5) / n_v
 		_ci().draw_line(Vector2(outer.position.x + tx * 0.62, y - 16), Vector2(outer.position.x + tx * 0.62, y + 16), gc, 2.0, true)
 		_ci().draw_line(Vector2(outer.end.x - tx * 0.5, y - 16), Vector2(outer.end.x - tx * 0.5, y + 16), gc, 2.0, true)
+	if _has_corner_art():
+		_draw_inlay(outer)
 	# inner lip so the frame reads as raised above the board
 	_rounded(Rect2(origin - Vector2(3, 3), ps + Vector2(6, 6)), 24.0, Color(HONEY_OUTLINE, 0.9))
 	# corner rosettes (the vine corner art carries its own brackets)

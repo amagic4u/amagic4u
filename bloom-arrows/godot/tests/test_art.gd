@@ -164,3 +164,30 @@ func test_clay_tiles_exist_and_style_falls_back() -> void:
 		TileArt.draw_tile(holder, Vector2(50, 50), 90.0, tile, {"selected": true})
 	TileArt.style = 1
 	holder.free()
+
+
+func test_popup_panel_bottom_band_is_clean_paper() -> void:
+	# Every popup shares panel_popup.png; its bottom paper band once held cut leaf tips and flat white blocks.
+	var img: Image = load("res://assets/art/panel_popup.png").get_image()
+	var n := 0
+	var sum := 0.0
+	var sum2 := 0.0
+	for y in range(305, 385):
+		for x in range(222, 452):
+			var c := img.get_pixel(x, y)
+			check(c.a > 0.99, "paper band is opaque")
+			check(not (c.g > c.r + 0.02), "no green leaf pixels in the paper band (%d,%d)" % [x, y])
+			var v := (c.r + c.g + c.b) / 3.0
+			sum += v
+			sum2 += v * v
+			n += 1
+	var mean := sum / n
+	var sd := sqrt(maxf(0.0, sum2 / n - mean * mean))
+	check(sd < 0.06, "paper band has no flat blocks or leaf shapes (sd %.3f)" % sd)
+	# white slivers above the top wood bar are transparent now
+	var white := 0
+	for x in range(100, 200):
+		var c := img.get_pixel(x, 30)
+		if c.a > 0.5 and c.r > 0.92 and c.g > 0.92 and c.b > 0.92:
+			white += 1
+	eq(white, 0, "no white sliver above the frame")

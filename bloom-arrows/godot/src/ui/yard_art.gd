@@ -30,7 +30,7 @@ static func size_of(id: String) -> Vector2:
 ## Corners of the piece's tilted bounding box in field coordinates (selection frame).
 static func box_corners(id: String, at: Vector2, rot_deg: float = 0.0, pad: float = 8.0, sc: float = 1.0) -> PackedVector2Array:
 	var r := local_rect(id, rot_deg).grow(pad)
-	var tf := xform(id, at, sc, frame_rot(id, rot_deg), 1.0)
+	var tf := xform(id, at, sc, frame_rot(id, rot_deg))
 	return PackedVector2Array([tf * r.position, tf * Vector2(r.end.x, r.position.y), tf * r.end, tf * Vector2(r.position.x, r.end.y)])
 
 
@@ -404,9 +404,6 @@ static func _draw_snowman(ci: CanvasItem, t: float) -> void:
 
 
 static func _draw_campfire(ci: CanvasItem, t: float, lit: bool) -> void:
-	if lit:
-		_glow(ci, Vector2(0, -20), 84.0 + sin(t * 7.0) * 4.0, Color(1.0, 0.6, 0.2, 0.28))
-		_ellipse(ci, Vector2(0, -6), 70.0, 16.0, Color(1.0, 0.65, 0.25, 0.14))
 	for k in 10:   # ring of stones
 		var an := float(k) / 10.0 * TAU
 		var c := Vector2(cos(an) * 40.0, -10.0 + sin(an) * 12.0)
@@ -418,6 +415,14 @@ static func _draw_campfire(ci: CanvasItem, t: float, lit: bool) -> void:
 	ci.draw_line(Vector2(32, -9), Vector2(-26, -27), Color("8A6038"), 6.0)
 	ci.draw_circle(Vector2(-32, -9), 4.5, Color("C99A5B"))
 	ci.draw_circle(Vector2(32, -9), 4.5, Color("C99A5B"))
+	_campfire_flames(ci, t, lit)
+
+
+## Flames, glow and sparks of the campfire (also drawn over its 3D stones and logs).
+static func _campfire_flames(ci: CanvasItem, t: float, lit: bool) -> void:
+	if lit:
+		_glow(ci, Vector2(0, -20), 84.0 + sin(t * 7.0) * 4.0, Color(1.0, 0.6, 0.2, 0.28))
+		_ellipse(ci, Vector2(0, -6), 70.0, 16.0, Color(1.0, 0.65, 0.25, 0.14))
 	for f in [[0.0, 50.0, Color("D9381E")], [-12.0, 36.0, Color("F07A22")], [11.0, 32.0, Color("F07A22")], [0.0, 30.0, Color("FFB43A")], [0.0, 16.0, Color("FFF0A8")]]:
 		var h: float = f[1] * (1.0 + 0.16 * sin(t * 9.0 + f[0] * 0.3))
 		var w := 14.0 if f[1] > 40.0 else 9.0
@@ -447,6 +452,59 @@ static func _draw_string_lights(ci: CanvasItem, t: float, lit: bool) -> void:
 			ci.draw_circle(cur + Vector2(0, 7), 5.5, Color(cols[i % 5], 0.4 + 0.6 * a))
 
 
+## Horizontal shear of a swaying plant's picture (negative y is up, so a negative factor leans the top to the right).
+static func _wind_shear(id: String, t: float) -> float:
+	match id:
+		"tree", "maple":
+			return -sin(t * 1.4) * 2.0 * FlowerArt.wind / 190.0
+		"bush":
+			return -sin(t * 1.8) * 2.0 * (FlowerArt.wind - 1.0) / 84.0
+	return 0.0
+
+
+## Moving light and water drawn over a baked 3D piece: flames, glows, twinkling bulbs, fountain spray, ripples. They are
+## placed with Yard3D.local_point so they stay on the piece whichever side it shows.
+static func _overlay(ci: CanvasItem, id: String, t: float, lit: bool, rot_deg: float) -> void:
+	match id:
+		"campfire":
+			_campfire_flames(ci, t, lit)
+		"lantern":
+			var p := Yard3D.local_point(rot_deg, Vector3(0, 0.9, 0))
+			if lit:
+				var fl := sin(t * 3.0) * 2.0 + sin(t * 7.3) * 1.2
+				_glow(ci, p, 62.0 + fl, Color(1.0, 0.82, 0.4, 0.34))
+				_ellipse(ci, Vector2(0, -2), 46.0, 12.0, Color(1.0, 0.85, 0.4, 0.2))
+		"xmas_tree", "string_lights":
+			var bulbs: Array = Yard3D.bulbs(id)
+			for i in bulbs.size():
+				var q := Yard3D.local_point(rot_deg, bulbs[i][0] as Vector3)
+				var col: Color = bulbs[i][1]
+				var a := 0.55 + 0.45 * sin(t * 3.0 + float(i) * 1.7) if lit else 0.7
+				if lit:
+					ci.draw_circle(q, 11.0, Color(col, 0.16 * a))
+				ci.draw_circle(q, 4.0, Color(col, 0.25 + 0.6 * a))
+		"snowman":
+			for i in 5:   # snow glitter
+				var a2 := 0.5 + 0.5 * sin(t * 2.4 + float(i) * 1.9)
+				ci.draw_circle(Vector2(-44.0 + float(i) * 22.0, -20.0 - float(i % 3) * 44.0), 2.0, Color(1, 1, 1, 0.25 + 0.6 * a2))
+		"pond":
+			for i in 2:
+				var ph := fmod(t * 0.45 + float(i) * 0.5, 1.0)
+				_ring(ci, Yard3D.local_point(rot_deg, Vector3(0.14, 0.1, 0.0)), 10.0 + ph * 44.0, 3.0 + ph * 22.0, Color(1, 1, 1, 0.5 * (1.0 - ph)), 2.0)
+		"fountain":
+			var top := Yard3D.local_point(rot_deg, Vector3(0, 1.28, 0))
+			var pool := Yard3D.local_point(rot_deg, Vector3(0, 0.23, 0))
+			for i in 2:
+				var ph2 := fmod(t * 0.6 + float(i) * 0.5, 1.0)
+				_ring(ci, pool, 12.0 + ph2 * 50.0, 6.0 + ph2 * 25.0, Color(1, 1, 1, 0.55 * (1.0 - ph2)), 2.0)
+			for j in 7:
+				var a3 := -0.9 + 0.3 * float(j)
+				for d in 4:
+					var ph3 := fmod(t * 0.85 + float(d) * 0.25 + float(j) * 0.11, 1.0)
+					var pos := top + Vector2(sin(a3) * ph3 * 54.0, -40.0 * sin(ph3 * PI) * (1.0 - absf(a3) * 0.3) + ph3 * 40.0)
+					ci.draw_circle(pos, 3.2 - ph3, Color(0.85, 0.95, 1.0, 0.9 - ph3 * 0.4))
+
+
 static func _ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color) -> void:
 	var pts := PackedVector2Array()
 	for i in 24:
@@ -460,29 +518,26 @@ static func _rect(ci: CanvasItem, r: Rect2, fill: Color, edge: Color = WOOD_DARK
 	ci.draw_rect(r, edge, false, 2.0)
 
 
-## Local -> field transform of a piece: scaled, mirrored and tilted about its own centre (not its base), so tilting
-## keeps it where the player put it.
-static func xform(id: String, at: Vector2, sc: float = 1.0, rot_deg: float = 0.0, turn_scale: float = 1.0) -> Transform2D:
+## Local -> field transform of a piece: scaled and tilted about its own centre (not its base), so tilting keeps it where
+## the player put it. Only flowers tilt; every other piece is turned inside its 3D model instead.
+static func xform(id: String, at: Vector2, sc: float = 1.0, rot_deg: float = 0.0) -> Transform2D:
 	var c := Vector2(0, -size_of(id).y * 0.5)
-	var lin := Transform2D(deg_to_rad(rot_deg), Vector2.ZERO).scaled_local(Vector2(sc * turn_scale, sc))
-	# ground pieces lie flat: squash after the tilt, so a rotated pond/fence recedes into the picture
-	var flat := Yard.ground_flat(id, rot_deg)
-	lin = Transform2D(Vector2(lin.x.x, lin.x.y * flat), Vector2(lin.y.x, lin.y.y * flat), Vector2.ZERO)
-	return Transform2D(lin.x, lin.y, at + Vector2(0, c.y * sc * flat) - lin.basis_xform(c))
+	var lin := Transform2D(deg_to_rad(rot_deg), Vector2.ZERO).scaled_local(Vector2(sc, sc))
+	return Transform2D(lin.x, lin.y, at + Vector2(0, c.y * sc) - lin.basis_xform(c))
 
 
 ## Draws piece `id` standing at `at` (bottom centre). `t` drives the sway; `lit` makes lanterns glow.
-static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0, rot_deg: float = 0.0, turn_scale: float = 1.0) -> void:
-	_draw_body(ci, id, at, t, lit, sc, rot_deg, turn_scale)
+static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0, rot_deg: float = 0.0) -> void:
+	_draw_body(ci, id, at, t, lit, sc, rot_deg)
 	# Every path (including early returns) must leave the canvas transform clean, or whatever the caller draws next
 	# (selection ellipse, lift shadow, frame) inherits this piece's matrix and lands far from it.
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool, sc: float, rot_deg: float, turn_scale: float) -> void:
+static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool, sc: float, rot_deg: float) -> void:
 	var sz := size_of(id)
 	# The ground shadow stays flat on the ground; only the piece itself tilts and turns.
-	ci.draw_set_transform_matrix(xform(id, at, sc, 0.0, 1.0))
+	ci.draw_set_transform_matrix(xform(id, at, sc, 0.0))
 	_ellipse(ci, Vector2(0, -2), sz.x * 0.4, maxf(5.0, sz.y * 0.07), Color(0, 0, 0, 0.18))
 	if Yard.is_flower(id):
 		# FlowerArt takes absolute coordinates and leans about the base of the stem, so shift its centre until the
@@ -494,12 +549,19 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		FlowerArt.draw(ci, c - d - (-d).rotated(tilt), fsize, Yard.level_of(id), 1.0, t, 0, tilt)
 		return
-	ci.draw_set_transform_matrix(xform(id, at, sc, frame_rot(id, rot_deg), turn_scale))
+	var body_tf := xform(id, at, sc, frame_rot(id, rot_deg))
+	ci.draw_set_transform_matrix(body_tf)
 	if Yard3D.has_model(id):
 		var tex := Yard3D.texture(id, rot_deg, t)
 		if tex != null:
 			var side := Yard3D.side_px(id)
+			# plants lean in the wind: the picture is sheared about its base, so the top moves most
+			var shear := _wind_shear(id, t)
+			if shear != 0.0:
+				ci.draw_set_transform_matrix(body_tf * Transform2D(Vector2(1, 0), Vector2(shear, 1), Vector2.ZERO))
 			ci.draw_texture_rect(tex, Rect2(Yard3D.center_px(id) - Vector2(side, side) * 0.5, Vector2(side, side)), false)
+			ci.draw_set_transform_matrix(body_tf)
+			_overlay(ci, id, t, lit, rot_deg)
 			return
 	if id == "fence":
 		_draw_fence(ci, rot_deg)

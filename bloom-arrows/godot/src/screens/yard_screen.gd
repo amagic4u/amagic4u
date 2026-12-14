@@ -39,7 +39,6 @@ var _action_y := 0.0
 var _field_h := 0.0
 var _selected := -1
 var _remove_btn: Button
-var _turn_btn: Button
 var _discard_btn: Button
 var _store_hover := false
 var _rot_btn: Button
@@ -160,7 +159,6 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	add_child(_tray)
 	_remove_btn = _tool_button("RemoveButton", Loc.t("보관함"), _remove_selected)
 	_discard_btn = _tool_button("DiscardButton", Loc.t("파기"), _discard_selected)
-	_turn_btn = _tool_button("TurnButton", Loc.t("돌리기"), _turn_selected)
 	_rot_back_btn = _tool_button("RotateBackButton", Loc.t("왼쪽 회전"), func(): _rotate_selected(-1))
 	_rot_btn = _tool_button("RotateButton", Loc.t("오른쪽 회전"), func(): _rotate_selected(1))
 	_tool_hint = UIKit.label(Loc.t("아이템을 눌러 고르세요"), 26, Color("FFF8E6"))
@@ -366,7 +364,13 @@ func _card(id: String, pos: Vector2) -> Control:
 	var best := meta.profile.garden.best_level
 	var owned := Yard.owns_item(meta.yard(), id, best)
 	var btn: Button
-	if owned:
+	if owned and not Yard.allowed_on(id, plot_id()):
+		# a seasonal piece kept in storage until its season's garden is equipped
+		btn = UIKit.button(Loc.t(str(Yard.ONLY_ON_SHORT.get(id, ""))), Vector2(CARD_W - 16, 56), Palette.PAPER, Palette.INK, 26)
+		var hid := id
+		btn.pressed.connect(func(): _toast(Loc.t(str(Yard.ONLY_ON_HINT.get(hid, "")))))
+		btn.name = "Season_" + id
+	elif owned:
 		var used := Yard.count_placed(meta.yard(), plot_id(), id)
 		var mx := Yard.max_copies(id)
 		btn = UIKit.button(Loc.t("놓기 %d/%d") % [used, mx], Vector2(CARD_W - 16, 56), Palette.ACCENT, Palette.INK, 26)
@@ -406,6 +410,9 @@ func _buy(id: String) -> void:
 
 
 func _place(id: String) -> void:
+	if not Yard.allowed_on(id, plot_id()):
+		_toast(Loc.t(str(Yard.ONLY_ON_HINT.get(id, ""))))
+		return
 	var i := meta.yard_place(id)
 	if i >= 0:
 		audio.play("tick")
@@ -474,12 +481,6 @@ func _tool_button(btn_name: String, text: String, on_press: Callable) -> Button:
 	return b
 
 
-func _turn_selected() -> void:
-	if _selected >= 0 and meta.yard_turn(_selected):
-		audio.play("tick")
-		_refresh()
-
-
 func _rotate_selected(dir: int = 1) -> void:
 	if _selected >= 0 and meta.yard_rotate(_selected, dir):
 		audio.play("tick")
@@ -502,7 +503,7 @@ func _claim_gift() -> void:
 func _update_tools() -> void:
 	var ok := _selected >= 0 and _selected < layout().size() and not _view_mode
 	_tool_hint.visible = not ok and not _view_mode
-	for b in [_remove_btn, _discard_btn, _turn_btn, _rot_back_btn, _rot_btn]:
+	for b in [_remove_btn, _discard_btn, _rot_back_btn, _rot_btn]:
 		b.visible = false
 	if not ok:
 		return
@@ -510,11 +511,9 @@ func _update_tools() -> void:
 	var tools: Array[Button] = [_remove_btn]
 	if not Yard.is_flower(id):
 		tools.append(_discard_btn)
-	if Yard.is_turnable(id):
-		tools.append(_turn_btn)
 	if Yard.is_rotatable(id):
 		tools.append_array([_rot_back_btn, _rot_btn])
-	# up to five buttons share the 680px row, so they narrow when there are many
+	# up to four buttons share the 680px row, so they narrow when there are many
 	var w := minf(TOOL_W, (680.0 - float(tools.size() - 1) * TOOL_GAP) / float(tools.size()))
 	var total := float(tools.size()) * w + float(tools.size() - 1) * TOOL_GAP
 	var x0 := (720.0 - total) * 0.5
@@ -553,7 +552,7 @@ func _input(event: InputEvent) -> void:
 			_twist_deg += Yard.twist_delta(prev_pos, other, event.position, other)
 			if _selected >= 0 and _selected < layout().size():
 				var tid := str(layout()[_selected]["id"])
-				if not Yard.is_yaw(tid) and not Yard.is_ground(tid):
+				if not Yard.is_yaw(tid):
 					var m := float(Yard.max_rot(tid))
 					_twist_deg = clampf(_twist_deg, -m, m)
 			_update_tools()
@@ -590,9 +589,9 @@ func pick(p: Vector2) -> int:
 		var e: Dictionary = l[i]
 		var id := str(e["id"])
 		var at := Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
-		# into the piece's own (tilted) frame; the body turn is ignored on purpose so a side view is still easy to grab
+		# into the piece's own (tilted) frame
 		var rot := shown_rot(i, e)
-		var local := YardArt.xform(id, at, Yard.depth_scale(float(e["y"])), YardArt.frame_rot(id, rot), 1.0).affine_inverse() * p
+		var local := YardArt.xform(id, at, Yard.depth_scale(float(e["y"])), YardArt.frame_rot(id, rot)).affine_inverse() * p
 		if YardArt.local_rect(id, rot).grow(8.0).has_point(local) and at.y >= best_y:
 			best = i
 			best_y = at.y
@@ -952,7 +951,7 @@ class _Field:
 			var lift := 6.0 if picked and _drag == i else 0.0
 			if lift > 0.0:
 				YardArt._ellipse(self, at, YardArt.size_of(id).x * 0.42 * sc, 9.0 * sc, Color(0, 0, 0, 0.28))
-			YardArt.draw(self, id, at + Vector2(0, -lift), screen._t, true, sc, rot, Yard.turn_scale(e))
+			YardArt.draw(self, id, at + Vector2(0, -lift), screen._t, true, sc, rot)
 			if picked:
 				frame = [id, at + Vector2(0, -lift), rot, sc]
 		if screen._store_hover:

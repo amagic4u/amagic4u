@@ -265,30 +265,32 @@ func _init() -> void:
 		"yard", "yard_plots", "yard_mile", "yard_flowers", "yard_view":
 			meta.profile.garden.best_level = 6
 			meta.profile.coins = 1500
-			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill", "mailbox", "scarecrow", "string_lights", "snowman", "campfire", "maple", "xmas_tree"]:
+			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill", "mailbox", "scarecrow", "string_lights", "snowman", "campfire", "maple", "xmas_tree", "fountain", "stones"]:
 				meta.yard()["items"].append(id)
+			if OS.get_environment("SHOT_BG") != "":
+				meta.profile.coins += 3000
+				meta.buy_cosmetic(OS.get_environment("SHOT_BG"))
+				meta.equip(OS.get_environment("SHOT_BG"))
 			node = YardScreen.new()
 			root.add_child(node)
 			node.start(meta, audio)
 			var spots := [["tree", 0.18, 0.40], ["windmill", 0.82, 0.38], ["pond", 0.5, 0.62], ["fence", 0.2, 0.86], ["fence", 0.4, 0.88],
-				["bench", 0.78, 0.82], ["lantern", 0.62, 0.45], ["bush", 0.1, 0.62], ["flower_3", 0.3, 0.72], ["flower_5", 0.7, 0.68], ["flower_6", 0.55, 0.85], ["mailbox", 0.34, 0.52], ["scarecrow", 0.9, 0.62], ["xmas_tree", 0.08, 0.55], ["snowman", 0.45, 0.4], ["campfire", 0.3, 0.9], ["string_lights", 0.62, 0.7], ["maple", 0.95, 0.4]]
+				["bench", 0.78, 0.82], ["lantern", 0.62, 0.45], ["bush", 0.1, 0.62], ["flower_3", 0.3, 0.72], ["flower_5", 0.7, 0.68], ["flower_6", 0.55, 0.85], ["mailbox", 0.34, 0.52], ["scarecrow", 0.9, 0.62], ["xmas_tree", 0.08, 0.55], ["snowman", 0.45, 0.4], ["campfire", 0.3, 0.9], ["string_lights", 0.62, 0.7], ["maple", 0.95, 0.4], ["fountain", 0.5, 0.5], ["stones", 0.8, 0.95]]
 			for sp in spots:
 				var idx: int = Yard.place(meta.yard(), meta.yard_plot(), sp[0], 6)
 				if idx >= 0:
 					meta.yard_move(idx, sp[1], sp[2])
-			meta.yard_rotate(4, 6)    # second fence turned 90 degrees (runs into the picture)
-			meta.yard_rotate(5, -3)   # bench turned obliquely
-			meta.yard_rotate(2, 1)    # pond (selected) tilted
-			meta.yard_turn(1)         # windmill: three-quarter view
-			meta.yard_turn(0)
-			meta.yard_turn(0)         # tree: side view
-			meta.yard_rotate(0, 2)    # tree leans 30
-			meta.yard_rotate(1, -2)   # windmill leans -30
-			meta.yard_rotate(6, 1)    # lantern
-			meta.yard_rotate(9, 2)    # flower leans 30
-			meta.yard_rotate(11, 3)   # mailbox turned 45
-			meta.yard_rotate(12, -3)  # scarecrow turned -45
-			meta.yard_rotate(1, -1)
+			# every piece turned by SHOT_ROT steps of 15 degrees (default: a mixed set), flowers lean a little
+			var lay: Array = Yard.layout(meta.yard(), meta.yard_plot())
+			var steps := int(OS.get_environment("SHOT_ROT")) if OS.get_environment("SHOT_ROT") != "" else -1
+			for i in lay.size():
+				var rid := str(lay[i]["id"])
+				if Yard.is_flower(rid):
+					meta.yard_rotate(i, 2)
+				elif steps >= 0:
+					meta.yard_rotate(i, steps)
+				else:
+					meta.yard_rotate(i, [0, 3, -3, 6, 1, 5, -2][i % 7])
 			node._selected = 0
 			node._refresh()
 			if what == "yard_plots":
@@ -353,7 +355,7 @@ func _init() -> void:
 				gs.session.timed_out = true
 				gs.session.state = PuzzleSession.State.FAILED
 			gs._show_result(what == "result")
-	for i in (60 if what.begins_with("yard") else 5):
+	for i in (150 if what.begins_with("yard") else 5):
 		await process_frame
 	root.get_texture().get_image().save_png(out)
 	print("saved ", out)

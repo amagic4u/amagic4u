@@ -85,7 +85,7 @@ func test_view_hides_controls_and_restores() -> void:
 	check(ys.in_view(), "view open")
 	for c in ys._chrome:
 		check(not c.visible, "%s hidden" % c.name)
-	for b in [ys._remove_btn, ys._turn_btn, ys._discard_btn, ys._rot_btn, ys._rot_back_btn, ys._tool_hint]:
+	for b in [ys._remove_btn, ys._discard_btn, ys._rot_btn, ys._rot_back_btn, ys._tool_hint]:
 		check(not b.visible, "tool %s hidden" % b.name)
 	eq(ys._selected, -1, "selection cleared")
 	check(ys._ambience.visible and ys._view_input.visible and not ys._view_close.visible, "scenery on, close button not yet shown")
@@ -95,7 +95,7 @@ func test_view_hides_controls_and_restores() -> void:
 	ys.exit_view()
 	check(not ys.in_view(), "view closed")
 	for c in ys._chrome:
-		if not c in [ys._remove_btn, ys._turn_btn, ys._discard_btn, ys._rot_btn, ys._rot_back_btn, ys._tool_hint]:
+		if not c in [ys._remove_btn, ys._discard_btn, ys._rot_btn, ys._rot_back_btn, ys._tool_hint]:
 			eq(c.visible, before[c], "%s restored" % c.name)
 	check(ys._tool_hint.visible, "hint line is back")
 	check(not ys._ambience.visible and not ys._view_input.visible, "scenery off")
@@ -227,19 +227,23 @@ func test_seasonal_pieces() -> void:
 	for id in ["string_lights", "snowman", "campfire", "maple", "xmas_tree"]:
 		check(Yard.known(id), "%s is in the catalogue" % id)
 		check(YardArt.SIZES.has(id), "%s has a size" % id)
-		check(Yard.is_rotatable(id) and Yard.is_turnable(id), "%s tilts and turns like the other standing pieces" % id)
+		check(Yard.is_rotatable(id) and Yard.is_yaw(id) and Yard3D.has_model(id), "%s is a 3D piece that turns" % id)
 	for id in Yard.LIGHT_AT:
 		check(Yard.known(id), "glowing piece %s exists" % id)
 	var m := _meta()
 	check(not m.yard_buy_item("snowman"), "the snowman is not sold on the default background")
 	check(not m.yard_buy_item("xmas_tree"), "the Christmas tree is not sold on the default background")
+	check(not m.yard_buy_item("maple"), "the maple is not sold on the spring background either")
 	check(m.profile.coins == 5000, "a refused purchase costs nothing")
-	check(m.yard_buy_item("maple"), "other seasonal pieces are sold everywhere")
-	m.profile.owned.append("bg_winter")
+	for bg in ["bg_winter", "bg_autumn"]:
+		m.profile.owned.append(bg)
 	check(m.equip("bg_winter"), "equip the winter background")
-	for id in ["campfire", "xmas_tree", "string_lights", "snowman", "maple"]:
+	for id in ["campfire", "xmas_tree", "string_lights", "snowman"]:
 		check(Yard.owns_item(m.yard(), id, 0) or m.yard_buy_item(id), "buy %s" % id)
 		check(m.yard_place(id) >= 0, "place %s" % id)
+	check(not m.yard_buy_item("maple"), "the maple is not sold on the winter background")
+	check(m.equip("bg_autumn") and m.yard_buy_item("maple") and m.yard_place("maple") >= 0, "the maple is bought and placed on autumn")
+	check(m.equip("bg_winter"), "back to winter")
 	var ys := _screen(m)
 	ys.enter_view({"hour": 22})
 	eq(ys._ambience.lights.size(), 3, "campfire, Christmas tree and string lights glow")
@@ -247,9 +251,39 @@ func test_seasonal_pieces() -> void:
 	ys.queue_free()
 
 
+func test_seasonal_pieces_stay_in_their_season() -> void:
+	var m := _meta()
+	m.profile.owned.append_array(["bg_winter", "bg_autumn", "bg_gold"])
+	m.equip("bg_winter")
+	for id in Yard.ONLY_ON:
+		check(Yard.sellable(id, str(Yard.ONLY_ON[id][0])), "%s sells on its own season" % id)
+		check(not Yard.sellable(id, "bg_default") and not Yard.sellable(id, "bg_night"), "%s is hidden elsewhere" % id)
+		check(Yard.ONLY_ON_HINT.has(id) and Yard.ONLY_ON_SHORT.has(id), "%s has a hint for the player" % id)
+	check(Yard.sellable("campfire", "bg_default") and Yard.sellable("tree", "bg_winter"), "other pieces sell everywhere")
+	check(Yard.sellable("maple", "bg_gold") and Yard.sellable("maple", "bg_autumn") and not Yard.sellable("maple", "bg_winter"), "the maple fits both autumn backgrounds")
+	check(m.yard_buy_item("snowman") and m.yard_place("snowman") >= 0, "snowman on winter")
+	m.equip("bg_default")
+	check(m.yard_place("snowman") == -1 and not Yard.can_place(m.yard(), "bg_default", "snowman", 0), "a snowman cannot be placed on spring")
+	# a layout saved before the rule existed returns the piece to storage but keeps ownership
+	var raw := {"items": ["maple", "tree"], "layouts": {"bg_default": [{"id": "maple", "x": 0.4, "y": 0.5}, {"id": "tree", "x": 0.6, "y": 0.5}],
+		"bg_autumn": [{"id": "maple", "x": 0.4, "y": 0.5}]}}
+	var st := Yard.sanitize(raw)
+	check(Yard.layout(st, "bg_default").size() == 1 and Yard.layout(st, "bg_default")[0]["id"] == "tree", "the maple leaves a spring yard")
+	check(Yard.layout(st, "bg_autumn").size() == 1 and Yard.owns_item(st, "maple", 0), "but stays in its autumn yard and in storage")
+	var ys := _screen(m)
+	var found := ys.find_children("Season_snowman", "Button", true, false)
+	ys._page = ys._entries().find("snowman") / ys.CARDS
+	ys._build_tray()
+	found = ys.find_children("Season_snowman", "Button", true, false)
+	check(found.size() == 1 and (found[0] as Button).text != "", "the card of an off-season piece shows a season label instead of 'place'")
+	ys._place("snowman")
+	check(Yard.count_placed(m.yard(), "bg_default", "snowman") == 0, "pressing place off-season only explains")
+	ys.queue_free()
+
+
 func test_winter_pieces_sold_only_on_winter() -> void:
 	var m := _meta()
-	for id in Yard.WINTER_ONLY:
+	for id in ["snowman", "xmas_tree"]:
 		check(Yard.sellable(id, "bg_winter"), "%s sells on winter" % id)
 		check(not Yard.sellable(id, "bg_default") and not Yard.sellable(id, "bg_night"), "%s hidden elsewhere" % id)
 	check(Yard.sellable("campfire", "bg_default"), "other pieces sell everywhere")

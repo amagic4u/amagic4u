@@ -1,13 +1,13 @@
 class_name Yard3D
 extends Node
-## Real 3D look for the pieces that have a facing (mailbox, scarecrow, windmill, bench, fence).
+## Real 3D look for every decoration of the yard (all but the flat flowers).
 ## Each piece is assembled from Godot primitives, lit, and rendered once per facing into a small sprite (a SubViewport
 ## with a transparent background). The sprites are cached, so the yard only ever draws flat textures: forty pieces cost
 ## the same as forty images. Until a sprite is ready (or where nothing can render, e.g. the headless test runner)
 ## `texture()` returns null and the caller keeps drawing the old 2D picture.
 
 const YAW_STEP := 15.0
-const VIEW_PX := 288              # bake size in pixels
+const CACHE_MAX := 220            # sprites kept; the oldest are dropped beyond this
 const UNIT := 100.0               # 1 world unit = 100 local picture pixels (the yard art uses ~pixels)
 const PITCH := 30.0               # camera looks down at the piece by this much (2.5D feel, but truly 3D)
 const SAILS_PHASES := 8
@@ -16,6 +16,10 @@ const SAILS_PHASES := 8
 const DIMS := {
 	"mailbox": Vector2(0.9, 1.25), "scarecrow": Vector2(1.3, 1.95), "windmill": Vector2(1.7, 2.7),
 	"bench": Vector2(1.6, 0.95), "fence": Vector2(1.6, 0.95),
+	"snowman": Vector2(0.9, 1.6), "xmas_tree": Vector2(1.4, 2.3),
+	"tree": Vector2(1.9, 2.5), "maple": Vector2(1.9, 2.5), "bush": Vector2(1.2, 0.84),
+	"lantern": Vector2(0.64, 1.4), "campfire": Vector2(1.0, 1.1), "string_lights": Vector2(1.7, 0.9),
+	"fountain": Vector2(1.7, 1.7), "pond": Vector2(2.0, 1.0), "stones": Vector2(0.96, 0.4),
 }
 
 static var _node: Yard3D
@@ -95,7 +99,6 @@ func _ensure_viewport() -> void:
 	if _vp != null:
 		return
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(VIEW_PX, VIEW_PX)
 	_vp.transparent_bg = true
 	_vp.own_world_3d = true
 	_vp.msaa_3d = Viewport.MSAA_4X
@@ -123,6 +126,8 @@ func _ensure_viewport() -> void:
 
 func _bake(id: String, yaw: int, phase: int) -> void:
 	_ensure_viewport()
+	var px := bake_px(id)
+	_vp.size = Vector2i(px, px)
 	var model := Yard3D.build(id, phase)
 	model.rotation_degrees.y = -float(yaw) * YAW_STEP
 	_vp.add_child(model)
@@ -139,6 +144,9 @@ func _bake(id: String, yaw: int, phase: int) -> void:
 	if img != null and not img.is_empty():
 		cache[_key(id, yaw, phase)] = ImageTexture.create_from_image(img)
 		dirty = true
+		if cache.size() > CACHE_MAX:
+			for k in cache.keys().slice(0, 60):
+				cache.erase(k)
 	model.queue_free()
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
@@ -147,6 +155,19 @@ func _bake(id: String, yaw: int, phase: int) -> void:
 static func side_units(id: String) -> float:
 	var d: Vector2 = DIMS[id]
 	return maxf(d.x, d.y) * 1.25
+
+
+## Pixels of the (square) bake: about 1.5 texels per local pixel so the sprite stays sharp on a phone.
+static func bake_px(id: String) -> int:
+	return clampi(int(ceil(side_px(id) * 1.5 / 32.0)) * 32, 192, 480)
+
+
+## Where a point of the model (world units, origin = base centre) lands in the sprite's local picture pixels when the
+## piece is turned `rot_deg`: the same projection the baker's camera uses, so overlays stay exactly on the piece.
+static func local_point(rot_deg: float, p: Vector3) -> Vector2:
+	var q := Basis(Vector3.UP, deg_to_rad(-float(snap(rot_deg)) * YAW_STEP)) * p
+	var up := q.y * cos(deg_to_rad(PITCH)) - q.z * sin(deg_to_rad(PITCH))
+	return Vector2(q.x, -up) * UNIT
 
 
 ## Edge length of the sprite in local picture pixels.
@@ -207,6 +228,39 @@ static func _ball(parent: Node3D, r: float, pos: Vector3, c: Color, squash: Vect
 	return mi
 
 
+## Makes a mesh glow (lamp windows, bulbs): the emission follows its colour.
+static func _emit(mi: MeshInstance3D, energy: float = 1.4) -> MeshInstance3D:
+	var m := mi.material_override as StandardMaterial3D
+	m.emission_enabled = true
+	m.emission = m.albedo_color
+	m.emission_energy_multiplier = energy
+	return mi
+
+
+## Glossy / metallic look (ornaments, water).
+static func _shiny(mi: MeshInstance3D, rough: float, metal: float) -> MeshInstance3D:
+	var m := mi.material_override as StandardMaterial3D
+	m.roughness = rough
+	m.metallic = metal
+	return mi
+
+
+## A ring lying flat (axis up). `mid` = radius of the ring's centre line, `tube` = radius of its cross section.
+static func _ring(parent: Node3D, mid: float, tube: float, pos: Vector3, c: Color, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var m := TorusMesh.new()
+	m.inner_radius = mid - tube
+	m.outer_radius = mid + tube
+	m.rings = 32
+	m.ring_segments = 8
+	return _add(parent, m, pos, c, rot)
+
+
+## Point on the front (+z) of a ball at world (x, y): where eyes, buttons and flowers sit on its surface.
+static func _front(center: Vector3, r: float, x: float, y: float) -> Vector3:
+	var d2 := r * r - (x - center.x) * (x - center.x) - (y - center.y) * (y - center.y)
+	return Vector3(x, y, center.z + sqrt(maxf(d2, 0.0)))
+
+
 const C_WOOD := Color("B07A44")
 const C_WOOD_D := Color("7A5230")
 const C_WOOD_L := Color("D2A468")
@@ -227,7 +281,52 @@ static func build(id: String, phase: int = 0) -> Node3D:
 			_bench(root)
 		"fence":
 			_fence(root)
+		"snowman":
+			_snowman(root)
+		"xmas_tree":
+			_xmas_tree(root)
+		"tree":
+			_tree(root, Color("356B2B"), Color("5E9B45"))
+		"maple":
+			_tree(root, Color("B5381C"), Color("E8782A"))
+		"bush":
+			_bush(root)
+		"lantern":
+			_lantern(root)
+		"campfire":
+			_campfire(root)
+		"string_lights":
+			_string_lights(root)
+		"fountain":
+			_fountain(root)
+		"pond":
+			_pond(root)
+		"stones":
+			_stones(root)
 	return root
+
+
+## Bulbs of a lit piece: [[position, colour], ...]. The model and the 2D twinkle overlay both read this list.
+static func bulbs(id: String) -> Array:
+	var out: Array = []
+	var cols := [Color("E5483B"), Color("FFD35A"), Color("56B4E9"), Color("7BD88F"), Color("F4A6B7")]
+	if id == "xmas_tree":
+		var counts := [6, 5, 4, 3]
+		for i in XMAS_TIERS.size():
+			var tr: Array = XMAS_TIERS[i]
+			var rr: float = float(tr[0]) * (1.0 - 0.55) + 0.02
+			for k in int(counts[i]):
+				var a := TAU * (float(k) + 0.5 * float(i % 2)) / float(counts[i]) + float(i) * 0.7
+				out.append([Vector3(sin(a) * rr, float(tr[2]) + 0.55 * float(tr[1]), cos(a) * rr), cols[(i + k) % 4]])
+	elif id == "string_lights":
+		for i in range(1, 8):
+			var x := -0.72 + 0.18 * float(i)
+			out.append([Vector3(x, _string_h(x) - 0.06, 0.0), cols[i % 5]])
+	return out
+
+
+static func _string_h(x: float) -> float:
+	return 0.68 - 0.24 * (1.0 - pow(x / 0.72, 2.0))
 
 
 static func _mailbox(r: Node3D) -> void:
@@ -296,3 +395,199 @@ static func _fence(r: Node3D) -> void:
 		_cyl(r, 0.0, 0.1, 0.16, Vector3(x, 0.7, 0), C_WOOD_L, 4, Vector3(0, 45, 0))
 	for y in [0.2, 0.46]:
 		_box(r, Vector3(1.42, 0.09, 0.05), Vector3(0, y, 0.06), C_WOOD_L)
+
+
+# --- seasonal / garden pieces ------------------------------------------------------------------------------------------
+static func _gift(r: Node3D, size: Vector3, pos: Vector3, c: Color, rib: Color, yaw: float) -> void:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation_degrees.y = yaw
+	r.add_child(g)
+	_box(g, size, Vector3(0, size.y * 0.5, 0), c)
+	_box(g, Vector3(size.x + 0.012, size.y + 0.012, 0.035), Vector3(0, size.y * 0.5, 0), rib)
+	_box(g, Vector3(0.035, size.y + 0.012, size.z + 0.012), Vector3(0, size.y * 0.5, 0), rib)
+	_ball(g, 0.035, Vector3(0, size.y + 0.02, 0), rib, Vector3(1.3, 0.8, 1.0))
+
+
+static func _snowman(r: Node3D) -> void:
+	var snow := Color("F6FAFF")
+	var red := Color("C93A2B")
+	var dark := Color("2B2B2B")
+	var low := Vector3(0, 0.30, 0)
+	var mid := Vector3(0, 0.84, 0)
+	var head := Vector3(0, 1.25, 0)
+	_ball(r, 0.32, low, snow)
+	_ball(r, 0.24, mid, snow)
+	_ball(r, 0.19, head, snow)
+	_ring(r, 0.19, 0.055, Vector3(0, 1.045, 0), red)                                       # scarf
+	_box(r, Vector3(0.095, 0.28, 0.035), Vector3(0.11, 0.91, 0.21), red, Vector3(0, 0, 7))   # scarf tail
+	_box(r, Vector3(0.095, 0.03, 0.04), Vector3(0.115, 0.775, 0.215), Color("E5584A"), Vector3(0, 0, 7))
+	for by in [0.95, 0.82, 0.69]:                                                          # coal buttons
+		_ball(r, 0.025, _front(mid, 0.24, 0.0, by) + Vector3(0, 0, 0.004), dark)
+	for ex in [-0.07, 0.07]:                                                               # eyes and cheeks
+		_ball(r, 0.024, _front(head, 0.19, ex, 1.31) + Vector3(0, 0, 0.004), dark)
+		_ball(r, 0.032, _front(head, 0.19, ex * 1.5, 1.2), Color("F7A6B2"), Vector3(1.0, 0.7, 0.5))
+	for k in 5:                                                                            # coal smile
+		var mx := -0.08 + 0.04 * float(k)
+		_ball(r, 0.014, _front(head, 0.19, mx, 1.17 + 0.012 * pow(mx / 0.08, 2.0)), dark)
+	_cyl(r, 0.0, 0.032, 0.22, Vector3(0, 1.235, 0.28), Color("F08A24"), 10, Vector3(90, 0, 0))   # carrot nose
+	_cyl(r, 0.215, 0.215, 0.03, Vector3(0, 1.405, 0), Color("1E1E1E"), 20)                  # hat
+	_cyl(r, 0.125, 0.13, 0.21, Vector3(0, 1.505, 0), dark, 20)
+	_cyl(r, 0.132, 0.132, 0.05, Vector3(0, 1.44, 0), red, 20)
+	for sx in [-1.0, 1.0]:                                                                 # stick arms
+		var base := Vector3(0.22 * sx, 0.9, 0)
+		var dir := Vector3(0.82 * sx, 0.57, 0)
+		_cyl(r, 0.012, 0.016, 0.56, base + dir * 0.28, Color("5A3A1E"), 6, Vector3(0, 0, -55.0 * sx))
+		_cyl(r, 0.008, 0.011, 0.15, base + dir * 0.4 + Vector3(0.02 * sx, 0.06, 0.0), Color("5A3A1E"), 6, Vector3(0, 0, -15.0 * sx))
+
+
+const XMAS_TIERS := [   # surface radius at the foot, height, base height
+	[0.62, 0.72, 0.18], [0.50, 0.62, 0.62], [0.38, 0.56, 1.0], [0.26, 0.5, 1.34],
+]
+
+
+static func _xmas_tree(r: Node3D) -> void:
+	var green := [Color("2F7A3E"), Color("3F9150")]
+	var gold := Color("E6B93A")
+	_cyl(r, 0.07, 0.1, 0.24, Vector3(0, 0.12, 0), Color("6B4423"), 10)
+	var ornaments := [Color("D8352B"), Color("F2C23A"), Color("4FA3E0"), Color("F08AAA")]
+	for i in XMAS_TIERS.size():
+		var tr: Array = XMAS_TIERS[i]
+		var rad: float = tr[0]
+		var h: float = tr[1]
+		var base: float = tr[2]
+		_cyl(r, 0.0, rad, h, Vector3(0, base + h * 0.5, 0), green[i % 2], 24)
+		_ring(r, rad * 0.93, 0.045, Vector3(0, base + 0.03, 0), Color("F4F8FF"))           # snow on the hem
+		var gr: float = rad * (1.0 - 0.36) + 0.012
+		_ring(r, gr, 0.022, Vector3(0, base + 0.36 * h, 0), gold)                           # garland
+		var n := 6 - i
+		for k in n:                                                                       # glossy baubles
+			var a := TAU * (float(k) + 0.25 * float(i)) / float(n) + float(i) * 1.1
+			var rr: float = rad * (1.0 - 0.14) + 0.03
+			_shiny(_ball(r, 0.058, Vector3(sin(a) * rr, base + 0.14 * h, cos(a) * rr), ornaments[(i + k) % 4]), 0.22, 0.75)
+	for b in bulbs("xmas_tree"):                                                          # warm lights
+		_emit(_ball(r, 0.032, b[0], b[1]), 2.0)
+	var top := Vector3(0, 1.94, 0)                                                        # gold star
+	for k in 5:
+		var arm := Node3D.new()
+		arm.position = top
+		arm.rotation_degrees.z = float(k) * 72.0
+		r.add_child(arm)
+		_emit(_box(arm, Vector3(0.07, 0.3, 0.05), Vector3(0, 0.13, 0), Color("FFD35A"), Vector3(0, 0, 0)), 0.9)
+	_emit(_ball(r, 0.07, top, Color("FFE27A")), 1.6)
+	_gift(r, Vector3(0.24, 0.2, 0.24), Vector3(-0.5, 0, 0.36), Color("D8352B"), Color("F2C23A"), 20.0)
+	_gift(r, Vector3(0.2, 0.15, 0.2), Vector3(0.5, 0, 0.3), Color("3C78C2"), Color("F4F8FF"), -15.0)
+	_gift(r, Vector3(0.15, 0.14, 0.15), Vector3(0.22, 0, 0.56), Color("3E9D5A"), Color("F2C23A"), 35.0)
+
+
+static func _tree(r: Node3D, dark: Color, light: Color) -> void:
+	var bark := Color("7A5230")
+	_cyl(r, 0.1, 0.17, 1.2, Vector3(0, 0.6, 0), bark, 12)
+	_cyl(r, 0.17, 0.26, 0.16, Vector3(0, 0.08, 0), Color("6A4526"), 12)                    # root flare
+	_cyl(r, 0.045, 0.06, 0.5, Vector3(-0.2, 1.22, 0.02), bark, 8, Vector3(0, 0, 40))        # branches
+	_cyl(r, 0.045, 0.06, 0.5, Vector3(0.2, 1.24, -0.02), Color("5E4020"), 8, Vector3(0, 0, -40))
+	var lumps := [   # x, y, z, radius, light mix
+		Vector4(-0.48, 1.36, 0.05, 0.46), Vector4(0.48, 1.38, -0.1, 0.44), Vector4(0.0, 1.28, 0.12, 0.54),
+		Vector4(-0.26, 1.78, -0.08, 0.48), Vector4(0.28, 1.74, 0.15, 0.46), Vector4(0.0, 2.06, 0.0, 0.4),
+		Vector4(0.12, 1.5, -0.42, 0.4), Vector4(-0.12, 1.62, 0.4, 0.38),
+	]
+	var mixes := [0.35, 0.6, 0.5, 0.8, 0.45, 0.95, 0.3, 0.7]
+	for i in lumps.size():
+		var l: Vector4 = lumps[i]
+		_ball(r, l.w, Vector3(l.x, l.y, l.z), dark.lerp(light, float(mixes[i])), Vector3(1.0, 0.9, 1.0))
+
+
+static func _bush(r: Node3D) -> void:
+	var lumps := [
+		Vector4(-0.32, 0.28, 0.0, 0.3), Vector4(0.32, 0.28, 0.02, 0.3), Vector4(0.0, 0.44, -0.05, 0.36),
+		Vector4(-0.12, 0.22, 0.18, 0.3), Vector4(0.14, 0.2, 0.2, 0.28), Vector4(0.0, 0.3, -0.2, 0.3),
+	]
+	for i in lumps.size():
+		var l: Vector4 = lumps[i]
+		_ball(r, l.w, Vector3(l.x, l.y, l.z), Color("356B2B").lerp(Color("6FAE4C"), 0.3 + 0.12 * float(i)), Vector3(1.0, 0.88, 1.0))
+	var blooms := [[2, 0.2, 0.9], [1, 1.0, 0.7], [0, -0.9, 0.5], [3, 0.4, 0.8], [4, -0.3, 0.6], [2, -1.6, 0.5], [5, 2.6, 0.6]]
+	for b in blooms:   # blossoms stuck on the surface of the lumps
+		var l: Vector4 = lumps[int(b[0])]
+		var az: float = b[1]
+		var el: float = b[2]
+		var c := Vector3(l.x, l.y, l.z) + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * (l.w * 0.97)
+		_ball(r, 0.04, c, Color("F7B6C6"))
+		_ball(r, 0.018, c + Vector3(sin(az), 0.0, cos(az)) * 0.03, Color("FFE28A"))
+
+
+static func _lantern(r: Node3D) -> void:
+	var iron := Color("3A2A1A")
+	_cyl(r, 0.1, 0.15, 0.1, Vector3(0, 0.05, 0), iron, 12)
+	_cyl(r, 0.035, 0.045, 0.7, Vector3(0, 0.45, 0), Color("4A3524"), 10)
+	_box(r, Vector3(0.32, 0.04, 0.32), Vector3(0, 0.72, 0), iron)
+	_emit(_box(r, Vector3(0.24, 0.34, 0.24), Vector3(0, 0.9, 0), Color("FFD76A")), 1.5)    # lit pane
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_box(r, Vector3(0.035, 0.38, 0.035), Vector3(0.125 * sx, 0.9, 0.125 * sz), iron)
+	_box(r, Vector3(0.32, 0.04, 0.32), Vector3(0, 1.09, 0), iron)
+	_cyl(r, 0.0, 0.25, 0.17, Vector3(0, 1.2, 0), iron, 4, Vector3(0, 45, 0))
+	_ball(r, 0.035, Vector3(0, 1.3, 0), iron)
+	_cyl(r, 0.01, 0.01, 0.3, Vector3(0.17, 0.95, 0), iron, 6, Vector3(0, 0, 90))            # side hook, so a turn shows
+
+
+static func _campfire(r: Node3D) -> void:   # flames are drawn live over it (YardArt._campfire_flames)
+	for k in 10:
+		var a := TAU * float(k) / 10.0
+		_ball(r, 0.1, Vector3(cos(a) * 0.4, 0.06, sin(a) * 0.4), Color("B9B2A4").lerp(Color("7C7466"), float(k % 3) * 0.3), Vector3(1.0, 0.7, 0.85))
+	_cyl(r, 0.055, 0.055, 0.72, Vector3(0, 0.16, 0), Color("7A5230"), 10, Vector3(0, 25, 72))
+	_cyl(r, 0.055, 0.055, 0.72, Vector3(0, 0.2, 0), Color("8A6038"), 10, Vector3(0, -50, 72))
+	_cyl(r, 0.05, 0.05, 0.6, Vector3(0, 0.12, 0), Color("5A3A1E"), 10, Vector3(75, 0, 0))
+	_emit(_ball(r, 0.22, Vector3(0, 0.1, 0), Color("C8431F"), Vector3(1.0, 0.3, 1.0)), 1.2)   # embers
+
+
+static func _string_lights(r: Node3D) -> void:
+	for sx in [-0.72, 0.72]:
+		_cyl(r, 0.03, 0.04, 0.72, Vector3(sx, 0.36, 0), Color("5A3A1E"), 8)
+		_ball(r, 0.045, Vector3(sx, 0.73, 0), Color("3A2A1A"))
+	var prev := Vector3(-0.72, _string_h(-0.72), 0.0)
+	for i in range(1, 17):
+		var x := -0.72 + 0.09 * float(i)
+		var cur := Vector3(x, _string_h(x), 0.0)
+		var mid := (prev + cur) * 0.5
+		var seg := cur - prev
+		_cyl(r, 0.008, 0.008, seg.length(), mid, Color("3A2A1A"), 5, Vector3(0, 0, rad_to_deg(atan2(seg.y, seg.x)) - 90.0))
+		prev = cur
+	for b in bulbs("string_lights"):
+		var p: Vector3 = b[0]
+		_cyl(r, 0.014, 0.014, 0.05, p + Vector3(0, 0.05, 0), Color("3A2A1A"), 5)
+		_emit(_ball(r, 0.05, p, b[1]), 1.8)
+
+
+static func _fountain(r: Node3D) -> void:   # spray and ripples are drawn live over it (YardArt._overlay)
+	var stone := Color("B9B2A4")
+	var dark := Color("7C7466")
+	_cyl(r, 0.88, 0.9, 0.12, Vector3(0, 0.06, 0), dark, 28)
+	_cyl(r, 0.84, 0.86, 0.2, Vector3(0, 0.2, 0), stone, 28)
+	_shiny(_cyl(r, 0.74, 0.74, 0.02, Vector3(0, 0.3, 0), Color("6FB6DC"), 28), 0.12, 0.2)
+	_cyl(r, 0.1, 0.14, 0.6, Vector3(0, 0.6, 0), stone, 14)
+	_cyl(r, 0.42, 0.3, 0.12, Vector3(0, 0.92, 0), dark, 24)
+	_cyl(r, 0.4, 0.28, 0.1, Vector3(0, 0.95, 0), stone, 24)
+	_shiny(_cyl(r, 0.34, 0.34, 0.02, Vector3(0, 1.0, 0), Color("6FB6DC"), 24), 0.12, 0.2)
+	_cyl(r, 0.045, 0.06, 0.26, Vector3(0, 1.13, 0), stone, 10)
+	_ball(r, 0.07, Vector3(0, 1.28, 0), dark)
+
+
+static func _pond(r: Node3D) -> void:
+	for k in 16:
+		var a := TAU * float(k) / 16.0
+		_ball(r, 0.14, Vector3(cos(a) * 0.94, 0.07, sin(a) * 0.94), Color("B9B2A4").lerp(Color("8C8474"), float((k * 7) % 5) * 0.15), Vector3(1.0, 0.62, 0.85))
+	_shiny(_cyl(r, 0.88, 0.88, 0.08, Vector3(0, 0.05, 0), Color("4E9CC8"), 32), 0.15, 0.1)
+	_shiny(_cyl(r, 0.76, 0.76, 0.02, Vector3(0, 0.1, 0), Color("86CBEB"), 32), 0.08, 0.2)
+	_cyl(r, 0.13, 0.13, 0.012, Vector3(0.42, 0.112, 0.16), Color("5E9B45"), 14)             # lily pad
+	_ball(r, 0.036, Vector3(0.44, 0.128, 0.16), Color("F7B6C6"), Vector3(1.0, 0.7, 1.0))
+	for i in 3:                                                                           # reeds
+		_cyl(r, 0.008, 0.016, 0.55 + 0.06 * float(i), Vector3(-0.78 - 0.05 * float(i), 0.28, 0.04 + 0.08 * float(i)), Color("356B2B"), 6, Vector3(0, 0, -6.0 + 5.0 * float(i)))
+	_cyl(r, 0.03, 0.03, 0.14, Vector3(-0.82, 0.62, 0.06), Color("6A4526"), 8)
+
+
+static func _stones(r: Node3D) -> void:
+	for p in [Vector4(-0.27, 0.07, 0.04, 0.2), Vector4(0.03, 0.09, -0.04, 0.25), Vector4(0.32, 0.06, 0.06, 0.17)]:
+		_ball(r, p.w, Vector3(p.x, p.y, p.z), Color("B9B2A4").lerp(Color("8C8474"), fmod(p.x * 7.0, 1.0) * 0.3), Vector3(1.0, 0.5, 0.88))
+		_ball(r, p.w * 0.55, Vector3(p.x + p.w * 0.35, p.y + p.w * 0.3, p.z + p.w * 0.1), Color("5E9B45"), Vector3(1.0, 0.3, 0.8))   # moss
+	for gx in [-0.42, -0.1, 0.18, 0.44]:
+		_cyl(r, 0.0, 0.02, 0.13, Vector3(gx, 0.065, 0.14), Color("5E9B45"), 5, Vector3(0, 0, 8.0 * sign(gx)))

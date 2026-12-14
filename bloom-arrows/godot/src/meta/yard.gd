@@ -4,7 +4,7 @@ extends RefCounted
 ## shop (Cosmetics.BG, bought only there); every background keeps its own layout, keyed by its cosmetic id. Items are bought
 ## with coins, then placed freely. Coziness (sum of item scores) pays a daily visitor gift and one-time milestones.
 ## All prices, scores and rewards are [추정]; to add content append one row to ITEMS.
-## State: {items: [bought ids], layouts: {bg_id: [{id, x, y, rot?, turn?}]}, day, claimed: [milestone ids]}
+## State: {items: [bought ids], layouts: {bg_id: [{id, x, y, rot?}]}, day, claimed: [milestone ids]}
 
 const MAX_PLACED := 40
 const FLOWER_MAX := 3          # copies of each reached flower level
@@ -12,12 +12,8 @@ const FLOWER_PREFIX := "flower_"
 const GIFT_PER_COZY := 2
 const GIFT_CAP := 200
 const GIFT_SEED_AT := 30
-## Every piece can be tilted on screen (z axis). Pieces lying on the ground turn all the way round; standing pieces and
-## flowers are drawn from the side, so they stop at +-STAND_MAX to avoid a fallen-over look. Every piece except flowers can
-## also be turned around its vertical axis (shown as a narrower body).
-const GROUND := ["fence", "stones", "pond", "bench"]
-## Pieces with a front: turning them on the ground (any angle, wraps) shows another side, they never tilt like a picture.
-const YAW := ["fence", "bench", "mailbox", "scarecrow", "windmill"]
+## Every decoration is a real 3D piece (see Yard3D): turning it shows another side, it never tilts like a picture. Only the
+## flowers are flat drawings; they lean up to +-STAND_MAX degrees on screen.
 const ROT_STEP := 15
 const STAND_MAX := 45
 ## Depth: a piece near the top of the yard is far away (small), near the bottom it is close (large). Nothing stands in the
@@ -25,10 +21,6 @@ const STAND_MAX := 45
 const Y_MIN := 0.18
 const FAR_SCALE := 0.62
 const NEAR_SCALE := 1.12
-## Pieces lying on the ground are foreshortened by this factor once turned, so a rotated pond or fence lies on the ground.
-const GROUND_FLAT := {"stones": 0.45, "pond": 0.45}
-## Body turn steps: front, three-quarter, side, then the mirrored side views back to a mirrored front.
-const TURN_SCALES := [1.0, 0.72, 0.42, -0.42, -0.72, -1.0]
 
 ## Saves from before the backgrounds were merged used these plot ids; they map onto the cosmetic background ids.
 const LEGACY_PLOTS := {"plot_small": "bg_default", "plot_day": "bg_day", "plot_gold": "bg_gold"}
@@ -54,13 +46,26 @@ const ITEMS := [
 	{"id": "xmas_tree", "name": "크리스마스 트리", "price": 700, "max": 2, "cozy": 8},
 ]
 
-## Sold only while the winter background is equipped (already owned pieces stay usable everywhere).
-const WINTER_ONLY := ["snowman", "xmas_tree"]
+## Seasonal pieces may only be bought and placed on the matching backgrounds (owned ones stay in storage elsewhere).
 const WINTER_BG := "bg_winter"
+const ONLY_ON := {
+	"snowman": ["bg_winter"], "xmas_tree": ["bg_winter"],
+	"maple": ["bg_autumn", "bg_gold"],
+}
+const ONLY_ON_SHORT := {"snowman": "겨울 전용", "xmas_tree": "겨울 전용", "maple": "가을 전용"}
+const ONLY_ON_HINT := {
+	"snowman": "겨울 정원에서만 놓을 수 있어요", "xmas_tree": "겨울 정원에서만 놓을 수 있어요",
+	"maple": "가을 정원에서만 놓을 수 있어요",
+}
+
+
+## False for a seasonal piece on a background of another season.
+static func allowed_on(id: String, bg_id: String) -> bool:
+	return not ONLY_ON.has(id) or (ONLY_ON[id] as Array).has(bg_id)
 
 
 static func sellable(id: String, bg_id: String) -> bool:
-	return not WINTER_ONLY.has(id) or bg_id == WINTER_BG
+	return allowed_on(id, bg_id)
 
 
 ## Pieces that give off light at night (full view): id -> height of the glow above the base, in picture pixels.
@@ -121,21 +126,14 @@ static func is_rotatable(id: String) -> bool:
 	return is_flower(id) or not item(id).is_empty()
 
 
-static func is_ground(id: String) -> bool:
-	return GROUND.has(id)
-
-
+## Every bought piece is a 3D model turned about its vertical axis; only flowers are flat pictures.
 static func is_yaw(id: String) -> bool:
-	return YAW.has(id)
+	return not item(id).is_empty()
 
 
 ## Largest tilt in degrees for a piece (180 = free turning).
 static func max_rot(id: String) -> int:
 	return 180 if is_yaw(id) else STAND_MAX
-
-
-static func is_turnable(id: String) -> bool:
-	return not item(id).is_empty() and not is_yaw(id)
 
 
 ## Snaps any angle to a multiple of ROT_STEP inside -179..180.
@@ -148,7 +146,7 @@ static func norm_rot(deg: int) -> int:
 static func clamp_rot(id: String, deg: float) -> int:
 	if not is_rotatable(id):
 		return 0
-	if is_yaw(id) or is_ground(id):
+	if is_yaw(id):
 		return norm_rot(int(round(deg)))
 	var m := max_rot(id)
 	return clampi(int(round(deg / float(ROT_STEP))) * ROT_STEP, -m, m)
@@ -157,18 +155,6 @@ static func clamp_rot(id: String, deg: float) -> int:
 static func rot_of(e: Dictionary) -> int:
 	var id := str(e.get("id", ""))
 	return clamp_rot(id, float(int(e.get("rot", 0)))) if is_rotatable(id) else 0
-
-
-## Turn step 0-5 (legacy saves stored a bool `flip`, which was the mirrored front).
-static func turn_of(e: Dictionary) -> int:
-	if not is_turnable(str(e.get("id", ""))):
-		return 0
-	var t := clampi(int(e.get("turn", 5 if bool(e.get("flip", false)) else 0)), 0, TURN_SCALES.size() - 1)
-	return t
-
-
-static func turn_scale(e: Dictionary) -> float:
-	return float(TURN_SCALES[turn_of(e)])
 
 
 ## Tilts a rotatable piece by `dir` steps (+1 / -1). False for pieces that cannot tilt.
@@ -187,15 +173,6 @@ static func set_rot(st: Dictionary, plot_id: String, index: int, deg: float) -> 
 	if index < 0 or index >= l.size() or not is_rotatable(str(l[index]["id"])):
 		return false
 	l[index]["rot"] = clamp_rot(str(l[index]["id"]), deg)
-	return true
-
-
-## Next body turn step (wraps). False for flowers.
-static func turn(st: Dictionary, plot_id: String, index: int) -> bool:
-	var l := layout(st, plot_id)
-	if index < 0 or index >= l.size() or not is_turnable(str(l[index]["id"])):
-		return false
-	l[index]["turn"] = (turn_of(l[index]) + 1) % TURN_SCALES.size()
 	return true
 
 
@@ -228,7 +205,7 @@ static func count_placed(st: Dictionary, plot_id: String, id: String) -> int:
 
 
 static func can_place(st: Dictionary, plot_id: String, id: String, best_level: int) -> bool:
-	return owns_item(st, id, best_level) and layout(st, plot_id).size() < MAX_PLACED \
+	return owns_item(st, id, best_level) and allowed_on(id, plot_id) and layout(st, plot_id).size() < MAX_PLACED \
 		and count_placed(st, plot_id, id) < max_copies(id)
 
 
@@ -241,22 +218,13 @@ static func clamp_y(y: float) -> float:
 	return clampf(y, Y_MIN, 1.0)
 
 
-## How much a ground piece is squashed vertically at tilt `rot_deg` (1.0 = not at all). Eases in so an unturned piece
-## keeps its picture.
-static func ground_flat(id: String, rot_deg: float) -> float:
-	# the fence is not squashed: it is built post by post along the turned line (see YardArt.fence_posts)
-	if not GROUND.has(id) or not GROUND_FLAT.has(id):
-		return 1.0
-	return lerpf(1.0, float(GROUND_FLAT.get(id, 1.0)), clampf(absf(rot_deg) / 30.0, 0.0, 1.0))
-
-
 ## Adds one copy near the middle (slightly offset per copy so they do not stack). Returns the new index or -1.
 static func place(st: Dictionary, plot_id: String, id: String, best_level: int) -> int:
 	if not can_place(st, plot_id, id, best_level):
 		return -1
 	var l := layout(st, plot_id)
 	var k := l.size()
-	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.55 + 0.05 * float(k % 4), 0.3, 0.95), "rot": 0, "turn": 0})
+	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.55 + 0.05 * float(k % 4), 0.3, 0.95), "rot": 0})
 	return l.size() - 1
 
 
@@ -363,11 +331,11 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 				if typeof(e) != TYPE_DICTIONARY or out.size() >= MAX_PLACED:
 					continue
 				var id := str(e.get("id", ""))
-				if not known(id) or not owns_item(st, id, best_level) or int(counts.get(id, 0)) >= max_copies(id):
+				if not known(id) or not owns_item(st, id, best_level) or int(counts.get(id, 0)) >= max_copies(id) or not allowed_on(id, pid):
 					continue
 				counts[id] = int(counts.get(id, 0)) + 1
 				out.append({"id": id, "x": clampf(float(e.get("x", 0.5)), 0.0, 1.0), "y": clamp_y(float(e.get("y", 0.5))),
-					"rot": rot_of(e), "turn": turn_of(e)})
+					"rot": rot_of(e)})
 			st["layouts"][pid] = out
 	st["day"] = str(raw.get("day", ""))
 	var cl: Variant = raw.get("claimed")

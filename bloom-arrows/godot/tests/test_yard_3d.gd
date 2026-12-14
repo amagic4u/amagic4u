@@ -8,7 +8,11 @@ func test_snap_and_framing() -> void:
 		check(Yard3D.has_model(id) and Yard.is_yaw(id), "%s is a facing piece with a 3D model" % id)
 		check(Yard3D.side_px(id) > 100.0, "%s sprite has a size" % id)
 		check(Yard3D.center_px(id).y < 0.0, "%s sprite centre sits above the base" % id)
-	check(not Yard3D.has_model("tree"), "non-facing pieces stay 2D")
+	check(not Yard3D.has_model("flower_3"), "flowers stay 2D")
+	for it in Yard.ITEMS:
+		check(Yard3D.DIMS.has(str(it["id"])) and YardArt.SIZES.has(str(it["id"])), "%s has a 3D model and a hit box" % it["id"])
+		check(absf(Yard3D.DIMS[str(it["id"])].x * 100.0 - YardArt.SIZES[str(it["id"])].x) < 30.0, "%s model width matches its hit box" % it["id"])
+	check(Yard3D.bake_px("tree") > Yard3D.bake_px("stones") and Yard3D.bake_px("stones") >= 192, "bigger pieces bake bigger")
 
 
 func test_headless_falls_back_to_2d() -> void:
@@ -17,3 +21,23 @@ func test_headless_falls_back_to_2d() -> void:
 		check(Yard3D.texture("mailbox", 0.0) == null, "no sprite without a renderer")
 	check(Yard3D.build("windmill", 3).get_child_count() > 5, "the model builds from primitives")
 	check(Yard3D.build("bench").get_child_count() > 4, "bench builds")
+
+
+func test_every_model_builds() -> void:
+	for id in Yard3D.DIMS:
+		var n := Yard3D.build(id, 0)
+		check(n.get_child_count() >= 3, "%s builds from primitives" % id)
+		n.free()
+
+
+func test_overlay_points_follow_the_turn() -> void:
+	var p := Vector3(0.5, 1.0, 0.0)
+	var a := Yard3D.local_point(0.0, p)
+	var b := Yard3D.local_point(90.0, p)
+	var c := Yard3D.local_point(180.0, p)
+	check(absf(a.x - 50.0) < 0.01 and absf(c.x + 50.0) < 0.01, "a point on the right side goes to the left after a half turn")
+	check(absf(b.x) < 0.01 and b.y != a.y, "a quarter turn brings it in front of / behind the piece")
+	check(absf(Yard3D.local_point(0.0, Vector3(0, 1.0, 0)).y + 100.0 * cos(deg_to_rad(Yard3D.PITCH))) < 0.01, "height maps through the camera pitch")
+	check(Yard3D.bulbs("xmas_tree").size() == 18 and Yard3D.bulbs("string_lights").size() == 7 and Yard3D.bulbs("tree").is_empty(), "bulbs of the lit pieces")
+	for bl in Yard3D.bulbs("xmas_tree"):
+		check((bl[0] as Vector3).y > 0.2 and (bl[0] as Vector3).y < 2.0, "tree bulbs hang on the branches")

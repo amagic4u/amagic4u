@@ -60,7 +60,7 @@ func test_total_cap_and_per_plot_layouts() -> void:
 	var st: Dictionary = m.yard()
 	var lay: Array = Yard.layout(st, m.yard_plot())
 	while lay.size() < Yard.MAX_PLACED:
-		lay.append({"id": "flower_1", "x": 0.5, "y": 0.5, "rot": 0, "turn": 0})
+		lay.append({"id": "flower_1", "x": 0.5, "y": 0.5, "rot": 0})
 	check(not Yard.can_place(st, m.yard_plot(), "flower_1", 10), "full yard refuses another piece")
 	check(not m.yard_set_plot("bg_day"), "an unbought background cannot be chosen")
 	check(m.buy_cosmetic("bg_day") and m.yard_set_plot("bg_day") and m.yard_plot() == "bg_day", "buy in the style shop and switch")
@@ -117,38 +117,42 @@ func test_milestones_once_and_follow_best_plot() -> void:
 	check(Yard.best_cozy(m.profile.yard) == 30, "empty plot does not lower progress")
 
 
-func test_rotate_and_turn_rules() -> void:
+func test_rotate_rules() -> void:
 	var m := _meta()
+	m.profile.garden.best_level = 3
 	for id in ["bench", "tree"]:
 		m.yard_buy_item(id)
 	var b := m.yard_place("bench")
 	var t := m.yard_place("tree")
-	check(m.yard_rotate(b, 1) and Yard.rot_of(Yard.layout(m.yard(), "bg_default")[b]) == 15, "bench tilts by 15 degrees")
-	check(m.yard_rotate(t, 1) and Yard.rot_of(Yard.layout(m.yard(), "bg_default")[t]) == 15, "a tree tilts too")
-	for i in 5:
+	var f := m.yard_place("flower_2")
+	var lay: Array = Yard.layout(m.yard(), "bg_default")
+	check(m.yard_rotate(b, 1) and Yard.rot_of(lay[b]) == 15, "bench turns by 15 degrees")
+	check(m.yard_rotate(t, 1) and Yard.rot_of(lay[t]) == 15, "a tree is a 3D piece and turns too")
+	for i in 11:
 		m.yard_rotate(t, 1)
-	check(Yard.rot_of(Yard.layout(m.yard(), "bg_default")[t]) == 45, "standing pieces stop at 45 degrees instead of wrapping")
+	check(Yard.rot_of(lay[t]) == 180, "3D pieces reach a half turn (180)")
+	m.yard_rotate(t, 1)
+	check(Yard.rot_of(lay[t]) == -165, "and keep wrapping instead of stopping")
+	for i in 5:
+		m.yard_rotate(f, 1)
+	check(Yard.rot_of(lay[f]) == 45, "flowers are flat pictures: they stop at 45 degrees")
 	for i in 8:
-		m.yard_rotate(t, -1)
-	check(Yard.rot_of(Yard.layout(m.yard(), "bg_default")[t]) == -45, "and at -45 on the other side")
-	check(Yard.clamp_rot("tree", 400.0) == 45 and Yard.clamp_rot("bench", 195.0) == -165 and Yard.clamp_rot("nope", 30.0) == 0, "limits: standing clamp, ground wraps, unknown 0")
-	check(Yard.max_rot("fence") == 180 and Yard.max_rot("tree") == Yard.STAND_MAX and Yard.max_rot("flower_2") == Yard.STAND_MAX, "limit per kind")
+		m.yard_rotate(f, -1)
+	check(Yard.rot_of(lay[f]) == -45, "and at -45 on the other side")
+	check(Yard.clamp_rot("flower_2", 400.0) == 45 and Yard.clamp_rot("bench", 195.0) == -165 and Yard.clamp_rot("tree", 195.0) == -165 and Yard.clamp_rot("nope", 30.0) == 0, "limits: flowers clamp, 3D pieces wrap, unknown 0")
+	check(Yard.max_rot("fence") == 180 and Yard.max_rot("tree") == 180 and Yard.max_rot("flower_2") == Yard.STAND_MAX, "limit per kind")
+	for id in Yard.ITEMS:
+		check(Yard.is_yaw(str(id["id"])) and Yard3D.has_model(str(id["id"])), "%s is a 3D piece" % id["id"])
+	check(not Yard.is_yaw("flower_1") and not Yard3D.has_model("flower_1"), "flowers stay flat drawings")
 	for i in 23:
 		m.yard_rotate(b, 1)
-	check(int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == 0, "24 steps wrap back to 0")
+	check(int(lay[b]["rot"]) == 0 and int(lay[b]["rot"]) == Yard.rot_of(lay[b]), "24 steps wrap back to 0")
 	m.yard_rotate(b, -1)
-	check(int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == -15, "negative step")
-	check(m.yard_turn(t) and Yard.turn_of(Yard.layout(m.yard(), "bg_default")[t]) == 1, "tree turns to three-quarter")
-	for i in 5:
-		m.yard_turn(t)
-	check(Yard.turn_of(Yard.layout(m.yard(), "bg_default")[t]) == 0, "six turn steps wrap to the front")
-	check(Yard.turn_scale({"id": "tree", "turn": 2}) == 0.42 and Yard.turn_scale({"id": "tree", "turn": 3}) == -0.42, "side views are narrow and mirrored")
-	check(not m.yard_rotate(9, 1) and not m.yard_turn(9), "bad index ignored")
-	m.profile.garden.best_level = 3
-	var fi := m.yard_place("flower_2")
-	check(m.yard_rotate(fi, 1) and Yard.rot_of(Yard.layout(m.yard(), "bg_default")[fi]) == 15 and not m.yard_turn(fi), "flowers tilt but do not turn")
-	check(m.yard_set_rot(b, 47) and int(Yard.layout(m.yard(), "bg_default")[b]["rot"]) == 45 and m.yard_set_rot(t, 30) and m.yard_set_rot(t, 170) and int(Yard.layout(m.yard(), "bg_default")[t]["rot"]) == 45, "set_rot snaps, standing pieces clamp")
-	check(not m.yard_set_rot(9, 10), "set_rot ignores a bad index")
+	check(int(lay[b]["rot"]) == -15, "negative step")
+	check(not m.yard_rotate(19, 1), "bad index ignored")
+	check(m.yard_set_rot(b, 47) and int(lay[b]["rot"]) == 45 and m.yard_set_rot(f, 30) and m.yard_set_rot(f, 170) and int(lay[f]["rot"]) == 45, "set_rot snaps; flowers clamp")
+	check(m.yard_set_rot(t, 170) and int(lay[t]["rot"]) == 165, "set_rot lets a 3D piece turn all the way")
+	check(not m.yard_set_rot(19, 10), "set_rot ignores a bad index")
 	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(10, 0), Vector2(0, 0), Vector2(0, 10)) - 90.0) < 0.01, "quarter twist = 90 degrees")
 	check(absf(Yard.twist_delta(Vector2(0, 0), Vector2(-10, 1), Vector2(0, 0), Vector2(-10, -1)) - 11.42) < 0.1, "twist wraps across 180")
 	var corners := YardArt.box_corners("fence", Vector2(100, 100), 0.0)
@@ -162,13 +166,13 @@ func test_rotate_and_turn_rules() -> void:
 		{"id": "tree", "x": 0.5, "y": 0.5, "rot": 90, "flip": true}, {"id": "tree", "x": 0.4, "y": 0.4, "turn": 9}, {"id": "fence", "x": 0.5, "y": 0.5, "rot": 47, "flip": 1},
 		{"id": "fence", "x": 0.2, "y": 0.2, "rot": "zz"}]}})
 	var l: Array = fl["layouts"]["bg_default"]
-	check(l[0]["rot"] == 45 and l[0]["turn"] == 5, "a saved 90 degree tree is clamped to 45, old mirror flag becomes turn 5")
+	check(l[0]["rot"] == 90 and not l[0].has("turn") and not l[1].has("turn"), "a saved 90 degree tree keeps its turn; the old body turn is dropped")
 	check(l[2]["rot"] == 45 and l[3]["rot"] == 0, "angle snaps to 15 degree steps, junk becomes 0")
 	check(Yard.norm_rot(180) == 180 and Yard.norm_rot(-180) == 180 and Yard.norm_rot(195) == -165, "angle range")
 	m.save()
 	var m2 := MetaService.new(SAVE, func() -> float: return _now)
 	m2.load_or_new()
-	check(Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[b]) == 45 and Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[t]) == 45, "rotation survives a save")
+	check(Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[b]) == 45 and Yard.rot_of(Yard.layout(m2.yard(), "bg_default")[t]) == 165, "rotation survives a save")
 
 
 func test_depth_and_ground() -> void:
@@ -182,12 +186,6 @@ func test_depth_and_ground() -> void:
 	check(Yard.clamp_y(0.0) == Yard.Y_MIN and Yard.clamp_y(2.0) == 1.0, "no standing in the sky")
 	var st := Yard.sanitize({"items": ["tree"], "layouts": {"bg_default": [{"id": "tree", "x": 0.5, "y": 0.02}]}})
 	check(float(st["layouts"]["bg_default"][0]["y"]) == Yard.Y_MIN, "old saves are moved out of the sky")
-	check(Yard.ground_flat("pond", 0.0) == 1.0 and absf(Yard.ground_flat("pond", 90.0) - 0.45) < 0.001 and Yard.ground_flat("tree", 90.0) == 1.0, "only ground pieces lie flat, and only once turned")
-	var up := YardArt.box_corners("pond", Vector2(300, 300), 0.0, 0.0)
-	var turned := YardArt.box_corners("pond", Vector2(300, 300), 90.0, 0.0)
-	var h_up := up[0].distance_to(up[3])
-	var w_turned_h := absf(turned[0].y - turned[2].y)
-	check(w_turned_h < 200.0 * 0.5, "a pond turned 90 degrees is foreshortened (%.0f vs %.0f)" % [w_turned_h, h_up])
 	check(YardArt.box_corners("tree", Vector2(300, 300), 0.0, 0.0, 0.5)[1].x - YardArt.box_corners("tree", Vector2(300, 300), 0.0, 0.0, 0.5)[0].x < 100.0, "frame follows the depth scale")
 
 
@@ -243,7 +241,7 @@ func test_screen_buy_place_drag_remove() -> void:
 	var e2: Dictionary = Yard.layout(m.yard(), "bg_default")[0]
 	check(absf(float(e2["x"]) - 100.0 / 720.0) < 0.001, "drag stored")
 	check(ys._remove_btn.visible, "remove button shows for a selection")
-	check(not ys._turn_btn.visible and ys._rot_btn.visible and ys._rot_back_btn.visible and ys._discard_btn.visible, "fence offers discard and both rotate buttons but no body turn")
+	check(ys._rot_btn.visible and ys._rot_back_btn.visible and ys._discard_btn.visible and ys.find_child("TurnButton", true, false) == null, "fence offers discard and both turn buttons, and there is no body-turn button any more")
 	check(not ys._tool_hint.visible, "the hint line hides while a piece is picked")
 	ys._rot_btn.pressed.emit()
 	check(Yard.rot_of(ys.layout()[0]) == 15, "rotate button tilts")
@@ -266,7 +264,7 @@ func test_screen_buy_place_drag_remove() -> void:
 	ys.drag_to(0, Vector2(300, 300))
 	# a point on the tilted fence's far end (local x 70, mid height) must hit, the untilted spot above its tip must miss
 	var dsc := Yard.depth_scale(300.0 / ys._field_h)
-	var tf := YardArt.xform("fence", Vector2(300, 300), dsc, 0.0, 1.0)
+	var tf := YardArt.xform("fence", Vector2(300, 300), dsc, 0.0)
 	check(ys.pick(tf * Vector2(YardArt.fence_posts(15.0)[3].x, YardArt.fence_posts(15.0)[3].y - 42)) == 0, "far end of the turned fence is pickable")
 	# far pieces are smaller: the same screen offset that grabs a near fence misses a far one
 	ys.drag_to(0, Vector2(300, ys._field_h * 0.2))
@@ -279,17 +277,20 @@ func test_screen_buy_place_drag_remove() -> void:
 	check(m.yard_buy_item("tree"), "buy tree")
 	ys._refresh()
 	ys._place("tree")
-	check(ys._turn_btn.visible and ys._rot_btn.visible, "standing pieces offer turn and tilt")
-	ys._turn_btn.pressed.emit()
-	check(Yard.turn_of(ys.layout()[0]) == 1, "turn button turns")
-	# two fingers on a tree do nothing
+	check(ys._rot_btn.visible and ys._rot_back_btn.visible, "a 3D tree offers both turn buttons")
+	ys._rot_btn.pressed.emit()
+	check(Yard.rot_of(ys.layout()[0]) == 15, "the turn button turns the tree, it does not squash it")
+	# two fingers on a flower tilt it inside the limit
+	ys._remove_btn.pressed.emit()
+	m.profile.garden.best_level = 3
+	ys._place("flower_2")
 	for idx in 2:
 		var tt := InputEventScreenTouch.new()
 		tt.index = idx
 		tt.pressed = true
 		tt.position = Vector2(200 + idx * 100, 600)
 		ys._input(tt)
-	check(ys._twist_active, "a tree can be twisted too")
+	check(ys._twist_active, "a flower can be twisted too")
 	var tdr := InputEventScreenDrag.new()
 	tdr.index = 1
 	tdr.position = Vector2(300, 700)   # about 45 degrees and more clockwise
@@ -299,7 +300,7 @@ func test_screen_buy_place_drag_remove() -> void:
 	tdr2.index = 1
 	tdr2.position = Vector2(100, 700)
 	ys._input(tdr2)
-	check(ys._twist_deg <= 45.0 and ys._twist_deg >= -45.0, "a standing piece stays inside its limit while twisting")
+	check(ys._twist_deg <= 45.0 and ys._twist_deg >= -45.0, "a flower stays inside its limit while twisting")
 	for idx in 2:
 		var tu := InputEventScreenTouch.new()
 		tu.index = idx
@@ -359,18 +360,17 @@ func test_yaw_pieces_and_storage() -> void:
 	var m := _meta()
 	for id in ["mailbox", "windmill", "scarecrow", "tree"]:
 		m.yard_buy_item(id)
-	check(Yard.is_yaw("mailbox") and Yard.is_yaw("windmill") and Yard.is_yaw("scarecrow") and Yard.is_yaw("bench") and not Yard.is_yaw("tree"), "front pieces turn on the ground")
-	check(not Yard.is_turnable("windmill") and Yard.is_turnable("tree"), "front pieces replace the body turn with a ground turn")
+	check(Yard.is_yaw("mailbox") and Yard.is_yaw("windmill") and Yard.is_yaw("scarecrow") and Yard.is_yaw("bench") and Yard.is_yaw("tree") and Yard.is_yaw("pond"), "every bought piece turns in 3D")
 	var w := m.yard_place("windmill")
 	for i in 8:
 		m.yard_rotate(w, 1)
 	check(Yard.rot_of(Yard.layout(m.yard(), "bg_default")[w]) == 120, "a windmill keeps turning past 45 degrees")
-	check(YardArt.frame_rot("windmill", 90.0) == 0.0 and YardArt.frame_rot("tree", 30.0) == 30.0, "front pieces never tilt as a picture")
+	check(YardArt.frame_rot("windmill", 90.0) == 0.0 and YardArt.frame_rot("tree", 30.0) == 0.0 and YardArt.frame_rot("flower_2", 30.0) == 30.0, "3D pieces never tilt as a picture, flowers do")
 	var r0 := YardArt.local_rect("mailbox", 0.0)
 	var r90 := YardArt.local_rect("mailbox", 90.0)
 	check(r0.size.x > 0.0 and r0.size.y > 0.0 and r0.has_point(Vector2(0, -50)) and r90.size.x != r0.size.x, "mailbox box follows its turn")
 	var s := Yard.sanitize({"items": ["mailbox"], "layouts": {"bg_default": [{"id": "mailbox", "x": 0.5, "y": 0.5, "rot": 75, "turn": 3}]}})
-	check(Yard.layout(s, "bg_default")[0]["rot"] == 75 and Yard.layout(s, "bg_default")[0]["turn"] == 0, "yaw kept, body turn dropped")
+	check(Yard.layout(s, "bg_default")[0]["rot"] == 75 and not Yard.layout(s, "bg_default")[0].has("turn"), "yaw kept, old body turn dropped")
 	# storing keeps the piece owned, discarding does not
 	var mb := m.yard_place("mailbox")
 	check(m.yard_remove(mb) and Yard.owns_item(m.yard(), "mailbox", 0) and Yard.count_placed(m.yard(), "bg_default", "mailbox") == 0, "stored piece stays owned")
@@ -434,7 +434,7 @@ func test_buying_in_a_full_yard_explains_why() -> void:
 	var ys := _screen(m)
 	var lay: Array = Yard.layout(m.yard(), m.yard_plot())
 	while lay.size() < Yard.MAX_PLACED:
-		lay.append({"id": "flower_1", "x": 0.5, "y": 0.5, "rot": 0, "turn": 0})
+		lay.append({"id": "flower_1", "x": 0.5, "y": 0.5, "rot": 0})
 	ys._buy("windmill")
 	check(Yard.owns_item(m.yard(), "windmill", m.profile.garden.best_level), "bought even though the yard is full")
 	check(Yard.count_placed(m.yard(), m.yard_plot(), "windmill") == 0, "not placed while full")

@@ -31,6 +31,17 @@ func test_hud_text_rows_do_not_overlap() -> void:
 			check(not a.intersects(b), "%s and %s do not overlap" % [keys[i], keys[j]])
 
 
+func test_moves_plate_holds_title_and_number_apart() -> void:
+	for top in [0.0, 59.0]:
+		var r := HudLayout.rects(top)
+		var plate: Rect2 = r["moves_plate"]
+		check(plate.encloses(r["moves_title"].intersection(plate)) and plate.position.y <= r["moves_title"].position.y, "title starts inside the plate (top %d)" % top)
+		check(r["moves"].end.y <= plate.end.y, "number box ends inside the plate (top %d)" % top)
+		check(r["moves"].position.y - r["moves_title"].end.y >= 2.0, "gap between title and number boxes (top %d)" % top)
+		check(r["vine"].position.y - plate.end.y >= 12.0, "plate clears the vine row by 12px (top %d)" % top)
+		check(plate.end.y <= r["band"].end.y - FrameArt.thickness(), "plate inside the paper (top %d)" % top)
+
+
 func test_left_text_column_clears_portrait_and_moves_block() -> void:
 	var r := HudLayout.rects(0.0)
 	var portrait_right := HudLayout.PORTRAIT_CENTER.x + 60.0

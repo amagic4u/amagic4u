@@ -29,6 +29,7 @@ var _moves_label: Label
 var _stage_label: Label
 var _mplate: Panel
 var _moves_title: Label
+var _mdiv: ColorRect
 var _combo_pill: Panel
 var _edge: UrgencyEdge
 var _urg_tw: Tween
@@ -302,17 +303,23 @@ func _build_ui() -> void:
 	add_child(pause)
 
 	_mplate = Panel.new()   # dark wood plate: the moves number is the most important HUD value
-	_mplate.position = hud["moves_title"].position + Vector2(28, -4)   # 160 wide, centred on the moves text
-	_mplate.size = Vector2(160, 100)
+	_mplate.position = hud["moves_plate"].position
+	_mplate.size = hud["moves_plate"].size
 	_mplate.pivot_offset = _mplate.size * 0.5
 	_mplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_mplate)
 	_style_moves_plate(0)
 	_moves_title = _hud_label(Loc.t("남은 이동"), Metrics.FONT_SMALL, Color("FFE2A0"), hud["moves_title"], HORIZONTAL_ALIGNMENT_CENTER)
-	_moves_label = _hud_label("0", 66, Color("FFF8E6"), hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
+	_mdiv = ColorRect.new()   # thin rule between the caption and the value
+	_mdiv.color = Color("FFE2A0", 0.35)
+	_mdiv.size = Vector2(110, 2)
+	_mdiv.position = Vector2(hud["moves_plate"].position.x + 25.0, hud["moves_title"].end.y + 6.0)
+	_mdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_mdiv)
+	_moves_label = _hud_label("0", 54, Color("FFF8E6"), hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
 	_moves_label.add_theme_color_override("font_outline_color", Color("3A2410"))
 	_moves_label.add_theme_constant_override("outline_size", 8)
-	_moves_label.position.y -= 16.0   # the CJK font sits low in its line box: lift the number into the plate's centre
+	_moves_label.position.y -= 12.0   # the CJK font sits low in its line box: lift the number into the plate's centre
 	_vine = VineBar.new()
 	_vine.position = hud["vine"].position
 	_vine.size = hud["vine"].size
@@ -540,6 +547,7 @@ func _update_urgency() -> void:
 	_moves_label.add_theme_color_override("font_color", [Color("FFF8E6"), Color("FFB380"), Color("FF7A55")][lv])
 	_moves_title.text = Loc.t("마지막 이동!") if session.moves_left == 1 else Loc.t("남은 이동")
 	_moves_title.add_theme_color_override("font_color", Color("FFD0A0") if lv > 0 else Color("FFE2A0"))
+	_mdiv.color = Color("FFD0A0", 0.4) if lv > 0 else Color("FFE2A0", 0.35)
 	UIKit.fit(_moves_title, Metrics.FONT_MIN_FIT)
 	if _urg_tw != null and _urg_tw.is_valid():
 		_urg_tw.kill()

@@ -21,8 +21,9 @@ static func rects(top: float) -> Dictionary:
 		"stage": Rect2(TEXT_X, 30.0 + d, TEXT_W, 40.0),
 		"score": Rect2(TEXT_X, 76.0 + d, 188.0, 34.0),
 		"combo": Rect2(332.0, 74.0 + d, 116.0, 38.0),
-		"moves_title": Rect2(MOVES_X, 28.0 + d, 216.0, 24.0),
-		"moves": Rect2(MOVES_X, 52.0 + d, 216.0, 72.0),
+		"moves_plate": Rect2(MOVES_X + 28.0, 22.0 + d, 160.0, 92.0),   # dark wood plate; title, divider and number all sit inside it
+		"moves_title": Rect2(MOVES_X, 23.0 + d, 216.0, 22.0),
+		"moves": Rect2(MOVES_X, 50.0 + d, 216.0, 62.0),
 		"vine": Rect2(70.0, 130.0 + d, 590.0, 46.0),
 		"time": Rect2(140.0, 194.0 + d, 440.0, 32.0),   # hangs over the bottom bar of the frame (timed stages only)
 	}

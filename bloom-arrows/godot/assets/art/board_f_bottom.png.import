@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgyixrouyh55"
-path="res://.godot/imported/board_corner_tl.png-202f2c0555271e2b5b8ef4166c2f74a4.ctex"
+uid="uid://cxdjmu7vrfjjg"
+path="res://.godot/imported/board_f_bottom.png-fbe32297bb4c5aeb8fc33176e9b595d9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/board_corner_tl.png"
-dest_files=["res://.godot/imported/board_corner_tl.png-202f2c0555271e2b5b8ef4166c2f74a4.ctex"]
+source_file="res://assets/art/board_f_bottom.png"
+dest_files=["res://.godot/imported/board_f_bottom.png-fbe32297bb4c5aeb8fc33176e9b595d9.ctex"]
 
 [params]
 

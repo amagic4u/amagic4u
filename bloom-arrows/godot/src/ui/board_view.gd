@@ -146,10 +146,17 @@ func _ci() -> CanvasItem:
 func _draw_back() -> void:
 	_drawing_back = true
 	var ps := panel_size()
-	_rounded(Rect2(origin + Vector2(-8, 6), ps + Vector2(16, 16)), 32.0, Color(0, 0, 0, 0.25))
-	_draw_wood_frame(ps)
+	var art := _has_corner_art()
+	if art:
+		var fr := frame_rect()
+		_rounded(Rect2(fr.position + Vector2(-2, 5), fr.size + Vector2(4, 4)), 16.0, Color(0, 0, 0, 0.22))
+		_rounded(fr.grow(-6.0), 14.0, Color("9A7448"))   # the wood shows through the transparent middle of the picture
+		_draw_frame_art()
+	else:
+		_rounded(Rect2(origin + Vector2(-8, 6), ps + Vector2(16, 16)), 32.0, Color(0, 0, 0, 0.25))
+		_draw_wood_frame(ps)
 	_rounded(Rect2(origin, ps), 22.0, Color("9A7448") if ArtLib.has("tile_c0") else Palette.SOIL)
-	if not _has_corner_art():
+	if not art:
 		_draw_frame(ps)
 	_draw_inner_shadow(ps)
 	for y in board.height:
@@ -358,59 +365,73 @@ const HONEY := Color("A86F3C")
 const HONEY_LIGHT := Color("CC9660")
 const HONEY_DARK := Color("85532B")
 
-## Corner dressing, the same on all four corners like the popup cards: a copper corner cap with two screws and a
-## small pink flower with leaves on top (cut from the popup panel by tools/make_board_corners.py, mirrored per corner).
-## Opposite corners carry the big flower (top-left, bottom-right), the other two a smaller one.
-const CAP := 60.0
-const COPPER := Color("C98A4B")
-const COPPER_LIGHT := Color("E3A96B")
-const COPPER_EDGE := Color("6B3F1C")
-const FLOWER_AT := Vector2(28, 40)   # flower centre in the 122x118 picture
-const FLOWER_BIG := 0.74
-const FLOWER_SMALL := 0.54
+## The board wears the popup card's frame (tools/make_board_frame.py): wooden bars, copper corner caps, the pink flower
+## and the vines. Pieces are stored at 2x and drawn at FK of their source size, so they are crisp on phones.
+## Source geometry (px in the 655x420 popup picture): bars are 23 px thick with their outer corner at the ANCHORs.
+const FK := 0.82
+const FRAME_BAR := 23.0
+const F_ANCHOR := {"tl": Vector2(31, 39), "tr": Vector2(641, 39), "bl": Vector2(31, 411), "br": Vector2(641, 411)}
+const F_SRC := {"tl": Rect2(0, 0, 152, 126), "tr": Rect2(503, 0, 152, 126), "bl": Rect2(0, 294, 186, 126), "br": Rect2(500, 294, 155, 126)}
 
 
 func _has_corner_art() -> bool:
-	return ArtLib.has("board_corner_tl")
+	for k in ["tl", "tr", "bl", "br", "top", "bottom", "left", "right"]:
+		if not ArtLib.has("board_f_" + k):
+			return false
+	return true
 
 
+## Outer edge of the wooden bars.
+func frame_rect() -> Rect2:
+	var g := FRAME_BAR * FK
+	return Rect2(origin - Vector2(g, g), panel_size() + Vector2(g, g) * 2.0)
+
+
+func _frame_piece_rect(k: String, fr: Rect2) -> Rect2:
+	var anchor: Vector2 = F_ANCHOR[k]
+	var src: Rect2 = F_SRC[k]
+	var at := Vector2(fr.position.x if k.ends_with("l") else fr.end.x, fr.position.y if k.begins_with("t") else fr.end.y)
+	return Rect2(at + (src.position - anchor) * FK, src.size * FK)
+
+
+func _draw_frame_art() -> void:
+	var fr := frame_rect()
+	var pc := {}
+	for k in F_SRC:
+		pc[k] = _frame_piece_rect(k, fr)
+	var top := ArtLib.tex("board_f_top")
+	var bottom := ArtLib.tex("board_f_bottom")
+	var left := ArtLib.tex("board_f_left")
+	var right := ArtLib.tex("board_f_right")
+	var x0: float = pc["tl"].end.x
+	var x1: float = pc["tr"].position.x
+	if x1 > x0:
+		_ci().draw_texture_rect(top, Rect2(x0 - 1.0, fr.position.y - 3.0 * FK, x1 - x0 + 2.0, 28.0 * FK), false)
+	x0 = pc["bl"].end.x
+	x1 = pc["br"].position.x
+	if x1 > x0:
+		_ci().draw_texture_rect(bottom, Rect2(x0 - 1.0, fr.end.y - 25.0 * FK, x1 - x0 + 2.0, 28.0 * FK), false)
+	var y0: float = pc["tl"].end.y
+	var y1: float = pc["bl"].position.y
+	if y1 > y0:
+		_ci().draw_texture_rect(left, Rect2(fr.position.x - 3.0 * FK, y0 - 1.0, 29.0 * FK, y1 - y0 + 2.0), false)
+	y0 = pc["tr"].end.y
+	y1 = pc["br"].position.y
+	if y1 > y0:
+		_ci().draw_texture_rect(right, Rect2(fr.end.x - 26.0 * FK, y0 - 1.0, 29.0 * FK, y1 - y0 + 2.0), false)
+	_draw_frame_corners()
+
+
+func _draw_frame_corners() -> void:
+	var fr := frame_rect()
+	for k in F_SRC:
+		_ci().draw_texture_rect(ArtLib.tex("board_f_" + k), _frame_piece_rect(k, fr), false)
+
+
+## Corners are drawn again above the tiles, so the flowers and leaves that hang over the board are not hidden by them.
 func _draw_corner_art() -> void:
-	if not _has_corner_art():
-		return
-	var ps := panel_size()
-	var outer := Rect2(origin - Vector2(FRAME_T, FRAME_T_V), ps + Vector2(FRAME_T, FRAME_T_V) * 2.0)
-	var tex := ArtLib.tex("board_corner_tl")
-	var pts := {"tl": outer.position, "tr": Vector2(outer.end.x, outer.position.y), "bl": Vector2(outer.position.x, outer.end.y), "br": outer.end}
-	for k in pts:
-		var sx := 1.0 if k.ends_with("l") else -1.0
-		var sy := 1.0 if k.begins_with("t") else -1.0
-		var c: Vector2 = pts[k]
-		# the cap, drawn in the corner's own (mirrored) space so one piece of code serves all four
-		_ci().draw_set_transform(c, 0.0, Vector2(sx, sy))
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = COPPER
-		sb.set_border_width_all(3)
-		sb.border_color = COPPER_EDGE
-		sb.corner_radius_top_left = 20
-		sb.corner_radius_top_right = 8
-		sb.corner_radius_bottom_left = 8
-		sb.corner_radius_bottom_right = 12
-		sb.anti_aliasing = true
-		sb.shadow_color = Color(0, 0, 0, 0.25)
-		sb.shadow_size = 3
-		sb.shadow_offset = Vector2(1.5, 2)
-		_ci().draw_style_box(sb, Rect2(Vector2(1, 1), Vector2(CAP, CAP)))
-		_ci().draw_rect(Rect2(Vector2(6, 6), Vector2(CAP - 12.0, 5)), Color(COPPER_LIGHT, 0.7))   # top sheen
-		for sp in [Vector2(47, 17), Vector2(17, 47)]:
-			_ci().draw_circle(sp, 6.0, COPPER_EDGE)
-			_ci().draw_circle(sp, 4.6, COPPER_LIGHT)
-			_ci().draw_line(sp + Vector2(-3, 3), sp + Vector2(3, -3), COPPER_EDGE, 1.8, true)
-		# the flower, hanging over the outer corner
-		var big: bool = (k == "tl" or k == "br")
-		var sc := FLOWER_BIG if big else FLOWER_SMALL
-		var centre := Vector2(26, 26) if big else Vector2(24, 24)
-		_ci().draw_texture_rect(tex, Rect2(centre - FLOWER_AT * sc, tex.get_size() * sc), false)
-		_ci().draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _has_corner_art():
+		_draw_frame_corners()
 
 
 ## Soft shade along the inside edges so the board looks sunk into the frame.
@@ -419,21 +440,6 @@ func _draw_inner_shadow(ps: Vector2) -> void:
 		var a := 0.085 * float(7 - i) / 7.0
 		var r := Rect2(origin + Vector2(i * 2.0, i * 2.0), ps - Vector2(i * 4.0, i * 4.0))
 		_ci().draw_rect(r, Color(0.20, 0.10, 0.02, a), false, 2.0)
-
-
-## Thin golden inlay on the four straight sides of the frame (the corner art covers the ends).
-func _draw_inlay(outer: Rect2) -> void:
-	var gold := Color("E8C57A", 0.8)
-	var shade := Color(HONEY_OUTLINE, 0.5)
-	var m := 74.0   # stay clear of the corner caps
-	var y_top := outer.position.y + 11.0
-	var y_bot := outer.end.y - 13.0
-	var x_l := outer.position.x + 9.0
-	var x_r := outer.end.x - 11.0
-	for seg in [[Vector2(outer.position.x + m, y_top), Vector2(outer.end.x - m, y_top)], [Vector2(outer.position.x + m, y_bot), Vector2(outer.end.x - m, y_bot)],
-			[Vector2(x_l, outer.position.y + m), Vector2(x_l, outer.end.y - m)], [Vector2(x_r, outer.position.y + m), Vector2(x_r, outer.end.y - m)]]:
-		_ci().draw_line(seg[0] + Vector2(1, 1.5), seg[1] + Vector2(1, 1.5), shade, 2.0, true)
-		_ci().draw_line(seg[0], seg[1], gold, 2.0, true)
 
 
 func _draw_wood_frame(ps: Vector2) -> void:
@@ -457,12 +463,10 @@ func _draw_wood_frame(ps: Vector2) -> void:
 		var y := outer.position.y + 40.0 + (outer.size.y - 80.0) * (j + 0.5) / n_v
 		_ci().draw_line(Vector2(outer.position.x + tx * 0.62, y - 16), Vector2(outer.position.x + tx * 0.62, y + 16), gc, 2.0, true)
 		_ci().draw_line(Vector2(outer.end.x - tx * 0.5, y - 16), Vector2(outer.end.x - tx * 0.5, y + 16), gc, 2.0, true)
-	if _has_corner_art():
-		_draw_inlay(outer)
 	# inner lip so the frame reads as raised above the board
 	_rounded(Rect2(origin - Vector2(3, 3), ps + Vector2(6, 6)), 24.0, Color(HONEY_OUTLINE, 0.9))
 	# corner rosettes (the vine corner art carries its own brackets)
-	for p in ([] if _has_corner_art() else [outer.position + Vector2(20, ty * 0.55), outer.position + Vector2(outer.size.x - 20, ty * 0.55), outer.position + Vector2(20, outer.size.y - ty * 0.55), outer.end - Vector2(20, ty * 0.55)]):
+	for p in ([outer.position + Vector2(20, ty * 0.55), outer.position + Vector2(outer.size.x - 20, ty * 0.55), outer.position + Vector2(20, outer.size.y - ty * 0.55), outer.end - Vector2(20, ty * 0.55)]):
 		_ci().draw_circle(p, 17.0, HONEY_OUTLINE)
 		_ci().draw_circle(p, 14.5, HONEY_LIGHT)
 		_ci().draw_circle(p + Vector2(1, 1.5), 8.0, HONEY_DARK)

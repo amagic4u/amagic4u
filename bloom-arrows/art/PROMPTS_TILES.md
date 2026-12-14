@@ -68,3 +68,32 @@ Two round orbs side by side, one blue and one pink, with ONE single cream double
 ## 확인 포인트
 - 내부 선/무늬가 생기면 "remove all inner lines and details, simplify further" 를 덧붙여 재생성.
 - 5종은 색이 아니라 모양(물방울/Y자/뾰족 잎/5원 꽃/원+잎)으로 구분되어야 합니다.
+
+
+## v3 clay tile set (5 colors, one full tile per image)
+Rule: generate item 1 first as the test. Attach item 1 as a reference image when generating 2-5 so size, light and thickness match.
+
+### Tile 1 (orange, seed) - TEST FIRST
+```
+A single cute chunky game tile rendered as soft glossy clay / jelly 3D. Rounded-square block with very generous rounded corners, filled with a smooth saturated orange jelly body (#E69F00). A small seed (a plump teardrop-shaped seed with one small highlight, no inner lines) sculpted from lighter cream-colored clay stands out on the front face, centered, about 60 percent of the tile width, with generous empty margin around it. Soft squishy volume, one gentle white highlight on the upper-left, a slightly darker thick lower edge, soft contact shadow only inside the tile. Light source from the upper-left, same for every tile. Thin darker outline in the same hue family, no wooden frame, no text, no extra decoration, no sparkles, no particles. Front view, square 1:1 image, the tile fills about 85 percent of the canvas, flat solid pure magenta #FF00FF background with no gradient and no shadow outside the tile, clean crisp edges with no magenta tint on the tile.
+```
+
+### Tile 2 (sky blue, sprout)
+```
+A single cute chunky game tile rendered as soft glossy clay / jelly 3D. Rounded-square block with very generous rounded corners, filled with a smooth saturated sky blue jelly body (#56B4E9). A small sprout (a short stem with exactly two rounded leaves in a Y shape) sculpted from lighter cream-colored clay stands out on the front face, centered, about 60 percent of the tile width, with generous empty margin around it. Soft squishy volume, one gentle white highlight on the upper-left, a slightly darker thick lower edge, soft contact shadow only inside the tile. Light source from the upper-left, same for every tile. Thin darker outline in the same hue family, no wooden frame, no text, no extra decoration, no sparkles, no particles. Front view, square 1:1 image, the tile fills about 85 percent of the canvas, flat solid pure magenta #FF00FF background with no gradient and no shadow outside the tile, clean crisp edges with no magenta tint on the tile.
+```
+
+### Tile 3 (green, leaf)
+```
+A single cute chunky game tile rendered as soft glossy clay / jelly 3D. Rounded-square block with very generous rounded corners, filled with a smooth saturated bluish green jelly body (#009E73). A small single leaf (one pointed oval leaf with a short stem, no veins) sculpted from lighter cream-colored clay stands out on the front face, centered, about 60 percent of the tile width, with generous empty margin around it. Soft squishy volume, one gentle white highlight on the upper-left, a slightly darker thick lower edge, soft contact shadow only inside the tile. Light source from the upper-left, same for every tile. Thin darker outline in the same hue family, no wooden frame, no text, no extra decoration, no sparkles, no particles. Front view, square 1:1 image, the tile fills about 85 percent of the canvas, flat solid pure magenta #FF00FF background with no gradient and no shadow outside the tile, clean crisp edges with no magenta tint on the tile.
+```
+
+### Tile 4 (pink, flower)
+```
+A single cute chunky game tile rendered as soft glossy clay / jelly 3D. Rounded-square block with very generous rounded corners, filled with a smooth saturated pink jelly body (#CC79A7). A small flower (a simple five-round-petal flower with a small center dot) sculpted from lighter cream-colored clay stands out on the front face, centered, about 60 percent of the tile width, with generous empty margin around it. Soft squishy volume, one gentle white highlight on the upper-left, a slightly darker thick lower edge, soft contact shadow only inside the tile. Light source from the upper-left, same for every tile. Thin darker outline in the same hue family, no wooden frame, no text, no extra decoration, no sparkles, no particles. Front view, square 1:1 image, the tile fills about 85 percent of the canvas, flat solid pure magenta #FF00FF background with no gradient and no shadow outside the tile, clean crisp edges with no magenta tint on the tile.
+```
+
+### Tile 5 (vermilion, fruit)
+```
+A single cute chunky game tile rendered as soft glossy clay / jelly 3D. Rounded-square block with very generous rounded corners, filled with a smooth saturated vermilion red-orange jelly body (#D55E00). A small berry fruit (one round fruit with a tiny leaf on top) sculpted from lighter cream-colored clay stands out on the front face, centered, about 60 percent of the tile width, with generous empty margin around it. Soft squishy volume, one gentle white highlight on the upper-left, a slightly darker thick lower edge, soft contact shadow only inside the tile. Light source from the upper-left, same for every tile. Thin darker outline in the same hue family, no wooden frame, no text, no extra decoration, no sparkles, no particles. Front view, square 1:1 image, the tile fills about 85 percent of the canvas, flat solid pure magenta #FF00FF background with no gradient and no shadow outside the tile, clean crisp edges with no magenta tint on the tile.
+```

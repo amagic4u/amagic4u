@@ -265,10 +265,10 @@ func _build_ui() -> void:
 	add_child(band)
 
 	var stage_text := (Loc.t("오늘의 보드") if daily else Loc.t("이번 주 챌린지")) if challenge else Loc.t("스테이지 %d") % level.stage_id
-	var plaque_w := clampf(UIKit.font().get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 56.0, 190.0, hud["stage"].size.x + 20.0)
+	var plaque_w := clampf(UIKit.font().get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 56.0, 190.0, hud["stage"].size.x)
 	var plaque := Panel.new()   # small wooden plaque, same wood as the popup title boards
-	plaque.position = hud["stage"].position + Vector2(-10, -1)
-	plaque.size = Vector2(plaque_w, 46)
+	plaque.position = hud["stage"].position
+	plaque.size = Vector2(plaque_w, hud["stage"].size.y)
 	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var psb := StyleBoxFlat.new()
 	psb.bg_color = Color("A9733F")
@@ -317,7 +317,7 @@ func _build_ui() -> void:
 	_mdiv.position = Vector2(hud["moves_plate"].position.x + 25.0, hud["moves_title"].end.y + 6.0)
 	_mdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_mdiv)
-	_moves_label = _hud_label("0", 54, Color("FFF8E6"), hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
+	_moves_label = _hud_label("0", 48, Color("FFF8E6"), hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
 	_moves_label.add_theme_color_override("font_outline_color", Color("3A2410"))
 	_moves_label.add_theme_constant_override("outline_size", 8)
 	_moves_label.position.y -= 12.0   # the CJK font sits low in its line box: lift the number into the plate's centre

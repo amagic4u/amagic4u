@@ -53,6 +53,16 @@ func test_portrait_is_a_left_column_inside_the_paper() -> void:
 		near(c.y, paper.get_center().y, 2.0, "portrait vertically centred on the paper (top %d)" % top)
 
 
+func test_hud_columns_share_edges() -> void:
+	var r := HudLayout.rects(0.0)
+	near(r["stage"].position.x, r["score"].position.x, 0.5, "plaque and score share the left edge")
+	near(r["stage"].position.x, r["vine"].position.x, 0.5, "plaque and goal row share the left edge")
+	near(r["moves_plate"].end.x, r["vine"].end.x, 0.5, "moves plate and goal row share the right edge")
+	near(r["stage"].position.y, r["moves_plate"].position.y, 0.5, "plaque and moves plate share the top edge")
+	check(r["moves_plate"].end.y + 8.0 <= r["vine"].position.y, "moves plate clears the goal row")
+	check(r["score"].end.y + 8.0 <= r["vine"].position.y - VineBar.MEDAL_R * 0.0, "score clears the goal row")
+
+
 func test_time_plate_is_centred_on_the_frame() -> void:
 	var r := HudLayout.rects(0.0)
 	near(r["time"].get_center().x, r["band"].get_center().x, 1.0, "time plate centred under the HUD")

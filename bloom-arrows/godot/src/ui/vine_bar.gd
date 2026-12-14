@@ -13,7 +13,7 @@ const STAR_ON := Color("FFD35A")
 const STAR_ON_EDGE := Color("9A6A10")
 const STAR_OFF := Color("8B6B4A")
 const STAR_BLOCK_W := 128.0
-const MEDAL_R := 29.0
+const MEDAL_R := 25.0
 const TICK := 1.0 / 24.0     # redraw rate of the shimmer (keeps the bar cheap on weak phones)
 const MAX_PETALS := 14
 

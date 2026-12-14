@@ -93,6 +93,18 @@ func _track() -> Rect2:
 	return Rect2(MEDAL_R, 0.0, size.x - STAR_BLOCK_W - MEDAL_R - 8.0, size.y)
 
 
+## Where the caption starts: on the empty right side while the vine is short, on the filled left side once it has grown
+## past the middle, sliding between the two so the growing flower never sits behind the text.
+static func caption_x(track: Rect2, text_w: float, p_ratio: float, p_reduced: bool) -> float:
+	var rad := track.size.y * 0.5
+	var left_x := track.position.x + rad + 20.0
+	var right_x := track.end.x - rad - 6.0 - text_w
+	var k := clampf((p_ratio - 0.44) / 0.12, 0.0, 1.0)
+	if p_reduced:
+		k = 1.0 if p_ratio >= 0.5 else 0.0
+	return lerpf(right_x, left_x, k)
+
+
 func _tip() -> Vector2:
 	var tr := _track()
 	return Vector2(tr.position.x + maxf(tr.size.y, tr.size.x * ratio) - tr.size.y * 0.5, tr.get_center().y)
@@ -189,7 +201,7 @@ func _draw() -> void:
 		while fs > 18 and f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > tr.size.x - rad * 2.0:
 			fs -= 1
 		var tw := f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		var tp := Vector2(tr.get_center().x - tw.x * 0.5 + 12.0, tr.get_center().y + fs * 0.35)
+		var tp := Vector2(caption_x(tr, tw.x, ratio, reduced), tr.get_center().y + fs * 0.35)
 		draw_string_outline(f, tp, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(WOOD_DK, 0.95))
 		draw_string(f, tp, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("FFF8E6"))
 	# medallion with the goal item

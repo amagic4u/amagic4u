@@ -13,12 +13,12 @@ func test_hud_rects_inside_band_and_column() -> void:
 		for k in r:
 			if k == "band":
 				continue
-			if k == "time":   # the clock bar hangs just below the paper band
-				check(r[k].position.y >= band.end.y - 8.0 and r[k].end.x <= COLUMN_W, "time bar sits under the band (top %d)" % top)
+			if k == "time":   # the clock bar hangs over the bottom bar of the frame
+				check(r[k].position.y >= band.end.y - 40.0 and r[k].end.x <= COLUMN_W, "time bar sits on the frame's bottom bar (top %d)" % top)
 				continue
 			var rc: Rect2 = r[k]
 			check(rc.position.x >= 0.0 and rc.end.x <= COLUMN_W, "%s inside column (top %d)" % [k, top])
-			check(rc.position.y >= band.position.y and rc.end.y <= band.end.y, "%s inside band (top %d)" % [k, top])
+			check(rc.position.y >= band.position.y + FrameArt.thickness() and rc.end.y <= band.end.y - FrameArt.thickness(), "%s inside the paper (top %d)" % [k, top])
 
 
 func test_hud_text_rows_do_not_overlap() -> void:

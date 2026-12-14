@@ -244,11 +244,9 @@ func _build_ui() -> void:
 		tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(tint)
 	var hud := HudLayout.rects(_top)
-	var band := SignPanel.new()
+	var band := HudFrame.new()
 	band.position = hud["band"].position
 	band.size = hud["band"].size
-	band.frame = 11.0
-	band.radius = 34.0
 	add_child(band)
 
 	var stage_text := (Loc.t("오늘의 보드") if daily else Loc.t("이번 주 챌린지")) if challenge else Loc.t("스테이지 %d") % level.stage_id
@@ -291,7 +289,7 @@ func _build_ui() -> void:
 
 	_mplate = Panel.new()   # dark wood plate: the moves number is the most important HUD value
 	_mplate.position = hud["moves_title"].position + Vector2(28, -4)   # 160 wide, centred on the moves text
-	_mplate.size = Vector2(160, 98)
+	_mplate.size = Vector2(160, 100)
 	_mplate.pivot_offset = _mplate.size * 0.5
 	_mplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_mplate)
@@ -435,10 +433,10 @@ func _refresh_hud() -> void:
 	var shown := mini(cur, o.target_count)
 	var ratio := clampf(float(cur) / maxf(1.0, o.target_count), 0.0, 1.0)
 	if collect:
-		_vine.caption = "%s  %d / %d" % [_glyph_word(o.target_color), shown, o.target_count]
+		_vine.caption = "%d / %d" % [shown, o.target_count]
 		_vine.flower_color = Palette.tile_color(o.target_color)
 	else:
-		_vine.caption = Loc.t("점수 %d / %d") % [shown, o.target_count]
+		_vine.caption = "%d / %d" % [shown, o.target_count]
 	if collect and session.score != _shown_score:
 		var from := _shown_score
 		_shown_score = session.score

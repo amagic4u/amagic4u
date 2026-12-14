@@ -365,73 +365,24 @@ const HONEY := Color("A86F3C")
 const HONEY_LIGHT := Color("CC9660")
 const HONEY_DARK := Color("85532B")
 
-## The board wears the popup card's frame (tools/make_board_frame.py): wooden bars, copper corner caps, the pink flower
-## and the vines. Pieces are stored at 2x and drawn at FK of their source size, so they are crisp on phones.
-## Source geometry (px in the 655x420 popup picture): bars are 23 px thick with their outer corner at the ANCHORs.
-const FK := 0.82
-const FRAME_BAR := 23.0
-const F_ANCHOR := {"tl": Vector2(31, 39), "tr": Vector2(641, 39), "bl": Vector2(31, 411), "br": Vector2(641, 411)}
-const F_SRC := {"tl": Rect2(0, 0, 152, 126), "tr": Rect2(503, 0, 152, 126), "bl": Rect2(0, 294, 186, 126), "br": Rect2(500, 294, 155, 126)}
-
-
+## The board wears the popup card's frame (see FrameArt).
 func _has_corner_art() -> bool:
-	for k in ["tl", "tr", "bl", "br", "top", "bottom", "left", "right"]:
-		if not ArtLib.has("board_f_" + k):
-			return false
-	return true
+	return FrameArt.available()
 
 
 ## Outer edge of the wooden bars.
 func frame_rect() -> Rect2:
-	var g := FRAME_BAR * FK
-	return Rect2(origin - Vector2(g, g), panel_size() + Vector2(g, g) * 2.0)
-
-
-func _frame_piece_rect(k: String, fr: Rect2) -> Rect2:
-	var anchor: Vector2 = F_ANCHOR[k]
-	var src: Rect2 = F_SRC[k]
-	var at := Vector2(fr.position.x if k.ends_with("l") else fr.end.x, fr.position.y if k.begins_with("t") else fr.end.y)
-	return Rect2(at + (src.position - anchor) * FK, src.size * FK)
+	return FrameArt.outer_for(Rect2(origin, panel_size()))
 
 
 func _draw_frame_art() -> void:
-	var fr := frame_rect()
-	var pc := {}
-	for k in F_SRC:
-		pc[k] = _frame_piece_rect(k, fr)
-	var top := ArtLib.tex("board_f_top")
-	var bottom := ArtLib.tex("board_f_bottom")
-	var left := ArtLib.tex("board_f_left")
-	var right := ArtLib.tex("board_f_right")
-	var x0: float = pc["tl"].end.x
-	var x1: float = pc["tr"].position.x
-	if x1 > x0:
-		_ci().draw_texture_rect(top, Rect2(x0 - 1.0, fr.position.y - 3.0 * FK, x1 - x0 + 2.0, 28.0 * FK), false)
-	x0 = pc["bl"].end.x
-	x1 = pc["br"].position.x
-	if x1 > x0:
-		_ci().draw_texture_rect(bottom, Rect2(x0 - 1.0, fr.end.y - 25.0 * FK, x1 - x0 + 2.0, 28.0 * FK), false)
-	var y0: float = pc["tl"].end.y
-	var y1: float = pc["bl"].position.y
-	if y1 > y0:
-		_ci().draw_texture_rect(left, Rect2(fr.position.x - 3.0 * FK, y0 - 1.0, 29.0 * FK, y1 - y0 + 2.0), false)
-	y0 = pc["tr"].end.y
-	y1 = pc["br"].position.y
-	if y1 > y0:
-		_ci().draw_texture_rect(right, Rect2(fr.end.x - 26.0 * FK, y0 - 1.0, 29.0 * FK, y1 - y0 + 2.0), false)
-	_draw_frame_corners()
-
-
-func _draw_frame_corners() -> void:
-	var fr := frame_rect()
-	for k in F_SRC:
-		_ci().draw_texture_rect(ArtLib.tex("board_f_" + k), _frame_piece_rect(k, fr), false)
+	FrameArt.draw_bars(_ci(), frame_rect())
 
 
 ## Corners are drawn again above the tiles, so the flowers and leaves that hang over the board are not hidden by them.
 func _draw_corner_art() -> void:
 	if _has_corner_art():
-		_draw_frame_corners()
+		FrameArt.draw_corners(_ci(), frame_rect())
 
 
 ## Soft shade along the inside edges so the board looks sunk into the frame.

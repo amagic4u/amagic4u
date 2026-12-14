@@ -9,8 +9,8 @@ func test_pieces_exist_and_are_2x() -> void:
 		check(t != null, "board_f_%s exists" % k)
 		if t == null:
 			continue
-		if k in BoardView.F_SRC:
-			var src: Rect2 = BoardView.F_SRC[k]
+		if k in FrameArt.SRC:
+			var src: Rect2 = FrameArt.SRC[k]
 			eq(t.get_size(), src.size * 2.0, "%s is stored at 2x" % k)
 
 
@@ -38,7 +38,7 @@ func test_frame_hugs_the_panel() -> void:
 	var v := BoardView.new()
 	v.setup(Board.new(6, 7), Vector2(32, 300), 656.0)
 	var fr := v.frame_rect()
-	var g := BoardView.FRAME_BAR * BoardView.FK
+	var g := FrameArt.thickness()
 	near(fr.position.x, 32.0 - g, 0.01, "left edge")
 	near(fr.size.x, v.panel_size().x + 2.0 * g, 0.01, "width")
 	check(fr.position.x > -2.0, "the frame stays on screen")

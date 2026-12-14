@@ -93,3 +93,14 @@ func test_vine_bar_reduced_has_no_petals() -> void:
 	bar.pulse()
 	check(bar._petals.size() > 0 and bar._petals.size() <= VineBar.MAX_PETALS, "petals appear, capped")
 	bar.free()
+
+
+func test_caption_stays_clear_of_the_growing_flower() -> void:
+	var track := Rect2(29.0, 0.0, 400.0, 46.0)
+	var text_w := 130.0
+	for r in [0.03, 0.2, 0.39, 0.61, 0.8, 1.0]:
+		var x := VineBar.caption_x(track, text_w, r, false)
+		var tip := track.position.x + maxf(track.size.y, track.size.x * r) - track.size.y * 0.5
+		var flower_r := track.size.y * 0.42 * 1.4
+		check(tip + flower_r < x or tip - flower_r > x + text_w or r < 0.05, "ratio %.2f: flower clear of the text" % r)
+		check(x >= track.position.x and x + text_w <= track.end.x, "ratio %.2f: text stays inside the track" % r)

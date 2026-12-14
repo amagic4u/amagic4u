@@ -27,7 +27,12 @@ var _ended := false
 
 var _moves_label: Label
 var _stage_label: Label
-var _goal_label: Label
+var _mplate: Panel
+var _moves_title: Label
+var _combo_pill: Panel
+var _edge: UrgencyEdge
+var _urg_tw: Tween
+var _urgency := 0
 var _stat_label: Label
 var _score_label: Label
 var _combo_label: Label
@@ -94,6 +99,12 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.z_index = 9
 	add_child(_flash)
+	_edge = UrgencyEdge.new()
+	_edge.position = _flash.position
+	_edge.size = _flash.size
+	_edge.reduced = fx.reduced
+	_edge.z_index = 8
+	add_child(_edge)
 	_start_moves = maxi(1, session.moves_left)
 	DisplayServer.screen_set_keep_on(true)   # screen must not dim mid-puzzle
 	_refresh_hud()
@@ -278,33 +289,48 @@ func _build_ui() -> void:
 	pause.pressed.connect(_on_pause)
 	add_child(pause)
 
-	var mplate := Panel.new()   # dark wood plate: the moves number is the most important HUD value
-	mplate.position = hud["moves_title"].position + Vector2(28, -4)   # 160 wide, centred on the moves text
-	mplate.size = Vector2(160, 106)
-	mplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var msb := StyleBoxFlat.new()
-	msb.bg_color = Color("5A3A1E", 0.94)
-	msb.set_corner_radius_all(22)
-	msb.set_border_width_all(3)
-	msb.border_color = Color("D9B46C")
-	msb.anti_aliasing = true
-	mplate.add_theme_stylebox_override("panel", msb)
-	add_child(mplate)
-	_hud_label(Loc.t("남은 이동"), Metrics.FONT_SMALL, Color("FFE2A0"), hud["moves_title"], HORIZONTAL_ALIGNMENT_CENTER)
-	_moves_label = _hud_label("0", 64, Color("FFF8E6"), hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
+	_mplate = Panel.new()   # dark wood plate: the moves number is the most important HUD value
+	_mplate.position = hud["moves_title"].position + Vector2(28, -4)   # 160 wide, centred on the moves text
+	_mplate.size = Vector2(160, 98)
+	_mplate.pivot_offset = _mplate.size * 0.5
+	_mplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_mplate)
+	_style_moves_plate(0)
+	_moves_title = _hud_label(Loc.t("남은 이동"), Metrics.FONT_SMALL, Color("FFE2A0"), hud["moves_title"], HORIZONTAL_ALIGNMENT_CENTER)
+	_moves_label = _hud_label("0", 66, Color("FFF8E6"), hud["moves"], HORIZONTAL_ALIGNMENT_CENTER)
 	_moves_label.add_theme_color_override("font_outline_color", Color("3A2410"))
 	_moves_label.add_theme_constant_override("outline_size", 8)
-	_goal_label = _hud_label("", 30, Color("5A3A1E"), hud["goal"])
-	_goal_label.add_theme_color_override("font_outline_color", Color("FFF8E6"))
-	_goal_label.add_theme_constant_override("outline_size", 5)
+	_moves_label.position.y -= 16.0   # the CJK font sits low in its line box: lift the number into the plate's centre
 	_vine = VineBar.new()
 	_vine.position = hud["vine"].position
 	_vine.size = hud["vine"].size
+	_vine.reduced = meta != null and meta.profile.reduced_effects
+	if session.objective.type == PuzzleSession.ObjectiveType.COLLECT_COLOR:
+		_vine.icon_tile = Tile.arrow(session.objective.target_color)
 	add_child(_vine)
 	_score_label = _hud_label(Loc.t("점수 0"), 28, Color("9A5A22"), hud["score"])
 	_score_label.add_theme_color_override("font_outline_color", Color("FFF8E6"))
 	_score_label.add_theme_constant_override("outline_size", 5)
-	_combo_label = _hud_label("", 28, Palette.WARN, hud["combo"], HORIZONTAL_ALIGNMENT_CENTER)
+	_combo_pill = Panel.new()   # orange pill that pops in while a combo is running
+	_combo_pill.position = hud["combo"].position
+	_combo_pill.size = hud["combo"].size
+	_combo_pill.pivot_offset = _combo_pill.size * 0.5
+	_combo_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color("E8703A")
+	csb.set_corner_radius_all(19)
+	csb.set_border_width_all(3)
+	csb.border_color = Color("FFF3D6")
+	csb.shadow_color = Color(0, 0, 0, 0.2)
+	csb.shadow_size = 3
+	csb.anti_aliasing = true
+	_combo_pill.add_theme_stylebox_override("panel", csb)
+	_combo_pill.modulate.a = 0.0
+	add_child(_combo_pill)
+	_combo_label = _hud_label("", 24, Color("FFF8E6"), hud["combo"], HORIZONTAL_ALIGNMENT_CENTER)
+	_combo_label.add_theme_color_override("font_outline_color", Color("7A3210"))
+	_combo_label.add_theme_constant_override("outline_size", 5)
+	_combo_label.pivot_offset = _combo_label.size * 0.5
 
 	_toast = UIKit.label("", 64, Palette.PAPER)
 	_toast.add_theme_color_override("font_outline_color", Palette.INK)
@@ -363,6 +389,7 @@ func _process(delta: float) -> void:
 		if whole != _last_tick and whole <= TimeLimit.TICK_SECONDS and whole > 0:
 			audio.play("warn")
 		_last_tick = whole
+		_update_urgency()
 		if expired:
 			_dragging = false
 			_path = []
@@ -402,36 +429,93 @@ func _refresh_hud() -> void:
 			audio.play("warn")
 			audio.haptic(20)
 	_last_moves = session.moves_left
-	_moves_label.add_theme_color_override("font_color", Color("FF9A6B") if session.moves_left <= 3 else Color("FFF8E6"))
 	var o := session.objective
-	var cur := session.collected if o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR else session.score
+	var collect := o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR
+	var cur := session.collected if collect else session.score
+	var shown := mini(cur, o.target_count)
 	var ratio := clampf(float(cur) / maxf(1.0, o.target_count), 0.0, 1.0)
-	if o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR:
-		_goal_label.text = Loc.t("%s %d / %d 모으기") % [_glyph_word(o.target_color), mini(cur, o.target_count), o.target_count]
+	if collect:
+		_vine.caption = "%s  %d / %d" % [_glyph_word(o.target_color), shown, o.target_count]
 		_vine.flower_color = Palette.tile_color(o.target_color)
 	else:
-		_goal_label.text = Loc.t("점수 %d / %d") % [mini(cur, o.target_count), o.target_count]
-	UIKit.fit(_goal_label, Metrics.FONT_SMALL)
-	_vine.caption = "%d/%d" % [mini(cur, o.target_count), o.target_count]
-	var show_score := o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR
-	if show_score and session.score != _shown_score:
+		_vine.caption = Loc.t("점수 %d / %d") % [shown, o.target_count]
+	if collect and session.score != _shown_score:
 		var from := _shown_score
 		_shown_score = session.score
 		var tw := create_tween()
 		tw.tween_method(func(v: float): _score_label.text = Loc.t("점수 %d") % int(v), float(from), float(session.score), 0.4)
 		_punch(_score_label, 1.15)
-	elif not show_score:
-		_score_label.text = ""
+	elif not collect:
+		var left := maxi(0, o.target_count - cur)
+		_score_label.text = Loc.t("%d점 남음") % left if left > 0 else Loc.t("목표 달성!")
+	var has_shape := session.mission_shape != Shapes.Kind.NONE
+	var star2 := session.mission_count >= session.mission_target if has_shape and session.mission_target > 0 else float(session.moves_left) / float(maxi(1, _start_moves)) >= 0.25
+	var star3 := session.moves_left >= Stars.need_for_third(_start_moves, level.star_moves)
+	_vine.set_stars([true, star2, star3])
 	if _bar_tw != null and _bar_tw.is_valid():
 		_bar_tw.kill()
 	if ratio > _vine.ratio + 0.001:
 		_vine.pulse()
 	_bar_tw = create_tween()
 	_bar_tw.tween_property(_vine, "ratio", ratio, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var combo_text := Loc.t("콤보 x%.1f") % Combo.multiplier_for(session.combo.combo) if session.combo.combo >= 2 else ""
+	var running := session.combo.combo >= 2
+	var combo_text := Loc.t("콤보 x%.1f") % Combo.multiplier_for(session.combo.combo) if running else ""
 	if combo_text != _combo_label.text and combo_text != "":
-		_punch(_combo_label, 1.0 + minf(0.6, session.combo.combo * 0.12))
+		_punch(_combo_pill, 1.0 + minf(0.5, session.combo.combo * 0.1))
+		_punch(_combo_label, 1.0 + minf(0.5, session.combo.combo * 0.1))
 	_combo_label.text = combo_text
+	create_tween().tween_property(_combo_pill, "modulate:a", 1.0 if running else 0.0, 0.18)
+	_update_urgency()
+
+
+## Dark wood plate behind the moves number. level 0 = calm, 1 = three moves or fewer, 2 = the last move.
+func _style_moves_plate(level_: int) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = [Color("5A3A1E", 0.94), Color("6E2A18", 0.96), Color("7C1E14", 0.97)][level_]
+	sb.set_corner_radius_all(22)
+	sb.set_border_width_all(3 if level_ == 0 else 4)
+	sb.border_color = [Color("D9B46C"), Color("FF9A6B"), Color("FF5A3C")][level_]
+	if level_ > 0:
+		sb.shadow_color = Color(1.0, 0.35, 0.2, 0.45)
+		sb.shadow_size = 10
+	sb.anti_aliasing = true
+	_mplate.add_theme_stylebox_override("panel", sb)
+
+
+## Combines moves left and time left into one urgency level and shows it on the plate, the number and the screen edge.
+func _urgency_level() -> int:
+	var lv := 0
+	if session.moves_left == 1:
+		lv = 2
+	elif session.moves_left <= 3 and session.moves_left > 0:
+		lv = 1
+	if session.time_limit > 0.0 and session.state == PuzzleSession.State.IN_PROGRESS:
+		if session.time_left <= TimeLimit.TICK_SECONDS and session.time_left > 0.0:
+			lv = 2
+		elif TimeLimit.is_warning(session.time_left):
+			lv = maxi(lv, 1)
+	return lv
+
+
+func _update_urgency() -> void:
+	var lv := _urgency_level()
+	if lv == _urgency:
+		return
+	_urgency = lv
+	_style_moves_plate(lv)
+	_edge.level = lv
+	_moves_label.add_theme_color_override("font_color", [Color("FFF8E6"), Color("FFB380"), Color("FF7A55")][lv])
+	_moves_title.text = Loc.t("마지막 이동!") if session.moves_left == 1 else Loc.t("남은 이동")
+	_moves_title.add_theme_color_override("font_color", Color("FFD0A0") if lv > 0 else Color("FFE2A0"))
+	UIKit.fit(_moves_title, Metrics.FONT_MIN_FIT)
+	if _urg_tw != null and _urg_tw.is_valid():
+		_urg_tw.kill()
+	_mplate.scale = Vector2.ONE
+	if lv > 0 and not fx.reduced:   # the plate breathes; faster on the last move
+		_urg_tw = create_tween().set_loops()
+		var span := 0.7 if lv == 1 else 0.38
+		_urg_tw.tween_property(_mplate, "scale", Vector2(1.06, 1.06), span).set_trans(Tween.TRANS_SINE)
+		_urg_tw.tween_property(_mplate, "scale", Vector2.ONE, span).set_trans(Tween.TRANS_SINE)
 
 
 static func _glyph_word(color_id: int) -> String:
@@ -838,6 +922,11 @@ func _badge_text() -> String:
 
 func _end(cleared: bool) -> void:
 	_ended = true
+	_edge.level = 0   # the warning glow stops as soon as the stage is decided
+	_urgency = -1
+	if _urg_tw != null and _urg_tw.is_valid():
+		_urg_tw.kill()
+	_mplate.scale = Vector2.ONE
 	if meta != null and challenge:
 		var ex := {"longest_path": _longest_path, "max_combo": _max_combo}
 		if daily:

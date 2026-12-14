@@ -1,0 +1,95 @@
+extends TestCase
+## Game HUD: urgency glow, the star preview on the progress bar, the objective inside the bar.
+
+
+func _make(stage := 1) -> GameScreen:
+	var gs := GameScreen.new()
+	TestCase.tree.root.add_child(gs)
+	var m := MetaService.new("user://_test_hud.json", func() -> float: return 1000.0)
+	m.load_or_new()
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	gs.start(LevelLoader.load_stage(stage)["level"], audio, m)
+	return gs
+
+
+func test_edge_glow_strength() -> void:
+	eq(UrgencyEdge.strength(0, 1.0, false), 0.0, "off at level 0")
+	check(UrgencyEdge.strength(2, 0.0, true) > UrgencyEdge.strength(1, 0.0, true), "last chance glows stronger than a warning")
+	eq(UrgencyEdge.strength(1, 0.0, true), UrgencyEdge.strength(1, 7.3, true), "reduced effects: static glow")
+	var lo := 1.0
+	var hi := 0.0
+	for i in 200:
+		var v := UrgencyEdge.strength(2, i * 0.05, false)
+		lo = minf(lo, v)
+		hi = maxf(hi, v)
+	check(hi > lo + 0.02, "the glow breathes without reduced effects")
+	check(lo > 0.0, "and never disappears while urgent")
+
+
+func test_urgency_follows_moves_left() -> void:
+	var gs := _make()
+	gs.session.moves_left = 10
+	gs._refresh_hud()
+	eq(gs._urgency, 0, "calm with many moves")
+	gs.session.moves_left = 3
+	gs._refresh_hud()
+	eq(gs._urgency, 1, "warning at three moves")
+	eq(gs._edge.level, 1, "the screen edge glows")
+	gs.session.moves_left = 1
+	gs._refresh_hud()
+	eq(gs._urgency, 2, "last move")
+	eq(gs._moves_title.text, Loc.t("마지막 이동!"), "the plate names the last move")
+	gs.session.moves_left = 9
+	gs._refresh_hud()
+	eq(gs._urgency, 0, "an extra-moves item calms the HUD again")
+	eq(gs._moves_title.text, Loc.t("남은 이동"), "title restored")
+	gs.queue_free()
+
+
+func test_urgency_follows_time_left() -> void:
+	var gs := _make(15)
+	check(gs.session.time_limit > 0.0, "stage 15 is timed")
+	gs.session.moves_left = 20
+	gs.session.time_left = TimeLimit.WARN_SECONDS - 1.0
+	gs._update_urgency()
+	eq(gs._urgency, 1, "warning when the clock turns red")
+	gs.session.time_left = 5.0
+	gs._update_urgency()
+	eq(gs._urgency, 2, "last seconds")
+	gs.queue_free()
+
+
+func test_stars_preview_and_caption() -> void:
+	var gs := _make()
+	gs._refresh_hud()
+	check(gs._vine.stars[0], "the first star is always on track")
+	var third := Stars.need_for_third(gs._start_moves, gs.level.star_moves)
+	gs.session.moves_left = third - 1
+	gs._refresh_hud()
+	check(not gs._vine.stars[2], "spending too many moves drops the third star")
+	check(gs._vine.caption != "", "the bar names the goal")
+	gs.queue_free()
+
+
+func test_vine_bar_first_stars_do_not_pop() -> void:
+	var bar := VineBar.new()
+	bar.set_stars([true, false, true])
+	eq(bar._star_pop[2], 0.0, "start state is silent")
+	bar.set_stars([true, true, true])
+	check(bar._star_pop[1] > 0.0, "a newly lit star pops")
+	bar.set_stars([true, true, false])
+	check(bar._star_pop[2] < 0.0, "a lost star shakes")
+	bar.free()
+
+
+func test_vine_bar_reduced_has_no_petals() -> void:
+	var bar := VineBar.new()
+	bar.size = Vector2(568, 46)
+	bar.reduced = true
+	bar.pulse()
+	eq(bar._petals.size(), 0, "no drifting petals with reduced effects")
+	bar.reduced = false
+	bar.pulse()
+	check(bar._petals.size() > 0 and bar._petals.size() <= VineBar.MAX_PETALS, "petals appear, capped")
+	bar.free()

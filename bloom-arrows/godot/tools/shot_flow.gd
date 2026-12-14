@@ -341,6 +341,16 @@ func _init() -> void:
 			if OS.get_environment("SHOT_DEPTH") != "":
 				TileArt.depth = int(OS.get_environment("SHOT_DEPTH"))
 			gb.start(LevelLoader.load_stage(int(OS.get_environment("SHOT_STAGE")) if OS.get_environment("SHOT_STAGE") != "" else 1)["level"], audio, meta)
+			if OS.get_environment("SHOT_MOVES") != "":   # HUD urgency states: SHOT_MOVES=3 (warning) or 1 (last move)
+				gb.session.moves_left = int(OS.get_environment("SHOT_MOVES"))
+			if OS.get_environment("SHOT_PROGRESS") != "":   # fraction of the goal already done, 0-100
+				var tgt: int = gb.session.objective.target_count
+				var part := int(tgt * float(OS.get_environment("SHOT_PROGRESS")) / 100.0)
+				if gb.session.objective.type == PuzzleSession.ObjectiveType.COLLECT_COLOR:
+					gb.session.collected = part
+				else:
+					gb.session.score = part
+			gb._refresh_hud()
 		"result", "fail", "timeout":
 			var gs := GameScreen.new()
 			gs.ads = ads

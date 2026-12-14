@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cut the vine/flower corner decorations out of the popup panel (godot/assets/art/panel_popup.png) for the board frame.
 The cream parchment is flood-filled away from the middle so only wood, vines and flowers stay.
-Output: godot/assets/art/board_corner_{tl,tr,bl,br}.png (RGBA)."""
+Output: godot/assets/art/board_corner_tl.png (RGBA): the pink flower cluster; the game mirrors it onto the other corners."""
 import pathlib
 import numpy as np
 from PIL import Image, ImageDraw
@@ -36,7 +36,7 @@ a[..., 3] = alpha.clip(0, 255)
 clean = Image.fromarray(a.astype(np.uint8), "RGBA")
 clean.save(ART.parent.parent.parent / "art/source/board_frame_clean.png")
 CW, CH = 122, 118   # compact corner clusters: flower/leaves/brackets only, no long tendrils
-crops = {"tl": (0, 0), "tr": (W - CW, 0), "bl": (0, H - CH), "br": (W - CW, H - CH)}
+crops = {"tl": (0, 0)}
 for k, (x, y) in crops.items():
     c = np.asarray(clean.crop((x, y, x + CW, y + CH))).astype(float).copy()
     # feather the sides that face the board, so a cut vine fades out instead of ending in a hard edge

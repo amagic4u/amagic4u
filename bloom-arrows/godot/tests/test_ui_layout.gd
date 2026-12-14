@@ -3,7 +3,7 @@ extends TestCase
 ## and fit helpers shrink long text instead of letting it spill.
 
 const COLUMN_W := 720.0
-const TEXT_KEYS := ["stage", "score", "goal"]
+const TEXT_KEYS := ["stage", "score"]
 
 
 func test_hud_rects_inside_band_and_column() -> void:
@@ -13,6 +13,9 @@ func test_hud_rects_inside_band_and_column() -> void:
 		for k in r:
 			if k == "band":
 				continue
+			if k == "time":   # the clock bar hangs just below the paper band
+				check(r[k].position.y >= band.end.y - 8.0 and r[k].end.x <= COLUMN_W, "time bar sits under the band (top %d)" % top)
+				continue
 			var rc: Rect2 = r[k]
 			check(rc.position.x >= 0.0 and rc.end.x <= COLUMN_W, "%s inside column (top %d)" % [k, top])
 			check(rc.position.y >= band.position.y and rc.end.y <= band.end.y, "%s inside band (top %d)" % [k, top])
@@ -20,7 +23,7 @@ func test_hud_rects_inside_band_and_column() -> void:
 
 func test_hud_text_rows_do_not_overlap() -> void:
 	var r := HudLayout.rects(0.0)
-	var keys := ["stage", "score", "goal", "moves_title", "moves", "combo"]
+	var keys := ["stage", "score", "combo", "moves_title", "moves", "vine"]
 	for i in keys.size():
 		for j in range(i + 1, keys.size()):
 			var a: Rect2 = r[keys[i]]

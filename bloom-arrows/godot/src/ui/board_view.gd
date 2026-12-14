@@ -358,14 +358,20 @@ const HONEY := Color("A86F3C")
 const HONEY_LIGHT := Color("CC9660")
 const HONEY_DARK := Color("85532B")
 
-## Vine / flower corner pieces cut from the popup panel (tools/make_board_corners.py). The point of each piece
-## that sits on the outer corner of the wooden border (px in the 122x118 image) lines up with the frame corner.
-const CORNER_ART_SCALE := 0.86
-const CORNER_ANCHOR := {"tl": Vector2(28, 40), "tr": Vector2(95, 40), "bl": Vector2(28, 92), "br": Vector2(95, 92)}
+## Corner dressing, the same on all four corners like the popup cards: a copper corner cap with two screws and a
+## small pink flower with leaves on top (cut from the popup panel by tools/make_board_corners.py, mirrored per corner).
+## Opposite corners carry the big flower (top-left, bottom-right), the other two a smaller one.
+const CAP := 60.0
+const COPPER := Color("C98A4B")
+const COPPER_LIGHT := Color("E3A96B")
+const COPPER_EDGE := Color("6B3F1C")
+const FLOWER_AT := Vector2(28, 40)   # flower centre in the 122x118 picture
+const FLOWER_BIG := 0.74
+const FLOWER_SMALL := 0.54
 
 
 func _has_corner_art() -> bool:
-	return ArtLib.has("board_corner_tl") and ArtLib.has("board_corner_br")
+	return ArtLib.has("board_corner_tl")
 
 
 func _draw_corner_art() -> void:
@@ -373,14 +379,38 @@ func _draw_corner_art() -> void:
 		return
 	var ps := panel_size()
 	var outer := Rect2(origin - Vector2(FRAME_T, FRAME_T_V), ps + Vector2(FRAME_T, FRAME_T_V) * 2.0)
+	var tex := ArtLib.tex("board_corner_tl")
 	var pts := {"tl": outer.position, "tr": Vector2(outer.end.x, outer.position.y), "bl": Vector2(outer.position.x, outer.end.y), "br": outer.end}
 	for k in pts:
-		var tex := ArtLib.tex("board_corner_" + k)
-		if tex == null:
-			continue
-		var a: Vector2 = CORNER_ANCHOR[k] * CORNER_ART_SCALE
-		var inset := Vector2(8.0 if k.ends_with("l") else -8.0, 8.0 if k.begins_with("t") else -8.0)
-		draw_texture_rect(tex, Rect2(pts[k] + inset - a, tex.get_size() * CORNER_ART_SCALE), false)
+		var sx := 1.0 if k.ends_with("l") else -1.0
+		var sy := 1.0 if k.begins_with("t") else -1.0
+		var c: Vector2 = pts[k]
+		# the cap, drawn in the corner's own (mirrored) space so one piece of code serves all four
+		_ci().draw_set_transform(c, 0.0, Vector2(sx, sy))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = COPPER
+		sb.set_border_width_all(3)
+		sb.border_color = COPPER_EDGE
+		sb.corner_radius_top_left = 20
+		sb.corner_radius_top_right = 8
+		sb.corner_radius_bottom_left = 8
+		sb.corner_radius_bottom_right = 12
+		sb.anti_aliasing = true
+		sb.shadow_color = Color(0, 0, 0, 0.25)
+		sb.shadow_size = 3
+		sb.shadow_offset = Vector2(1.5, 2)
+		_ci().draw_style_box(sb, Rect2(Vector2(1, 1), Vector2(CAP, CAP)))
+		_ci().draw_rect(Rect2(Vector2(6, 6), Vector2(CAP - 12.0, 5)), Color(COPPER_LIGHT, 0.7))   # top sheen
+		for sp in [Vector2(47, 17), Vector2(17, 47)]:
+			_ci().draw_circle(sp, 6.0, COPPER_EDGE)
+			_ci().draw_circle(sp, 4.6, COPPER_LIGHT)
+			_ci().draw_line(sp + Vector2(-3, 3), sp + Vector2(3, -3), COPPER_EDGE, 1.8, true)
+		# the flower, hanging over the outer corner
+		var big: bool = (k == "tl" or k == "br")
+		var sc := FLOWER_BIG if big else FLOWER_SMALL
+		var centre := Vector2(26, 26) if big else Vector2(24, 24)
+		_ci().draw_texture_rect(tex, Rect2(centre - FLOWER_AT * sc, tex.get_size() * sc), false)
+		_ci().draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Soft shade along the inside edges so the board looks sunk into the frame.
@@ -395,7 +425,7 @@ func _draw_inner_shadow(ps: Vector2) -> void:
 func _draw_inlay(outer: Rect2) -> void:
 	var gold := Color("E8C57A", 0.8)
 	var shade := Color(HONEY_OUTLINE, 0.5)
-	var m := 96.0   # stay clear of the vine corner pieces
+	var m := 74.0   # stay clear of the corner caps
 	var y_top := outer.position.y + 11.0
 	var y_bot := outer.end.y - 13.0
 	var x_l := outer.position.x + 9.0

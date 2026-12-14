@@ -69,7 +69,6 @@
 	"점수 0": "Score 0",
 	"점수 %d": "Score %d",
 	"점수 %d / %d": "Score %d / %d",
-	"%s %d / %d 모으기": "Collect %s %d / %d",
 	"콤보 x%.1f": "Combo x%.1f",
 	"콤보 ×%d": "Combo ×%d",
 	"씨앗": "Seed",
@@ -503,5 +502,8 @@
 	"새들의 숲": "Birds' Grove",
 	"바람 언덕": "Windy Hill",
 	"별빛 정원": "Starlight Garden",
-	"꽃길 끝": "End of the Flower Path"
+	"꽃길 끝": "End of the Flower Path",
+	"%d점 남음": "%d to go",
+	"목표 달성!": "Goal reached!",
+	"마지막 이동!": "Last move!"
 }

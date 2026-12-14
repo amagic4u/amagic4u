@@ -511,5 +511,9 @@
 	"코인이 %d 필요해요": "You need %d coins",
 	"확장 %d": "Expand %d",
 	"확장 완료": "Maxed",
-	"자리가 %d칸 늘었어요": "%d more places!"
+	"자리가 %d칸 늘었어요": "%d more places!",
+	"이동 +%d": "Moves +%d",
+	"준비됨": "Ready",
+	"이동 +%d 적용!": "Moves +%d applied!",
+	"코인 수입 %d / 지출 %d (오늘 %d / %d)": "Coins earned %d / spent %d (today %d / %d)"
 }

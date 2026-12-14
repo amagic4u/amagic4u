@@ -2,7 +2,7 @@ class_name AdPolicy
 extends RefCounted
 ## Opt-in rewarded ads only. UI shows a button iff can_offer().allowed AND the SDK reports an ad is loaded.
 
-enum Placement { DOUBLE_REWARD, REVIVE_MOVES, HINT, GARDEN_BOOST, DAILY_BOX, OFFLINE_DOUBLE, BOMB_TOOL }
+enum Placement { DOUBLE_REWARD, REVIVE_MOVES, HINT, GARDEN_BOOST, DAILY_BOX, OFFLINE_DOUBLE, BOMB_TOOL, BOOSTER }
 enum Deny { NONE, ADS_REMOVED, TUTORIAL_GATE, PER_ATTEMPT_LIMIT, DAILY_CAP, COOLDOWN }
 ## What a button should show: READY (offer it), COOLDOWN (disabled, `left` seconds), CAP (disabled until tomorrow), HIDDEN (no button).
 enum Status { READY, COOLDOWN, CAP, HIDDEN }
@@ -18,6 +18,7 @@ const DEFAULT_RULES := {
 	Placement.DAILY_BOX: {"cap": 3, "cooldown": 3600, "once": false},
 	Placement.OFFLINE_DOUBLE: {"cap": 3, "cooldown": 0, "once": true},
 	Placement.BOMB_TOOL: {"cap": 3, "cooldown": 60, "once": false},
+	Placement.BOOSTER: {"cap": 3, "cooldown": 60, "once": false},
 }
 
 var ads_removed: bool = false

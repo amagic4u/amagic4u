@@ -56,6 +56,7 @@ var fx: Fx
 var _flash: ColorRect
 var _shake := 0.0
 var _start_moves := 1
+var booster_moves := 0   # extra moves from the start booster; they never count toward the stars
 var _shown_score := 0
 var _last_moves := -1
 var _bar_tw: Tween
@@ -111,7 +112,8 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	_edge.reduced = fx.reduced
 	_edge.z_index = 8
 	add_child(_edge)
-	_start_moves = maxi(1, session.moves_left)
+	session.moves_left += booster_moves
+	_start_moves = maxi(1, session.moves_left - booster_moves)
 	DisplayServer.screen_set_keep_on(true)   # screen must not dim mid-puzzle
 	_refresh_hud()
 	audio.play_music("garden")
@@ -125,6 +127,8 @@ func _start_tutorial() -> void:
 	_show_chapter_banner()
 	if Boss.is_boss(level.stage_id) and level.intro == "" and meta.has_seen("basic"):
 		mascot.react(Mascot.Mood.WORRIED, Loc.t("보스 정원이에요! 힘내요"), 3.0)
+	if booster_moves > 0:
+		mascot.react(Mascot.Mood.HAPPY, Loc.t("이동 +%d 적용!") % booster_moves, 3.0)
 	if level.stage_id <= 2 and not meta.has_seen("basic"):
 		var path := _demo_path()
 		if path.size() >= 3:
@@ -466,8 +470,8 @@ func _refresh_hud() -> void:
 		var left := maxi(0, o.target_count - cur)
 		_score_label.text = Loc.t("%d점 남음") % left if left > 0 else Loc.t("목표 달성!")
 	var has_shape := session.mission_shape != Shapes.Kind.NONE
-	var star2 := session.mission_count >= session.mission_target if has_shape and session.mission_target > 0 else float(session.moves_left) / float(maxi(1, _start_moves)) >= 0.25
-	var star3 := session.moves_left >= Stars.need_for_third(_start_moves, level.star_moves)
+	var star2 := session.mission_count >= session.mission_target if has_shape and session.mission_target > 0 else float(_eff_moves()) / float(maxi(1, _start_moves)) >= 0.25
+	var star3 := _eff_moves() >= Stars.need_for_third(_start_moves, level.star_moves)
 	_vine.set_stars([true, star2, star3])
 	if _hud_seen and ((star2 and not _last_stars[1]) or (star3 and not _last_stars[2])):
 		_portrait.cheer()
@@ -737,6 +741,11 @@ func _refresh_bomb_button() -> void:
 
 
 ## Bomb tool: pays coins (or a rewarded ad when the coins are short) and puts one bomb tile on a normal tile.
+## Moves left that count for the stars: the booster's moves are used up last, so they never help.
+func _eff_moves() -> int:
+	return maxi(0, session.moves_left - booster_moves)
+
+
 func _on_bomb() -> void:
 	if _paused or _ended or meta == null or view == null or _dragging:
 		return
@@ -1263,7 +1272,7 @@ func _revive() -> void:
 
 ## See Stars: clear, bonus shape made, enough moves left (per-stage threshold from the bot calibration).
 func _star_count() -> int:
-	return Stars.count(session.moves_left, _start_moves, level.star_moves, session.mission_target if session.mission_shape != Shapes.Kind.NONE else 0, session.mission_count)
+	return Stars.count(_eff_moves(), _start_moves, level.star_moves, session.mission_target if session.mission_shape != Shapes.Kind.NONE else 0, session.mission_count)
 
 
 func _reveal_stars(ov: Control, earned: int, top_y: float) -> void:

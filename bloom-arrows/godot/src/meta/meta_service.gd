@@ -31,6 +31,7 @@ func load_or_new() -> void:
 	else:
 		profile = PlayerProfile.new()
 		last_load_error = r["error"]
+	_coin_mark = profile.coins
 	TileArt.depth = profile.tile_depth
 	TileArt.style = profile.tile_style
 	EffectsPref.reduced = profile.reduced_effects
@@ -42,7 +43,12 @@ func load_or_new() -> void:
 	DailyBoard.ensure(profile.daily_board, today())
 
 
+var _coin_mark := 0   # coin balance at the last save; the difference is the income or spending since then
+
+
 func save() -> bool:
+	EconomyLog.track(profile.economy, profile.coins - _coin_mark, today())
+	_coin_mark = profile.coins
 	profile.last_seen_unix = now()
 	profile.ads_state = ad_policy.state
 	return SaveStore.save(path, profile.to_dict())
@@ -472,6 +478,43 @@ func revive_price(uses: int, stage_id: int = 25) -> int:
 	if uses < 0 or uses >= REVIVE_USES_MAX:
 		return -1
 	return (REVIVE_BASE + REVIVE_PER_STAGE * clampi(stage_id, 0, 100)) * (uses + 1)
+
+
+# --- Start booster (home chip): +3 moves for the coming stage, paid when the stage starts, or free after a rewarded ad ---
+const BOOSTER_MOVES := 3
+const BOOSTER_PRICE := 250
+const BOOSTER_FROM_STAGE := 10
+var booster_armed := false
+var _booster_free := false
+
+
+func booster_available(stage_id: int) -> bool:
+	return stage_id >= BOOSTER_FROM_STAGE
+
+
+## Arms the booster for the next stage. Paid boosters need the coins now (they are taken at the start); `free` = ad reward.
+func arm_booster(free: bool = false) -> bool:
+	if not free and not can_afford(BOOSTER_PRICE):
+		return false
+	booster_armed = true
+	_booster_free = free
+	return true
+
+
+func disarm_booster() -> void:
+	booster_armed = false
+	_booster_free = false
+
+
+## Called when a normal stage starts: returns the extra moves (0 when not armed or the coins are gone) and charges for them.
+func take_booster() -> int:
+	if not booster_armed:
+		return 0
+	var free := _booster_free
+	disarm_booster()
+	if not free and not spend_coins(BOOSTER_PRICE):
+		return 0
+	return BOOSTER_MOVES
 
 
 func can_afford(price: int) -> bool:

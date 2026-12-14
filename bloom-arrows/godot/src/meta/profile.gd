@@ -23,6 +23,7 @@ var ads_state: Dictionary = {"day_key": "", "counts": {}, "last_watched": {}}
 var ads_removed: bool = false
 var first_flower_planted: bool = false
 var stats: Dictionary = {"clears": 0, "blooms": 0, "total_score": 0, "longest_path": 0, "max_combo": 0, "bonus_missions": 0, "three_stars": 0, "timed_clears": 0, "merges": 0, "best_streak": 0}
+var economy: Dictionary = EconomyLog.fresh()   # coin income/spend totals (diagnostic)
 var badges: Dictionary = {}   # unlocked badge id -> true (Achievements)
 var seen_tips: Dictionary = {}   # tutorial card id -> true once shown
 var hints: int = 2               # hint items in stock (new players start with a couple) [추정]
@@ -44,7 +45,7 @@ func to_dict() -> Dictionary:
 		"sound_on": sound_on, "music_on": music_on, "vibration_on": vibration_on, "sfx_volume": sfx_volume, "music_volume": music_volume,
 		"vibration_level": vibration_level, "reduced_effects": reduced_effects, "tile_depth": tile_depth, "tile_style": tile_style, "language": language,
 		"garden": garden.to_dict(), "missions": missions, "attendance": attendance,
-		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats, "seen_tips": seen_tips,
+		"ads_state": ads_state, "ads_removed": ads_removed, "first_flower": first_flower_planted, "stats": stats, "economy": economy, "seen_tips": seen_tips,
 		"hints": hints, "hint_state": hint_state, "owned": owned, "equipped": equipped, "yard": yard, "streak": streak, "weekly": weekly, "challenge": challenge, "badges": badges, "book_claimed": book_claimed, "daily_board": daily_board,
 	}
 
@@ -113,6 +114,7 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 		if not p.owned.has(bg):
 			p.owned.append(bg)
 	p.yard = Yard.sanitize(d.get("yard"), p.garden.best_level)
+	p.economy = EconomyLog.sanitize(d.get("economy"))
 	var st: Variant = d.get("stats")
 	if typeof(st) == TYPE_DICTIONARY:
 		for k in p.stats:

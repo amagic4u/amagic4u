@@ -119,3 +119,80 @@ func test_bomb_tool_not_in_early_stages_or_when_poor() -> void:
 	gs2._on_bomb()
 	eq(m.profile.coins, 10, "nothing taken when poor")
 	gs2.free()
+
+
+func test_economy_log_tracks_income_and_spending_through_save() -> void:
+	var m := _meta(0)
+	m.profile.coins += 500
+	m.save()
+	check(m.spend_coins(120))
+	eq(m.profile.economy["earned"], 500)
+	eq(m.profile.economy["spent"], 120)
+	eq(m.profile.economy["earned_today"], 500)
+	eq(m.profile.economy["spent_today"], 120)
+	var back := PlayerProfile.from_dict(m.profile.to_dict())
+	eq(back.economy["earned"], 500, "survives save and load")
+	eq(PlayerProfile.from_dict({}).economy["spent"], 0, "old saves start at zero")
+
+
+func test_economy_log_rolls_over_the_day() -> void:
+	var s := EconomyLog.fresh()
+	EconomyLog.track(s, 100, "2026-12-01")
+	EconomyLog.track(s, -30, "2026-12-01")
+	EconomyLog.track(s, 50, "2026-12-02")
+	eq(s["earned"], 150)
+	eq(s["spent"], 30)
+	eq(s["earned_today"], 50, "the day totals restart")
+	eq(s["spent_today"], 0)
+	EconomyLog.track(s, 0, "2026-12-03")
+	eq(s["day"], "2026-12-02", "a zero change is ignored")
+	var bad := EconomyLog.sanitize({"earned": -5, "spent": "x"})
+	eq(bad["earned"], 0)
+
+
+func test_booster_charges_when_the_stage_starts() -> void:
+	var m := _meta(1000)
+	check(not m.booster_available(9) and m.booster_available(10))
+	eq(m.take_booster(), 0, "not armed")
+	check(m.arm_booster())
+	eq(m.profile.coins, 1000, "nothing is taken while armed")
+	eq(m.take_booster(), MetaService.BOOSTER_MOVES)
+	eq(m.profile.coins, 1000 - MetaService.BOOSTER_PRICE)
+	check(not m.booster_armed, "used up")
+	eq(m.take_booster(), 0)
+
+
+func test_booster_needs_coins_unless_an_ad_paid() -> void:
+	var m := _meta(100)
+	check(not m.arm_booster(), "too poor")
+	check(m.arm_booster(true), "ad reward")
+	eq(m.take_booster(), MetaService.BOOSTER_MOVES)
+	eq(m.profile.coins, 100, "the ad booster is free")
+	var m2 := _meta(300)
+	m2.arm_booster()
+	m2.profile.coins = 10   # spent elsewhere before the start
+	eq(m2.take_booster(), 0, "no free ride when the coins are gone")
+	m2.arm_booster(true)
+	m2.disarm_booster()
+	eq(m2.take_booster(), 0)
+
+
+func test_booster_moves_never_help_the_stars() -> void:
+	var gs := GameScreen.new()
+	TestCase.tree.root.add_child(gs)
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	var lvl: LevelDef = LevelLoader.load_stage(12)["level"]
+	gs.booster_moves = 3
+	gs.start(lvl, audio, _meta(0))
+	eq(gs.session.moves_left, lvl.moves + 3, "the booster adds moves")
+	eq(gs._start_moves, lvl.moves, "the star baseline ignores them")
+	eq(gs._eff_moves(), lvl.moves, "unused booster moves do not count")
+	gs.session.moves_left = 2
+	eq(gs._eff_moves(), 0)
+	gs.free()
+
+
+func test_booster_ad_placement_has_a_cap() -> void:
+	check(AdPolicy.DEFAULT_RULES.has(AdPolicy.Placement.BOOSTER))
+	eq(AdPolicy.DEFAULT_RULES[AdPolicy.Placement.BOOSTER]["cap"], 3)

@@ -27,6 +27,7 @@ var _challenge_dot: ColorRect
 var _coins: Label
 var _seeds: Label
 var _play: Button
+var _boost_btn: Button
 var _chapter_label: Label
 ## Clock on the start button: as tall as the label glyphs (about 44 px) and centred on the glyphs, which sit above the
 ## geometric centre of the thick-bottomed button.
@@ -130,6 +131,12 @@ func _build() -> void:
 	_box_btn.pressed.connect(_on_box)
 	add_child(_box_btn)
 
+	_boost_btn = UIKit.button("", Vector2(236, 64), Palette.PAPER, Palette.INK, 26)
+	_boost_btn.name = "BoosterButton"
+	_boost_btn.position = Vector2(720.0 - Metrics.EDGE - 236.0, 880.0 + _mid + 132.0 + 8.0)   # right under the start button, beside the chapter line
+	_boost_btn.pressed.connect(_on_booster)
+	add_child(_boost_btn)
+
 	_challenge_btn = UIKit.button(Loc.t("이번 주 챌린지"), Vector2(250, 84), Palette.PAPER, Palette.INK, 28)
 	_challenge_btn.name = "ChallengeButton"
 	_challenge_btn.position = Vector2(Metrics.EDGE, 880.0 + _mid - Metrics.GAP_S - 84.0)
@@ -212,11 +219,44 @@ func _refresh() -> void:
 		if DailyMissions.is_complete(it) and not it["claimed"]:
 			claimable = true
 	_box_btn.visible = ads != null and ads.can_offer(AdPolicy.Placement.DAILY_BOX)
+	_refresh_booster()
 	WeeklyGoals.ensure_week(meta.profile.weekly, meta.today())
 	_badges["missions"].visible = claimable or WeeklyGoals.any_claimable(meta.profile.weekly) or Streak.claimable(meta.profile.streak, meta.today()) > 0
 	_challenge_dot.visible = WeeklyChallenge.any_claimable(meta.challenge_state()) or DailyBoard.claimable(meta.daily_state())
 	_badges["attendance"].visible = Attendance.can_claim(meta.profile.attendance, meta.today())
 	_badges["garden"].visible = meta.should_prompt_garden() or not meta.profile.garden.find_merge(meta.now()).is_empty()
+
+
+## "Moves +3" chip next to the start button (from stage 10): armed it adds moves to the next stage; coins are taken at the start.
+func _refresh_booster() -> void:
+	var stage := meta.next_stage()
+	_boost_btn.visible = meta.booster_available(stage)
+	if not _boost_btn.visible:
+		meta.disarm_booster()
+		return
+	var m := MetaService.BOOSTER_MOVES
+	if meta.booster_armed:
+		_boost_btn.text = Loc.t("이동 +%d") % m + " " + Loc.t("준비됨")
+	elif meta.can_afford(MetaService.BOOSTER_PRICE) or ads == null or not ads.can_offer(AdPolicy.Placement.BOOSTER, "booster"):
+		_boost_btn.text = Loc.t("이동 +%d") % m + " · %d" % MetaService.BOOSTER_PRICE
+	else:
+		_boost_btn.text = Loc.t("이동 +%d") % m + " · " + Loc.t("광고")
+
+
+func _on_booster() -> void:
+	if meta.booster_armed:
+		meta.disarm_booster()
+	elif meta.can_afford(MetaService.BOOSTER_PRICE):
+		meta.arm_booster()
+		audio.play("tick")
+	elif ads != null and ads.can_offer(AdPolicy.Placement.BOOSTER, "booster"):
+		ads.request(AdPolicy.Placement.BOOSTER, "booster", func():
+			meta.arm_booster(true)
+			audio.play("bloom")
+			_refresh())
+	else:
+		mascot.react(Mascot.Mood.WORRIED, Loc.t("코인이 %d 필요해요") % MetaService.BOOSTER_PRICE, 2.5)
+	_refresh()
 
 
 func _on_box() -> void:
@@ -643,6 +683,7 @@ func _show_attendance() -> void:
 func _show_how_to() -> void:
 	var ov := _panel(Loc.t("게임 방법"), 780)
 	var card_y := (float(_lay["h"]) - 780.0) / 2.0
+	HowToPanel.eco_meta = meta
 	HowToPanel.build(ov, Rect2(PopupStyle.INNER_X + 4, card_y + 130, PopupStyle.INNER_W - 8, 580), 0, func():
 		close_overlay()
 		story_requested.emit(), func():

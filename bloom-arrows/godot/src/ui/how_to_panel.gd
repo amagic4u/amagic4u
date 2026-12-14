@@ -19,6 +19,9 @@ static func page(i: int) -> Dictionary:
 	}
 
 
+## Set by the home screen: lets the info page show the coin totals after five taps (diagnostic).
+static var eco_meta: MetaService = null
+
 const BTN_W := 84.0   # prev / next buttons
 const DOT_GAP := 8.0
 
@@ -55,6 +58,13 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	note.size = Vector2(rect.size.x, 70)
 	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	holder.add_child(note)
+	var eco := {"taps": 0}   # tapping the address line five times shows the coin totals (diagnostic)
+	note.mouse_filter = Control.MOUSE_FILTER_STOP
+	note.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			eco["taps"] += 1
+			if eco["taps"] >= 5 and eco_meta != null:
+				note.text = EconomyLog.summary(eco_meta.profile.economy))
 	var prev := UIKit.button("", Vector2(BTN_W, BTN_W), Palette.PAPER, Palette.INK, 28)
 	prev.position = Vector2(0, row_y - 6.0)
 	prev.name = "PrevButton"

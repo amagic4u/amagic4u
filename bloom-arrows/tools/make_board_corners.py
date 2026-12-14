@@ -35,10 +35,19 @@ alpha[cream & (alpha > 0)] = 0
 a[..., 3] = alpha.clip(0, 255)
 clean = Image.fromarray(a.astype(np.uint8), "RGBA")
 clean.save(ART.parent.parent.parent / "art/source/board_frame_clean.png")
-CW, CH = 178, 150
+CW, CH = 122, 118   # compact corner clusters: flower/leaves/brackets only, no long tendrils
 crops = {"tl": (0, 0), "tr": (W - CW, 0), "bl": (0, H - CH), "br": (W - CW, H - CH)}
 for k, (x, y) in crops.items():
-    c = clean.crop((x, y, x + CW, y + CH))
-    # drop the plaque ribbon pieces that reach into the top corners and stray interior leaves: keep only what is near the border band
-    c.save(ART / f"board_corner_{k}.png", optimize=True)
-    print(k, c.getbbox())
+    c = np.asarray(clean.crop((x, y, x + CW, y + CH))).astype(float).copy()
+    # feather the sides that face the board, so a cut vine fades out instead of ending in a hard edge
+    fx = np.ones(CW); fy = np.ones(CH)
+    ramp = 26
+    for i in range(ramp):
+        v = (i + 1) / ramp
+        if k.endswith("l"): fx[CW - 1 - i] = min(fx[CW - 1 - i], v)
+        else: fx[i] = min(fx[i], v)
+        if k.startswith("t"): fy[CH - 1 - i] = min(fy[CH - 1 - i], v)
+        else: fy[i] = min(fy[i], v)
+    c[..., 3] *= np.outer(fy, fx)
+    Image.fromarray(c.clip(0, 255).astype(np.uint8), "RGBA").save(ART / f"board_corner_{k}.png", optimize=True)
+    print(k)

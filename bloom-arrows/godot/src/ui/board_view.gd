@@ -358,9 +358,9 @@ const HONEY_LIGHT := Color("CC9660")
 const HONEY_DARK := Color("85532B")
 
 ## Vine / flower corner pieces cut from the popup panel (tools/make_board_corners.py). The point of each piece
-## that sits on the outer corner of the wooden border (px in the 178x150 image) lines up with the frame corner.
+## that sits on the outer corner of the wooden border (px in the 122x118 image) lines up with the frame corner.
 const CORNER_ART_SCALE := 0.86
-const CORNER_ANCHOR := {"tl": Vector2(28, 40), "tr": Vector2(151, 40), "bl": Vector2(28, 142), "br": Vector2(151, 142)}
+const CORNER_ANCHOR := {"tl": Vector2(28, 40), "tr": Vector2(95, 40), "bl": Vector2(28, 92), "br": Vector2(95, 92)}
 
 
 func _has_corner_art() -> bool:

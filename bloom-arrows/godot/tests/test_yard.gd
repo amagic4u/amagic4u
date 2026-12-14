@@ -459,3 +459,20 @@ func test_buying_in_a_full_yard_explains_why() -> void:
 	(again[0] as Button).pressed.emit()
 	check(Yard.count_placed(m.yard(), m.yard_plot(), "windmill") == 1, "placing works after storing a piece")
 	ys.queue_free()
+
+
+func test_painted_flower_turns_in_visible_steps() -> void:
+	var m := _meta()
+	m.profile.garden.best_level = 5
+	var f := m.yard_place("flower_4")
+	check(Yard.step_of("flower_4") == 45 and Yard.step_of("tree") == 15, "flowers turn 45 degrees per press, 3D pieces 15")
+	var lay: Array = Yard.layout(m.yard(), m.yard_plot())
+	check(m.yard_rotate(f, 1, false) and Yard.rot_of(lay[f]) == 45, "one press shows the next painted view")
+	check(m.yard_rotate(f, 1, false) and Yard.rot_of(lay[f]) == 90, "second press 90")
+	for i in 6:
+		m.yard_rotate(f, 1, false)
+	check(Yard.rot_of(lay[f]) == -135 or Yard.rot_of(lay[f]) == 180 or absi(Yard.rot_of(lay[f])) <= 180, "stays inside the range")
+	check(m.yard_rotate(f, -1, false), "turns back")
+	ArtLib.disabled = true
+	check(Yard.step_of("flower_4") == 15, "a flat flower keeps the fine tilt")
+	ArtLib.disabled = false

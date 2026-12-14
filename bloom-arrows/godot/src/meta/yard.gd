@@ -139,9 +139,15 @@ static func max_rot(id: String) -> int:
 	return 180 if is_yaw(id) else (STAND_MAX if is_flower(id) else 0)
 
 
-## Snaps any angle to a multiple of ROT_STEP inside -179..180.
-static func norm_rot(deg: int) -> int:
-	var r := int(round(float(deg) / float(ROT_STEP))) * ROT_STEP
+## One turn button press in degrees: a painted flower only has a picture every 45 degrees, so a 15 degree step would
+## look like nothing happened on two presses out of three.
+static func step_of(id: String) -> int:
+	return 45 if is_flower(id) and is_yaw(id) else ROT_STEP
+
+
+## Snaps any angle to a multiple of `step` inside -179..180.
+static func norm_rot(deg: int, step: int = ROT_STEP) -> int:
+	var r := int(round(float(deg) / float(step))) * step
 	return posmod(r + 179, 360) - 179
 
 
@@ -150,7 +156,7 @@ static func clamp_rot(id: String, deg: float) -> int:
 	if not is_rotatable(id):
 		return 0
 	if is_yaw(id):
-		return norm_rot(int(round(deg)))
+		return norm_rot(int(round(deg)), step_of(id))
 	var m := max_rot(id)
 	return clampi(int(round(deg / float(ROT_STEP))) * ROT_STEP, -m, m)
 
@@ -166,7 +172,7 @@ static func rotate(st: Dictionary, plot_id: String, index: int, dir: int) -> boo
 	if index < 0 or index >= l.size() or not is_rotatable(str(l[index]["id"])):
 		return false
 	var id := str(l[index]["id"])
-	l[index]["rot"] = clamp_rot(id, float(int(l[index].get("rot", 0)) + ROT_STEP * dir))
+	l[index]["rot"] = clamp_rot(id, float(int(l[index].get("rot", 0)) + step_of(id) * dir))
 	return true
 
 

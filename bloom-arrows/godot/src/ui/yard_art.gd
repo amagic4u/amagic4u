@@ -10,6 +10,10 @@ const SIZES := {
 	"string_lights": Vector2(170, 90), "snowman": Vector2(90, 160), "campfire": Vector2(100, 110), "maple": Vector2(190, 250), "xmas_tree": Vector2(140, 230),
 }
 const FLOWER_SIZE := Vector2(100, 120)
+## Painted turntable of a flower: views at 0, 45, 90, 135, 180 degrees (art name "yflower_<level>_<view>"); the other
+## three directions are the same pictures mirrored. Positive turns show the front toward the screen's left.
+const FLOWER_VIEWS := 5
+const FLOWER_VIEW_ASPECT := 0.8   # picture width / height (256 x 320)
 
 const WOOD := Color("A8743F")
 const WOOD_DARK := Color("5A3A1E")
@@ -19,6 +23,18 @@ const LEAF_DARK := Color("356B2B")
 const STONE := Color("B9B2A4")
 const STONE_DARK := Color("7C7466")
 const WATER := Color("7FC4E8")
+
+
+## Which painted view shows flower `level` turned by `rot_deg`: [art name, mirrored].
+static func flower_view(level: int, rot_deg: float) -> Array:
+	var idx := posmod(int(round(rot_deg / 45.0)), 8)
+	var k := idx if idx <= FLOWER_VIEWS - 1 else 8 - idx
+	return ["yflower_%d_%d" % [level, k], idx > FLOWER_VIEWS - 1]
+
+
+## Painted flower height in local pixels (bigger levels are taller).
+static func flower_art_h(level: int) -> float:
+	return 120.0 + 5.0 * float(clampi(level, 1, 10))
 
 
 static func size_of(id: String) -> Vector2:
@@ -544,6 +560,18 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 	# The ground shadow stays flat on the ground; only the piece itself tilts and turns.
 	ci.draw_set_transform_matrix(xform(id, at, sc, 0.0))
 	_ellipse(ci, Vector2(0, -2), sz.x * 0.4, maxf(5.0, sz.y * 0.07), Color(0, 0, 0, 0.18))
+	if Yard.is_flower(id):
+		var fv := flower_view(Yard.level_of(id), rot_deg)
+		var ftex := ArtLib.tex(str(fv[0]))
+		if ftex != null:
+			var fh := flower_art_h(Yard.level_of(id))
+			var fw := fh * FLOWER_VIEW_ASPECT
+			var sway := -sin(t * 1.6 + at.x * 0.01) * 0.045 * FlowerArt.wind
+			var flip: float = -1.0 if bool(fv[1]) else 1.0
+			# the base of the stem stays put; the top leans in the wind
+			ci.draw_set_transform_matrix(xform(id, at, sc, 0.0) * Transform2D(Vector2(flip, 0), Vector2(sway, 1), Vector2.ZERO))
+			ci.draw_texture_rect(ftex, Rect2(-fw * 0.5, -fh, fw, fh), false)
+			return
 	if Yard.is_flower(id) and not (Yard3D.has_model(id) and Yard3D.texture(id, rot_deg, t) != null):
 		# Until the 3D sprite is ready (and where nothing can render) the flat picture stands in, upright.
 		var fsize := 96.0 * sc

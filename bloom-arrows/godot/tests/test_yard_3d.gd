@@ -59,3 +59,11 @@ func test_every_flower_builds() -> void:
 		prev = c
 		n.free()
 	check(Yard3D.local_point(0.0, Vector3(0, 1, 0)).y < 0.0, "a point above the base lands above it in the picture")
+
+
+func test_painted_flower_views() -> void:
+	check(YardArt.flower_view(4, 0.0) == ["yflower_4_0", false], "front")
+	check(YardArt.flower_view(4, 45.0) == ["yflower_4_1", false] and YardArt.flower_view(4, 180.0) == ["yflower_4_4", false], "turned views")
+	check(YardArt.flower_view(4, -45.0) == ["yflower_4_1", true] and YardArt.flower_view(4, -90.0) == ["yflower_4_2", true], "the other side is mirrored")
+	check(YardArt.flower_view(4, 150.0)[0] == "yflower_4_3" and YardArt.flower_view(4, -165.0)[0] == "yflower_4_4", "nearest view wins")
+	check(YardArt.flower_art_h(10) > YardArt.flower_art_h(1), "higher levels are taller")

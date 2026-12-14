@@ -280,6 +280,10 @@ func _toast(text: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if Yard3D.dirty:
+		Yard3D.dirty = false
+		_field.queue_redraw()
+		_build_tray()
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast_label.modulate.a = clampf(_toast_t / 0.6, 0.0, 1.0)

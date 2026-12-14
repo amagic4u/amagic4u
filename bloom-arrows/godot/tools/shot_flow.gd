@@ -353,7 +353,7 @@ func _init() -> void:
 				gs.session.timed_out = true
 				gs.session.state = PuzzleSession.State.FAILED
 			gs._show_result(what == "result")
-	for i in 5:
+	for i in (60 if what.begins_with("yard") else 5):
 		await process_frame
 	root.get_texture().get_image().save_png(out)
 	print("saved ", out)

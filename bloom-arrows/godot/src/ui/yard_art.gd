@@ -495,6 +495,12 @@ static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: b
 		FlowerArt.draw(ci, c - d - (-d).rotated(tilt), fsize, Yard.level_of(id), 1.0, t, 0, tilt)
 		return
 	ci.draw_set_transform_matrix(xform(id, at, sc, frame_rot(id, rot_deg), turn_scale))
+	if Yard3D.has_model(id):
+		var tex := Yard3D.texture(id, rot_deg, t)
+		if tex != null:
+			var side := Yard3D.side_px(id)
+			ci.draw_texture_rect(tex, Rect2(Yard3D.center_px(id) - Vector2(side, side) * 0.5, Vector2(side, side)), false)
+			return
 	if id == "fence":
 		_draw_fence(ci, rot_deg)
 		return

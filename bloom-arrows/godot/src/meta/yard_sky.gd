@@ -173,10 +173,10 @@ static func tint(season: int, phase: int) -> Color:
 		Phase.NIGHT:
 			return Color(0.08, 0.12, 0.34, 0.54) if season == Season.WINTER else Color(0.06, 0.1, 0.3, 0.5)
 		Phase.DUSK:
-			return Color(1.0, 0.6, 0.28, 0.22)
+			return Color(1.0, 0.68, 0.52, 0.10)   # a faint rosy glow: the old orange wash turned the greens yellowish
 	match season:
 		Season.AUTUMN:
-			return Color(1.0, 0.7, 0.35, 0.10)
+			return Color(1.0, 0.72, 0.45, 0.06)
 		Season.WINTER:
 			return Color(0.75, 0.88, 1.0, 0.14)
 	return Color(1, 1, 1, 0.0)

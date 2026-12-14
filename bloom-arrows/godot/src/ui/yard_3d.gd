@@ -617,25 +617,75 @@ const FLOWER_SPEC := [
 
 
 static func flower_h(level: int) -> float:
-	return 0.62 + 0.035 * float(clampi(level, 1, 10))
+	return 0.5 + 0.03 * float(clampi(level, 1, 10))
 
 
 static func flower_r(level: int) -> float:
-	return 0.16 + 0.02 * float(clampi(level, 1, 10))
+	return 0.2 + 0.024 * float(clampi(level, 1, 10))
 
 
-## An ellipsoid petal/leaf of half length `len` (half width = len * `width`), pointing along `azimuth`, lifted by `lift`
-## degrees, rooted at `at`.
-static func _blade(parent: Node3D, at: Vector3, azimuth: float, lift: float, len: float, width: float, c: Color) -> MeshInstance3D:
-	var m := SphereMesh.new()
-	m.radius = 1.0
-	m.height = 2.0
-	m.radial_segments = 12
-	m.rings = 6
-	var mi := _add(parent, m, Vector3.ZERO, c)
+static var _blade_meshes: Dictionary = {}
+
+
+## A petal / leaf as a thin curved sheet (unit length along +z, pointed tip, slight cup and curl), shaded with vertex
+## colours: `base` at the root fading to `tip`. Built once per shape and shared.
+static func _blade_mesh(width: float, curl: float, cup: float, base: Color, tip: Color, pointy: float) -> ArrayMesh:
+	var key := "%.2f|%.2f|%.2f|%s|%s|%.2f" % [width, curl, cup, base.to_html(), tip.to_html(), pointy]
+	if _blade_meshes.has(key):
+		return _blade_meshes[key]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := 8
+	var cols := 4
+	var grid: Array = []
+	for i in rows + 1:
+		var t := float(i) / float(rows)
+		var w := width * pow(sin(PI * clampf(t * 0.94 + 0.03, 0.0, 1.0)), pointy) * (1.0 - 0.25 * t)
+		var line: Array = []
+		for j in cols + 1:
+			var u := float(j) / float(cols) * 2.0 - 1.0
+			var pos := Vector3(u * w, curl * t * t + cup * u * u * w, t)
+			var shade := base.lerp(tip, smoothstep(0.0, 0.85, t))
+			shade = shade.lightened(0.1 * absf(u) * t)   # lighter, thinner edges
+			line.append([pos, shade])
+		grid.append(line)
+	for i in rows:
+		for j in cols:
+			var a: Array = grid[i][j]
+			var b: Array = grid[i][j + 1]
+			var c: Array = grid[i + 1][j + 1]
+			var d: Array = grid[i + 1][j]
+			for v in [a, b, c, a, c, d]:
+				st.set_color(v[1])
+				st.add_vertex(v[0])
+	st.generate_normals()
+	var m := st.commit()
+	_blade_meshes[key] = m
+	return m
+
+
+static func _soft_mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.55
+	m.rim_enabled = true
+	m.rim = 0.35
+	m.rim_tint = 0.6
+	m.backlight_enabled = true
+	m.backlight = Color(0.45, 0.32, 0.34)
+	return m
+
+
+## A petal or leaf of length `len` pointing along `azimuth`, lifted by `lift` degrees, rooted at `at`.
+static func _blade(parent: Node3D, at: Vector3, azimuth: float, lift: float, len: float, mesh: ArrayMesh) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _soft_mat()
 	var b := Basis(Vector3.UP, azimuth) * Basis(Vector3.RIGHT, -deg_to_rad(lift))
-	mi.basis = b * Basis.from_scale(Vector3(len * width, len * 0.22, len))
-	mi.position = at + b * Vector3(0, 0, len * 0.92)
+	mi.basis = b * Basis.from_scale(Vector3(len, len, len))
+	mi.position = at
+	parent.add_child(mi)
 	return mi
 
 
@@ -648,25 +698,40 @@ static func _flower(r: Node3D, level: int) -> void:
 	var heart: Color = spec[3]
 	var h := flower_h(lv)
 	var rad := flower_r(lv)
-	var green := Color("3F8F4A")
-	_cyl(r, 0.022, 0.03, h, Vector3(0, h * 0.5, 0), Color("2F7A4B"), 8)
-	var leaves := [[0.30, 0.8, 0.9], [0.46, 3.9, 0.8], [0.18, 2.3, 0.7]]
+	var stem_c := Color("3C8A4C")
+	# stem: two slightly bent segments so it is not a ruler
+	var s1 := _cyl(r, 0.02, 0.03, h * 0.55, Vector3(0, h * 0.27, 0.0), stem_c, 8)
+	s1.rotation_degrees.x = -4.0
+	var s2 := _cyl(r, 0.016, 0.02, h * 0.5, Vector3(0, h * 0.78, -0.012), stem_c.lightened(0.08), 8)
+	s2.rotation_degrees.x = 5.0
+	var leaf_m := _blade_mesh(0.34, 0.25, 0.25, Color("2F7A44"), Color("6CC470"), 0.8)
+	var leaves := [[0.26, 0.8], [0.42, 3.9], [0.16, 2.3]]
 	for i in (3 if lv >= 5 else 2):
 		var lf: Array = leaves[i]
-		_blade(r, Vector3(0, h * float(lf[0]), 0), float(lf[1]), 38.0, 0.16 + 0.1 * float(lf[2]) * rad * 3.0, 0.4, green.lerp(Color("57B86A"), 0.35 * float(i)))
+		_blade(r, Vector3(0, h * float(lf[0]), 0), float(lf[1]), 40.0 + 10.0 * float(i), 0.16 + 0.35 * rad, leaf_m)
 	var head := Node3D.new()
-	head.position = Vector3(0, h, 0)
-	head.rotation_degrees.x = 24.0   # the bloom faces slightly towards the viewer
+	head.position = Vector3(0, h, -0.01)
+	head.rotation_degrees.x = 18.0   # the bloom faces slightly towards the viewer
 	r.add_child(head)
-	_ball(head, rad * 0.34, Vector3(0, -rad * 0.12, 0), green, Vector3(1.0, 0.6, 1.0))   # sepals behind the petals
+	_ball(head, rad * 0.26, Vector3(0, -rad * 0.1, 0), Color("4E9C55"), Vector3(1.0, 0.65, 1.0))   # calyx behind the petals
 	for j in rings:
-		var len := rad * (1.0 - 0.2 * float(j))
-		var pc := col.lightened(0.07 * float(j))
+		var len := rad * (1.05 - 0.2 * float(j))
+		var base := col.lerp(Color("FFF4D8"), 0.55 - 0.12 * float(j))   # pale at the root, full colour at the tip
+		var tip := col.darkened(0.04 * float(j)).lerp(Color.WHITE, 0.08 * float(j))
+		var wd := clampf(3.4 / float(n), 0.2, 0.55) + 0.05 * float(j)
+		var pm := _blade_mesh(wd, 0.22 - 0.05 * float(j), 0.35, base, tip, 0.65)
 		for k in n:
 			var a := TAU * (float(k) + 0.5 * float(j % 2)) / float(n)
-			_blade(head, Vector3(0, 0.012 * float(j), 0), a, 14.0 + 17.0 * float(j), len, clampf(3.3 / float(n), 0.18, 0.5) + 0.04 * float(j), pc)
-	var core := _ball(head, rad * 0.3, Vector3(0, rad * 0.1, 0), heart, Vector3(1.0, 0.7, 1.0))
+			_blade(head, Vector3(0, 0.008 * float(j), 0), a, 28.0 + 20.0 * float(j), len, pm)
+	# heart: a pollen cluster of small beads
+	var core := _ball(head, rad * 0.2, Vector3(0, rad * 0.08, 0), heart.darkened(0.1), Vector3(1.0, 0.7, 1.0))
+	for k in 9:
+		var a := TAU * float(k) / 9.0 + 0.4
+		var rr := rad * (0.14 if k < 6 else 0.05)
+		var b := _ball(head, rad * 0.075, Vector3(cos(a) * rr, rad * 0.17, sin(a) * rr), heart.lightened(0.15))
+		if lv >= 7:
+			_emit(b, 0.9)
 	if lv >= 7:
-		_emit(core, 1.2)
+		_emit(core, 0.8)
 	if lv >= 10:
-		_emit(_ring(head, rad * 0.92, 0.014, Vector3(0, 0.03, 0), Color("FFD35A")), 1.5)
+		_emit(_ring(head, rad * 0.95, 0.012, Vector3(0, 0.03, 0), Color("FFD35A")), 1.5)

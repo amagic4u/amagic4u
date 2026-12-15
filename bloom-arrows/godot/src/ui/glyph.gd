@@ -3,7 +3,7 @@ extends Control
 ## Code-drawn button symbols (chevrons, pause) so buttons read as icons in every language and font.
 ## `Glyph.attach(button, kind)` empties the button text and centres the symbol on it; it dims with the button when disabled.
 
-enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH, GRID_PLUS, MERGE, BOOK, HOUSE, PALETTE, BOOST }
+enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH, GRID_PLUS, MERGE, BOOK, HOUSE, PALETTE }
 
 var kind := Kind.CHEV_L
 var _btn: Button
@@ -208,24 +208,6 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 				for pp in [Vector2(-0.12, -0.08), Vector2(0.0, -0.15), Vector2(0.12, -0.08), Vector2(-0.14, 0.07)]:
 					draw_circle(c + pp * u, u * 0.04, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
 				draw_circle(c + Vector2(u * 0.12, u * 0.1), u * 0.06, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
-		Kind.BOOST:   # watch a video, grow x2: a TV box holding a clock and "x2"
-			var tv := Rect2(c + Vector2(-u * 0.36, -u * 0.18), Vector2(u * 0.72, u * 0.5))
-			draw_line(c + Vector2(-u * 0.08, -u * 0.18), c + Vector2(-u * 0.2, -u * 0.32), cl, w * 0.7, true)
-			draw_line(c + Vector2(u * 0.08, -u * 0.18), c + Vector2(u * 0.2, -u * 0.32), cl, w * 0.7, true)
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = cl
-			sb.set_corner_radius_all(int(u * 0.1))
-			draw_style_box(sb, tv)
-			var sb2 := StyleBoxFlat.new()
-			sb2.bg_color = Color(1.0, 0.97, 0.88, cl.a)
-			sb2.set_corner_radius_all(int(u * 0.07))
-			draw_style_box(sb2, tv.grow(-u * 0.04))
-			var cc: Vector2 = tv.position + Vector2(u * 0.2, tv.size.y * 0.5)
-			draw_circle(cc, u * 0.13, Color(0.36, 0.7, 0.24, cl.a))
-			draw_circle(cc, u * 0.1, Color(1.0, 0.97, 0.88, cl.a))
-			draw_line(cc, cc + Vector2(0, -u * 0.075), cl, w * 0.4, true)
-			draw_line(cc, cc + Vector2(u * 0.055, u * 0.02), cl, w * 0.4, true)
-			draw_string(UIKit.font(), tv.position + Vector2(u * 0.35, tv.size.y * 0.5 + u * 0.075), "x2", HORIZONTAL_ALIGNMENT_LEFT, u * 0.3, int(u * 0.22), Color(0.85, 0.3, 0.1, cl.a))
 		Kind.ROT_L, Kind.ROT_R:   # turn arrow: three quarters of a circle with an arrow head
 			var sgn := -1.0 if kind == Kind.ROT_L else 1.0
 			var r := u * 0.22

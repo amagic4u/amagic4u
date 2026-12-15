@@ -9,6 +9,7 @@ const COLS := 3
 const BED := 176.0   # leaves a free strip above the buttons for the mascot bubble
 const GAP := 20.0
 const BTN_W := 300.0                       # merge + boost buttons: one right-aligned column
+const BOOST_W := 260.0
 const BTN_TOP := 1026.0                    # top of the merge button; boost sits under it, the gardener stands to the left
 const ORIGIN := Vector2(40, 250)
 
@@ -23,8 +24,7 @@ var _coins_label: Label
 var _seeds_label: Label
 var _merge_btn: Button
 var _boost_btn: Button
-var _boost_time: Label
-var _boost_tag: Label
+var _boost_face: _BoostFace
 var _on_boost_request: Callable   # () -> void, set by Main (shows the rewarded ad)
 var _boost_state: Callable        # () -> Dictionary {state: AdPolicy.Status, left: seconds} from the ad gate
 var _tick := 0.0
@@ -138,28 +138,16 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_merge_btn.position = Vector2(720.0 - Metrics.EDGE - 76.0, BTN_TOP + _by + 6.0)
 	_merge_btn.pressed.connect(_on_merge)
 	add_child(_merge_btn)
-	_boost_btn = UIKit.button("", Vector2(76, 76), Palette.PAPER, Palette.INK, 28)   # icon; the TV badge says it is an ad
+	_boost_btn = UIKit.button("", Vector2(BOOST_W, 76), Palette.PAPER, Palette.INK, 28)   # a wide pill: TV + big "x2" + a small line
 	_boost_btn.name = "BoostButton"
-	Glyph.attach(_boost_btn, Glyph.Kind.BOOST)
-	_boost_btn.position = Vector2(720.0 - Metrics.EDGE - 76.0, BTN_TOP + 88.0 + Metrics.GAP_S + _by)
+	_boost_btn.position = Vector2(720.0 - Metrics.EDGE - BOOST_W, BTN_TOP + 88.0 + Metrics.GAP_S + _by)
 	_boost_btn.pressed.connect(_on_boost)
 	add_child(_boost_btn)
-	_boost_tag = UIKit.label(Loc.t("광고"), 22, Color("FFF8E6"))   # the disclosure stays in words
-	_boost_tag.name = "BoostAdTag"
-	_boost_tag.add_theme_color_override("font_outline_color", Color("5A3A1E"))
-	_boost_tag.add_theme_constant_override("outline_size", 6)
-	_boost_tag.position = _boost_btn.position + Vector2(-12.0, 76.0)
-	_boost_tag.size = Vector2(100, 28)
-	_boost_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_boost_tag)
-	_boost_time = UIKit.label("", 24, Color("FFF8E6"))   # the small clock under the icon
-	_boost_time.name = "BoostTime"
-	_boost_time.add_theme_color_override("font_outline_color", Color("5A3A1E"))
-	_boost_time.add_theme_constant_override("outline_size", 6)
-	_boost_time.position = _boost_btn.position + Vector2(-12.0, 102.0)
-	_boost_time.size = Vector2(100, 30)
-	_boost_time.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_boost_time)
+	_boost_face = _BoostFace.new()
+	_boost_face.name = "BoostFace"
+	_boost_face.size = _boost_btn.size
+	_boost_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boost_btn.add_child(_boost_face)
 	mascot = Mascot.new()
 	mascot.position = Vector2(120, 1181 + _by)   # feet stay put while she grows to the in-game size
 	mascot.scale = Vector2(1.45, 1.45)   # same size as in the puzzle screen
@@ -378,7 +366,6 @@ func _refresh_boost() -> void:
 	var state := int(st["state"])
 	_boost_btn.visible = state != AdPolicy.Status.HIDDEN
 	_boost_btn.disabled = state != AdPolicy.Status.READY
-	_boost_tag.visible = _boost_btn.visible
 	var tip := ""
 	var clock := ""
 	var mins := int(GardenState.BOOST_BUFF_SECONDS) / 60
@@ -390,16 +377,17 @@ func _refresh_boost() -> void:
 				clock = "%d:%02d" % [buff / 60, buff % 60]
 			else:
 				tip = Loc.t("성장 2배\n%d분") % mins
+				clock = Loc.t("%d분") % mins
 		AdPolicy.Status.COOLDOWN:
 			var left := int(ceil(float(st["left"])))
 			tip = Loc.t("다시 보기\n%d:%02d") % [left / 60, left % 60]
 			clock = "%d:%02d" % [left / 60, left % 60]
 		AdPolicy.Status.CAP:
 			tip = Loc.t("내일 다시")
+			clock = tip
 	_boost_btn.tooltip_text = tip.replace("\n", " ")
 	_boost_btn.self_modulate = Color(1.0, 0.92, 0.55) if buff > 0 else Color.WHITE   # a running x2 glows gold
-	_boost_time.text = clock
-	_boost_time.visible = _boost_btn.visible and clock != ""
+	_boost_face.set_state(clock, state == AdPolicy.Status.READY, buff > 0, state == AdPolicy.Status.COOLDOWN)
 
 
 func _refresh_timers(delta: float) -> void:
@@ -518,6 +506,57 @@ class _Ambient:
 				var a := 0.25 + 0.65 * (0.5 + 0.5 * sin(t * 2.2 + ph * 2.0))
 				draw_circle(Vector2(x, y), 8.0, Color(1.0, 0.95, 0.55, a * 0.35))
 				draw_circle(Vector2(x, y), 3.5, Color(1.0, 0.97, 0.7, a))
+
+
+## The face of the boost pill: a TV (the ad), a big "x2" and one small line (minutes saved / countdown / "tomorrow").
+class _BoostFace extends Control:
+	var sub := ""
+	var lit := true
+	var active := false
+	var clock := false
+	var _tv: AdBadge
+
+	func _init() -> void:
+		_tv = AdBadge.new()
+		_tv.position = Vector2(12, 3)
+		add_child(_tv)
+
+	func set_state(text: String, is_ready: bool, buff: bool, cooling: bool) -> void:
+		sub = text
+		lit = is_ready
+		active = buff
+		clock = cooling or buff
+		_tv.modulate = Color.WHITE if is_ready else Color(1, 1, 1, 0.8)
+		queue_redraw()
+
+	func _draw() -> void:
+		var f := UIKit.font()
+		var ink := Color("5A3A1E")
+		var plate := StyleBoxFlat.new()   # a cream plaque so the words read on the wood in every state
+		plate.bg_color = Color("FFF3D6") if lit else Color("E6DFC9")
+		plate.set_corner_radius_all(22)
+		draw_style_box(plate, Rect2(Vector2(8, 4), size - Vector2(16, 8)))
+		var big := Color("E0561A") if lit else Color("8A8472")
+		if active:
+			big = Color("C98A00")
+		var x0 := 90.0
+		var w := size.x - x0 - 14.0
+		var bp := Vector2(x0, 43.0)
+		draw_string_outline(f, bp, "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 46, 8, Color("FFF8E6"))
+		draw_string(f, bp, "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 46, big)
+		if sub != "":
+			var px := UIKit.fit_font(sub, 22, int(w - (22.0 if clock else 0.0)), 14)
+			var tw := f.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			var total := tw + (22.0 if clock else 0.0)
+			var sx := x0 + (w - total) * 0.5
+			if clock:
+				var cc := Vector2(sx + 8.0, 59.0)
+				draw_circle(cc, 8.5, ink)
+				draw_circle(cc, 6.5, Color("FFF8E6"))
+				draw_line(cc, cc + Vector2(0, -5), ink, 1.8, true)
+				draw_line(cc, cc + Vector2(4, 1.5), ink, 1.8, true)
+				sx += 22.0
+			draw_string(f, Vector2(sx, 66.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
 
 
 ## Round "something is waiting" dot (white rim, warning colour).

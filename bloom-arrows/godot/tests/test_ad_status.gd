@@ -88,17 +88,19 @@ func test_garden_button_follows_the_status() -> void:
 	m.profile.garden.plant(0, m.now())
 	gs._refresh()
 	check(gs._boost_btn.visible and not gs._boost_btn.disabled, "growing flower + ready = enabled button")
-	check(gs._boost_btn.text == "" and gs._boost_btn.size == Vector2(76, 76), "the boost is an icon")
-	check(gs._boost_btn.tooltip_text.contains("2배") and gs._boost_btn.tooltip_text.contains("10") and not gs._boost_time.visible, "ready: tooltip says x2 and the minutes, no clock, got '%s'" % gs._boost_btn.tooltip_text)
+	check(gs._boost_btn.text == "" and gs._boost_btn.size == Vector2(GardenScreen.BOOST_W, 76), "the boost is a wide pill")
+	check(gs._boost_btn.position.x + gs._boost_btn.size.x <= 720.0 - Metrics.EDGE + 0.5 and gs._boost_btn.position.y >= gs._merge_btn.position.y + gs._merge_btn.size.y, "pill sits under the merge button, inside the screen")
+	check(gs._boost_face.get_parent() == gs._boost_btn and gs._boost_face.size == gs._boost_btn.size, "the face fills the pill")
+	check(gs._boost_btn.tooltip_text.contains("2배") and gs._boost_btn.tooltip_text.contains("10") and gs._boost_face.sub == "10분" and not gs._boost_face.clock, "ready: tooltip says x2 and the minutes, face shows the minutes, got '%s'" % gs._boost_btn.tooltip_text)
 	m.ad_policy.record_watched(GB)
 	gs._refresh()
 	check(gs._boost_btn.visible and gs._boost_btn.disabled, "cooldown = visible but disabled")
-	check(gs._boost_time.visible and gs._boost_time.text == "1:00", "cooldown shows the countdown under the icon, got '%s'" % gs._boost_time.text)
+	check(gs._boost_face.sub == "1:00" and gs._boost_face.clock, "cooldown shows the countdown in the pill, got '%s'" % gs._boost_face.sub)
 	for i in 9:
 		m.ad_policy.record_watched(GB)
 	m.ad_policy.state["last_watched"][str(GB)] = m.now() - 1000.0
 	gs._refresh()
-	check(gs._boost_btn.visible and gs._boost_btn.disabled and gs._boost_btn.tooltip_text == "내일 다시" and not gs._boost_time.visible, "cap = disabled, no clock")
+	check(gs._boost_btn.visible and gs._boost_btn.disabled and gs._boost_btn.tooltip_text == "내일 다시" and gs._boost_face.sub == "내일 다시" and not gs._boost_face.clock, "cap = disabled, no clock")
 	m.ad_policy.ads_removed = true
 	gs._refresh()
 	check(not gs._boost_btn.visible, "ads removed = hidden")

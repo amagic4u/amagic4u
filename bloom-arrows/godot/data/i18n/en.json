@@ -270,6 +270,7 @@
 	"또 변종이에요!": "Another variant!",
 	"2배 %d:%02d\n+%d분 연장": "x2 %d:%02d\n+%d min",
 	"성장 2배\n%d분": "Growth x2\n%d min",
+	"%d분": "%d min",
 	"Lv%d 변종": "Lv%d Variant",
 	"일반종": "Normal",
 	"변종": "Variant",

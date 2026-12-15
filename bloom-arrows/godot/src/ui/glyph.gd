@@ -3,7 +3,7 @@ extends Control
 ## Code-drawn button symbols (chevrons, pause) so buttons read as icons in every language and font.
 ## `Glyph.attach(button, kind)` empties the button text and centres the symbol on it; it dims with the button when disabled.
 
-enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R }
+enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH }
 
 var kind := Kind.CHEV_L
 var _btn: Button
@@ -130,6 +130,43 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 				draw_line(c + d * u * 0.2, c + d * u * 0.29, cl, w, true)
 		Kind.MOON:
 			draw_colored_polygon(_crescent(c, u * 0.25, c + Vector2(u * 0.12, -u * 0.08), u * 0.21), cl)
+		Kind.TREE:   # items: a round tree
+			draw_circle(c + Vector2(0, -u * 0.07), u * 0.2, cl)
+			draw_line(c + Vector2(0, u * 0.1), c + Vector2(0, u * 0.28), cl, w * 1.3, true)
+			if top:
+				draw_circle(c + Vector2(-u * 0.07, -u * 0.13), u * 0.045, Color(1.0, 0.96, 0.84, 0.55 * cl.a))
+		Kind.FLOWER:   # flowers: five petals round a centre
+			for i in 5:
+				var a := TAU * float(i) / 5.0 - PI * 0.5
+				draw_circle(c + Vector2(cos(a), sin(a)) * u * 0.14, u * 0.09, cl)
+			draw_circle(c, u * 0.06, Color(1.0, 0.96, 0.84, 0.95 * cl.a) if top else cl)
+		Kind.FENCE:   # change the yard: a picket fence
+			for i in 3:
+				var x := (float(i) - 1.0) * u * 0.17
+				var pk := PackedVector2Array([c + Vector2(x - u * 0.06, u * 0.22), c + Vector2(x - u * 0.06, -u * 0.08), c + Vector2(x, -u * 0.2), c + Vector2(x + u * 0.06, -u * 0.08), c + Vector2(x + u * 0.06, u * 0.22)])
+				draw_colored_polygon(pk, cl)
+			if top:
+				draw_line(c + Vector2(-u * 0.3, u * 0.0), c + Vector2(u * 0.3, u * 0.0), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.7, true)
+			else:
+				draw_line(c + Vector2(-u * 0.3, u * 0.0), c + Vector2(u * 0.3, u * 0.0), cl, w * 0.7, true)
+		Kind.GIFT:   # rewards: a gift box with a ribbon
+			draw_rect(Rect2(c + Vector2(-u * 0.2, -u * 0.02), Vector2(u * 0.4, u * 0.24)), cl)
+			draw_rect(Rect2(c + Vector2(-u * 0.24, -u * 0.12), Vector2(u * 0.48, u * 0.11)), cl)
+			var rb := Color(1.0, 0.96, 0.84, 0.95 * cl.a) if top else cl
+			draw_rect(Rect2(c + Vector2(-u * 0.025, -u * 0.12), Vector2(u * 0.05, u * 0.34)), rb)
+			draw_arc(c + Vector2(-u * 0.07, -u * 0.17), u * 0.06, 0.0, TAU, 16, cl, w * 0.8, true)
+			draw_arc(c + Vector2(u * 0.07, -u * 0.17), u * 0.06, 0.0, TAU, 16, cl, w * 0.8, true)
+		Kind.STORE:   # put away: an open box with an arrow going in
+			draw_polyline(PackedVector2Array([c + Vector2(-u * 0.24, u * 0.02), c + Vector2(-u * 0.24, u * 0.24), c + Vector2(u * 0.24, u * 0.24), c + Vector2(u * 0.24, u * 0.02)]), cl, w, true)
+			draw_line(c + Vector2(0, -u * 0.26), c + Vector2(0, u * 0.1), cl, w, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-u * 0.11, -u * 0.03), c + Vector2(0, u * 0.1), c + Vector2(u * 0.11, -u * 0.03)]), cl, w, true)
+		Kind.TRASH:   # throw away: a bin
+			draw_line(c + Vector2(-u * 0.24, -u * 0.15), c + Vector2(u * 0.24, -u * 0.15), cl, w, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-u * 0.07, -u * 0.15), c + Vector2(-u * 0.07, -u * 0.25), c + Vector2(u * 0.07, -u * 0.25), c + Vector2(u * 0.07, -u * 0.15)]), cl, w * 0.8, true)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-u * 0.19, -u * 0.09), c + Vector2(u * 0.19, -u * 0.09), c + Vector2(u * 0.15, u * 0.26), c + Vector2(-u * 0.15, u * 0.26)]), cl)
+			if top:
+				for sx in [-1.0, 0.0, 1.0]:
+					draw_line(c + Vector2(sx * u * 0.06, -u * 0.03), c + Vector2(sx * u * 0.05, u * 0.19), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.5, true)
 		Kind.ROT_L, Kind.ROT_R:   # turn arrow: three quarters of a circle with an arrow head
 			var sgn := -1.0 if kind == Kind.ROT_L else 1.0
 			var r := u * 0.22

@@ -7,17 +7,16 @@ signal closed
 
 const FIELD_TOP := 214.0
 const TRAY_H := 224.0
-const TAB_H := 64.0
-const EXPAND_W := 196.0
+const TAB_H := 76.0
+const EXPAND_W := 300.0
 const ACTION_H := 76.0
+const ICON_BTN := 76.0          # every icon button is a square, so the round wooden art is never stretched
 const TOOL_H := 86.0           # fixed tool row between the field and the action row
-const TOOL_W := 160.0
-const TOOL_GAP := 10.0
-const ICON_TOOL_W := 130.0     # the two turn buttons are icons and need no more
+const TOOL_GAP := 16.0
+const TRAY_DEADZONE := 14.0     # px of sideways movement before a press on a card becomes a tray drag
 const CLOSE_SHOW := 3.0        # full view: how long the close button stays after a tap
 const WIND_VIEW := 2.5
-const CARDS := 4
-const CARD_W := 160.0
+const CARD_W := 150.0   # four cards and a peek of the fifth: the tray scrolls sideways
 const CARD_GAP := 10.0
 const TAB_ITEMS := 0
 const TAB_FLOWERS := 1
@@ -33,7 +32,14 @@ var _coins_label: Label
 var _cozy_label: Label
 var _tray: Control
 var _tab := TAB_ITEMS
-var _page := 0
+var _tray_clip: Control
+var _tab_items_btn: Button
+var _tab_flowers_btn: Button
+var _tray_scroll := 0.0
+var _tray_vel := 0.0
+var _tray_press := Vector2(-1e6, -1e6)
+var _tray_down := false
+var _tray_swiped := false      # true from the moment a drag starts until the next press: the buttons under it ignore the release
 var _gift_btn: Button
 var _expand_btn: Button
 var _action_y := 0.0
@@ -114,63 +120,42 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_cozy_label.position = Vector2(300, 112 + _top)
 	_cozy_label.size = Vector2(380, 76)
 	add_child(_cozy_label)
-	# action row: plots / visitor gift / coziness rewards
-	var plot_btn := UIKit.button(Loc.t("뜰 바꾸기"), Vector2(210, ACTION_H), Palette.PAPER, Palette.INK, 28)
-	plot_btn.name = "PlotButton"
+	# action row: yard (icon) / visitor gift / coziness rewards (icon)
+	var plot_btn := _icon_button("PlotButton", Glyph.Kind.FENCE, Loc.t("뜰 바꾸기"), _show_plots)
 	plot_btn.position = Vector2(20, _action_y)
-	plot_btn.pressed.connect(_show_plots)
-	add_child(plot_btn)
-	_gift_btn = UIKit.button("", Vector2(250, ACTION_H), Palette.ACCENT, Palette.INK, 28)
+	_gift_btn = UIKit.button("", Vector2(680.0 - 2.0 * (ICON_BTN + 12.0), ACTION_H), Palette.ACCENT, Palette.INK, 28)
 	_gift_btn.name = "GiftButton"
-	_gift_btn.position = Vector2(235, _action_y)
+	_gift_btn.position = Vector2(20.0 + ICON_BTN + 12.0, _action_y)
 	_gift_btn.pressed.connect(_claim_gift)
 	add_child(_gift_btn)
-	var mile_btn := UIKit.button(Loc.t("아늑함 보상"), Vector2(210, ACTION_H), Palette.PAPER, Palette.INK, 28)
-	mile_btn.name = "MilestoneButton"
-	mile_btn.position = Vector2(490, _action_y)
-	mile_btn.pressed.connect(_show_milestones)
-	add_child(mile_btn)
-	# tabs + pager
-	var tab1 := UIKit.button(Loc.t("아이템"), Vector2(150, TAB_H), Palette.PAPER, Palette.INK, 28)
-	tab1.name = "TabItems"
-	tab1.position = Vector2(20, tab_y)
-	tab1.pressed.connect(func(): _set_tab(TAB_ITEMS))
-	add_child(tab1)
-	var tab2 := UIKit.button(Loc.t("내 꽃"), Vector2(150, TAB_H), Palette.PAPER, Palette.INK, 28)
-	tab2.name = "TabFlowers"
-	tab2.position = Vector2(180, tab_y)
-	tab2.pressed.connect(func(): _set_tab(TAB_FLOWERS))
-	add_child(tab2)
+	var mile_btn := _icon_button("MilestoneButton", Glyph.Kind.GIFT, Loc.t("아늑함 보상"), _show_milestones)
+	mile_btn.position = Vector2(700.0 - ICON_BTN, _action_y)
+	# tabs (icons) + expand
+	_tab_items_btn = _icon_button("TabItems", Glyph.Kind.TREE, Loc.t("아이템"), func(): _set_tab(TAB_ITEMS))
+	_tab_items_btn.position = Vector2(20, tab_y)
+	_tab_flowers_btn = _icon_button("TabFlowers", Glyph.Kind.FLOWER, Loc.t("내 꽃"), func(): _set_tab(TAB_FLOWERS))
+	_tab_flowers_btn.position = Vector2(20.0 + ICON_BTN + 12.0, tab_y)
 	_expand_btn = UIKit.button("", Vector2(EXPAND_W, TAB_H), Palette.ACCENT, Palette.INK, 26)
 	_expand_btn.name = "ExpandButton"
-	_expand_btn.position = Vector2(346, tab_y)
+	_expand_btn.position = Vector2(700.0 - EXPAND_W, tab_y)
 	_expand_btn.pressed.connect(_expand)
 	add_child(_expand_btn)
-	var prev := UIKit.button("", Vector2(TAB_H, TAB_H), Palette.PAPER, Palette.INK, 28)
-	prev.name = "PagePrev"
-	prev.position = Vector2(720.0 - 20.0 - TAB_H * 2.0 - 12.0, tab_y)
-	Glyph.attach(prev, Glyph.Kind.CHEV_L)
-	prev.pressed.connect(func(): _flip(-1))
-	add_child(prev)
-	var nxt := UIKit.button("", Vector2(TAB_H, TAB_H), Palette.PAPER, Palette.INK, 28)
-	nxt.name = "PageNext"
-	nxt.position = Vector2(720.0 - 20.0 - TAB_H, tab_y)
-	Glyph.attach(nxt, Glyph.Kind.CHEV_R)
-	nxt.pressed.connect(func(): _flip(1))
-	add_child(nxt)
+	_tray_clip = Control.new()   # the visible window of the tray; the cards slide inside it (drag sideways)
+	_tray_clip.name = "TrayClip"
+	_tray_clip.position = Vector2(20, tray_y)
+	_tray_clip.size = Vector2(680, TRAY_H)
+	_tray_clip.clip_contents = true
+	_tray_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_tray_clip)
 	_tray = Control.new()
 	_tray.name = "Tray"
-	_tray.position = Vector2(20, tray_y)
 	_tray.size = Vector2(680, TRAY_H)
-	add_child(_tray)
-	_remove_btn = _tool_button("RemoveButton", Loc.t("보관함"), _remove_selected)
-	_discard_btn = _tool_button("DiscardButton", Loc.t("파기"), _discard_selected)
-	_rot_back_btn = _tool_button("RotateBackButton", "", func(): _rotate_selected(-1), ICON_TOOL_W)
-	_rot_btn = _tool_button("RotateButton", "", func(): _rotate_selected(1), ICON_TOOL_W)
-	_rot_back_btn.tooltip_text = Loc.t("왼쪽 회전")
-	_rot_btn.tooltip_text = Loc.t("오른쪽 회전")
-	Glyph.attach(_rot_back_btn, Glyph.Kind.ROT_L)
-	Glyph.attach(_rot_btn, Glyph.Kind.ROT_R)
+	_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tray_clip.add_child(_tray)
+	_remove_btn = _tool_button("RemoveButton", Loc.t("보관함"), _remove_selected, Glyph.Kind.STORE)
+	_discard_btn = _tool_button("DiscardButton", Loc.t("파기"), _discard_selected, Glyph.Kind.TRASH)
+	_rot_back_btn = _tool_button("RotateBackButton", Loc.t("왼쪽 회전"), func(): _rotate_selected(-1), Glyph.Kind.ROT_L)
+	_rot_btn = _tool_button("RotateButton", Loc.t("오른쪽 회전"), func(): _rotate_selected(1), Glyph.Kind.ROT_R)
 	_tool_hint = UIKit.label(Loc.t("아이템을 눌러 고르세요"), 26, Color("FFF8E6"))
 	_tool_hint.add_theme_color_override("font_outline_color", Color("5A3A1E"))
 	_tool_hint.add_theme_constant_override("outline_size", 6)
@@ -341,6 +326,11 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _tray_down and absf(_tray_vel) > 20.0:   # the tray keeps gliding a moment after a flick
+		_set_tray_scroll(_tray_scroll + _tray_vel * delta)
+		_tray_vel *= pow(0.02, delta)
+	elif not _tray_down:
+		_tray_vel = 0.0
 	if _save_wait > 0.0:
 		_save_wait -= delta
 		if _save_wait <= 0.0:
@@ -384,13 +374,7 @@ func _entries() -> Array:
 
 func _set_tab(tab: int) -> void:
 	_tab = tab
-	_page = 0
-	_build_tray()
-
-
-func _flip(d: int) -> void:
-	var pages := maxi(1, int(ceil(float(_entries().size()) / float(CARDS))))
-	_page = clampi(_page + d, 0, pages - 1)
+	_tray_scroll = 0.0
 	_build_tray()
 
 
@@ -403,19 +387,23 @@ func _build_tray() -> void:
 	for e in layout():
 		warm_ids.append(str(e["id"]))
 	Yard3D.warm(warm_ids + list)   # the 3D sprites of what is placed and what the tray shows load in the background
-	var pages := maxi(1, int(ceil(float(list.size()) / float(CARDS))))
-	_page = clampi(_page, 0, pages - 1)
+	_tab_items_btn.modulate = Color.WHITE if _tab == TAB_ITEMS else Color(0.72, 0.72, 0.72)   # the open tab is the bright one
+	_tab_flowers_btn.modulate = Color.WHITE if _tab == TAB_FLOWERS else Color(0.72, 0.72, 0.72)
 	if list.is_empty():
 		var l := UIKit.label(Loc.t("아직 꽃이 없어요"), 28, Palette.INK)
 		l.size = Vector2(680, 60)
 		l.position = Vector2(0, 70)
 		_tray.add_child(l)
-		return
-	for k in CARDS:
-		var i := _page * CARDS + k
-		if i >= list.size():
-			break
-		_tray.add_child(_card(str(list[i]), Vector2(float(k) * (CARD_W + CARD_GAP), 0)))
+	for k in list.size():
+		_tray.add_child(_card(str(list[k]), Vector2(float(k) * (CARD_W + CARD_GAP), 0)))
+	_tray.size = Vector2(maxf(680.0, float(list.size()) * (CARD_W + CARD_GAP) - CARD_GAP), TRAY_H)
+	_set_tray_scroll(_tray_scroll)
+
+
+## Slides the tray sideways (px from the first card), kept inside its content.
+func _set_tray_scroll(v: float) -> void:
+	_tray_scroll = clampf(v, 0.0, maxf(0.0, _tray.size.x - 680.0))
+	_tray.position = Vector2(-_tray_scroll, 0)
 
 
 func _card(id: String, pos: Vector2) -> Control:
@@ -443,7 +431,9 @@ func _card(id: String, pos: Vector2) -> Control:
 		# a seasonal piece kept in storage until its season's garden is equipped
 		btn = UIKit.button(Loc.t(str(Yard.ONLY_ON_SHORT.get(id, ""))), Vector2(CARD_W - 16, 56), Palette.PAPER, Palette.INK, 26)
 		var hid := id
-		btn.pressed.connect(func(): _toast(Loc.t(str(Yard.ONLY_ON_HINT.get(hid, "")))))
+		btn.pressed.connect(func():
+			if not _tray_swiped:
+				_toast(Loc.t(str(Yard.ONLY_ON_HINT.get(hid, "")))))
 		btn.name = "Season_" + id
 	elif owned:
 		var used := Yard.count_placed(meta.yard(), plot_id(), id)
@@ -470,6 +460,8 @@ func _card(id: String, pos: Vector2) -> Control:
 
 
 func _buy(id: String) -> void:
+	if _tray_swiped:   # the finger was sliding the tray, not pressing the card
+		return
 	if meta.yard_buy_item(id):
 		audio.play("bloom")
 		# A bought piece goes straight into the yard so it never looks like it vanished.
@@ -485,6 +477,8 @@ func _buy(id: String) -> void:
 
 
 func _place(id: String) -> void:
+	if _tray_swiped:
+		return
 	if not Yard.allowed_on(id, plot_id()):
 		_toast(Loc.t(str(Yard.ONLY_ON_HINT.get(id, ""))))
 		return
@@ -546,11 +540,19 @@ func _confirm_discard(id: String) -> void:
 	close_popup()
 
 
-func _tool_button(btn_name: String, text: String, on_press: Callable, w: float = TOOL_W) -> Button:
-	var b := UIKit.button(text, Vector2(w, TOOL_H - 28.0), Palette.PAPER, Palette.INK, 22)
-	b.name = btn_name
+func _tool_button(btn_name: String, tip: String, on_press: Callable, kind: Glyph.Kind) -> Button:
+	var b := _icon_button(btn_name, kind, tip, on_press)
 	b.visible = false
 	b.z_index = 6
+	return b
+
+
+## A square icon button (wooden round art, a symbol on it, its name as the tooltip).
+func _icon_button(btn_name: String, kind: Glyph.Kind, tip: String, on_press: Callable) -> Button:
+	var b := UIKit.button("", Vector2(ICON_BTN, ICON_BTN), Palette.PAPER, Palette.INK, 28)
+	b.name = btn_name
+	b.tooltip_text = tip
+	Glyph.attach(b, kind)
 	b.pressed.connect(on_press)
 	add_child(b)
 	return b
@@ -591,23 +593,12 @@ func _update_tools() -> void:
 		tools.append(_discard_btn)
 	if Yard.is_rotatable(id):
 		tools.append_array([_rot_back_btn, _rot_btn])
-	# up to four buttons share the 680px row, so they narrow when there are many
-	var n_icon := 0
-	for b in tools:
-		if b == _rot_back_btn or b == _rot_btn:
-			n_icon += 1
-	var n_text := tools.size() - n_icon
-	var room := 680.0 - float(tools.size() - 1) * TOOL_GAP - float(n_icon) * ICON_TOOL_W
-	var w := minf(TOOL_W, room / float(maxi(1, n_text)))
-	var total := float(n_text) * w + float(n_icon) * ICON_TOOL_W + float(tools.size() - 1) * TOOL_GAP
+	var total := float(tools.size()) * ICON_BTN + float(tools.size() - 1) * TOOL_GAP
 	var x := (720.0 - total) * 0.5
 	for b in tools:
-		var bw := ICON_TOOL_W if (b == _rot_back_btn or b == _rot_btn) else w
 		b.visible = true
-		b.custom_minimum_size = Vector2(bw, TOOL_H - 28.0)
-		b.size = Vector2(bw, TOOL_H - 28.0)
-		b.position = Vector2(x, _tool_y)
-		x += bw + TOOL_GAP
+		b.position = Vector2(x, _tool_y + (TOOL_H - ICON_BTN) * 0.5)
+		x += ICON_BTN + TOOL_GAP
 
 
 ## Tilt shown for piece `i` (the live twist angle while two fingers are turning it).
@@ -615,9 +606,30 @@ func shown_rot(i: int, e: Dictionary) -> float:
 	return _twist_deg if _twist_active and i == _selected else float(Yard.rot_of(e))
 
 
+## Sideways drag on the tray (mouse events: a touch is turned into them on the phone). A drag past a few pixels slides the
+## cards; the buttons under the finger then ignore that press (`_tray_swiped`).
+func _tray_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_tray_swiped = false
+			_tray_vel = 0.0
+			_tray_down = _tray_clip.get_global_rect().has_point(event.position)
+			_tray_press = event.position
+		else:
+			_tray_down = false
+	elif event is InputEventMouseMotion and _tray_down:
+		if not _tray_swiped and absf(event.position.x - _tray_press.x) > TRAY_DEADZONE:
+			_tray_swiped = true
+		if _tray_swiped:
+			_set_tray_scroll(_tray_scroll - event.relative.x)
+			_tray_vel = lerpf(_tray_vel, -event.velocity.x, 0.5)
+			get_viewport().set_input_as_handled()
+
+
 func _input(event: InputEvent) -> void:
 	if _overlay != null or _view_mode:
 		return
+	_tray_input(event)
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			_touches[event.index] = event.position

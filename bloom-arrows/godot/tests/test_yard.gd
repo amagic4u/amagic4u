@@ -444,7 +444,6 @@ func test_buying_in_a_full_yard_explains_why() -> void:
 	ys._buy("windmill")
 	check(Yard.owns_item(m.yard(), "windmill", m.profile.garden.best_level), "bought even though the yard is full")
 	check(Yard.count_placed(m.yard(), m.yard_plot(), "windmill") == 0, "not placed while full")
-	ys._page = ys._entries().find("windmill") / ys.CARDS
 	ys._build_tray()
 	var found := ys.find_children("Place_windmill", "Button", true, false)
 	var btn: Button = found[0] if found.size() > 0 else null
@@ -452,7 +451,6 @@ func test_buying_in_a_full_yard_explains_why() -> void:
 	btn.pressed.emit()
 	check(Yard.count_placed(m.yard(), m.yard_plot(), "windmill") == 0, "still full after pressing")
 	ys.store(0)
-	ys._page = ys._entries().find("windmill") / ys.CARDS
 	ys._build_tray()
 	var again := ys.find_children("Place_windmill", "Button", true, false)
 	check(again.size() == 1, "card still there after storing")
@@ -476,3 +474,57 @@ func test_painted_flower_turns_in_visible_steps() -> void:
 	ArtLib.disabled = true
 	check(Yard.step_of("flower_4") == 15, "a flat flower keeps the fine tilt")
 	ArtLib.disabled = false
+
+
+func test_tray_slides_sideways_and_a_swipe_does_not_press_a_card() -> void:
+	var m := _meta()
+	m.profile.coins = 99999
+	var ys := _screen(m)
+	var n := ys._entries().size()
+	check(n > 4, "more cards than fit, so the tray has something to slide to (%d)" % n)
+	check(ys._tray.size.x > 680.0, "the card row is wider than the window")
+	eq(ys._tray.position.x, 0.0, "starts at the first card")
+	var clip: Rect2 = ys._tray_clip.get_global_rect()
+	var p0 := clip.get_center()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = p0
+	ys._input(press)
+	var mv := InputEventMouseMotion.new()
+	mv.position = p0 + Vector2(-60, 0)
+	mv.relative = Vector2(-60, 0)
+	mv.velocity = Vector2(-200, 0)
+	ys._input(mv)
+	check(ys._tray.position.x < 0.0, "dragging left slides the cards")
+	var coins := m.profile.coins
+	ys._buy(str(ys._entries()[n - 1]))   # a release over a card after a swipe must not buy it
+	eq(m.profile.coins, coins, "a swipe never buys")
+	var rel := InputEventMouseButton.new()
+	rel.button_index = MOUSE_BUTTON_LEFT
+	rel.pressed = false
+	rel.position = p0 + Vector2(-60, 0)
+	ys._input(rel)
+	# the next plain press works again
+	ys._input(press)
+	check(not ys._tray_swiped, "a new press clears the swipe")
+	ys._input(rel)
+	ys._set_tray_scroll(99999.0)
+	eq(ys._tray.position.x, -(ys._tray.size.x - 680.0), "cannot slide past the last card")
+	ys._set_tray_scroll(-50.0)
+	eq(ys._tray.position.x, 0.0, "nor before the first")
+	ys.queue_free()
+
+
+func test_yard_buttons_are_square_icons() -> void:
+	var m := _meta()
+	var ys := _screen(m)
+	for nm in ["PlotButton", "MilestoneButton", "TabItems", "TabFlowers", "RemoveButton", "DiscardButton", "RotateButton", "RotateBackButton"]:
+		var b: Button = ys.find_child(nm, true, false)
+		check(b != null, nm + " exists")
+		eq(b.text, "", nm + " has no text")
+		check(Glyph.of(b) != null, nm + " carries an icon")
+		eq(b.size, Vector2(76, 76), nm + " is a square, so the round art is never stretched")
+		check(b.tooltip_text != "", nm + " keeps its name as the tooltip")
+	check(ys.find_child("PagePrev", true, false) == null, "the page arrows are gone: the tray slides")
+	ys.queue_free()

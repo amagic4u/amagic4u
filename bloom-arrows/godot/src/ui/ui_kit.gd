@@ -104,6 +104,85 @@ static func ad_button(text: String, sz: Vector2, color: Color, font_px: int = 30
 	return b
 
 
+## Coin-priced button: the action text on the left, a coin icon plus a bold price on the right, so a bare number is never
+## mistaken for a score. An empty `text` centres the coin and price alone. The price turns red when it cannot be paid.
+static func coin_button(text: String, price: int, sz: Vector2, color: Color, font_px: int = 28, affordable: bool = true) -> Button:
+	var b := button(text, sz, color, Palette.INK, font_px)
+	apply_coin_price(b, text, price, affordable, font_px)
+	return b
+
+
+## (Re)builds the coin + price tag on a button made by `button`; `clear_coin_price` removes it again.
+static func apply_coin_price(b: Button, text: String, price: int, affordable: bool, font_px: int = 28) -> void:
+	clear_coin_price(b)
+	var px := 34.0
+	var pf := maxi(font_px, 24)
+	var tw := bold_font().get_string_size(str(price), HORIZONTAL_ALIGNMENT_LEFT, -1, pf).x + 4.0
+	var bw := px + 6.0 + tw
+	var edge := 18.0
+	# anchored to the button's real height (the wood frame makes it taller than the size asked for), so the tag
+	# is centred the same way as the button's own text
+	var tag := Control.new()
+	tag.name = "CoinTag"
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.anchor_top = 0.0
+	tag.anchor_bottom = 1.0
+	tag.offset_bottom = -6.0
+	if text == "":
+		tag.anchor_left = 0.5
+		tag.anchor_right = 0.5
+		tag.offset_left = -bw * 0.5
+		tag.offset_right = bw * 0.5
+	else:
+		tag.anchor_left = 1.0
+		tag.anchor_right = 1.0
+		tag.offset_left = -edge - bw
+		tag.offset_right = -edge
+	b.add_child(tag)
+	var ic := icon("coin", px)
+	if ic != null:
+		ic.name = "CoinIcon"
+		ic.anchor_top = 0.5
+		ic.anchor_bottom = 0.5
+		ic.offset_top = -px * 0.5
+		ic.offset_bottom = px * 0.5
+		ic.offset_left = 0.0
+		ic.offset_right = px
+		tag.add_child(ic)
+	var l := label(str(price), pf, Color("5A3A1E") if affordable else Palette.WARN, HORIZONTAL_ALIGNMENT_LEFT)
+	l.name = "CoinPrice"
+	l.add_theme_font_override("font", bold_font())
+	l.anchor_bottom = 1.0
+	l.offset_left = px + 6.0
+	l.offset_right = bw
+	tag.add_child(l)
+	b.text = text
+	if text != "":
+		var room := b.size.x - (bw + edge + 10.0) - 14.0
+		b.add_theme_font_size_override("font_size", fit_font(text, font_px, room, Metrics.FONT_SMALL - 4))
+		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var sb := b.get_theme_stylebox(st)
+			if sb != null:
+				sb = sb.duplicate()
+				sb.content_margin_left = 14.0
+				sb.content_margin_right = bw + edge + 10.0
+				b.add_theme_stylebox_override(st, sb)
+
+
+static func clear_coin_price(b: Button) -> void:
+	var old := b.get_node_or_null("CoinTag")
+	if old != null:
+		b.remove_child(old)
+		old.queue_free()
+		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var sb := b.get_theme_stylebox(st)
+			if sb != null:
+				sb = sb.duplicate()
+				sb.content_margin_left = -1.0
+				sb.content_margin_right = -1.0
+				b.add_theme_stylebox_override(st, sb)
+
+
 ## Largest font size <= `max_px` (not below `min_px`) at which the widest line of `text` fits in `max_w`.
 ## Keeps long translations on one line per line-break instead of clipping or wrapping mid-word.
 static func fit_font(text: String, max_px: int, max_w: float, min_px: int = Metrics.FONT_MIN_FIT, f: Font = null) -> int:

@@ -19,6 +19,8 @@ func _init() -> void:
 		meta.profile.highest_cleared = 7
 		if what == "home_box":
 			meta.profile.highest_cleared = 14
+	if OS.get_environment("SHOT_COINS") != "":
+		meta.profile.coins = int(OS.get_environment("SHOT_COINS"))
 	match what:
 		"garden_full", "book", "showcase", "garden_wait", "garden_cap", "shop", "garden_deco":
 			meta.profile.garden.best_level = 7

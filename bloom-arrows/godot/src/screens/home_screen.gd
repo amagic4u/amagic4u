@@ -247,10 +247,12 @@ func _refresh_booster() -> void:
 		return
 	var m := MetaService.BOOSTER_MOVES
 	if meta.booster_armed:
+		UIKit.clear_coin_price(_boost_btn)
 		_boost_btn.text = Loc.t("이동 +%d") % m + " " + Loc.t("준비됨")
 	elif meta.can_afford(MetaService.BOOSTER_PRICE) or ads == null or not ads.can_offer(AdPolicy.Placement.BOOSTER, "booster"):
-		_boost_btn.text = Loc.t("이동 +%d") % m + " · %d" % MetaService.BOOSTER_PRICE
+		UIKit.apply_coin_price(_boost_btn, Loc.t("이동 +%d") % m, MetaService.BOOSTER_PRICE, meta.can_afford(MetaService.BOOSTER_PRICE), 26)
 	else:
+		UIKit.clear_coin_price(_boost_btn)
 		_boost_btn.text = Loc.t("이동 +%d") % m + " · " + Loc.t("광고")
 
 

@@ -123,7 +123,7 @@ func test_coin_revive_button_spends_and_continues() -> void:
 	gs._ended = true
 	gs._show_result(false)
 	var b2 := _coin_btn(gs)
-	check(b2 != null and b2.text.contains("424"), "second revive costs twice the first")
+	check(b2 != null and b2.get_node("CoinTag/CoinPrice").text == "424", "second revive costs twice the first")
 	gs.free()
 
 
@@ -281,7 +281,7 @@ func test_shop_texts_fit_their_boxes() -> void:
 		Loc.set_pref(lang)
 		var btn_room := CosmeticShop.BTN.x - 24.0
 		var name_room := PopupStyle.INNER_W - 80.0 - CosmeticShop.BTN.x - 12.0
-		for t in [Loc.t("사용 중"), Loc.t("장착"), Loc.t("%d 구매") % 1200]:
+		for t in [Loc.t("사용 중"), Loc.t("장착"), Loc.t("구매")]:
 			check(f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x <= btn_room, "%s button '%s'" % [lang, t])
 		for it in Cosmetics.ITEMS:
 			var n := Loc.t(str(it["name"]))

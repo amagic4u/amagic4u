@@ -125,13 +125,17 @@ func _row(it: Dictionary) -> Control:
 	var owned := _meta.is_owned(id)
 	var on := _meta.equipped_id(str(it["cat"])) == id
 	var text := ""
+	var priced := false
 	if on:
 		text = Loc.t("사용 중")
 	elif owned:
 		text = Loc.t("장착")
 	else:
-		text = Loc.t("%d 구매") % int(it["price"])
+		text = Loc.t("구매")
+		priced = true
 	var b := UIKit.button(text, BTN, Palette.PAPER, Palette.INK, 26)
+	if priced:
+		UIKit.apply_coin_price(b, text, int(it["price"]), _meta.can_afford(int(it["price"])), 26)
 	b.name = "Btn_" + id
 	b.position = Vector2(PopupStyle.INNER_W - BTN.x - 4.0, 6)
 	b.disabled = on or (not owned and not _meta.can_afford(int(it["price"])))

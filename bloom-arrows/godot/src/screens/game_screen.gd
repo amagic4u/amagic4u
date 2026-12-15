@@ -872,7 +872,7 @@ func _show_hint_shop() -> void:
 				_resume(), true, _ad_missed))
 		ov.add_child(ad_btn)
 		y += 102.0
-	var buy := UIKit.button(Loc.t("코인 %d  힌트 +1") % meta.hint_price(), Vector2(480, 92), Palette.PAPER, Palette.INK, 32)
+	var buy := UIKit.coin_button(Loc.t("힌트 +1"), meta.hint_price(), Vector2(480, 92), Palette.PAPER, 32, meta.can_afford(meta.hint_price()))
 	buy.position = Vector2(120, y)
 	buy.disabled = not meta.can_buy_hint()
 	buy.pressed.connect(func():
@@ -1187,9 +1187,9 @@ func _show_result(cleared: bool) -> void:
 				ads.request(AdPolicy.Placement.REVIVE_MOVES, _attempt_id, func():
 					_revive(), true, _ad_missed))
 	if coin_price > 0:
-		var ct := Loc.t("코인 %d · 시간 +%d초 이어하기") % [coin_price, int(TimeLimit.REVIVE_SECONDS)] if session.timed_out \
-			else Loc.t("코인 %d · 이동 +%d 이어하기") % [coin_price, REVIVE_MOVES]
-		var cb := UIKit.button(ct, Vector2(480, 68), Palette.PAPER, Palette.INK, 26)
+		var ct := Loc.t("시간 +%d초 이어하기") % int(TimeLimit.REVIVE_SECONDS) if session.timed_out \
+			else Loc.t("이동 +%d 이어하기") % REVIVE_MOVES
+		var cb := UIKit.coin_button(ct, coin_price, Vector2(480, 68), Palette.PAPER, 26, meta.can_afford(coin_price))
 		cb.name = "CoinRevive"
 		cb.position = Vector2(120, y)
 		cb.disabled = not meta.can_afford(coin_price)

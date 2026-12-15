@@ -436,7 +436,7 @@ func _card(id: String, pos: Vector2) -> Control:
 		btn.name = "Place_" + id
 	else:
 		var price := int(Yard.item(id)["price"])
-		btn = UIKit.button(str(price), Vector2(CARD_W - 16, 56), Palette.PAPER, Palette.INK, 26)
+		btn = UIKit.coin_button("", price, Vector2(CARD_W - 16, 56), Palette.PAPER, 26, meta.can_afford(price))
 		btn.disabled = not meta.can_afford(price)
 		var pid2 := id
 		btn.pressed.connect(func(): _buy(pid2))

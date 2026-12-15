@@ -95,7 +95,6 @@
 	"이 길을 이어 봐요!": "Try this path!",
 	"힌트가 없어요": "Out of hints",
 	"힌트 +1": "Hint +1",
-	"코인 %d  힌트 +1": "Coins %d  Hint +1",
 	"힌트 +1 받았어요!": "Got +1 hint!",
 	"보너스 +%d": "Bonus +%d",
 	"보너스 성공!": "Bonus!",
@@ -290,12 +289,9 @@
 	"변종\n보기": "Variant\nview",
 	"변종\n미발견": "Variant\nnot found",
 	"변종\n없음": "No\nvariant",
-	"코인 %d · 시간 +%d초 이어하기": "%d coins · +%d s, continue",
-	"코인 %d · 이동 +%d 이어하기": "%d coins · +%d moves, continue",
 	"꾸미기": "Decorate",
 	"사용 중": "In use",
 	"장착": "Equip",
-	"%d 구매": "Buy %d",
 	"화면 효과 줄이기": "Reduce visual effects",
 	"정원 배경": "Garden backdrop",
 	"제목 판자": "Title plank",
@@ -518,5 +514,6 @@
 	"힘내요! 이동 +%d 도와드려요": "Hang in there! Moves +%d on the house",
 	"시작/클리어/실패": "Starts / clears / fails",
 	"광고 시청 %d": "Ad views %d",
-	"도움 이동 %d회": "Assists %d"
+	"도움 이동 %d회": "Assists %d",
+	"구매": "Buy"
 }

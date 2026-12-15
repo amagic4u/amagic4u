@@ -13,6 +13,8 @@ const ACTION_H := 76.0
 const TOOL_H := 86.0           # fixed tool row between the field and the action row
 const TOOL_W := 160.0
 const TOOL_GAP := 10.0
+const ICON_TOOL_W := 130.0     # the two turn buttons are icons and need no more
+const SEASON_ICONS := [Glyph.Kind.LEAF, Glyph.Kind.FLOWER, Glyph.Kind.MAPLE, Glyph.Kind.SNOW]   # spring, summer, autumn, winter
 const CLOSE_SHOW := 3.0        # full view: how long the close button stays after a tap
 const WIND_VIEW := 2.5
 const CARDS := 4
@@ -91,8 +93,11 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_field.size = Vector2(720, _field_h)
 	_field.clip_contents = true
 	add_child(_field)
-	_header = GardenHeader.new().setup(_top, Loc.t("내 뜰"), Loc.t("감상"), func(): closed.emit(), func(): enter_view())
+	_header = GardenHeader.new().setup(_top, Loc.t("내 뜰"), "", func(): closed.emit(), func(): enter_view(), 76.0)
 	add_child(_header)
+	var eye := _header.right   # the full-view button is an eye icon (round, square)
+	eye.tooltip_text = Loc.t("감상")
+	Glyph.attach(eye, Glyph.Kind.EYE)
 	var pill := Panel.new()
 	pill.add_theme_stylebox_override("panel", UIKit.box(Color(Color("FBF3DF"), 0.94), 38, Color("A86F3E"), 6))
 	pill.position = Vector2(20, 112 + _top)
@@ -162,8 +167,12 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	add_child(_tray)
 	_remove_btn = _tool_button("RemoveButton", Loc.t("보관함"), _remove_selected)
 	_discard_btn = _tool_button("DiscardButton", Loc.t("파기"), _discard_selected)
-	_rot_back_btn = _tool_button("RotateBackButton", Loc.t("왼쪽 회전"), func(): _rotate_selected(-1))
-	_rot_btn = _tool_button("RotateButton", Loc.t("오른쪽 회전"), func(): _rotate_selected(1))
+	_rot_back_btn = _tool_button("RotateBackButton", "", func(): _rotate_selected(-1), ICON_TOOL_W)
+	_rot_btn = _tool_button("RotateButton", "", func(): _rotate_selected(1), ICON_TOOL_W)
+	_rot_back_btn.tooltip_text = Loc.t("왼쪽 회전")
+	_rot_btn.tooltip_text = Loc.t("오른쪽 회전")
+	Glyph.attach(_rot_back_btn, Glyph.Kind.ROT_L)
+	Glyph.attach(_rot_btn, Glyph.Kind.ROT_R)
 	_tool_hint = UIKit.label(Loc.t("아이템을 눌러 고르세요"), 26, Color("FFF8E6"))
 	_tool_hint.add_theme_color_override("font_outline_color", Color("5A3A1E"))
 	_tool_hint.add_theme_constant_override("outline_size", 6)
@@ -217,15 +226,17 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_view_close.visible = false
 	_view_close.pressed.connect(func(): exit_view())
 	add_child(_view_close)
-	_view_season_btn = UIKit.button("", Vector2(150, 76), Palette.PAPER, Palette.INK, 30)
+	_view_season_btn = UIKit.button("", Vector2(76, 76), Palette.PAPER, Palette.INK, 30)
 	_view_season_btn.name = "ViewSeason"
-	_view_season_btn.position = Vector2(720.0 - 20.0 - 76.0 - 12.0 - 110.0 - 12.0 - 150.0, 24.0 + _top)
+	_view_season_btn.position = Vector2(720.0 - 20.0 - 3.0 * 76.0 - 2.0 * 12.0, 24.0 + _top)
+	Glyph.attach(_view_season_btn, Glyph.Kind.LEAF)
 	_view_season_btn.pressed.connect(func():
 		cycle_season()
 		_view_keep())
-	_view_night_btn = UIKit.button("", Vector2(110, 76), Palette.PAPER, Palette.INK, 30)
+	_view_night_btn = UIKit.button("", Vector2(76, 76), Palette.PAPER, Palette.INK, 30)
 	_view_night_btn.name = "ViewNight"
-	_view_night_btn.position = Vector2(720.0 - 20.0 - 76.0 - 12.0 - 110.0, 24.0 + _top)
+	_view_night_btn.position = Vector2(720.0 - 20.0 - 2.0 * 76.0 - 12.0, 24.0 + _top)
+	Glyph.attach(_view_night_btn, Glyph.Kind.SUN)
 	_view_night_btn.pressed.connect(func():
 		toggle_night()
 		_view_keep())
@@ -544,8 +555,8 @@ func _confirm_discard(id: String) -> void:
 	close_popup()
 
 
-func _tool_button(btn_name: String, text: String, on_press: Callable) -> Button:
-	var b := UIKit.button(text, Vector2(TOOL_W, TOOL_H - 28.0), Palette.PAPER, Palette.INK, 22)
+func _tool_button(btn_name: String, text: String, on_press: Callable, w: float = TOOL_W) -> Button:
+	var b := UIKit.button(text, Vector2(w, TOOL_H - 28.0), Palette.PAPER, Palette.INK, 22)
 	b.name = btn_name
 	b.visible = false
 	b.z_index = 6
@@ -590,14 +601,22 @@ func _update_tools() -> void:
 	if Yard.is_rotatable(id):
 		tools.append_array([_rot_back_btn, _rot_btn])
 	# up to four buttons share the 680px row, so they narrow when there are many
-	var w := minf(TOOL_W, (680.0 - float(tools.size() - 1) * TOOL_GAP) / float(tools.size()))
-	var total := float(tools.size()) * w + float(tools.size() - 1) * TOOL_GAP
-	var x0 := (720.0 - total) * 0.5
-	for i in tools.size():
-		tools[i].visible = true
-		tools[i].custom_minimum_size = Vector2(w, TOOL_H - 28.0)
-		tools[i].size = Vector2(w, TOOL_H - 28.0)
-		tools[i].position = Vector2(x0 + float(i) * (w + TOOL_GAP), _tool_y)
+	var n_icon := 0
+	for b in tools:
+		if b == _rot_back_btn or b == _rot_btn:
+			n_icon += 1
+	var n_text := tools.size() - n_icon
+	var room := 680.0 - float(tools.size() - 1) * TOOL_GAP - float(n_icon) * ICON_TOOL_W
+	var w := minf(TOOL_W, room / float(maxi(1, n_text)))
+	var total := float(n_text) * w + float(n_icon) * ICON_TOOL_W + float(tools.size() - 1) * TOOL_GAP
+	var x := (720.0 - total) * 0.5
+	for b in tools:
+		var bw := ICON_TOOL_W if (b == _rot_back_btn or b == _rot_btn) else w
+		b.visible = true
+		b.custom_minimum_size = Vector2(bw, TOOL_H - 28.0)
+		b.size = Vector2(bw, TOOL_H - 28.0)
+		b.position = Vector2(x, _tool_y)
+		x += bw + TOOL_GAP
 
 
 ## Tilt shown for piece `i` (the live twist angle while two fingers are turning it).
@@ -815,8 +834,9 @@ func _show_view_buttons(on: bool) -> void:
 
 
 func _refresh_view_buttons() -> void:
-	_view_season_btn.text = Loc.t(YardSky.season_name(_view_season))
-	_view_night_btn.text = Loc.t("밤") if _view_phase == YardSky.Phase.NIGHT else Loc.t("낮")
+	Glyph.of(_view_season_btn).set_kind(SEASON_ICONS[_view_season])
+	Glyph.of(_view_night_btn).set_kind(Glyph.Kind.MOON if _view_phase == YardSky.Phase.NIGHT else Glyph.Kind.SUN)
+	_view_season_btn.tooltip_text = Loc.t(YardSky.season_name(_view_season))
 
 
 ## Time-driven part of the full view (long press, close button fade, label fade, scenery).

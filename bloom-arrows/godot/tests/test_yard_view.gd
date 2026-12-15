@@ -130,7 +130,15 @@ func test_tap_shows_buttons_and_no_hidden_gestures() -> void:
 	eq(ys._view_phase, YardSky.Phase.DAY, "and back to day")
 	ys._view_season_btn.pressed.emit()
 	eq(ys._view_season, YardSky.Season.SUMMER, "season button cycles the season")
-	eq(ys._view_season_btn.text, Loc.t("여름"), "and shows its name")
+	eq(Glyph.of(ys._view_season_btn).kind, Glyph.Kind.FLOWER, "summer shows the flower icon")
+	eq(ys._view_season_btn.tooltip_text, Loc.t("여름"), "and keeps its name as the tooltip")
+	ys._view_night_btn.pressed.emit()
+	eq(Glyph.of(ys._view_night_btn).kind, Glyph.Kind.MOON, "night shows the moon")
+	ys._view_night_btn.pressed.emit()
+	eq(Glyph.of(ys._view_night_btn).kind, Glyph.Kind.SUN, "day shows the sun")
+	for b in [ys._view_close, ys._view_season_btn, ys._view_night_btn]:
+		eq(b.size, Vector2(76, 76), "round view buttons are square")
+	check(ys._view_season_btn.position.x + 76.0 < ys._view_night_btn.position.x and ys._view_night_btn.position.x + 76.0 < ys._view_close.position.x, "the three buttons sit side by side without touching")
 	for i in 3:
 		ys._view_season_btn.pressed.emit()
 	eq(ys._view_season, YardSky.Season.SPRING, "four steps wrap around")
@@ -606,3 +614,14 @@ func test_stars_only_in_the_open_sky_and_fireflies_stay_low() -> void:
 	check(moved >= a.n_glow / 2, "fireflies drift around")
 	a.queue_free()
 
+
+
+func test_header_view_button_is_an_eye() -> void:
+	var m := _meta()
+	var ys := _screen(m)
+	var eye: Button = ys._header.right
+	eq(eye.text, "", "the full-view button has no text")
+	eq(Glyph.of(eye).kind, Glyph.Kind.EYE, "it shows an eye")
+	eq(eye.size, Vector2(76, 76), "round and square")
+	eq(eye.position.x + 76.0, 700.0, "flush with the right margin")
+	ys.queue_free()

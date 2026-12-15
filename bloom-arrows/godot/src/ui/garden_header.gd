@@ -13,7 +13,7 @@ var _title: Label
 var _plank_box: StyleBoxFlat
 
 
-func setup(top: float, title: String, right_text: String, on_back: Callable, on_right: Callable) -> GardenHeader:
+func setup(top: float, title: String, right_text: String, on_back: Callable, on_right: Callable, right_w: float = RIGHT_W) -> GardenHeader:
 	position = Vector2.ZERO
 	size = Vector2(720, 120 + top)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -22,8 +22,8 @@ func setup(top: float, title: String, right_text: String, on_back: Callable, on_
 	Glyph.attach(back, Glyph.Kind.CHEV_L)
 	back.pressed.connect(on_back)
 	add_child(back)
-	right = UIKit.button(right_text, Vector2(RIGHT_W, BTN), Palette.PAPER, Palette.INK, 28)
-	right.position = Vector2(720.0 - 20.0 - RIGHT_W, 24 + top)
+	right = UIKit.button(right_text, Vector2(right_w, BTN), Palette.PAPER, Palette.INK, 28)
+	right.position = Vector2(720.0 - 20.0 - right_w, 24 + top)
 	right.pressed.connect(on_right)
 	add_child(right)
 	var box := StyleBoxFlat.new()

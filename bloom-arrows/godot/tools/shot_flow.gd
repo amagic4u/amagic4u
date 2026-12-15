@@ -318,12 +318,13 @@ func _init() -> void:
 					meta.equip(OS.get_environment("SHOT_BG"))
 					node._apply_plot()
 				node.enter_view({"month": months[se % 4], "hour": 22 if OS.get_environment("SHOT_NIGHT") == "1" else 12})
-				if OS.get_environment("SHOT_CLOSE") == "1":
-					node.view_press()
-					node.view_release()
 				var ticks := int(OS.get_environment("SHOT_TICKS")) if OS.get_environment("SHOT_TICKS") != "" else 150
 				for i in ticks:
 					node.view_tick(1.0 / 30.0)
+				if OS.get_environment("SHOT_CLOSE") == "1":
+					node.view_press()
+					node.view_release()
+					node._v_close_t = 999.0   # keep the buttons up until the capture (frames in software GL are slow)
 		"pause":
 			var gp := GameScreen.new()
 			root.add_child(gp)

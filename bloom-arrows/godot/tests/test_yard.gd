@@ -341,10 +341,15 @@ func test_screen_popups_and_gift() -> void:
 	var m := _meta()
 	m.yard_buy_item("lantern")
 	m.yard_place("lantern")
+	var coins0: int = m.profile.coins
 	var ys := _screen(m)
-	check(not ys._gift_btn.disabled, "gift ready")
-	ys._gift_btn.pressed.emit()
-	check(ys._gift_btn.disabled, "gift used")
+	check(ys.get_node_or_null("GiftButton") == null, "no gift button any more")
+	check(m.profile.coins > coins0 and not m.yard_gift_ready(), "the visitor gift is handed over on the first visit")
+	var coins1: int = m.profile.coins
+	ys._claim_gift()
+	check(m.profile.coins == coins1, "no second gift the same day")
+	var ex: Button = ys._expand_btn
+	check(ex.size.y == 76.0 and ex.text == "" and ex.get_node_or_null("CoinTag") != null and Glyph.of(ex) != null and Glyph.of(ex).kind == Glyph.Kind.GRID_PLUS, "expand is a grid icon with a coin price")
 	ys._show_plots()
 	check(ys._overlay.find_children("Plot_*", "Button", true, false).size() == 1, "only owned backgrounds are listed")
 	ys.close_popup()

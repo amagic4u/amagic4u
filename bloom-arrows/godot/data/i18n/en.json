@@ -410,9 +410,6 @@
 	"아이템": "Items",
 	"내 꽃": "My flowers",
 	"아늑함 %d": "Cozy %d",
-	"놓아 보세요": "Place something",
-	"방문객 선물 +%d": "Visitor gift +%d",
-	"내일 또 와요": "Come back tomorrow",
 	"아직 꽃이 없어요": "No flowers yet",
 	"Lv%d 꽃": "Lv%d flower",
 	"아늑함 +%d": "Cozy +%d",
@@ -514,6 +511,5 @@
 	"도움 이동 %d회": "Assists %d",
 	"구매": "Buy",
 	"자리 +%d": "Space +%d",
-	"자리 최대": "Maxed",
 	"화면을 누르면 낮/밤 버튼이 나와요": "Tap the screen for the day / night button"
 }

@@ -8,7 +8,7 @@ signal closed
 const FIELD_TOP := 214.0
 const TRAY_H := 224.0
 const TAB_H := 76.0
-const EXPAND_W := 300.0
+const EXPAND_W := 200.0
 const ACTION_H := 76.0
 const ICON_BTN := 76.0          # every icon button is a square, so the round wooden art is never stretched
 const TOOL_H := 86.0           # fixed tool row between the field and the action row
@@ -40,7 +40,6 @@ var _tray_vel := 0.0
 var _tray_press := Vector2(-1e6, -1e6)
 var _tray_down := false
 var _tray_swiped := false      # true from the moment a drag starts until the next press: the buttons under it ignore the release
-var _gift_btn: Button
 var _expand_btn: Button
 var _action_y := 0.0
 var _field_h := 0.0
@@ -120,14 +119,9 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_cozy_label.position = Vector2(300, 112 + _top)
 	_cozy_label.size = Vector2(380, 76)
 	add_child(_cozy_label)
-	# action row: yard (icon) / visitor gift / coziness rewards (icon)
+	# action row: yard (icon) / coziness rewards (icon); the visitor gift is handed over on the first visit of the day
 	var plot_btn := _icon_button("PlotButton", Glyph.Kind.FENCE, Loc.t("뜰 바꾸기"), _show_plots)
 	plot_btn.position = Vector2(20, _action_y)
-	_gift_btn = UIKit.button("", Vector2(680.0 - 2.0 * (ICON_BTN + 12.0), ACTION_H), Palette.ACCENT, Palette.INK, 28)
-	_gift_btn.name = "GiftButton"
-	_gift_btn.position = Vector2(20.0 + ICON_BTN + 12.0, _action_y)
-	_gift_btn.pressed.connect(_claim_gift)
-	add_child(_gift_btn)
 	var mile_btn := _icon_button("MilestoneButton", Glyph.Kind.GIFT, Loc.t("아늑함 보상"), _show_milestones)
 	mile_btn.position = Vector2(700.0 - ICON_BTN, _action_y)
 	# tabs (icons) + expand
@@ -139,6 +133,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_expand_btn.name = "ExpandButton"
 	_expand_btn.position = Vector2(700.0 - EXPAND_W, tab_y)
 	_expand_btn.pressed.connect(_expand)
+	_expand_btn.tooltip_text = Loc.t("자리 +%d") % Yard.EXPAND_STEP
+	Glyph.attach(_expand_btn, Glyph.Kind.GRID_PLUS).region_w = float(TAB_H)
 	add_child(_expand_btn)
 	_tray_clip = Control.new()   # the visible window of the tray; the cards slide inside it (drag sideways)
 	_tray_clip.name = "TrayClip"
@@ -222,6 +218,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 		add_child(vb)
 	_apply_plot()
 	_refresh()
+	_claim_gift()   # the visitor's gift is handed over on the first visit of the day (nothing happens otherwise)
 
 
 func _exit_tree() -> void:
@@ -244,21 +241,17 @@ func _refresh() -> void:
 	UIKit.fit(_cozy_label, 20)
 	var xp := Yard.next_expand_price(meta.yard())
 	if xp > 0:
-		UIKit.apply_coin_price(_expand_btn, Loc.t("자리 +%d") % Yard.EXPAND_STEP, xp, meta.can_afford(xp), 24)
+		UIKit.apply_coin_price(_expand_btn, "", xp, meta.can_afford(xp), 24)
+		var tag := _expand_btn.get_node_or_null("CoinTag") as Control   # price sits right of the grid icon
+		if tag != null:
+			var tw := tag.offset_right - tag.offset_left
+			tag.anchor_left = 1.0
+			tag.anchor_right = 1.0
+			tag.offset_right = -18.0
+			tag.offset_left = -18.0 - tw
 	else:
 		UIKit.clear_coin_price(_expand_btn)
-		_expand_btn.text = Loc.t("자리 최대")
 	_expand_btn.disabled = xp < 0
-	var c := meta.yard_cozy()
-	if c <= 0:
-		_gift_btn.text = Loc.t("놓아 보세요")
-		_gift_btn.disabled = true
-	elif meta.yard_gift_ready():
-		_gift_btn.text = Loc.t("방문객 선물 +%d") % Yard.gift_coins(c)
-		_gift_btn.disabled = false
-	else:
-		_gift_btn.text = Loc.t("내일 또 와요")
-		_gift_btn.disabled = true
 	_selected = clampi(_selected, -1, layout().size() - 1)
 	_update_tools()
 	_build_tray()

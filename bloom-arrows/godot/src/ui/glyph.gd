@@ -3,10 +3,12 @@ extends Control
 ## Code-drawn button symbols (chevrons, pause) so buttons read as icons in every language and font.
 ## `Glyph.attach(button, kind)` empties the button text and centres the symbol on it; it dims with the button when disabled.
 
-enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH }
+enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH, GRID_PLUS }
 
 var kind := Kind.CHEV_L
 var _btn: Button
+## When above 0 the symbol is centred in a square of this width at the button's left edge (a button that also carries a price).
+var region_w := 0.0
 
 
 static func attach(btn: Button, k: Kind) -> Glyph:
@@ -59,6 +61,8 @@ static func picture_button(art_name: String, px: float) -> Button:
 
 ## The area the symbol is centred in: the button's current size (the button may be resized after the glyph is attached).
 func _area() -> Vector2:
+	if region_w > 0.0 and _btn != null:
+		return Vector2(region_w, _btn.size.y)
 	return _btn.size if _btn != null else size
 
 
@@ -167,6 +171,16 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 			if top:
 				for sx in [-1.0, 0.0, 1.0]:
 					draw_line(c + Vector2(sx * u * 0.06, -u * 0.03), c + Vector2(sx * u * 0.05, u * 0.19), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.5, true)
+		Kind.GRID_PLUS:   # more room: a 2x2 grid of plots with a plus
+			for gx in 2:
+				for gy in 2:
+					if gx == 1 and gy == 1:
+						continue
+					var o := Vector2((float(gx) - 0.5) * u * 0.28, (float(gy) - 0.5) * u * 0.28)
+					draw_rect(Rect2(c + o - Vector2(u * 0.09, u * 0.09), Vector2(u * 0.18, u * 0.18)), cl)
+			var pc := c + Vector2(u * 0.14, u * 0.14)
+			draw_line(pc + Vector2(-u * 0.09, 0), pc + Vector2(u * 0.09, 0), cl, w, true)
+			draw_line(pc + Vector2(0, -u * 0.09), pc + Vector2(0, u * 0.09), cl, w, true)
 		Kind.ROT_L, Kind.ROT_R:   # turn arrow: three quarters of a circle with an arrow head
 			var sgn := -1.0 if kind == Kind.ROT_L else 1.0
 			var r := u * 0.22

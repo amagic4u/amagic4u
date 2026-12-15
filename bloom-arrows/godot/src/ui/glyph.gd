@@ -3,7 +3,7 @@ extends Control
 ## Code-drawn button symbols (chevrons, pause) so buttons read as icons in every language and font.
 ## `Glyph.attach(button, kind)` empties the button text and centres the symbol on it; it dims with the button when disabled.
 
-enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, LEAF, FLOWER, MAPLE, SNOW, ROT_L, ROT_R }
+enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R }
 
 var kind := Kind.CHEV_L
 var _btn: Button
@@ -130,44 +130,6 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 				draw_line(c + d * u * 0.2, c + d * u * 0.29, cl, w, true)
 		Kind.MOON:
 			draw_colored_polygon(_crescent(c, u * 0.25, c + Vector2(u * 0.12, -u * 0.08), u * 0.21), cl)
-		Kind.LEAF:   # spring: a young leaf with a stem
-			var up := PackedVector2Array()
-			var lo := PackedVector2Array()
-			var a0 := c + Vector2(-0.2, 0.2) * u
-			var a1 := c + Vector2(0.2, -0.2) * u
-			var ax := (a1 - a0)
-			var nx := Vector2(ax.y, -ax.x).normalized()
-			for i in 13:
-				var t := float(i) / 12.0
-				var wd := sin(PI * t) * 0.15 * u
-				up.append(a0 + ax * t + nx * wd)
-				lo.append(a0 + ax * t - nx * wd)
-			draw_polyline(up, cl, w, true)
-			draw_polyline(lo, cl, w, true)
-			draw_line(a0 - ax.normalized() * u * 0.08, a0 + ax * 0.7, cl, w * 0.7, true)
-		Kind.FLOWER:   # summer: five petals round a centre
-			for i in 5:
-				var a := TAU * float(i) / 5.0 - PI * 0.5
-				draw_circle(c + Vector2(cos(a), sin(a)) * u * 0.14, u * 0.09, cl)
-			if top:
-				draw_circle(c, u * 0.06, Color(1.0, 0.96, 0.84, 0.95 * cl.a))
-			else:
-				draw_circle(c, u * 0.06, cl)
-		Kind.MAPLE:   # autumn: a star-shaped maple leaf with a short stem
-			var pts := PackedVector2Array()
-			for lobe in 5:   # five pointed lobes, each with two small side points
-				for e in [[-34.0, 0.11], [-22.0, 0.2], [-12.0, 0.14], [0.0, 0.27], [12.0, 0.14], [22.0, 0.2]]:
-					var a := deg_to_rad(float(lobe) * 72.0 + float(e[0]) - 90.0)
-					pts.append(c + Vector2(cos(a), sin(a)) * u * float(e[1]) - Vector2(0, u * 0.02))
-			draw_colored_polygon(pts, cl)
-			draw_line(c + Vector2(0, u * 0.1), c + Vector2(0, u * 0.28), cl, w, true)
-		Kind.SNOW:   # winter: a snowflake
-			for i in 3:
-				var a := PI * float(i) / 3.0
-				var d := Vector2(cos(a), sin(a)) * u * 0.25
-				draw_line(c - d, c + d, cl, w * 0.85, true)
-				draw_circle(c + d, w * 0.55, cl)
-				draw_circle(c - d, w * 0.55, cl)
 		Kind.ROT_L, Kind.ROT_R:   # turn arrow: three quarters of a circle with an arrow head
 			var sgn := -1.0 if kind == Kind.ROT_L else 1.0
 			var r := u * 0.22

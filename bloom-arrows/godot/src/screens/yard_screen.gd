@@ -14,7 +14,6 @@ const TOOL_H := 86.0           # fixed tool row between the field and the action
 const TOOL_W := 160.0
 const TOOL_GAP := 10.0
 const ICON_TOOL_W := 130.0     # the two turn buttons are icons and need no more
-const SEASON_ICONS := [Glyph.Kind.LEAF, Glyph.Kind.FLOWER, Glyph.Kind.MAPLE, Glyph.Kind.SNOW]   # spring, summer, autumn, winter
 const CLOSE_SHOW := 3.0        # full view: how long the close button stays after a tap
 const WIND_VIEW := 2.5
 const CARDS := 4
@@ -66,7 +65,6 @@ var _view_label: Label
 var _view_season := 0
 var _view_phase := 0
 var _vclock := 0.0
-var _view_season_btn: Button
 var _view_night_btn: Button
 var _v_close_t := 0.0
 var _v_label_t := 0.0
@@ -226,13 +224,6 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_view_close.visible = false
 	_view_close.pressed.connect(func(): exit_view())
 	add_child(_view_close)
-	_view_season_btn = UIKit.button("", Vector2(76, 76), Palette.PAPER, Palette.INK, 30)
-	_view_season_btn.name = "ViewSeason"
-	_view_season_btn.position = Vector2(720.0 - 20.0 - 3.0 * 76.0 - 2.0 * 12.0, 24.0 + _top)
-	Glyph.attach(_view_season_btn, Glyph.Kind.LEAF)
-	_view_season_btn.pressed.connect(func():
-		cycle_season()
-		_view_keep())
 	_view_night_btn = UIKit.button("", Vector2(76, 76), Palette.PAPER, Palette.INK, 30)
 	_view_night_btn.name = "ViewNight"
 	_view_night_btn.position = Vector2(720.0 - 20.0 - 2.0 * 76.0 - 12.0, 24.0 + _top)
@@ -240,7 +231,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_view_night_btn.pressed.connect(func():
 		toggle_night()
 		_view_keep())
-	for vb in [_view_season_btn, _view_night_btn]:
+	for vb in [_view_night_btn]:
 		vb.z_index = 10
 		vb.visible = false
 		add_child(vb)
@@ -740,7 +731,7 @@ func enter_view(now: Dictionary = {}) -> void:
 	_show_view_buttons(false)
 	if not meta.has_seen("yard_view"):
 		meta.mark_seen("yard_view")
-		_view_say(Loc.t("화면을 누르면 계절과 낮/밤 버튼이 나와요"), 3.5)
+		_view_say(Loc.t("화면을 누르면 낮/밤 버튼이 나와요"), 3.5)
 	_field.queue_redraw()
 
 
@@ -790,13 +781,6 @@ func _view_say(text: String, secs: float = 1.2) -> void:
 	_v_label_t = secs
 
 
-func cycle_season() -> void:
-	_view_season = (_view_season + 1) % 4
-	_apply_view_env()
-	audio.play("tick")
-	_view_say(Loc.t(YardSky.season_name(_view_season)))
-
-
 func toggle_night() -> void:
 	if plot_id() == "bg_night":   # the painted moon is always up: this background has no day
 		_view_phase = YardSky.Phase.NIGHT
@@ -825,7 +809,7 @@ func _view_keep() -> void:
 
 
 func _view_buttons() -> Array:
-	return [_view_close, _view_season_btn, _view_night_btn]
+	return [_view_close, _view_night_btn]
 
 
 func _show_view_buttons(on: bool) -> void:
@@ -834,9 +818,7 @@ func _show_view_buttons(on: bool) -> void:
 
 
 func _refresh_view_buttons() -> void:
-	Glyph.of(_view_season_btn).set_kind(SEASON_ICONS[_view_season])
 	Glyph.of(_view_night_btn).set_kind(Glyph.Kind.MOON if _view_phase == YardSky.Phase.NIGHT else Glyph.Kind.SUN)
-	_view_season_btn.tooltip_text = Loc.t(YardSky.season_name(_view_season))
 
 
 ## Time-driven part of the full view (long press, close button fade, label fade, scenery).

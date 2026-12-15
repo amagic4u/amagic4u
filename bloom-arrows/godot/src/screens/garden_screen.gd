@@ -17,7 +17,7 @@ var audio: GameAudio
 var mascot: Mascot
 var _selected: Array[int] = []
 var _book: FlowerBook
-var _book_dot: ColorRect   # a flower-book milestone is waiting
+var _book_dot: Control   # a flower-book milestone is waiting
 var _t := 0.0
 var _coins_label: Label
 var _seeds_label: Label
@@ -78,11 +78,10 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	add_child(_header)
 	_header.right.tooltip_text = Loc.t("도감")
 	Glyph.attach(_header.right, Glyph.Kind.BOOK)
-	_book_dot = ColorRect.new()
+	_book_dot = _RoundDot.new()
 	_book_dot.name = "BookDot"
-	_book_dot.color = Palette.WARN
 	_book_dot.size = Vector2(22, 22)
-	_book_dot.position = Vector2(76.0 - 24.0, 2)
+	_book_dot.position = Vector2(76.0 - 30.0, 8)   # inside the round button, so nothing sticks out
 	_book_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_header.right.add_child(_book_dot)
 	var row_y := 112.0 + _top
@@ -117,11 +116,10 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	style_btn.pressed.connect(_show_shop)
 	add_child(style_btn)
 	if meta.yard_gift_ready():   # a visitor gift is waiting in the yard
-		var dot := ColorRect.new()
+		var dot := _RoundDot.new()
 		dot.name = "YardDot"
-		dot.color = Palette.WARN
 		dot.size = Vector2(22, 22)
-		dot.position = Vector2(76.0 - 24.0, 2)
+		dot.position = Vector2(76.0 - 30.0, 8)
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		shop_btn.add_child(dot)
 
@@ -515,3 +513,11 @@ class _Ambient:
 				var a := 0.25 + 0.65 * (0.5 + 0.5 * sin(t * 2.2 + ph * 2.0))
 				draw_circle(Vector2(x, y), 8.0, Color(1.0, 0.95, 0.55, a * 0.35))
 				draw_circle(Vector2(x, y), 3.5, Color(1.0, 0.97, 0.7, a))
+
+
+## Round "something is waiting" dot (white rim, warning colour).
+class _RoundDot extends Control:
+	func _draw() -> void:
+		var c := size * 0.5
+		draw_circle(c, size.x * 0.5, Color.WHITE)
+		draw_circle(c, size.x * 0.5 - 3.0, Palette.WARN)

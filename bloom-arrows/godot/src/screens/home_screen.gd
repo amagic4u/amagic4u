@@ -23,7 +23,7 @@ var _mid := 0.0   # vertical shift of centre content
 var _by := 0.0    # vertical shift of bottom content
 var _badges := {}
 var _challenge_btn: Button
-var _challenge_dot: ColorRect
+var _challenge_dot: Control
 var _coins: Label
 var _seeds: Label
 var _play: Button
@@ -144,12 +144,7 @@ func _build() -> void:
 	_challenge_btn.position = Vector2(Metrics.EDGE, 880.0 + _mid - Metrics.GAP_S - 84.0)
 	_challenge_btn.pressed.connect(_show_challenge)
 	add_child(_challenge_btn)
-	_challenge_dot = ColorRect.new()
-	_challenge_dot.color = Palette.WARN
-	_challenge_dot.size = Vector2(22, 22)
-	_challenge_dot.position = Vector2(250 - 30, 8)
-	_challenge_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_challenge_btn.add_child(_challenge_dot)
+	_challenge_dot = NotifyDot.attach(_challenge_btn)
 
 	_play = UIKit.button("", Vector2(720.0 - 2.0 * Metrics.EDGE, 132), Palette.ACCENT, Palette.INK, 48)
 	_play.position = Vector2(Metrics.EDGE, 880 + _mid)
@@ -188,14 +183,8 @@ func _build() -> void:
 		var key: String = d[1]
 		b.pressed.connect(func(): _on_tab(key))
 		add_child(b)
-		var dot := Panel.new()
-		dot.size = Vector2(30, 30)
-		dot.position = d[2] + Vector2(tab_w - 40.0, 8)
-		dot.add_theme_stylebox_override("panel", UIKit.box(Palette.WARN, 15, Palette.PAPER, 4))
-		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var dot := NotifyDot.attach(b, 26.0, 10.0)
 		dot.visible = false
-		dot.z_index = 4
-		add_child(dot)
 		_badges[key] = dot
 
 
@@ -416,12 +405,7 @@ func _add_mission_switch(ov: Control, to_weekly: bool, y_off: float) -> void:
 	bd.pressed.connect(_show_badges)
 	ov.add_child(bd)
 	if to_weekly and (WeeklyGoals.any_claimable(meta.profile.weekly) or Streak.claimable(meta.profile.streak, meta.today()) > 0):
-		var dot := ColorRect.new()
-		dot.color = Palette.WARN
-		dot.size = Vector2(22, 22)
-		dot.position = sw.position + Vector2(250 - 30, 8)
-		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ov.add_child(dot)
+		NotifyDot.attach(sw)
 
 
 ## This week's fixed board: best result, star-tier rewards, and the start button.

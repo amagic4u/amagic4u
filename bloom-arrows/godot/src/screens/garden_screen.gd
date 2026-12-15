@@ -80,12 +80,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	add_child(_header)
 	_header.right.tooltip_text = Loc.t("도감")
 	Glyph.attach(_header.right, Glyph.Kind.BOOK)
-	_book_dot = _RoundDot.new()
+	_book_dot = NotifyDot.attach(_header.right)
 	_book_dot.name = "BookDot"
-	_book_dot.size = Vector2(22, 22)
-	_book_dot.position = Vector2(76.0 - 30.0, 8)   # inside the round button, so nothing sticks out
-	_book_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_header.right.add_child(_book_dot)
 	var row_y := 112.0 + _top
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins_label.position = Vector2(90, row_y)
@@ -118,12 +114,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	style_btn.pressed.connect(_show_shop)
 	add_child(style_btn)
 	if meta.yard_gift_ready():   # a visitor gift is waiting in the yard
-		var dot := _RoundDot.new()
-		dot.name = "YardDot"
-		dot.size = Vector2(22, 22)
-		dot.position = Vector2(76.0 - 30.0, 8)
-		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		shop_btn.add_child(dot)
+		NotifyDot.attach(shop_btn).name = "YardDot"
 
 	_grid = _Grid.new()
 	_grid.owner_screen = self
@@ -588,11 +579,4 @@ class _BoostFace extends Control:
 				sx += 19.0
 			draw_string(f, Vector2(sx, 57.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
 
-
-## Round "something is waiting" dot (white rim, warning colour).
-class _RoundDot extends Control:
-	func _draw() -> void:
-		var c := size * 0.5
-		draw_circle(c, size.x * 0.5, Color.WHITE)
-		draw_circle(c, size.x * 0.5 - 3.0, Palette.WARN)
 

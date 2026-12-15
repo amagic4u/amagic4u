@@ -208,12 +208,20 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 				for pp in [Vector2(-0.12, -0.08), Vector2(0.0, -0.15), Vector2(0.12, -0.08), Vector2(-0.14, 0.07)]:
 					draw_circle(c + pp * u, u * 0.04, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
 				draw_circle(c + Vector2(u * 0.12, u * 0.1), u * 0.06, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
-		Kind.BOOST:   # growth boost: a sprout with an up arrow
-			draw_line(c + Vector2(0, u * 0.28), c + Vector2(0, -u * 0.02), cl, w, true)
+		Kind.BOOST:   # growth boost: a fat green sprout with two golden sparkles
+			var lg := Color(0.36, 0.7, 0.24, cl.a)
+			var dg := Color(0.2, 0.42, 0.14, cl.a)
+			draw_line(c + Vector2(0, u * 0.3), c + Vector2(0, u * 0.04), dg, w * 1.1, true)
 			for sx in [-1.0, 1.0]:
-				draw_colored_polygon(PackedVector2Array([c + Vector2(0, u * 0.12), c + Vector2(sx * u * 0.12, u * 0.0), c + Vector2(sx * u * 0.28, u * 0.04), c + Vector2(sx * u * 0.22, u * 0.18), c + Vector2(sx * u * 0.08, u * 0.2)]), cl)
-			draw_line(c + Vector2(0, -u * 0.12), c + Vector2(0, -u * 0.3), cl, w, true)
-			draw_polyline(PackedVector2Array([c + Vector2(-u * 0.1, -u * 0.2), c + Vector2(0, -u * 0.31), c + Vector2(u * 0.1, -u * 0.2)]), cl, w, true)
+				var leaf := PackedVector2Array([c + Vector2(0, u * 0.1), c + Vector2(sx * u * 0.1, -u * 0.04), c + Vector2(sx * u * 0.28, -u * 0.06), c + Vector2(sx * u * 0.3, u * 0.08), c + Vector2(sx * u * 0.14, u * 0.18)])
+				draw_colored_polygon(leaf, lg)
+				var ol := leaf.duplicate()
+				ol.append(leaf[0])
+				draw_polyline(ol, dg, w * 0.45, true)
+			for sp: Vector2 in [Vector2(-0.22, -0.24), Vector2(0.2, -0.2)]:
+				var q: Vector2 = c + sp * u
+				var r2: float = u * (0.1 if sp.x < 0.0 else 0.07)
+				draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r2), q + Vector2(r2 * 0.3, -r2 * 0.3), q + Vector2(r2, 0), q + Vector2(r2 * 0.3, r2 * 0.3), q + Vector2(0, r2), q + Vector2(-r2 * 0.3, r2 * 0.3), q + Vector2(-r2, 0), q + Vector2(-r2 * 0.3, -r2 * 0.3)]), Color(1.0, 0.82, 0.2, cl.a))
 		Kind.ROT_L, Kind.ROT_R:   # turn arrow: three quarters of a circle with an arrow head
 			var sgn := -1.0 if kind == Kind.ROT_L else 1.0
 			var r := u * 0.22

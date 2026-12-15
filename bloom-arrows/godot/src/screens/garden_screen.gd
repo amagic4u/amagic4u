@@ -24,6 +24,7 @@ var _seeds_label: Label
 var _merge_btn: Button
 var _boost_btn: Button
 var _boost_time: Label
+var _boost_tag: Label
 var _on_boost_request: Callable   # () -> void, set by Main (shows the rewarded ad)
 var _boost_state: Callable        # () -> Dictionary {state: AdPolicy.Status, left: seconds} from the ad gate
 var _tick := 0.0
@@ -142,17 +143,26 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	Glyph.attach(_boost_btn, Glyph.Kind.BOOST)
 	_boost_btn.position = Vector2(720.0 - Metrics.EDGE - 76.0, BTN_TOP + 88.0 + Metrics.GAP_S + _by)
 	_boost_btn.pressed.connect(_on_boost)
-	var bb := AdBadge.new()
-	bb.size = Vector2(52, 52)
-	bb.position = Vector2(-52.0 - 4.0, 12.0)   # the TV badge (with its ad caption) sits beside the icon
+	var bb := _PlayDot.new()   # round "ad" mark on the button's corner, same look as the alert dots
+	bb.name = "AdMark"
+	bb.size = Vector2(34, 34)
+	bb.position = Vector2(76.0 - 36.0, 76.0 - 36.0)
 	bb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boost_btn.add_child(bb)
 	add_child(_boost_btn)
+	_boost_tag = UIKit.label(Loc.t("광고"), 22, Color("FFF8E6"))   # the disclosure stays in words
+	_boost_tag.name = "BoostAdTag"
+	_boost_tag.add_theme_color_override("font_outline_color", Color("5A3A1E"))
+	_boost_tag.add_theme_constant_override("outline_size", 6)
+	_boost_tag.position = _boost_btn.position + Vector2(-12.0, 76.0)
+	_boost_tag.size = Vector2(100, 28)
+	_boost_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_boost_tag)
 	_boost_time = UIKit.label("", 24, Color("FFF8E6"))   # the small clock under the icon
 	_boost_time.name = "BoostTime"
 	_boost_time.add_theme_color_override("font_outline_color", Color("5A3A1E"))
 	_boost_time.add_theme_constant_override("outline_size", 6)
-	_boost_time.position = _boost_btn.position + Vector2(-12.0, 78.0)
+	_boost_time.position = _boost_btn.position + Vector2(-12.0, 102.0)
 	_boost_time.size = Vector2(100, 30)
 	_boost_time.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_boost_time)
@@ -374,6 +384,7 @@ func _refresh_boost() -> void:
 	var state := int(st["state"])
 	_boost_btn.visible = state != AdPolicy.Status.HIDDEN
 	_boost_btn.disabled = state != AdPolicy.Status.READY
+	_boost_tag.visible = _boost_btn.visible
 	var tip := ""
 	var clock := ""
 	var mins := int(GardenState.BOOST_BUFF_SECONDS) / 60
@@ -521,3 +532,13 @@ class _RoundDot extends Control:
 		var c := size * 0.5
 		draw_circle(c, size.x * 0.5, Color.WHITE)
 		draw_circle(c, size.x * 0.5 - 3.0, Palette.WARN)
+
+
+## Round ad mark: cream disc, brown rim, green play triangle.
+class _PlayDot extends Control:
+	func _draw() -> void:
+		var c := size * 0.5
+		draw_circle(c, size.x * 0.5, Color("A86F3E"))
+		draw_circle(c, size.x * 0.5 - 3.0, Color("FFF8E6"))
+		var s := size.x * 0.2
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, -s), c + Vector2(s * 1.1, 0), c + Vector2(-s * 0.7, s)]), Color("2E8B57"))

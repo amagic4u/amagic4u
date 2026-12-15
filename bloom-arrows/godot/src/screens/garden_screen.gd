@@ -532,32 +532,59 @@ class _BoostFace extends Control:
 		_tv.modulate = Color.WHITE if is_ready else Color(1, 1, 1, 0.8)
 		queue_redraw()
 
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		if lit and visible and not EffectsPref.reduced:   # only a ready button twinkles
+			_t += delta
+			queue_redraw()
+
+	func _star(c: Vector2, r: float, col: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in 8:
+			var rr := r if i % 2 == 0 else r * 0.32
+			var a := TAU * float(i) / 8.0 - PI * 0.5
+			pts.append(c + Vector2(cos(a), sin(a)) * rr)
+		draw_colored_polygon(pts, col)
+
 	func _draw() -> void:
 		var f := UIKit.font()
 		var ink := Color("5A3A1E")
-		var plate := StyleBoxFlat.new()   # a cream plaque so the words read on the wood in every state
+		var plate := StyleBoxFlat.new()   # a cream plaque with a thin gold rim so the words read on the wood in every state
 		plate.bg_color = Color("FFF3D6") if lit else Color("E6DFC9")
 		plate.set_corner_radius_all(18)
+		plate.set_border_width_all(2)
+		plate.border_color = Color("F2C766") if lit else Color("C9C1A6")
 		draw_style_box(plate, Rect2(Vector2(6, 3), size - Vector2(12, 6)))
-		var big := Color("E0561A") if lit else Color("8A8472")
+		var big := Color("F0661F") if lit else Color("9A947F")
 		if active:
-			big = Color("C98A00")
-		var x0 := 66.0
-		var w := size.x - x0 - 10.0
-		var bp := Vector2(x0, 38.0)
-		draw_string_outline(f, bp, "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 38, 7, Color("FFF8E6"))
-		draw_string(f, bp, "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 38, big)
+			big = Color("E0A010")
+		var x0 := 64.0
+		var w := size.x - x0 - 12.0
+		var bp := Vector2(x0, 40.0)
+		draw_string(f, bp + Vector2(0, 2.5), "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 42, Color(ink, 0.35 if lit else 0.15))   # soft drop shadow
+		draw_string_outline(f, bp, "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 42, 9, ink if lit else Color("6F6A58"))
+		draw_string(f, bp, "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 42, big)
+		if lit:   # growth sparkles
+			var k := 0.8 + 0.2 * sin(_t * 4.0)
+			var k2 := 0.8 + 0.2 * sin(_t * 4.0 + 2.0)
+			_star(Vector2(size.x - 20.0, 16.0), 9.0 * k, Color("F2B01E"))
+			_star(Vector2(x0 - 2.0, 18.0), 6.0 * k2, Color("F2B01E"))
 		if sub != "":
-			var px := UIKit.fit_font(sub, 19, int(w - (19.0 if clock else 0.0)), 12)
+			var px := UIKit.fit_font(sub, 19, int(w - (19.0 if clock else 0.0) - 8.0), 12)
 			var tw := f.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 			var total := tw + (19.0 if clock else 0.0)
 			var sx := x0 + (w - total) * 0.5
+			var chip := StyleBoxFlat.new()   # the small line sits on its own chip
+			chip.bg_color = Color(0.36, 0.23, 0.12, 0.12)
+			chip.set_corner_radius_all(10)
+			draw_style_box(chip, Rect2(Vector2(sx - 6.0, 43.0), Vector2(total + 12.0, 17.0)))
 			if clock:
-				var cc := Vector2(sx + 7.0, 51.0)
-				draw_circle(cc, 7.0, ink)
-				draw_circle(cc, 5.4, Color("FFF8E6"))
-				draw_line(cc, cc + Vector2(0, -4), ink, 1.6, true)
-				draw_line(cc, cc + Vector2(3.3, 1.2), ink, 1.6, true)
+				var cc := Vector2(sx + 6.0, 51.5)
+				draw_circle(cc, 6.5, ink)
+				draw_circle(cc, 5.0, Color("FFF8E6"))
+				draw_line(cc, cc + Vector2(0, -3.6), ink, 1.5, true)
+				draw_line(cc, cc + Vector2(3.0, 1.2), ink, 1.5, true)
 				sx += 19.0
 			draw_string(f, Vector2(sx, 57.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
 

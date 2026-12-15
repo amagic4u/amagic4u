@@ -22,7 +22,7 @@ func _init() -> void:
 	if OS.get_environment("SHOT_COINS") != "":
 		meta.profile.coins = int(OS.get_environment("SHOT_COINS"))
 	match what:
-		"garden_full", "book", "showcase", "garden_wait", "garden_cap", "shop", "garden_deco":
+		"garden_full", "book", "showcase", "garden_wait", "garden_cap", "garden_ready", "garden_buff", "shop", "garden_deco":
 			meta.profile.garden.best_level = 7
 			for i in 7:
 				meta.profile.garden.plant(i, now, true)
@@ -52,6 +52,8 @@ func _init() -> void:
 		meta.profile.reduced_effects = true
 	if what == "garden_wait":
 		meta.ad_policy.record_watched(AdPolicy.Placement.GARDEN_BOOST)   # one ad just watched: cooldown running
+	elif what == "garden_buff":
+		meta.profile.garden.activate_buff(now)
 	elif what == "garden_cap":
 		for i in 9:
 			meta.ad_policy.record_watched(AdPolicy.Placement.GARDEN_BOOST)
@@ -247,7 +249,7 @@ func _init() -> void:
 			elif what == "attendance":
 				meta.profile.attendance = {"streak": 2, "last_day": "2027-01-14"}
 				node._show_attendance()
-		"garden", "garden_full", "book", "showcase", "garden_wait", "garden_cap", "shop", "garden_deco":
+		"garden", "garden_full", "book", "showcase", "garden_wait", "garden_cap", "garden_ready", "garden_buff", "shop", "garden_deco":
 			node = GardenScreen.new()
 			root.add_child(node)
 			node.start(meta, audio)

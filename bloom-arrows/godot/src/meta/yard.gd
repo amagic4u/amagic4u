@@ -21,6 +21,7 @@ const STAND_MAX := 45   # a flat flower painting leans at most this far
 ## Depth: a piece near the top of the yard is far away (small), near the bottom it is close (large). Nothing stands in the
 ## sky strip above Y_MIN. All numbers are estimates to tune on a phone.
 const Y_MIN := 0.18
+const Y_MAX := 0.96   # feet stay a little above the bottom edge so shadows and bases are never cut off
 const FAR_SCALE := 0.62
 const NEAR_SCALE := 1.12
 
@@ -242,7 +243,7 @@ static func depth_scale(y: float) -> float:
 
 
 static func clamp_y(y: float) -> float:
-	return clampf(y, Y_MIN, 1.0)
+	return clampf(y, Y_MIN, Y_MAX)
 
 
 ## Adds one copy near the middle (slightly offset per copy so they do not stack). Returns the new index or -1.

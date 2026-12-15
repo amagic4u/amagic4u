@@ -10,7 +10,7 @@ const TRAY_H := 224.0
 const TAB_H := 76.0
 const ACTION_H := 76.0
 const ICON_BTN := 76.0          # every icon button is a square, so the round wooden art is never stretched
-const TOOL_H := 86.0           # fixed tool row between the field and the action row
+const TOOL_H := 86.0           # height reserved for the tool row: it sits in the sky strip at the top of the field
 const TOOL_GAP := 16.0
 const TRAY_DEADZONE := 14.0     # px of sideways movement before a press on a card becomes a tray drag
 const CLOSE_SHOW := 3.0        # full view: how long the close button stays after a tap
@@ -85,8 +85,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	var tab_y := tray_y - TAB_H - 22.0
 	_action_y = tab_y - ACTION_H - 24.0
 	var field_y := FIELD_TOP + _top
-	_field_h = maxf(200.0, _action_y - 8.0 - field_y - TOOL_H)
-	_tool_y = field_y + _field_h + 4.0
+	_field_h = maxf(200.0, _action_y - 8.0 - field_y)   # the lawn runs down to the action row, nothing is cut off below
+	_tool_y = field_y + 4.0                              # the tool row lives in the sky strip (nothing can stand there)
 	_backdrop = Backdrop.new()
 	add_child(_backdrop)
 	_field = _Field.new()
@@ -155,13 +155,14 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_tool_hint.add_theme_color_override("font_outline_color", Color("5A3A1E"))
 	_tool_hint.add_theme_constant_override("outline_size", 6)
 	_tool_hint.position = Vector2(20, _tool_y)
-	_tool_hint.size = Vector2(680, TOOL_H - 28.0)
+	_tool_hint.size = Vector2(680, ICON_BTN)
+	_tool_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_tool_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tool_hint)
 	_toast_label = UIKit.label("", 30, Color("FFF8E6"))
 	_toast_label.add_theme_color_override("font_outline_color", Color("5A3A1E"))
 	_toast_label.add_theme_constant_override("outline_size", 8)
-	_toast_label.position = Vector2(20, field_y + 10.0)
+	_toast_label.position = Vector2(20, field_y + ICON_BTN + 14.0)
 	_toast_label.size = Vector2(680, 50)
 	_toast_label.modulate.a = 0.0
 	_toast_label.z_index = 7
@@ -577,7 +578,7 @@ func _claim_gift() -> void:
 
 
 # --- selection / drag (called by the field) ------------------------------------------------------------------------
-## Lays the tool row out in its fixed place below the field (it never follows the piece, so it cannot cover it).
+## Lays the tool row out in its fixed place in the sky strip at the top of the field (it never follows the piece).
 func _update_tools() -> void:
 	var ok := _selected >= 0 and _selected < layout().size() and not _view_mode
 	_tool_hint.visible = not ok and not _view_mode
@@ -595,7 +596,7 @@ func _update_tools() -> void:
 	var x := (720.0 - total) * 0.5
 	for b in tools:
 		b.visible = true
-		b.position = Vector2(x, _tool_y + (TOOL_H - ICON_BTN) * 0.5)
+		b.position = Vector2(x, _tool_y)
 		x += ICON_BTN + TOOL_GAP
 
 

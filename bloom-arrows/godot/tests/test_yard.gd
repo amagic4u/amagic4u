@@ -185,7 +185,7 @@ func test_depth_and_ground() -> void:
 		check(k > prev and k >= Yard.FAR_SCALE and k <= Yard.NEAR_SCALE, "depth grows toward the viewer")
 		prev = k
 	check(Yard.depth_scale(-3.0) == Yard.FAR_SCALE and Yard.depth_scale(9.0) == Yard.NEAR_SCALE, "depth is clamped")
-	check(Yard.clamp_y(0.0) == Yard.Y_MIN and Yard.clamp_y(2.0) == 1.0, "no standing in the sky")
+	check(Yard.clamp_y(0.0) == Yard.Y_MIN and Yard.clamp_y(2.0) == Yard.Y_MAX, "no standing in the sky")
 	var st := Yard.sanitize({"items": ["tree"], "layouts": {"bg_default": [{"id": "tree", "x": 0.5, "y": 0.02}]}})
 	check(float(st["layouts"]["bg_default"][0]["y"]) == Yard.Y_MIN, "old saves are moved out of the sky")
 	check(YardArt.box_corners("tree", Vector2(300, 300), 0.0, 0.0, 0.5)[1].x - YardArt.box_corners("tree", Vector2(300, 300), 0.0, 0.0, 0.5)[0].x < 100.0, "frame follows the depth scale")
@@ -258,8 +258,8 @@ func test_screen_buy_place_drag_remove() -> void:
 		check(rs[i].position.x >= 0.0 and rs[i].end.x <= 720.0, "tool buttons stay on screen")
 		for j in range(i + 1, rs.size()):
 			check(not rs[i].intersects(rs[j]), "tool buttons do not overlap")
-		# fixed row: below the whole field, above the action buttons
-		check(rs[i].position.y >= ys._field.position.y + ys._field.size.y, "tool row sits below the field")
+		# fixed row: in the sky strip at the top of the field, where no piece can stand
+		check(rs[i].position.y >= ys._field.position.y and rs[i].end.y <= ys._field.position.y + Yard.Y_MIN * ys._field_h + 4.0, "tool row sits in the sky strip")
 		check(rs[i].end.y <= ys.find_child("PlotButton", true, false).position.y, "tool row sits above the action row")
 	var tool_y0: float = ys._remove_btn.position.y
 	ys.drag_to(0, Vector2(500, 120))
@@ -540,4 +540,22 @@ func test_yard_buttons_are_square_icons() -> void:
 		eq(b.size, Vector2(76, 76), nm + " is a square, so the round art is never stretched")
 		check(b.tooltip_text != "", nm + " keeps its name as the tooltip")
 	check(ys.find_child("PagePrev", true, false) == null, "the page arrows are gone: the tray slides")
+	ys.queue_free()
+
+
+func test_the_lawn_reaches_the_action_row_and_the_tool_row_sits_in_the_sky() -> void:
+	var m := _meta()
+	var ys := _screen(m)
+	var field_y: float = ys._field.position.y
+	eq(ys._field_h, ys._action_y - 8.0 - field_y, "the field runs down to just above the action row")
+	var sky_bottom := field_y + Yard.Y_MIN * ys._field_h
+	check(ys._tool_y >= field_y and ys._tool_y + 76.0 <= sky_bottom + 4.0, "the tool row fits in the sky strip, where nothing stands")
+	check(Yard.Y_MAX < 1.0 and Yard.clamp_y(1.0) == Yard.Y_MAX, "feet stop a little above the bottom edge")
+	# the tallest base (the tree with its gifts) at the lowest spot still lies inside the field
+	m.profile.coins = 99999
+	var id := "xmas_tree"
+	var rect := YardArt.local_rect(id, 0.0)
+	var sc := Yard.depth_scale(Yard.Y_MAX)
+	var foot_y := Yard.Y_MAX * ys._field_h
+	check(foot_y + (rect.end.y + 12.0) * sc <= ys._field_h, "the base and its shadow are not cut off at the lowest spot")
 	ys.queue_free()

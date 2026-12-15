@@ -548,6 +548,17 @@ func test_the_lawn_reaches_the_action_row_and_the_tool_row_sits_in_the_sky() -> 
 	var ys := _screen(m)
 	var field_y: float = ys._field.position.y
 	eq(ys._field_h, ys._action_y - 8.0 - field_y, "the field runs down to just above the action row")
+	var row := ["TabItems", "TabFlowers", "PlotButton", "MilestoneButton"]
+	var prs: Array = []
+	for nm in row:
+		var bt: Control = ys.find_child(nm, true, false)
+		eq(bt.position.y, ys._action_y, nm + " shares the one icon row")
+		prs.append(Rect2(bt.position, bt.size))
+	for i in prs.size():
+		check(prs[i].position.x >= 0.0 and prs[i].end.x <= 720.0, "icon row stays on screen")
+		for j in range(i + 1, prs.size()):
+			check(not prs[i].intersects(prs[j]), "icon row buttons do not overlap")
+	check(ys._field_h > 560.0, "the lawn is wide now, got %f" % ys._field_h)
 	var sky_bottom := field_y + Yard.Y_MIN * ys._field_h
 	check(ys._tool_y >= field_y and ys._tool_y + 76.0 <= sky_bottom + 4.0, "the tool row fits in the sky strip, where nothing stands")
 	check(Yard.Y_MAX < 1.0 and Yard.clamp_y(1.0) == Yard.Y_MAX, "feet stop a little above the bottom edge")

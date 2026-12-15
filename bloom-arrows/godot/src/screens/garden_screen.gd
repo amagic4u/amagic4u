@@ -9,7 +9,8 @@ const COLS := 3
 const BED := 176.0   # leaves a free strip above the buttons for the mascot bubble
 const GAP := 20.0
 const BTN_W := 300.0                       # merge + boost buttons: one right-aligned column
-const BOOST_W := 260.0
+const BOOST_W := 200.0
+const BOOST_H := 64.0
 const BTN_TOP := 1026.0                    # top of the merge button; boost sits under it, the gardener stands to the left
 const ORIGIN := Vector2(40, 250)
 
@@ -138,7 +139,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_merge_btn.position = Vector2(720.0 - Metrics.EDGE - 76.0, BTN_TOP + _by + 6.0)
 	_merge_btn.pressed.connect(_on_merge)
 	add_child(_merge_btn)
-	_boost_btn = UIKit.button("", Vector2(BOOST_W, 76), Palette.PAPER, Palette.INK, 28)   # a wide pill: TV + big "x2" + a small line
+	_boost_btn = UIKit.button("", Vector2(BOOST_W, BOOST_H), Palette.PAPER, Palette.INK, 28)   # a wide pill: TV + big "x2" + a small line
 	_boost_btn.name = "BoostButton"
 	_boost_btn.position = Vector2(720.0 - Metrics.EDGE - BOOST_W, BTN_TOP + 88.0 + Metrics.GAP_S + _by)
 	_boost_btn.pressed.connect(_on_boost)
@@ -518,7 +519,9 @@ class _BoostFace extends Control:
 
 	func _init() -> void:
 		_tv = AdBadge.new()
-		_tv.position = Vector2(12, 3)
+		_tv.size = Vector2(38, 38)
+		_tv.custom_minimum_size = Vector2(38, 38)
+		_tv.position = Vector2(12, 0)
 		add_child(_tv)
 
 	func set_state(text: String, is_ready: bool, buff: bool, cooling: bool) -> void:
@@ -534,29 +537,29 @@ class _BoostFace extends Control:
 		var ink := Color("5A3A1E")
 		var plate := StyleBoxFlat.new()   # a cream plaque so the words read on the wood in every state
 		plate.bg_color = Color("FFF3D6") if lit else Color("E6DFC9")
-		plate.set_corner_radius_all(22)
-		draw_style_box(plate, Rect2(Vector2(8, 4), size - Vector2(16, 8)))
+		plate.set_corner_radius_all(18)
+		draw_style_box(plate, Rect2(Vector2(6, 3), size - Vector2(12, 6)))
 		var big := Color("E0561A") if lit else Color("8A8472")
 		if active:
 			big = Color("C98A00")
-		var x0 := 90.0
-		var w := size.x - x0 - 14.0
-		var bp := Vector2(x0, 43.0)
-		draw_string_outline(f, bp, "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 46, 8, Color("FFF8E6"))
-		draw_string(f, bp, "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 46, big)
+		var x0 := 66.0
+		var w := size.x - x0 - 10.0
+		var bp := Vector2(x0, 38.0)
+		draw_string_outline(f, bp, "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 38, 7, Color("FFF8E6"))
+		draw_string(f, bp, "x2", HORIZONTAL_ALIGNMENT_CENTER, w, 38, big)
 		if sub != "":
-			var px := UIKit.fit_font(sub, 22, int(w - (22.0 if clock else 0.0)), 14)
+			var px := UIKit.fit_font(sub, 19, int(w - (19.0 if clock else 0.0)), 12)
 			var tw := f.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-			var total := tw + (22.0 if clock else 0.0)
+			var total := tw + (19.0 if clock else 0.0)
 			var sx := x0 + (w - total) * 0.5
 			if clock:
-				var cc := Vector2(sx + 8.0, 59.0)
-				draw_circle(cc, 8.5, ink)
-				draw_circle(cc, 6.5, Color("FFF8E6"))
-				draw_line(cc, cc + Vector2(0, -5), ink, 1.8, true)
-				draw_line(cc, cc + Vector2(4, 1.5), ink, 1.8, true)
-				sx += 22.0
-			draw_string(f, Vector2(sx, 66.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
+				var cc := Vector2(sx + 7.0, 51.0)
+				draw_circle(cc, 7.0, ink)
+				draw_circle(cc, 5.4, Color("FFF8E6"))
+				draw_line(cc, cc + Vector2(0, -4), ink, 1.6, true)
+				draw_line(cc, cc + Vector2(3.3, 1.2), ink, 1.6, true)
+				sx += 19.0
+			draw_string(f, Vector2(sx, 57.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
 
 
 ## Round "something is waiting" dot (white rim, warning colour).

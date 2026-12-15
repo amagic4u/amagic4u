@@ -6,7 +6,7 @@ extends Control
 signal closed
 
 const FIELD_TOP := 214.0
-const TRAY_H := 224.0
+const TRAY_H := 200.0
 const TAB_H := 76.0
 const ACTION_H := 76.0
 const ICON_BTN := 76.0          # every icon button is a square, so the round wooden art is never stretched
@@ -82,8 +82,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_top = _lay["top"]
 	var tray_bottom := float(_lay["h"]) - float(_lay["bottom"]) - 20.0
 	var tray_y := tray_bottom - TRAY_H
-	var tab_y := tray_y - TAB_H - 22.0
-	_action_y = tab_y - ACTION_H - 24.0
+	var tab_y := tray_y - TAB_H - 16.0
+	_action_y = tab_y   # tabs (left) and the plot / reward icons (right) share one row
 	var field_y := FIELD_TOP + _top
 	_field_h = maxf(200.0, _action_y - 8.0 - field_y)   # the lawn runs down to the action row, nothing is cut off below
 	_tool_y = field_y + 4.0                              # the tool row lives in the sky strip (nothing can stand there)
@@ -127,7 +127,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	add_child(_expand_btn)
 	# action row: yard (icon) / coziness rewards (icon); the visitor gift is handed over on the first visit of the day
 	var plot_btn := _icon_button("PlotButton", Glyph.Kind.FENCE, Loc.t("뜰 바꾸기"), _show_plots)
-	plot_btn.position = Vector2(20, _action_y)
+	plot_btn.position = Vector2(700.0 - 2.0 * ICON_BTN - 12.0, _action_y)
 	var mile_btn := _icon_button("MilestoneButton", Glyph.Kind.GIFT, Loc.t("아늑함 보상"), _show_milestones)
 	mile_btn.position = Vector2(700.0 - ICON_BTN, _action_y)
 	# tabs (icons) + expand
@@ -413,14 +413,14 @@ func _card(id: String, pos: Vector2) -> Control:
 	var icon := _Icon.new()
 	icon.id = id
 	icon.position = Vector2(0, 6)
-	icon.size = Vector2(CARD_W, 86)
+	icon.size = Vector2(CARD_W, 74)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(icon)
 	var flower := Yard.is_flower(id)
 	var name_text := Loc.t("Lv%d 꽃") % Yard.level_of(id) if flower else Loc.t(str(Yard.item(id)["name"]))
 	var nm := UIKit.label(name_text, 26, Palette.INK)
-	nm.position = Vector2(4, 90)
-	nm.size = Vector2(CARD_W - 8, 36)
+	nm.position = Vector2(4, 78)
+	nm.size = Vector2(CARD_W - 8, 30)
 	UIKit.fit(nm, 20)
 	card.add_child(nm)
 	var best := meta.profile.garden.best_level
@@ -448,10 +448,10 @@ func _card(id: String, pos: Vector2) -> Control:
 		var pid2 := id
 		btn.pressed.connect(func(): _buy(pid2))
 		btn.name = "Buy_" + id
-	btn.position = Vector2(8, TRAY_H - 70.0)
+	btn.position = Vector2(8, TRAY_H - 66.0)
 	card.add_child(btn)
 	var cz := UIKit.label(Loc.t("아늑함 +%d") % Yard.cozy_of(id), 20, Color("7A5230"))
-	cz.position = Vector2(4, 118)
+	cz.position = Vector2(4, 106)
 	cz.size = Vector2(CARD_W - 8, 22)
 	UIKit.fit(cz, 16)
 	card.add_child(cz)

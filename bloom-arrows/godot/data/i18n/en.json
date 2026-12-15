@@ -466,7 +466,6 @@
 	"겨울": "Winter",
 	"낮": "Day",
 	"밤": "Night",
-	"길게 누르면 계절, 두 번 누르면 낮/밤": "Hold to change the season, tap twice for day / night",
 	"전구 줄": "String lights",
 	"눈사람": "Snowman",
 	"모닥불": "Campfire",
@@ -504,8 +503,6 @@
 	"이번 판의 폭탄을 다 썼어요": "No more bombs this stage",
 	"폭탄이 생겼어요!": "A bomb appeared!",
 	"코인이 %d 필요해요": "You need %d coins",
-	"확장 %d": "Expand %d",
-	"확장 완료": "Maxed",
 	"자리가 %d칸 늘었어요": "%d more places!",
 	"이동 +%d": "Moves +%d",
 	"준비됨": "Ready",
@@ -515,5 +512,8 @@
 	"시작/클리어/실패": "Starts / clears / fails",
 	"광고 시청 %d": "Ad views %d",
 	"도움 이동 %d회": "Assists %d",
-	"구매": "Buy"
+	"구매": "Buy",
+	"화면을 누르면 계절과 낮/밤 버튼이 나와요": "Tap the screen for season and day / night buttons",
+	"자리 +%d": "Space +%d",
+	"자리 최대": "Maxed"
 }

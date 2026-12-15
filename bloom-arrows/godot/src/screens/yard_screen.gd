@@ -8,12 +8,11 @@ signal closed
 const FIELD_TOP := 214.0
 const TRAY_H := 224.0
 const TAB_H := 64.0
+const EXPAND_W := 196.0
 const ACTION_H := 76.0
 const TOOL_H := 86.0           # fixed tool row between the field and the action row
 const TOOL_W := 160.0
 const TOOL_GAP := 10.0
-const LONG_PRESS := 0.6        # full view: hold to change the season
-const DOUBLE_TAP := 0.35       # full view: two quick taps switch day / night
 const CLOSE_SHOW := 3.0        # full view: how long the close button stays after a tap
 const WIND_VIEW := 2.5
 const CARDS := 4
@@ -65,10 +64,8 @@ var _view_label: Label
 var _view_season := 0
 var _view_phase := 0
 var _vclock := 0.0
-var _v_down := false
-var _v_down_t := 0.0
-var _v_long := false
-var _v_last_tap := -10.0
+var _view_season_btn: Button
+var _view_night_btn: Button
 var _v_close_t := 0.0
 var _v_label_t := 0.0
 
@@ -110,14 +107,9 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_coins_label.position = Vector2(90, 112 + _top)
 	_coins_label.size = Vector2(200, 76)
 	add_child(_coins_label)
-	_expand_btn = UIKit.button("", Vector2(150, 56), Palette.ACCENT, Palette.INK, 26)
-	_expand_btn.name = "ExpandButton"
-	_expand_btn.position = Vector2(274, 122 + _top)
-	_expand_btn.pressed.connect(_expand)
-	add_child(_expand_btn)
 	_cozy_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	_cozy_label.position = Vector2(430, 112 + _top)
-	_cozy_label.size = Vector2(250, 76)
+	_cozy_label.position = Vector2(300, 112 + _top)
+	_cozy_label.size = Vector2(380, 76)
 	add_child(_cozy_label)
 	# action row: plots / visitor gift / coziness rewards
 	var plot_btn := UIKit.button(Loc.t("뜰 바꾸기"), Vector2(210, ACTION_H), Palette.PAPER, Palette.INK, 28)
@@ -146,6 +138,11 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	tab2.position = Vector2(180, tab_y)
 	tab2.pressed.connect(func(): _set_tab(TAB_FLOWERS))
 	add_child(tab2)
+	_expand_btn = UIKit.button("", Vector2(EXPAND_W, TAB_H), Palette.ACCENT, Palette.INK, 26)
+	_expand_btn.name = "ExpandButton"
+	_expand_btn.position = Vector2(346, tab_y)
+	_expand_btn.pressed.connect(_expand)
+	add_child(_expand_btn)
 	var prev := UIKit.button("", Vector2(TAB_H, TAB_H), Palette.PAPER, Palette.INK, 28)
 	prev.name = "PagePrev"
 	prev.position = Vector2(720.0 - 20.0 - TAB_H * 2.0 - 12.0, tab_y)
@@ -220,6 +217,22 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_view_close.visible = false
 	_view_close.pressed.connect(func(): exit_view())
 	add_child(_view_close)
+	_view_season_btn = UIKit.button("", Vector2(150, 76), Palette.PAPER, Palette.INK, 30)
+	_view_season_btn.name = "ViewSeason"
+	_view_season_btn.position = Vector2(720.0 - 20.0 - 76.0 - 12.0 - 110.0 - 12.0 - 150.0, 24.0 + _top)
+	_view_season_btn.pressed.connect(func():
+		cycle_season()
+		_view_keep())
+	_view_night_btn = UIKit.button("", Vector2(110, 76), Palette.PAPER, Palette.INK, 30)
+	_view_night_btn.name = "ViewNight"
+	_view_night_btn.position = Vector2(720.0 - 20.0 - 76.0 - 12.0 - 110.0, 24.0 + _top)
+	_view_night_btn.pressed.connect(func():
+		toggle_night()
+		_view_keep())
+	for vb in [_view_season_btn, _view_night_btn]:
+		vb.z_index = 10
+		vb.visible = false
+		add_child(vb)
 	_apply_plot()
 	_refresh()
 
@@ -243,9 +256,12 @@ func _refresh() -> void:
 	_cozy_label.text = Loc.t("아늑함 %d  (%d/%d)") % [meta.yard_cozy(), layout().size(), Yard.max_placed(meta.yard())]
 	UIKit.fit(_cozy_label, 20)
 	var xp := Yard.next_expand_price(meta.yard())
-	_expand_btn.text = Loc.t("확장 %d") % xp if xp > 0 else Loc.t("확장 완료")
+	if xp > 0:
+		UIKit.apply_coin_price(_expand_btn, Loc.t("자리 +%d") % Yard.EXPAND_STEP, xp, meta.can_afford(xp), 24)
+	else:
+		UIKit.clear_coin_price(_expand_btn)
+		_expand_btn.text = Loc.t("자리 최대")
 	_expand_btn.disabled = xp < 0
-	_expand_btn.add_theme_font_size_override("font_size", UIKit.fit_font(_expand_btn.text, 26, 128.0, 20))
 	var c := meta.yard_cozy()
 	if c <= 0:
 		_gift_btn.text = Loc.t("놓아 보세요")
@@ -701,14 +717,11 @@ func enter_view(now: Dictionary = {}) -> void:
 	_ambience.visible = true
 	_view_input.visible = true
 	_vclock = 0.0
-	_v_down = false
-	_v_long = false
-	_v_last_tap = -10.0
 	_v_close_t = 0.0
-	_view_close.visible = false
+	_show_view_buttons(false)
 	if not meta.has_seen("yard_view"):
 		meta.mark_seen("yard_view")
-		_view_say(Loc.t("길게 누르면 계절, 두 번 누르면 낮/밤"), 3.5)
+		_view_say(Loc.t("화면을 누르면 계절과 낮/밤 버튼이 나와요"), 3.5)
 	_field.queue_redraw()
 
 
@@ -720,10 +733,9 @@ func exit_view() -> void:
 		c.visible = true
 	_ambience.visible = false
 	_view_input.visible = false
-	_view_close.visible = false
+	_show_view_buttons(false)
 	_view_label.modulate.a = 0.0
 	_v_label_t = 0.0
-	_v_down = false
 	FlowerArt.wind = 1.0
 	_refresh()
 
@@ -777,39 +789,45 @@ func toggle_night() -> void:
 	_view_say(Loc.t("밤") if _view_phase == YardSky.Phase.NIGHT else Loc.t("낮"))
 
 
-func view_press(pos: Vector2 = Vector2(-1e6, -1e6)) -> void:
-	_v_pos = pos
-	_v_down = true
-	_v_down_t = _vclock
-	_v_long = false
+func view_press(_pos: Vector2 = Vector2(-1e6, -1e6)) -> void:
+	pass   # only the release counts: a tap shows the buttons; there are no hidden hold / double-tap gestures any more
 
 
 func view_release() -> void:
-	_v_down = false
-	if _v_long:
-		_v_long = false
-		return
-	if _vclock - _v_last_tap <= DOUBLE_TAP:
-		toggle_night()
-		_v_last_tap = -10.0
-	else:
-		_v_last_tap = _vclock
+	_view_keep()
+
+
+func _view_keep() -> void:
 	_v_close_t = CLOSE_SHOW
-	_view_close.visible = true
-	_view_close.modulate.a = 1.0
+	_show_view_buttons(true)
+	_refresh_view_buttons()
+	for vb in _view_buttons():
+		vb.modulate.a = 1.0
+
+
+func _view_buttons() -> Array:
+	return [_view_close, _view_season_btn, _view_night_btn]
+
+
+func _show_view_buttons(on: bool) -> void:
+	for vb in _view_buttons():
+		vb.visible = on
+
+
+func _refresh_view_buttons() -> void:
+	_view_season_btn.text = Loc.t(YardSky.season_name(_view_season))
+	_view_night_btn.text = Loc.t("밤") if _view_phase == YardSky.Phase.NIGHT else Loc.t("낮")
 
 
 ## Time-driven part of the full view (long press, close button fade, label fade, scenery).
 func view_tick(dt: float) -> void:
 	_vclock += dt
-	if _v_down and not _v_long and _vclock - _v_down_t >= LONG_PRESS:
-		_v_long = true
-		cycle_season()
 	if _v_close_t > 0.0:
 		_v_close_t -= dt
-		_view_close.modulate.a = clampf(_v_close_t / 0.5, 0.0, 1.0)
+		for vb in _view_buttons():
+			vb.modulate.a = clampf(_v_close_t / 0.5, 0.0, 1.0)
 		if _v_close_t <= 0.0:
-			_view_close.visible = false
+			_show_view_buttons(false)
 	if _v_label_t > 0.0:
 		_v_label_t -= dt
 		_view_label.modulate.a = clampf(_v_label_t / 0.4, 0.0, 1.0)
@@ -818,7 +836,7 @@ func view_tick(dt: float) -> void:
 	_ambience.step(dt)
 
 
-## Catches the touches of the full view (a tap shows the close button, long press / double tap change the scene).
+## Catches the touches of the full view (a tap shows the close, season and day / night buttons).
 class _ViewInput:
 	extends Control
 	var screen: YardScreen

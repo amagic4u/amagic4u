@@ -103,54 +103,49 @@ func test_view_hides_controls_and_restores() -> void:
 	ys.queue_free()
 
 
-func test_tap_close_long_press_and_double_tap() -> void:
+func test_tap_shows_buttons_and_no_hidden_gestures() -> void:
 	var m := _meta()
 	var ys := _screen(m)
 	ys.enter_view({"month": 4, "hour": 12})
 	eq(ys._view_season, YardSky.Season.SPRING, "spring noon")
 	ys.view_tick(0.1)
+	check(not ys._view_close.visible and not ys._view_season_btn.visible, "buttons hidden until a tap")
+	# a long hold must NOT change the season (it used to turn autumn into winter)
 	ys.view_press()
+	ys.view_tick(3.0)
+	eq(ys._view_season, YardSky.Season.SPRING, "holding changes nothing")
 	ys.view_release()
-	check(ys._view_close.visible, "a tap shows the close button")
+	check(ys._view_close.visible and ys._view_season_btn.visible and ys._view_night_btn.visible, "a tap shows close, season and night buttons")
 	ys.view_tick(YardScreen.CLOSE_SHOW + 0.1)
-	check(not ys._view_close.visible, "the close button fades away")
-	# double tap -> night
-	ys.view_tick(1.0)
-	ys.view_press()
+	check(not ys._view_close.visible and not ys._view_season_btn.visible, "buttons fade away")
+	# two quick taps are not a night toggle any more
 	ys.view_release()
 	ys.view_tick(0.2)
-	ys.view_press()
 	ys.view_release()
-	eq(ys._view_phase, YardSky.Phase.NIGHT, "double tap switches to night")
-	ys.view_tick(1.0)
-	ys.view_press()
-	ys.view_release()
-	ys.view_tick(0.2)
-	ys.view_press()
-	ys.view_release()
+	eq(ys._view_phase, YardSky.Phase.DAY, "double tap does nothing to the sky")
+	# the buttons do the work
+	ys._view_night_btn.pressed.emit()
+	eq(ys._view_phase, YardSky.Phase.NIGHT, "night button switches to night")
+	ys._view_night_btn.pressed.emit()
 	eq(ys._view_phase, YardSky.Phase.DAY, "and back to day")
-	# two slow taps are not a double tap
-	ys.view_tick(1.0)
-	ys.view_press()
-	ys.view_release()
-	ys.view_tick(0.6)
-	ys.view_press()
-	ys.view_release()
-	eq(ys._view_phase, YardSky.Phase.DAY, "slow taps do nothing to the sky")
-	# long press -> next season, and the release afterwards is not a tap
-	ys.view_tick(1.0)
-	ys.view_press()
-	ys.view_tick(YardScreen.LONG_PRESS + 0.05)
-	eq(ys._view_season, YardSky.Season.SUMMER, "long press cycles the season")
-	ys.view_tick(YardScreen.LONG_PRESS * 3.0)
-	eq(ys._view_season, YardSky.Season.SUMMER, "once per press")
-	ys.view_release()
+	ys._view_season_btn.pressed.emit()
+	eq(ys._view_season, YardSky.Season.SUMMER, "season button cycles the season")
+	eq(ys._view_season_btn.text, Loc.t("여름"), "and shows its name")
 	for i in 3:
-		ys.cycle_season()
-	eq(ys._view_season, YardSky.Season.SPRING, "four seasons wrap around")
+		ys._view_season_btn.pressed.emit()
+	eq(ys._view_season, YardSky.Season.SPRING, "four steps wrap around")
 	# the close button leaves the view
 	ys._view_close.pressed.emit()
 	check(not ys.in_view(), "close button closes the view")
+	ys.queue_free()
+
+
+func test_expand_button_has_a_coin_and_sits_in_the_tab_row() -> void:
+	var m := _meta()
+	var ys := _screen(m)
+	var b: Button = ys.get_node("ExpandButton")
+	check(b.get_node_or_null("CoinTag") != null, "the expand price shows a coin icon")
+	check(b.position.y > 800.0, "it is in the lower tab row, not inside the coin pill")
 	ys.queue_free()
 
 

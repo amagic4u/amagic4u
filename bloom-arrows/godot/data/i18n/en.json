@@ -511,5 +511,7 @@
 	"도움 이동 %d회": "Assists %d",
 	"구매": "Buy",
 	"자리 +%d": "Space +%d",
-	"화면을 누르면 낮/밤 버튼이 나와요": "Tap the screen for the day / night button"
+	"화면을 누르면 낮/밤 버튼이 나와요": "Tap the screen for the day / night button",
+	"놓을 수 있는 자리가 %d칸 늘어요": "Room for %d more pieces",
+	"확장": "Expand"
 }

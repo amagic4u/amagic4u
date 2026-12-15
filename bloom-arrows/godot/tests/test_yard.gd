@@ -349,7 +349,15 @@ func test_screen_popups_and_gift() -> void:
 	ys._claim_gift()
 	check(m.profile.coins == coins1, "no second gift the same day")
 	var ex: Button = ys._expand_btn
-	check(ex.size.y == 76.0 and ex.text == "" and ex.get_node_or_null("CoinTag") != null and Glyph.of(ex) != null and Glyph.of(ex).kind == Glyph.Kind.GRID_PLUS, "expand is a grid icon with a coin price")
+	check(ex.get_parent() == ys and ex.size == Vector2(56, 56) and ex.text == "" and Glyph.of(ex) != null and Glyph.of(ex).kind == Glyph.Kind.GRID_PLUS, "expand is a small + icon in the top pill")
+	check(ex.position.x + 56.0 <= 700.0 and ex.position.y >= ys._coins_label.position.y, "the icon sits inside the pill")
+	check(ys._cozy_label.position.x + ys._cozy_label.size.x <= ex.position.x, "count label does not run under the icon")
+	m.profile.coins = 5000
+	var cz0: int = Yard.max_placed(m.yard())
+	ex.pressed.emit()
+	check(ys._overlay != null and m.profile.coins == 5000 and Yard.max_placed(m.yard()) == cz0, "pressing only opens the confirm popup")
+	(ys._overlay.find_children("ExpandConfirm", "Button", true, false)[0] as Button).pressed.emit()
+	check(ys._overlay == null and Yard.max_placed(m.yard()) == cz0 + Yard.EXPAND_STEP and m.profile.coins < 5000, "confirming buys +10 places")
 	ys._show_plots()
 	check(ys._overlay.find_children("Plot_*", "Button", true, false).size() == 1, "only owned backgrounds are listed")
 	ys.close_popup()

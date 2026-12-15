@@ -8,7 +8,6 @@ signal closed
 const FIELD_TOP := 214.0
 const TRAY_H := 224.0
 const TAB_H := 76.0
-const EXPAND_W := 200.0
 const ACTION_H := 76.0
 const ICON_BTN := 76.0          # every icon button is a square, so the round wooden art is never stretched
 const TOOL_H := 86.0           # fixed tool row between the field and the action row
@@ -117,8 +116,15 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	add_child(_coins_label)
 	_cozy_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_RIGHT)
 	_cozy_label.position = Vector2(300, 112 + _top)
-	_cozy_label.size = Vector2(380, 76)
+	_cozy_label.size = Vector2(320, 76)
 	add_child(_cozy_label)
+	_expand_btn = UIKit.button("", Vector2(56, 56), Palette.ACCENT, Palette.INK, 26)   # + more room, at the end of the count
+	_expand_btn.name = "ExpandButton"
+	_expand_btn.position = Vector2(20.0 + 680.0 - 10.0 - 56.0, 112.0 + _top + 10.0)
+	_expand_btn.pressed.connect(_show_expand)
+	_expand_btn.tooltip_text = Loc.t("자리 +%d") % Yard.EXPAND_STEP
+	Glyph.attach(_expand_btn, Glyph.Kind.GRID_PLUS)
+	add_child(_expand_btn)
 	# action row: yard (icon) / coziness rewards (icon); the visitor gift is handed over on the first visit of the day
 	var plot_btn := _icon_button("PlotButton", Glyph.Kind.FENCE, Loc.t("뜰 바꾸기"), _show_plots)
 	plot_btn.position = Vector2(20, _action_y)
@@ -129,13 +135,6 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_tab_items_btn.position = Vector2(20, tab_y)
 	_tab_flowers_btn = _icon_button("TabFlowers", Glyph.Kind.FLOWER, Loc.t("내 꽃"), func(): _set_tab(TAB_FLOWERS))
 	_tab_flowers_btn.position = Vector2(20.0 + ICON_BTN + 12.0, tab_y)
-	_expand_btn = UIKit.button("", Vector2(EXPAND_W, TAB_H), Palette.ACCENT, Palette.INK, 26)
-	_expand_btn.name = "ExpandButton"
-	_expand_btn.position = Vector2(700.0 - EXPAND_W, tab_y)
-	_expand_btn.pressed.connect(_expand)
-	_expand_btn.tooltip_text = Loc.t("자리 +%d") % Yard.EXPAND_STEP
-	Glyph.attach(_expand_btn, Glyph.Kind.GRID_PLUS).region_w = float(TAB_H)
-	add_child(_expand_btn)
 	_tray_clip = Control.new()   # the visible window of the tray; the cards slide inside it (drag sideways)
 	_tray_clip.name = "TrayClip"
 	_tray_clip.position = Vector2(20, tray_y)
@@ -239,19 +238,7 @@ func _refresh() -> void:
 	_coins_label.text = Loc.t("코인 %d") % meta.profile.coins
 	_cozy_label.text = Loc.t("아늑함 %d  (%d/%d)") % [meta.yard_cozy(), layout().size(), Yard.max_placed(meta.yard())]
 	UIKit.fit(_cozy_label, 20)
-	var xp := Yard.next_expand_price(meta.yard())
-	if xp > 0:
-		UIKit.apply_coin_price(_expand_btn, "", xp, meta.can_afford(xp), 24)
-		var tag := _expand_btn.get_node_or_null("CoinTag") as Control   # price sits right of the grid icon
-		if tag != null:
-			var tw := tag.offset_right - tag.offset_left
-			tag.anchor_left = 1.0
-			tag.anchor_right = 1.0
-			tag.offset_right = -18.0
-			tag.offset_left = -18.0 - tw
-	else:
-		UIKit.clear_coin_price(_expand_btn)
-	_expand_btn.disabled = xp < 0
+	_expand_btn.disabled = Yard.next_expand_price(meta.yard()) < 0
 	_selected = clampi(_selected, -1, layout().size() - 1)
 	_update_tools()
 	_build_tray()
@@ -279,11 +266,29 @@ func _apply_plot() -> void:
 
 
 ## Buys the next +10 places for the yard (coin sink that never runs out).
+## Asks before spending the coins (the price is shown here, the button itself is just the + icon).
+func _show_expand() -> void:
+	var price := Yard.next_expand_price(meta.yard())
+	if price < 0:
+		return
+	var ov := _popup(Loc.t("자리 +%d") % Yard.EXPAND_STEP, PopupStyle.height_for(124.0 + 230.0))
+	var l1 := PopupStyle.line(ov, Loc.t("놓을 수 있는 자리가 %d칸 늘어요") % Yard.EXPAND_STEP, _card_y + 140.0, 30, Palette.INK)
+	l1.size.y = 44
+	var ok := UIKit.button("", Vector2(360, 88), Palette.ACCENT, Palette.INK, 30)
+	ok.name = "ExpandConfirm"
+	ok.position = Vector2(PopupStyle.CENTER_X - 180.0, _card_y + 210.0)
+	UIKit.apply_coin_price(ok, Loc.t("확장"), price, meta.can_afford(price), 30)
+	ok.disabled = not meta.can_afford(price)
+	ok.pressed.connect(_expand)
+	ov.add_child(ok)
+
+
 func _expand() -> void:
 	var price := Yard.next_expand_price(meta.yard())
 	if price < 0:
 		return
 	if meta.yard_expand():
+		close_popup()
 		audio.play("bloom")
 		_toast(Loc.t("자리가 %d칸 늘었어요") % Yard.EXPAND_STEP)
 	else:

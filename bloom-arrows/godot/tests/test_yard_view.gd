@@ -138,12 +138,15 @@ func test_tap_shows_buttons_and_no_hidden_gestures() -> void:
 	ys.queue_free()
 
 
-func test_expand_button_has_a_coin_and_sits_in_the_tab_row() -> void:
+func test_expand_price_is_shown_in_the_confirm_not_on_the_icon() -> void:
 	var m := _meta()
 	var ys := _screen(m)
 	var b: Button = ys.get_node("ExpandButton")
-	check(b.get_node_or_null("CoinTag") != null, "the expand price shows a coin icon")
-	check(b.position.y > 800.0, "it is in the lower tab row, not inside the coin pill")
+	check(b.get_node_or_null("CoinTag") == null, "the icon itself carries no price")
+	b.pressed.emit()
+	var ok := ys._overlay.find_children("ExpandConfirm", "Button", true, false)[0] as Button
+	check(ok.get_node_or_null("CoinTag") != null, "the confirm shows the price with a coin icon")
+	check(b.position.y < 300.0, "the icon is up in the top pill")
 	ys.queue_free()
 
 

@@ -79,9 +79,12 @@ func _draw() -> void:
 	if urgency > 0:   # ring turns reddish and a sweat drop slides down the cheek
 		draw_arc(Vector2.ZERO, R + 12.0, 0.0, TAU, 48, Color(0.93, 0.25, 0.15, 0.35 if urgency == 1 else 0.55), 4.0, true)
 		var fall := fmod(_t * 0.9, 1.0)
+		if ArtLib.tex("hud_portrait_worried") != null:   # the worried picture already has its own sweat drop
+			fall = -1.0
 		var dp := Vector2(R * 0.72, -R * 0.45 + fall * R * 0.9)
-		draw_circle(dp + Vector2(0, 3), 4.6, Color("8FD8F2", 0.95 * (1.0 - fall * 0.5)))
-		draw_colored_polygon(PackedVector2Array([dp + Vector2(0, -8), dp + Vector2(-3.8, 1), dp + Vector2(3.8, 1)]), Color("8FD8F2", 0.95 * (1.0 - fall * 0.5)))
+		if fall >= 0.0:
+			draw_circle(dp + Vector2(0, 3), 4.6, Color("8FD8F2", 0.95 * (1.0 - fall * 0.5)))
+			draw_colored_polygon(PackedVector2Array([dp + Vector2(0, -8), dp + Vector2(-3.8, 1), dp + Vector2(3.8, 1)]), Color("8FD8F2", 0.95 * (1.0 - fall * 0.5)))
 	for sp in _sparks:
 		var k: float = sp[1] / 0.7
 		var c := Vector2(cos(sp[0]), sin(sp[0])) * (R + 10.0 + 22.0 * k)

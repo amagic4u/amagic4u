@@ -191,3 +191,21 @@ func test_popup_panel_bottom_band_is_clean_paper() -> void:
 		if c.a > 0.5 and c.r > 0.92 and c.g > 0.92 and c.b > 0.92:
 			white += 1
 	eq(white, 0, "no white sliver above the frame")
+
+
+func test_portrait_expression_pictures_are_clean() -> void:
+	for mood in ["worried", "cheer"]:
+		var t := ArtLib.tex("hud_portrait_" + mood)
+		check(t != null and t.get_width() == 256 and t.get_height() == 256, "%s picture is 256 px" % mood)
+		if t == null:
+			continue
+		var img := t.get_image()
+		check(img.get_pixel(2, 2).a < 0.05, "%s: corner is transparent" % mood)
+		check(img.get_pixel(128, 150).a > 0.95, "%s: face is opaque" % mood)
+		var magenta := 0
+		for y in 256:
+			for x in 256:
+				var c := img.get_pixel(x, y)
+				if c.a > 0.2 and c.r > 0.8 and c.b > 0.8 and c.g < 0.45:
+					magenta += 1
+		check(magenta < 40, "%s: no magenta left (%d)" % [mood, magenta])

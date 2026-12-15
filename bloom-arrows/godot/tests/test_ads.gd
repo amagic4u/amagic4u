@@ -97,3 +97,22 @@ func test_on_fail_only_when_not_rewarded() -> void:
 	p.earn = true
 	g.request(AdPolicy.Placement.HINT, "b", func(): rewarded.append(1), true, func(): failed.append(1))
 	eq([rewarded.size(), failed.size()], [1, 1], "earned -> reward only")
+
+
+func test_gift_basket_shows_what_the_box_gave() -> void:
+	var m := MetaService.new("user://_test_gift.json", func() -> float: return 1000.0)
+	m.load_or_new()
+	var hs := HomeScreen.new()
+	TestCase.tree.root.add_child(hs)
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	hs.start(m, audio)
+	hs._show_gift(MetaService.DAILY_BOX)
+	check(hs._overlay != null and hs._overlay.find_child("GiftBasket", true, false) != null, "the basket popup is up")
+	var icons := 0
+	for c in hs._overlay.get_children():
+		if c is TextureRect:
+			icons += 1
+	eq(icons, 2, "coin and seed drop into the basket")
+	hs.free()
+	audio.free()

@@ -265,10 +265,75 @@ func _on_box() -> void:
 	if ads == null:
 		return
 	ads.request(AdPolicy.Placement.DAILY_BOX, "", func():
-		var r := meta.claim_daily_box()
+		var r := meta.claim_daily_box()   # paid out the moment the ad ends; the basket only shows it
 		audio.play("bloom")
-		mascot.react(Mascot.Mood.CHEER, Loc.t("코인 +%d, 씨앗 +%d") % [r["coins"], r["seeds"]], 3.0)
+		_show_gift(r)
 		_refresh())
+
+
+## The gift basket: what the box gave drops into a basket one item at a time (nothing to tap, tap outside to close).
+func _show_gift(r: Dictionary) -> void:
+	var ov := _panel(Loc.t("선물 바구니"), 560)
+	var y := _card_y
+	var items: Array = [["coin", int(r.get("coins", 0))], ["seed", int(r.get("seeds", 0))]]
+	items = items.filter(func(it): return int(it[1]) > 0)
+	var mouth := Vector2(Layout.COLUMN_W * 0.5, y + 330.0)
+	var n := items.size()
+	var quick := meta.profile.reduced_effects
+	for i in n:
+		var ic := UIKit.icon(str(items[i][0]), 84.0)
+		if ic == null:
+			continue
+		var rest := Vector2(mouth.x + (float(i) - float(n - 1) * 0.5) * 100.0 - 42.0, mouth.y - 62.0)
+		ov.add_child(ic)
+		if quick:
+			ic.position = rest
+			continue
+		ic.position = rest + Vector2(0, -150)
+		ic.modulate.a = 0.0
+		ic.pivot_offset = Vector2(42, 42)
+		ic.scale = Vector2(0.4, 0.4)
+		var tw := ic.create_tween()
+		tw.tween_interval(0.12 + 0.28 * float(i))
+		tw.tween_property(ic, "modulate:a", 1.0, 0.08)
+		tw.parallel().tween_property(ic, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(ic, "position", rest, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	var basket := _Basket.new()
+	basket.name = "GiftBasket"
+	basket.size = Vector2(240, 130)
+	basket.position = mouth - Vector2(120, 20)
+	basket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(basket)
+	var l := PopupStyle.line(ov, _reward_text(int(r.get("coins", 0)), int(r.get("seeds", 0)), ""), y + 190.0 + 0.0, 34, Palette.INK)
+	l.position.y = y + 452.0
+
+
+## A wicker basket drawn in code (body, weave, rim and handle).
+class _Basket extends Control:
+	func _draw() -> void:
+		var brown := Color("B9824A")
+		var dark := Color("7A5230")
+		var w := size.x
+		var h := size.y
+		var handle := PackedVector2Array()
+		for i in 21:
+			var a := PI + PI * float(i) / 20.0
+			handle.append(Vector2(w * 0.5 + cos(a) * w * 0.32, 14.0 + sin(a) * 44.0))
+		draw_polyline(handle, dark, 7.0, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(8, 16), Vector2(w - 8, 16), Vector2(w - 34, h), Vector2(34, h)]), brown)
+		for k in 4:
+			var yy := 34.0 + 24.0 * float(k)
+			var inset := 8.0 + (yy - 16.0) / (h - 16.0) * 26.0
+			draw_line(Vector2(inset, yy), Vector2(w - inset, yy), dark, 2.5, true)
+		for k in 7:
+			var xx := 30.0 + 30.0 * float(k)
+			draw_line(Vector2(lerpf(xx, w * 0.5, 0.0), 18.0), Vector2(lerpf(xx, w * 0.5, 0.18), h - 2.0), Color(dark, 0.55), 2.0, true)
+		var rim := StyleBoxFlat.new()
+		rim.bg_color = Color("D79B5B")
+		rim.set_corner_radius_all(9)
+		rim.set_border_width_all(2)
+		rim.border_color = dark
+		draw_style_box(rim, Rect2(Vector2(0, 8), Vector2(w, 20)))
 
 
 ## Offered right after start-up when seeds were earned offline: one more copy for an ad.

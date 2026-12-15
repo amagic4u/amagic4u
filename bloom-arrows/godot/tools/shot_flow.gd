@@ -199,7 +199,7 @@ func _init() -> void:
 	var ads := AdGate.new(meta, MockRewardedAds.new(null))
 	var node: Control
 	match what:
-		"home", "home_box", "missions", "weekly", "challenge", "daily", "badges", "attendance", "howto", "howto_info", "settings", "settings_on", "home_timed":
+		"home", "home_box", "gift", "missions", "weekly", "challenge", "daily", "badges", "attendance", "howto", "howto_info", "settings", "settings_on", "home_timed":
 			if what == "home_timed":
 				meta.profile.highest_cleared = 14
 			elif OS.get_environment("SHOT_CLEARED") != "":
@@ -249,6 +249,8 @@ func _init() -> void:
 			elif what == "attendance":
 				meta.profile.attendance = {"streak": 2, "last_day": "2027-01-14"}
 				node._show_attendance()
+			elif what == "gift":
+				node._show_gift(MetaService.DAILY_BOX)
 		"garden", "garden_full", "book", "showcase", "garden_wait", "garden_cap", "garden_ready", "garden_buff", "shop", "garden_deco":
 			node = GardenScreen.new()
 			root.add_child(node)

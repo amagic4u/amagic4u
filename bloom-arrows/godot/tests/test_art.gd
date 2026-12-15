@@ -209,3 +209,39 @@ func test_portrait_expression_pictures_are_clean() -> void:
 				if c.a > 0.2 and c.r > 0.8 and c.b > 0.8 and c.g < 0.45:
 					magenta += 1
 		check(magenta < 40, "%s: no magenta left (%d)" % [mood, magenta])
+
+
+func test_gardener_poses_share_one_canvas_with_soles_on_the_bottom() -> void:
+	var w := -1
+	var h := -1
+	for pose in ["idle", "happy", "cheer", "oops", "worried", "sad", "wave"]:
+		var t := ArtLib.tex("gardener_" + pose)
+		check(t != null, "%s pose exists" % pose)
+		if t == null:
+			continue
+		if w < 0:
+			w = t.get_width()
+			h = t.get_height()
+		eq(t.get_width(), w, "%s: same canvas width" % pose)
+		eq(t.get_height(), h, "%s: same canvas height" % pose)
+		check(absi(t.get_height() - 520) <= 3, "%s: about 520 px tall (%d)" % [pose, t.get_height()])
+		var img := t.get_image()
+		check(img.get_pixel(1, 1).a < 0.05, "%s: corner is transparent" % pose)
+		var feet := 0
+		for x in img.get_width():
+			if img.get_pixel(x, img.get_height() - 2).a > 0.5:
+				feet += 1
+		check(feet > 10, "%s: boots touch the bottom row (%d)" % [pose, feet])
+		var magenta := 0
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a > 0.2 and c.r > 0.8 and c.b > 0.8 and c.g < 0.45:
+					magenta += 1
+		check(magenta < 40, "%s: no magenta left (%d)" % [pose, magenta])
+
+
+func test_wave_behaviour_uses_the_waving_picture() -> void:
+	eq(Mascot.idle_motion(Mascot.Idle.WAVE, 1.0)["pose"], "wave", "waving idle -> wave picture")
+	eq(Mascot.idle_motion(Mascot.Idle.WATER, 1.0)["pose"], "happy", "watering idle -> happy (pouring) picture")
+	check(ArtLib.tex("gardener_wave") != null, "wave picture ships")

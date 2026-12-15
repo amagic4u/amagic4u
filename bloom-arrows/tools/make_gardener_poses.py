@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Full-body gardener poses: art/source/gardener_v2/<pose>.png (magenta #FF00FF background)
+-> godot/assets/art/gardener_<pose>.png (transparent, same scale, feet on the bottom edge, body axis at the horizontal centre).
+All poses share ONE scale (idle's height becomes 520 px) and one canvas width, so switching poses never changes her size or position.
+Usage: python3 tools/make_gardener_poses.py"""
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageFilter
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "art" / "source" / "gardener_v2"
+OUT = ROOT / "godot" / "assets" / "art"
+POSES = ["idle", "happy", "cheer", "oops", "worried", "sad", "wave"]
+IDLE_H = 520
+
+
+def key(img: Image.Image) -> Image.Image:
+    a = np.asarray(img.convert("RGB")).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    d = np.sqrt((255 - r) ** 2 + g ** 2 + (255 - b) ** 2)
+    alpha = np.clip((d - 70.0) / 70.0, 0.0, 1.0)
+    spill = np.clip(np.minimum(r, b) - g, 0, None) * (1.0 - alpha) * 0.9
+    r2 = np.where(alpha < 1.0, r - spill, r)
+    b2 = np.where(alpha < 1.0, b - spill, b)
+    out = np.dstack([r2, g, b2, alpha * 255.0]).clip(0, 255).astype(np.uint8)
+    im = Image.fromarray(out, "RGBA")
+    im.putalpha(im.getchannel("A").filter(ImageFilter.MinFilter(3)))
+    return im
+
+
+def feet_axis(im: Image.Image) -> float:
+    """Horizontal centre of the boots (bottom 8 percent of the figure)."""
+    al = np.asarray(im.getchannel("A")) > 40
+    h = al.shape[0]
+    xs = np.nonzero(al[int(h * 0.92):, :])[1]
+    return float(xs.mean()) if xs.size else im.width / 2.0
+
+
+def main() -> None:
+    cut = {}
+    for p in POSES:
+        im = key(Image.open(SRC / f"{p}.png"))
+        im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+        cut[p] = im
+    s = IDLE_H / cut["idle"].height
+    scaled = {p: im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS) for p, im in cut.items()}
+    axis = {p: feet_axis(im) for p, im in scaled.items()}
+    half = max(max(axis[p], im.width - axis[p]) for p, im in scaled.items())
+    w = int(round(half * 2.0))
+    hh = max(im.height for im in scaled.values())   # one shared canvas height; shorter poses get headroom, soles stay on the bottom edge
+    for p, im in scaled.items():
+        canvas = Image.new("RGBA", (w, hh), (0, 0, 0, 0))
+        canvas.alpha_composite(im, (int(round(w / 2.0 - axis[p])), hh - im.height))
+        dst = OUT / f"gardener_{p}.png"
+        canvas.save(dst, optimize=True)
+        px = np.asarray(canvas)
+        mg = ((px[..., 0] > 200) & (px[..., 2] > 200) & (px[..., 1] < 110) & (px[..., 3] > 40)).sum()
+        print(dst.name, canvas.size, "magenta-ish:", int(mg))
+
+
+if __name__ == "__main__":
+    main()

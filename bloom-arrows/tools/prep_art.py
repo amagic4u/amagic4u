@@ -23,7 +23,7 @@ SPEC = {
     "bg_full": (1080, 2400), "showcase_bg_day": (720, 1280), "showcase_bg_gold": (720, 1280),
     "showcase_bg_spring": (720, 1280), "showcase_bg_autumn": (720, 1280), "showcase_bg_winter": (720, 1280), "showcase_bg_night": (720, 1280),
     "gardener_idle": (360, 520), "gardener_happy": (360, 520), "gardener_cheer": (360, 520),
-    "gardener_oops": (360, 520), "gardener_worried": (360, 520), "gardener_sad": (360, 520),
+    "gardener_oops": (360, 520), "gardener_worried": (360, 520), "gardener_sad": (360, 520), "gardener_wave": (360, 520),
     "btn_round": (160, 160), "btn_settings": (160, 160),
     "panel_sign": (256, 256), "ribbon": (768, 160), "frame_bed": (256, 256),
     "button_green": (176, 119), "button_cream": (176, 119),

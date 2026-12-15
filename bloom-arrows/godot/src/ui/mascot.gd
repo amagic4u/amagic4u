@@ -99,7 +99,7 @@ static func idle_motion(kind: int, t: float) -> Dictionary:
 		Idle.LOOK:
 			return {"rot": 0.05 * sin(k * TAU * 1.5) * env, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
 		Idle.WAVE:
-			return {"rot": 0.07 * sin(t * 11.0) * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "happy"}
+			return {"rot": 0.07 * sin(t * 11.0) * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "wave"}
 		Idle.STRETCH:
 			return {"rot": 0.0, "scale": Vector2(1.0 - 0.025 * env, 1.0 + 0.06 * env), "lift": 0.0, "pose": ""}
 		Idle.WATER:
@@ -155,7 +155,7 @@ func _step_idle(delta: float) -> void:
 	else:
 		_idle_t += delta
 		if _idle == Idle.WATER and _idle_t > 0.5 and _idle_t < 1.8 and _drops.size() < 8 and fmod(_idle_t, 0.2) < delta:
-			_drops.append([Vector2(58, -2), Vector2(randf_range(8, 26), randf_range(-20, 10)), 1.0])
+			_drops.append([Vector2(58, -36), Vector2(randf_range(8, 26), randf_range(-20, 10)), 1.0])
 		if _idle_t >= float(IDLE_LEN[_idle]):
 			_idle = Idle.NONE
 	for d in _drops:
@@ -178,7 +178,7 @@ func _draw() -> void:
 		pose_name = im["pose"]
 	var pose := ArtLib.tex("gardener_" + pose_name)
 	if pose != null:   # painted full-body gardener, feet on the ground shadow
-		var k := 232.0 / 520.0     # all poses were prepared with the same 520 px height
+		var k := 232.0 / 520.0     # all poses share one scale (idle = 520 px) and one canvas, soles on the bottom edge
 		var sz := Vector2(pose.get_width(), pose.get_height()) * k
 		var breath := 1.0 if EffectsPref.reduced else 1.0 + 0.012 * sin(_t * 1.9)
 		var sc: Vector2 = im["scale"] * Vector2(breath * (1.0 + 0.07 * _squash), (2.0 - breath) * (1.0 - 0.09 * _squash))

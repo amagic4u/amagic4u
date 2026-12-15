@@ -143,12 +143,6 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	Glyph.attach(_boost_btn, Glyph.Kind.BOOST)
 	_boost_btn.position = Vector2(720.0 - Metrics.EDGE - 76.0, BTN_TOP + 88.0 + Metrics.GAP_S + _by)
 	_boost_btn.pressed.connect(_on_boost)
-	var bb := _PlayDot.new()   # round "ad" mark on the button's corner, same look as the alert dots
-	bb.name = "AdMark"
-	bb.size = Vector2(34, 34)
-	bb.position = Vector2(76.0 - 36.0, 76.0 - 36.0)
-	bb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_boost_btn.add_child(bb)
 	add_child(_boost_btn)
 	_boost_tag = UIKit.label(Loc.t("광고"), 22, Color("FFF8E6"))   # the disclosure stays in words
 	_boost_tag.name = "BoostAdTag"
@@ -533,12 +527,3 @@ class _RoundDot extends Control:
 		draw_circle(c, size.x * 0.5, Color.WHITE)
 		draw_circle(c, size.x * 0.5 - 3.0, Palette.WARN)
 
-
-## Round ad mark: cream disc, brown rim, green play triangle.
-class _PlayDot extends Control:
-	func _draw() -> void:
-		var c := size * 0.5
-		draw_circle(c, size.x * 0.5, Color("A86F3E"))
-		draw_circle(c, size.x * 0.5 - 3.0, Color("FFF8E6"))
-		var s := size.x * 0.2
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, -s), c + Vector2(s * 1.1, 0), c + Vector2(-s * 0.7, s)]), Color("2E8B57"))

@@ -208,20 +208,24 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 				for pp in [Vector2(-0.12, -0.08), Vector2(0.0, -0.15), Vector2(0.12, -0.08), Vector2(-0.14, 0.07)]:
 					draw_circle(c + pp * u, u * 0.04, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
 				draw_circle(c + Vector2(u * 0.12, u * 0.1), u * 0.06, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
-		Kind.BOOST:   # growth boost: a fat green sprout with two golden sparkles
-			var lg := Color(0.36, 0.7, 0.24, cl.a)
-			var dg := Color(0.2, 0.42, 0.14, cl.a)
-			draw_line(c + Vector2(0, u * 0.3), c + Vector2(0, u * 0.04), dg, w * 1.1, true)
-			for sx in [-1.0, 1.0]:
-				var leaf := PackedVector2Array([c + Vector2(0, u * 0.1), c + Vector2(sx * u * 0.1, -u * 0.04), c + Vector2(sx * u * 0.28, -u * 0.06), c + Vector2(sx * u * 0.3, u * 0.08), c + Vector2(sx * u * 0.14, u * 0.18)])
-				draw_colored_polygon(leaf, lg)
-				var ol := leaf.duplicate()
-				ol.append(leaf[0])
-				draw_polyline(ol, dg, w * 0.45, true)
-			for sp: Vector2 in [Vector2(-0.22, -0.24), Vector2(0.2, -0.2)]:
-				var q: Vector2 = c + sp * u
-				var r2: float = u * (0.1 if sp.x < 0.0 else 0.07)
-				draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r2), q + Vector2(r2 * 0.3, -r2 * 0.3), q + Vector2(r2, 0), q + Vector2(r2 * 0.3, r2 * 0.3), q + Vector2(0, r2), q + Vector2(-r2 * 0.3, r2 * 0.3), q + Vector2(-r2, 0), q + Vector2(-r2 * 0.3, -r2 * 0.3)]), Color(1.0, 0.82, 0.2, cl.a))
+		Kind.BOOST:   # watch a video, grow x2: a TV box holding a clock and "x2"
+			var tv := Rect2(c + Vector2(-u * 0.36, -u * 0.18), Vector2(u * 0.72, u * 0.5))
+			draw_line(c + Vector2(-u * 0.08, -u * 0.18), c + Vector2(-u * 0.2, -u * 0.32), cl, w * 0.7, true)
+			draw_line(c + Vector2(u * 0.08, -u * 0.18), c + Vector2(u * 0.2, -u * 0.32), cl, w * 0.7, true)
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = cl
+			sb.set_corner_radius_all(int(u * 0.1))
+			draw_style_box(sb, tv)
+			var sb2 := StyleBoxFlat.new()
+			sb2.bg_color = Color(1.0, 0.97, 0.88, cl.a)
+			sb2.set_corner_radius_all(int(u * 0.07))
+			draw_style_box(sb2, tv.grow(-u * 0.04))
+			var cc: Vector2 = tv.position + Vector2(u * 0.2, tv.size.y * 0.5)
+			draw_circle(cc, u * 0.13, Color(0.36, 0.7, 0.24, cl.a))
+			draw_circle(cc, u * 0.1, Color(1.0, 0.97, 0.88, cl.a))
+			draw_line(cc, cc + Vector2(0, -u * 0.075), cl, w * 0.4, true)
+			draw_line(cc, cc + Vector2(u * 0.055, u * 0.02), cl, w * 0.4, true)
+			draw_string(UIKit.font(), tv.position + Vector2(u * 0.35, tv.size.y * 0.5 + u * 0.075), "x2", HORIZONTAL_ALIGNMENT_LEFT, u * 0.3, int(u * 0.22), Color(0.85, 0.3, 0.1, cl.a))
 		Kind.ROT_L, Kind.ROT_R:   # turn arrow: three quarters of a circle with an arrow head
 			var sgn := -1.0 if kind == Kind.ROT_L else 1.0
 			var r := u * 0.22

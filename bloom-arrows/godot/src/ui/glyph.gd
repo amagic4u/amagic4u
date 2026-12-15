@@ -3,7 +3,7 @@ extends Control
 ## Code-drawn button symbols (chevrons, pause) so buttons read as icons in every language and font.
 ## `Glyph.attach(button, kind)` empties the button text and centres the symbol on it; it dims with the button when disabled.
 
-enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH, GRID_PLUS }
+enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH, GRID_PLUS, MERGE, BOOK, HOUSE, PALETTE }
 
 var kind := Kind.CHEV_L
 var _btn: Button
@@ -181,6 +181,33 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 			var pc := c + Vector2(u * 0.14, u * 0.14)
 			draw_line(pc + Vector2(-u * 0.09, 0), pc + Vector2(u * 0.09, 0), cl, w, true)
 			draw_line(pc + Vector2(0, -u * 0.09), pc + Vector2(0, u * 0.09), cl, w, true)
+		Kind.MERGE:   # two small flowers flowing into one bigger one
+			for sx in [-1.0, 1.0]:
+				draw_circle(c + Vector2(sx * u * 0.17, -u * 0.19), u * 0.085, cl)
+				draw_line(c + Vector2(sx * u * 0.15, -u * 0.09), c + Vector2(sx * u * 0.05, u * 0.01), cl, w, true)
+			draw_circle(c + Vector2(0, u * 0.17), u * 0.14, cl)
+			if top:
+				draw_circle(c + Vector2(-u * 0.04, u * 0.13), u * 0.04, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
+		Kind.BOOK:   # flower book: an open book
+			var bl := PackedVector2Array([c + Vector2(-u * 0.27, -u * 0.17), c + Vector2(0, -u * 0.11), c + Vector2(0, u * 0.25), c + Vector2(-u * 0.27, u * 0.19)])
+			var br2 := PackedVector2Array([c + Vector2(u * 0.27, -u * 0.17), c + Vector2(0, -u * 0.11), c + Vector2(0, u * 0.25), c + Vector2(u * 0.27, u * 0.19)])
+			draw_colored_polygon(bl, cl)
+			draw_colored_polygon(br2, cl)
+			if top:
+				for sx in [-1.0, 1.0]:
+					for ly in [-0.03, 0.07, 0.17]:
+						draw_line(c + Vector2(sx * u * 0.05, u * ly), c + Vector2(sx * u * 0.21, u * (ly - 0.03)), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.4, true)
+		Kind.HOUSE:   # my yard: a little cottage
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-u * 0.3, -u * 0.02), c + Vector2(0, -u * 0.3), c + Vector2(u * 0.3, -u * 0.02)]), cl)
+			draw_rect(Rect2(c + Vector2(-u * 0.2, -u * 0.02), Vector2(u * 0.4, u * 0.28)), cl)
+			if top:
+				draw_rect(Rect2(c + Vector2(-u * 0.05, u * 0.09), Vector2(u * 0.1, u * 0.17)), Color(1.0, 0.96, 0.84, 0.9 * cl.a))
+		Kind.PALETTE:   # style: a paint palette
+			draw_circle(c, u * 0.27, cl)
+			if top:
+				for pp in [Vector2(-0.12, -0.08), Vector2(0.0, -0.15), Vector2(0.12, -0.08), Vector2(-0.14, 0.07)]:
+					draw_circle(c + pp * u, u * 0.04, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
+				draw_circle(c + Vector2(u * 0.12, u * 0.1), u * 0.06, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
 		Kind.ROT_L, Kind.ROT_R:   # turn arrow: three quarters of a circle with an arrow head
 			var sgn := -1.0 if kind == Kind.ROT_L else 1.0
 			var r := u * 0.22

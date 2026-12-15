@@ -74,13 +74,15 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	pill.size = Vector2(416, 76)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(pill)
-	_header = GardenHeader.new().setup(_top, Loc.t("나의 정원"), Loc.t("도감"), func(): closed.emit(), _show_book)
+	_header = GardenHeader.new().setup(_top, Loc.t("나의 정원"), "", func(): closed.emit(), _show_book, 76.0)
 	add_child(_header)
+	_header.right.tooltip_text = Loc.t("도감")
+	Glyph.attach(_header.right, Glyph.Kind.BOOK)
 	_book_dot = ColorRect.new()
 	_book_dot.name = "BookDot"
 	_book_dot.color = Palette.WARN
 	_book_dot.size = Vector2(22, 22)
-	_book_dot.position = Vector2(GardenHeader.RIGHT_W - 28.0, 6)
+	_book_dot.position = Vector2(76.0 - 24.0, 2)
 	_book_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_header.right.add_child(_book_dot)
 	var row_y := 112.0 + _top
@@ -100,14 +102,18 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 		gsi.position = Vector2(270, row_y + 15)
 		add_child(gsi)
 	add_child(_seeds_label)
-	var shop_btn := UIKit.button(Loc.t("내 뜰"), Vector2(GardenHeader.RIGHT_W, 76), Palette.PAPER, Palette.INK, 28)
+	var shop_btn := UIKit.button("", Vector2(76, 76), Palette.PAPER, Palette.INK, 28)
 	shop_btn.name = "ShopButton"
-	shop_btn.position = Vector2(720.0 - 20.0 - 2.0 * GardenHeader.RIGHT_W - 12.0, row_y)
+	shop_btn.tooltip_text = Loc.t("내 뜰")
+	Glyph.attach(shop_btn, Glyph.Kind.HOUSE)
+	shop_btn.position = Vector2(720.0 - 20.0 - 2.0 * 76.0 - 12.0, row_y)
 	shop_btn.pressed.connect(func(): yard_requested.emit())
 	add_child(shop_btn)
-	var style_btn := UIKit.button(Loc.t("스타일"), Vector2(GardenHeader.RIGHT_W, 76), Palette.PAPER, Palette.INK, 28)
+	var style_btn := UIKit.button("", Vector2(76, 76), Palette.PAPER, Palette.INK, 28)
 	style_btn.name = "StyleButton"
-	style_btn.position = Vector2(720.0 - 20.0 - GardenHeader.RIGHT_W, row_y)
+	style_btn.tooltip_text = Loc.t("스타일")
+	Glyph.attach(style_btn, Glyph.Kind.PALETTE)
+	style_btn.position = Vector2(720.0 - 20.0 - 76.0, row_y)
 	style_btn.pressed.connect(_show_shop)
 	add_child(style_btn)
 	if meta.yard_gift_ready():   # a visitor gift is waiting in the yard
@@ -115,7 +121,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 		dot.name = "YardDot"
 		dot.color = Palette.WARN
 		dot.size = Vector2(22, 22)
-		dot.position = Vector2(GardenHeader.RIGHT_W - 28.0, 6)
+		dot.position = Vector2(76.0 - 24.0, 2)
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		shop_btn.add_child(dot)
 
@@ -127,8 +133,10 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_ambient.z_index = 3
 	add_child(_ambient)
 
-	_merge_btn = UIKit.button(Loc.t("합치기 (같은 꽃 3개)"), Vector2(BTN_W, 88), Palette.ACCENT, Palette.INK, 30)
-	_merge_btn.position = Vector2(720.0 - Metrics.EDGE - BTN_W, BTN_TOP + _by)
+	_merge_btn = UIKit.button("", Vector2(76, 76), Palette.ACCENT, Palette.INK, 30)   # an icon: two flowers into one
+	_merge_btn.name = "MergeButton"
+	Glyph.attach(_merge_btn, Glyph.Kind.MERGE)
+	_merge_btn.position = Vector2(720.0 - Metrics.EDGE - 76.0, BTN_TOP + _by + 6.0)
 	_merge_btn.pressed.connect(_on_merge)
 	add_child(_merge_btn)
 	_boost_btn = UIKit.ad_button(Loc.t("성장 가속"), Vector2(BTN_W, 96), Palette.PAPER, 28)
@@ -336,7 +344,7 @@ func _hint_for_state() -> void:
 func _refresh() -> void:
 	_coins_label.text = Loc.t("코인 %d") % meta.profile.coins
 	_seeds_label.text = Loc.t("씨앗 %d") % meta.profile.seeds
-	_merge_btn.text = Loc.t("합치기 (같은 꽃 %d개)") % _selected_need()
+	_merge_btn.tooltip_text = Loc.t("합치기 (같은 꽃 %d개)") % _selected_need()
 	var can_merge := (not _selected.is_empty() and _selected.size() == _selected_need()) or not meta.profile.garden.find_merge(meta.now()).is_empty()
 	_merge_btn.disabled = not can_merge
 	_refresh_boost()

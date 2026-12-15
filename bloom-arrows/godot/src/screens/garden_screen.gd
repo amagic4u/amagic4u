@@ -22,8 +22,8 @@ var _t := 0.0
 var _coins_label: Label
 var _seeds_label: Label
 var _merge_btn: Button
-const BOOST_TEXT_W := 182.0   # text area of the 300 px boost button: minus the ad badge, its gap and the frame
 var _boost_btn: Button
+var _boost_time: Label
 var _on_boost_request: Callable   # () -> void, set by Main (shows the rewarded ad)
 var _boost_state: Callable        # () -> Dictionary {state: AdPolicy.Status, left: seconds} from the ad gate
 var _tick := 0.0
@@ -139,10 +139,25 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_merge_btn.position = Vector2(720.0 - Metrics.EDGE - 76.0, BTN_TOP + _by + 6.0)
 	_merge_btn.pressed.connect(_on_merge)
 	add_child(_merge_btn)
-	_boost_btn = UIKit.ad_button(Loc.t("성장 가속"), Vector2(BTN_W, 96), Palette.PAPER, 28)
-	_boost_btn.position = Vector2(720.0 - Metrics.EDGE - BTN_W, BTN_TOP + 88.0 + Metrics.GAP_S + _by)
+	_boost_btn = UIKit.button("", Vector2(76, 76), Palette.PAPER, Palette.INK, 28)   # icon; the TV badge says it is an ad
+	_boost_btn.name = "BoostButton"
+	Glyph.attach(_boost_btn, Glyph.Kind.BOOST)
+	_boost_btn.position = Vector2(720.0 - Metrics.EDGE - 76.0, BTN_TOP + 88.0 + Metrics.GAP_S + _by)
 	_boost_btn.pressed.connect(_on_boost)
+	var bb := AdBadge.new()
+	bb.size = Vector2(52, 52)
+	bb.position = Vector2(-52.0 - 4.0, 12.0)   # the TV badge (with its ad caption) sits beside the icon
+	bb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boost_btn.add_child(bb)
 	add_child(_boost_btn)
+	_boost_time = UIKit.label("", 24, Color("FFF8E6"))   # the small clock under the icon
+	_boost_time.name = "BoostTime"
+	_boost_time.add_theme_color_override("font_outline_color", Color("5A3A1E"))
+	_boost_time.add_theme_constant_override("outline_size", 6)
+	_boost_time.position = _boost_btn.position + Vector2(-12.0, 78.0)
+	_boost_time.size = Vector2(100, 30)
+	_boost_time.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_boost_time)
 	mascot = Mascot.new()
 	mascot.position = Vector2(120, 1181 + _by)   # feet stay put while she grows to the in-game size
 	mascot.scale = Vector2(1.45, 1.45)   # same size as in the puzzle screen
@@ -361,23 +376,27 @@ func _refresh_boost() -> void:
 	var state := int(st["state"])
 	_boost_btn.visible = state != AdPolicy.Status.HIDDEN
 	_boost_btn.disabled = state != AdPolicy.Status.READY
-	var text := ""
+	var tip := ""
+	var clock := ""
 	var mins := int(GardenState.BOOST_BUFF_SECONDS) / 60
 	var buff := int(ceil(meta.profile.garden.buff_left(meta.now())))
 	match state:
 		AdPolicy.Status.READY:
 			if buff > 0:
-				text = Loc.t("2배 %d:%02d\n+%d분 연장") % [buff / 60, buff % 60, mins]
+				tip = Loc.t("2배 %d:%02d\n+%d분 연장") % [buff / 60, buff % 60, mins]
+				clock = "%d:%02d" % [buff / 60, buff % 60]
 			else:
-				text = Loc.t("성장 2배\n%d분") % mins
+				tip = Loc.t("성장 2배\n%d분") % mins
 		AdPolicy.Status.COOLDOWN:
 			var left := int(ceil(float(st["left"])))
-			text = Loc.t("다시 보기\n%d:%02d") % [left / 60, left % 60]
+			tip = Loc.t("다시 보기\n%d:%02d") % [left / 60, left % 60]
+			clock = "%d:%02d" % [left / 60, left % 60]
 		AdPolicy.Status.CAP:
-			text = Loc.t("내일 다시")
-	if text != "":
-		_boost_btn.text = text
-		_boost_btn.add_theme_font_size_override("font_size", UIKit.fit_font(text, 28, BOOST_TEXT_W))
+			tip = Loc.t("내일 다시")
+	_boost_btn.tooltip_text = tip.replace("\n", " ")
+	_boost_btn.self_modulate = Color(1.0, 0.92, 0.55) if buff > 0 else Color.WHITE   # a running x2 glows gold
+	_boost_time.text = clock
+	_boost_time.visible = _boost_btn.visible and clock != ""
 
 
 func _refresh_timers(delta: float) -> void:

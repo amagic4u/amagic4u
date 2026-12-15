@@ -3,7 +3,7 @@ extends Control
 ## Code-drawn button symbols (chevrons, pause) so buttons read as icons in every language and font.
 ## `Glyph.attach(button, kind)` empties the button text and centres the symbol on it; it dims with the button when disabled.
 
-enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH, GRID_PLUS, MERGE, BOOK, HOUSE, PALETTE }
+enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH, GRID_PLUS, MERGE, BOOK, HOUSE, PALETTE, BOOST }
 
 var kind := Kind.CHEV_L
 var _btn: Button
@@ -208,6 +208,12 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 				for pp in [Vector2(-0.12, -0.08), Vector2(0.0, -0.15), Vector2(0.12, -0.08), Vector2(-0.14, 0.07)]:
 					draw_circle(c + pp * u, u * 0.04, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
 				draw_circle(c + Vector2(u * 0.12, u * 0.1), u * 0.06, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
+		Kind.BOOST:   # growth boost: a sprout with an up arrow
+			draw_line(c + Vector2(0, u * 0.28), c + Vector2(0, -u * 0.02), cl, w, true)
+			for sx in [-1.0, 1.0]:
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, u * 0.12), c + Vector2(sx * u * 0.12, u * 0.0), c + Vector2(sx * u * 0.28, u * 0.04), c + Vector2(sx * u * 0.22, u * 0.18), c + Vector2(sx * u * 0.08, u * 0.2)]), cl)
+			draw_line(c + Vector2(0, -u * 0.12), c + Vector2(0, -u * 0.3), cl, w, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-u * 0.1, -u * 0.2), c + Vector2(0, -u * 0.31), c + Vector2(u * 0.1, -u * 0.2)]), cl, w, true)
 		Kind.ROT_L, Kind.ROT_R:   # turn arrow: three quarters of a circle with an arrow head
 			var sgn := -1.0 if kind == Kind.ROT_L else 1.0
 			var r := u * 0.22

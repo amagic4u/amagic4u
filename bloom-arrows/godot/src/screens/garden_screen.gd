@@ -41,6 +41,10 @@ var _header: GardenHeader
 var _shop: CosmeticShop
 var _ambient: Node2D
 var bed_tint := Color.WHITE   # cosmetic: tint of the painted planters
+var _fx: Fx
+var _anim: Dictionary = {}     # slot -> {kind: "bloom"/"plant"/"mature", t: seconds (negative = waiting), gold: bool}
+var _ghosts: Array = []        # merged flowers flying into the result slot: {from, to, level, variant, t}
+var _prev_mature: Dictionary = {}   # slot -> was it mature last frame (to spot the ripening moment)
 
 
 func start(p_meta: MetaService, p_audio: GameAudio) -> void:
@@ -123,6 +127,9 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_ambient.owner_screen = self
 	_ambient.z_index = 3
 	add_child(_ambient)
+	_fx = Fx.new()
+	add_child(_fx)
+	_fx.z_index = 4
 
 	_merge_btn = UIKit.button("", Vector2(76, 76), Palette.ACCENT, Palette.INK, 30)   # an icon: two flowers into one
 	_merge_btn.name = "MergeButton"
@@ -179,7 +186,11 @@ func _process(delta: float) -> void:
 		_t += delta
 		_grid.queue_redraw()
 		_ambient.queue_redraw()
+	if not _anim.is_empty() or not _ghosts.is_empty():
+		_step_anim(delta)
+		_grid.queue_redraw()
 	_refresh_timers(delta)
+	_watch_ripening()
 
 
 func slot_rect(i: int) -> Rect2:
@@ -201,6 +212,7 @@ func _tap(i: int) -> void:
 		if meta.plant(i):
 			audio.play("pop")
 			audio.haptic(15)
+			_start_plant(i)
 			mascot.react(Mascot.Mood.HAPPY, Loc.t("무럭무럭 자라요!"), 1.6)
 		else:
 			audio.play("reject")
@@ -243,10 +255,12 @@ func _on_merge() -> void:
 		_selected.clear()
 		for i in found:
 			_selected.append(i)
+	var before := _snapshot(_selected)
 	if meta.merge(_selected.duplicate()):
 		audio.play("bloom")
 		audio.haptic(30)
 		var br: Dictionary = meta.last_book_reward
+		_start_bloom(before, int(br["level"]) > 0)
 		if int(br["level"]) > 0:
 			audio.play("win")
 			mascot.react(Mascot.Mood.CHEER, Loc.t("도감에 Lv%d 추가! 코인 +%d") % [br["level"], br["coins"]], 3.0)
@@ -265,6 +279,106 @@ func _on_merge() -> void:
 			mascot.react(Mascot.Mood.CHEER, Loc.t("배지 획득! %s") % ", ".join(names), 3.0)
 	_selected.clear()
 	_refresh()
+
+
+## Level and variant of each selected flower, taken before the merge changes the garden.
+func _snapshot(idx: Array) -> Array:
+	var out: Array = []
+	for i in idx:
+		var sl: Variant = meta.profile.garden.slots[i]
+		if sl != null:
+			out.append({"slot": int(i), "level": int(sl["level"]), "variant": int(sl.get("variant", 0))})
+	return out
+
+
+## Merge: the merged flowers fly into the first slot, then the new flower pops open there with a ring and petals.
+func _start_bloom(before: Array, new_book: bool) -> void:
+	if before.is_empty():
+		return
+	var reduced := EffectsPref.reduced
+	var result: int = int(before[0]["slot"])
+	var sl: Variant = meta.profile.garden.slots[result]
+	if sl == null:
+		return
+	var level := int(sl["level"])
+	var variant := int(sl.get("variant", 0))
+	var gold := BloomFx.is_gold(level, variant, new_book)
+	_ghosts.clear()
+	if not reduced:
+		for k in range(1, before.size()):
+			_ghosts.append({"from": slot_rect(int(before[k]["slot"])).get_center(), "to": slot_rect(result).get_center(),
+				"level": int(before[k]["level"]), "variant": int(before[k]["variant"]), "t": 0.0})
+	_anim[result] = {"kind": "bloom", "t": 0.0 if reduced else -BloomFx.SUCK, "gold": gold, "level": level, "fired": false}
+	_grid.queue_redraw()
+
+
+func _start_plant(i: int) -> void:
+	_anim[i] = {"kind": "plant", "t": 0.0, "gold": false, "level": 1, "fired": false}
+	if not EffectsPref.reduced:
+		_fx.reduced = false
+		_fx.burst(slot_rect(i).get_center() + Vector2(0, 30), Color("8F6E4A"), 4, 150.0, 2)
+		_fx.burst(slot_rect(i).get_center() + Vector2(0, 20), Color("57B86A"), 3, 130.0, 0)
+
+
+## Spots a growing flower turning mature and rings it once.
+func _watch_ripening() -> void:
+	var g := meta.profile.garden
+	var now := meta.now()
+	for i in GardenState.SLOTS:
+		if g.slots[i] == null:
+			_prev_mature.erase(i)
+			continue
+		var m := g.is_mature(i, now)
+		if _prev_mature.has(i) and not bool(_prev_mature[i]) and m and not _anim.has(i):
+			_anim[i] = {"kind": "mature", "t": 0.0, "gold": false, "level": int(g.slots[i]["level"]), "fired": false}
+			if not EffectsPref.reduced:
+				_fx.ring(slot_rect(i).get_center(), Color(1.0, 0.95, 0.6), 20.0, r_of(i), 0.4)
+				_fx.burst(slot_rect(i).get_center(), Color(1.0, 0.95, 0.6), 4, 170.0, 3)
+		_prev_mature[i] = m
+
+
+func r_of(i: int) -> float:
+	return slot_rect(i).size.x * 0.5
+
+
+func _step_anim(delta: float) -> void:
+	var reduced := EffectsPref.reduced
+	for q in _ghosts:
+		q["t"] += delta / BloomFx.SUCK
+	_ghosts = _ghosts.filter(func(q): return q["t"] < 1.0)
+	for i in _anim.keys():
+		var a: Dictionary = _anim[i]
+		var before: float = a["t"]
+		a["t"] = before + delta
+		if a["kind"] == "bloom" and not bool(a["fired"]) and a["t"] >= 0.0:
+			a["fired"] = true
+			_fire_bloom(i, a)
+		if a["t"] >= BloomFx.duration(a["kind"], reduced):
+			_anim.erase(i)
+
+
+## The burst at the moment the flower opens: white rings, petals in the flower's colour, gold on special results.
+func _fire_bloom(i: int, a: Dictionary) -> void:
+	if EffectsPref.reduced:
+		return
+	var c := slot_rect(i).get_center()
+	var level: int = a["level"]
+	var col := BloomFx.petal_color(level)
+	_fx.reduced = false
+	_fx.ring(c, Color.WHITE, 16.0, r_of(i) * 1.15, 0.4)
+	_fx.ring(c, Color(1, 1, 1, 0.7), 8.0, r_of(i) * 0.8, 0.3)
+	_fx.burst(c, col, BloomFx.burst_count(level), 300.0, 0)
+	if a["gold"]:
+		_fx.ring(c, Color("FFD35A"), 24.0, r_of(i) * 1.4, 0.55)
+		_fx.burst(c, Color("FFE08A"), 8, 240.0, 3)
+
+
+## Size multiplier of a slot's flower right now (1.0 when nothing animates there).
+func anim_scale(i: int) -> float:
+	if not _anim.has(i):
+		return 1.0
+	var a: Dictionary = _anim[i]
+	return BloomFx.slot_scale(a["kind"], a["t"], EffectsPref.reduced)
 
 
 func _show_book() -> void:
@@ -443,7 +557,11 @@ class _Grid:
 			var mature := g.is_mature(i, now)
 			var growth := 1.0 if mature else clampf(1.0 - g.work_left(i, now) / GardenState.GROW_SECONDS, 0.0, 0.95)
 			var variant := int(slot.get("variant", 0))
-			FlowerArt.draw(self, c + Vector2(0, 14), r.size.x * 0.6, int(slot["level"]), growth, s._t, variant)
+			var fs := s.anim_scale(i)
+			if fs > 0.001:
+				FlowerArt.draw(self, c + Vector2(0, 14), r.size.x * 0.6 * fs, int(slot["level"]), growth, s._t, variant)
+			if fs < 0.001:
+				continue
 			if mature:
 				_pill(r, (Loc.t("Lv%d 변종") if variant > 0 else "Lv%d") % int(slot["level"]), false)
 			else:
@@ -455,6 +573,10 @@ class _Grid:
 					var a := TAU * k / 24.0
 					ring.append(c + Vector2(cos(a), sin(a)) * (r.size.x * 0.47))
 				draw_polyline(ring, Color.WHITE, 5.0, true)
+		for q in s._ghosts:
+			var k: float = q["t"]
+			var gp := BloomFx.suck_pos(q["from"], q["to"], k)
+			FlowerArt.draw(self, gp + Vector2(0, 14), s._bed * 0.6 * BloomFx.suck_scale(k), int(q["level"]), 1.0, s._t, int(q["variant"]))
 
 
 ## Cosmetic backdrop: a painted picture cover-fitted over the whole viewport (same fit as the flower showcase).

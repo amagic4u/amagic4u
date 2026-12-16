@@ -103,7 +103,7 @@ static func idle_motion(kind: int, t: float) -> Dictionary:
 		Idle.STRETCH:
 			return {"rot": 0.0, "scale": Vector2(1.0 - 0.025 * env, 1.0 + 0.06 * env), "lift": 0.0, "pose": ""}
 		Idle.WATER:
-			return {"rot": 0.04 * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "happy"}
+			return {"rot": 0.04 * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "water"}
 		Idle.SKIP:
 			return {"rot": 0.0, "scale": Vector2.ONE, "lift": -absf(sin(k * TAU)) * 16.0 * env, "pose": ""}
 	return {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
@@ -154,8 +154,6 @@ func _step_idle(delta: float) -> void:
 			_idle_wait = rng.randf_range(6.0, 12.0)
 	else:
 		_idle_t += delta
-		if _idle == Idle.WATER and _idle_t > 0.5 and _idle_t < 1.8 and _drops.size() < 8 and fmod(_idle_t, 0.2) < delta:
-			_drops.append([Vector2(58, -36), Vector2(randf_range(8, 26), randf_range(-20, 10)), 1.0])
 		if _idle_t >= float(IDLE_LEN[_idle]):
 			_idle = Idle.NONE
 	for d in _drops:

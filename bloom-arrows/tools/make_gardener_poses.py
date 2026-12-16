@@ -10,7 +10,7 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art" / "source" / "gardener_v2"
 OUT = ROOT / "godot" / "assets" / "art"
-POSES = ["idle", "happy", "cheer", "oops", "worried", "sad", "wave"]
+POSES = ["idle", "happy", "cheer", "oops", "worried", "sad", "wave", "water"]
 IDLE_H = 520
 
 

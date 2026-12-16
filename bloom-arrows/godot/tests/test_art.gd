@@ -243,5 +243,6 @@ func test_gardener_poses_share_one_canvas_with_soles_on_the_bottom() -> void:
 
 func test_wave_behaviour_uses_the_waving_picture() -> void:
 	eq(Mascot.idle_motion(Mascot.Idle.WAVE, 1.0)["pose"], "wave", "waving idle -> wave picture")
-	eq(Mascot.idle_motion(Mascot.Idle.WATER, 1.0)["pose"], "happy", "watering idle -> happy (pouring) picture")
+	eq(Mascot.idle_motion(Mascot.Idle.WATER, 1.0)["pose"], "water", "watering idle -> the watering-can picture")
+	check(ArtLib.tex("gardener_water") != null, "water picture ships")
 	check(ArtLib.tex("gardener_wave") != null, "wave picture ships")

@@ -11,7 +11,7 @@ func test_path_centre_is_inside_the_picture_and_follows_the_rows() -> void:
 
 
 func test_gardener_stands_on_the_path_on_every_screen_shape() -> void:
-	for size in [Vector2(720, 1280), Vector2(720, 1557), Vector2(800, 1280), Vector2(720, 1600), Vector2(1080, 1920)]:
+	for size in [Vector2(720, 1280), Vector2(720, 1557), Vector2(800, 1280), Vector2(720, 1600), Vector2(1080, 1920), Vector2(923, 1996)]:
 		var m := MetaService.new("user://_test_path.json", func() -> float: return 1000.0)
 		m.load_or_new()
 		var hs := HomeScreen.new()
@@ -38,6 +38,7 @@ func test_stand_x_takes_the_nearest_point_of_the_path() -> void:
 		check(float(row[2]) > 0.0, "every row has a width")
 	var sp := PathGuide.screen_span(800.0, 720.0, 1557.0)
 	check(sp.x < sp.y, "the span has a width")
+	check(PathGuide.STAND_SHARE <= 0.5, "only the stones near the middle of the path count as standing room")
 	eq(PathGuide.stand_x(800.0, 720.0, 1557.0, (sp.x + sp.y) * 0.5), (sp.x + sp.y) * 0.5, "inside the span it stays put")
 	eq(PathGuide.stand_x(800.0, 720.0, 1557.0, -500.0), sp.x, "left of it -> left end")
 	eq(PathGuide.stand_x(800.0, 720.0, 1557.0, 5000.0), sp.y, "right of it -> right end")

@@ -6,9 +6,9 @@ extends RefCounted
 const IMG := Vector2(756.0, 1344.0)
 const ROWS := [[560, 430, 70], [640, 440, 60], [700, 480, 55], [780, 510, 70], [850, 480, 60], [880, 440, 60],
 		[930, 320, 100], [1000, 235, 105], [1085, 225, 100], [1155, 260, 70], [1250, 315, 90], [1320, 385, 90]]
-## Third value = half of the width the stones span on that row. Only the inner part of it is used for standing,
-## so the soles always stay on stone.
-const STAND_SHARE := 0.7
+## Third value = half of the width the stones span on that row. Only the inner part of it is used for standing
+## (the kerb and grass at the edges are not path), so both soles always stay on stone.
+const STAND_SHARE := 0.4
 
 
 ## Cover-fit of the picture on a w x h screen (same maths as the Backdrop): scale and top-left corner.

@@ -117,12 +117,14 @@ func _build() -> void:
 	const FEET_DY := 143.0   # mascot origin -> soles, at scale 2.3 (measured on a phone screenshot)
 	const BASE_SCALE := 2.3
 	const BODY_H := 232.0    # sprite height at scale 1 (head to soles)
-	var feet_y := 880.0 + _mid - Metrics.GAP_S - 84.0 - 10.0
+	const FEET_GAP := 28.0   # soles -> top of the gift/challenge buttons (shadow included)
+	const SHADOW_R := 96.0   # contact shadow half width at scale 2.3
+	var feet_y := 880.0 + _mid - Metrics.GAP_S - 84.0 - FEET_GAP
 	var head_min := 350.0 + _top + _mid * 0.6   # below the title + subtitle block, with room for the speech bubble
 	var sc := clampf((feet_y - head_min) / BODY_H, 1.5, BASE_SCALE)
 	var feet_x := clampf(PathGuide.stand_x(feet_y, float(_lay["w"]), float(_lay["h"]), float(_lay["w"]) * 0.5) - float(_lay["ox"]), 190.0, 530.0)
 	var shadow := GroundShadow.new()
-	shadow.radius = 120.0 * sc / BASE_SCALE
+	shadow.radius = SHADOW_R * sc / BASE_SCALE
 	shadow.position = Vector2(feet_x, feet_y - 4.0)
 	shadow.z_index = 2
 	add_child(shadow)

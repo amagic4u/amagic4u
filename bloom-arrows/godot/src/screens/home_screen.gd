@@ -15,8 +15,6 @@ var ads: AdGate
 var _box_btn: Button
 var audio: GameAudio
 var mascot: Mascot
-var _shadow: GroundShadow
-var _feet_x := 0.0
 var _overlay: Control
 var _lay: Dictionary = {}
 var _card_y := 0.0   # top of the open popup card (content is positioned relative to it)
@@ -116,7 +114,7 @@ func _build() -> void:
 	mascot = Mascot.new()
 	# She stands on the stone path of the background, in the middle of it, just above the gift/challenge row
 	# (so she never stands on a button). The path bends, so its centre is looked up for her row on this screen.
-	const FEET_DY := 143.0   # mascot origin -> soles, at scale 2.3 (measured on a phone screenshot)
+	const FEET_DY := 113.0   # mascot origin -> soles, at scale 2.3 (measured on a screenshot: soles on the contact shadow)
 	const BASE_SCALE := 2.3
 	const BODY_H := 232.0    # sprite height at scale 1 (head to soles)
 	const FEET_GAP := 28.0   # soles -> top of the gift/challenge buttons (shadow included)
@@ -125,9 +123,7 @@ func _build() -> void:
 	var head_min := 350.0 + _top + _mid * 0.6   # below the title + subtitle block, with room for the speech bubble
 	var sc := clampf((feet_y - head_min) / BODY_H, 1.5, BASE_SCALE)
 	var feet_x := clampf(PathGuide.stand_x(feet_y, float(_lay["w"]), float(_lay["h"]), float(_lay["w"]) * 0.5) - float(_lay["ox"]), 190.0, 530.0)
-	_shadow = GroundShadow.new()
-	var shadow := _shadow
-	_feet_x = feet_x
+	var shadow := GroundShadow.new()
 	shadow.radius = SHADOW_R * sc / BASE_SCALE
 	shadow.position = Vector2(feet_x, feet_y - 4.0)
 	shadow.z_index = 2
@@ -138,6 +134,8 @@ func _build() -> void:
 	mascot.bubble_above = true
 	mascot.bubble_min_y = 282.0 + _top + _mid * 0.6   # below the title + subtitle block
 	add_child(mascot)
+	mascot.follow = shadow   # the contact shadow walks with her
+	mascot._follow_x = shadow.position.x
 	mascot.water_dx = PathGuide.water_dx(feet_y, float(_lay["w"]), float(_lay["h"]), feet_x + float(_lay["ox"]))   # walks to the flower bed to water it
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 
@@ -826,7 +824,3 @@ class _PlayClock extends Control:
 		TileSample.clock(self, size * 0.5, size.x * 0.46)
 
 
-
-func _process(_delta: float) -> void:
-	if _shadow != null and mascot != null:
-		_shadow.position.x = _feet_x + mascot.walk_dx   # the contact shadow walks with her

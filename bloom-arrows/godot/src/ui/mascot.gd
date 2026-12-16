@@ -37,6 +37,8 @@ const TRIP_BACK := 1.2
 const WALK_BACK_SPEED := 600.0   # px/s a cancelled trip returns home at
 var water_dx := 0.0     # set by the host: how far (screen px, negative = left) the nearest flowers are; 0 = no watering trips
 var walk_dx := 0.0      # current walking offset from the standing place (screen px)
+var follow: CanvasItem      # optional contact shadow (a sibling) that walks with her
+var _follow_x := 0.0
 var _flip := false      # facing left (the painted pose faces right)
 
 
@@ -120,7 +122,7 @@ static func idle_motion(kind: int, t: float, dist := 0.0) -> Dictionary:
 			var pouring: bool = w["pose"] == "water"
 			var stride := sin(float(w["step"]))
 			return {"rot": 0.04 * env if pouring else 0.05 * stride, "scale": Vector2.ONE,
-				"lift": 0.0 if pouring else -absf(stride) * 9.0, "pose": w["pose"], "dx": w["dx"], "flip": w["flip"]}
+				"lift": 0.0 if pouring else -absf(stride) * 3.0, "pose": w["pose"], "dx": w["dx"], "flip": w["flip"]}
 		Idle.SKIP:
 			return {"rot": 0.0, "scale": Vector2.ONE, "lift": -absf(sin(k * TAU)) * 16.0 * env, "pose": ""}
 	return {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
@@ -181,6 +183,7 @@ func _step_idle(delta: float) -> void:
 		_idle = Idle.NONE
 		_drops.clear()
 		_walk_home(delta)
+		_sync_follow()
 		return
 	if _idle == Idle.NONE:
 		_idle_wait -= delta
@@ -201,6 +204,7 @@ func _step_idle(delta: float) -> void:
 		_flip = bool(w["flip"])
 	else:
 		_walk_home(delta)
+	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
 		d[1] += Vector2(0, 220) * delta
@@ -209,6 +213,11 @@ func _step_idle(delta: float) -> void:
 
 
 ## Walks back to the standing place (a trip that was cut short, or its last frames).
+func _sync_follow() -> void:
+	if follow != null:
+		follow.position.x = _follow_x + walk_dx   # Control or Node2D: both have position
+
+
 func _walk_home(delta: float) -> void:
 	walk_dx = move_toward(walk_dx, 0.0, WALK_BACK_SPEED * delta)
 	_flip = false

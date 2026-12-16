@@ -70,6 +70,6 @@ static func screen_x(screen_y: float, w: float, h: float) -> float:
 static func water_dx(screen_y: float, w: float, h: float, from_x: float) -> float:
 	var f := fit(w, h)
 	var img_y := (screen_y - float(f["y"])) / float(f["k"])
-	var edge := float(f["x"]) + (image_x(img_y) - half_width(img_y)) * float(f["k"])
+	var edge := float(f["x"]) + (image_x(img_y) - half_width(img_y) * 1.7) * float(f["k"])   # onto the kerb, right in front of the bed
 	var dx := maxf(edge - from_x, -WATER_MAX)
 	return dx if dx < -30.0 else 0.0

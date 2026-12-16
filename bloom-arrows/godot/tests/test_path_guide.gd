@@ -20,8 +20,24 @@ func test_gardener_stands_on_the_path_on_every_screen_shape() -> void:
 		TestCase.tree.root.add_child(audio)
 		hs.start(m, audio)
 		var feet_y: float = hs.mascot.position.y + 143.0 * hs.mascot.scale.x / 2.3
-		var want := PathGuide.screen_x(feet_y, float(hs._lay["w"]), float(hs._lay["h"])) - float(hs._lay["ox"])
-		check(absf(hs.mascot.position.x - clampf(want, 190.0, 530.0)) < 1.0, "her feet are on the path centre at %s" % [size])
+		var w := float(hs._lay["w"])
+		var h := float(hs._lay["h"])
+		var ox := float(hs._lay["ox"])
+		var sp := PathGuide.screen_span(feet_y, w, h)
+		var x := hs.mascot.position.x + ox
+		check(x >= sp.x - 1.0 and x <= sp.y + 1.0, "her feet are on the path at %s" % [size])
+		var centre := PathGuide.screen_x(feet_y, w, h)
+		check(absf(x - w * 0.5) <= absf(centre - w * 0.5) + 1.0, "and no further from the middle than the path centre at %s" % [size])
 		check(hs.mascot.position.x >= 190.0 and hs.mascot.position.x <= 530.0, "and inside the column")
 		hs.free()
 		audio.free()
+
+
+func test_stand_x_takes_the_nearest_point_of_the_path() -> void:
+	for row in PathGuide.ROWS:
+		check(float(row[2]) > 0.0, "every row has a width")
+	var sp := PathGuide.screen_span(800.0, 720.0, 1557.0)
+	check(sp.x < sp.y, "the span has a width")
+	eq(PathGuide.stand_x(800.0, 720.0, 1557.0, (sp.x + sp.y) * 0.5), (sp.x + sp.y) * 0.5, "inside the span it stays put")
+	eq(PathGuide.stand_x(800.0, 720.0, 1557.0, -500.0), sp.x, "left of it -> left end")
+	eq(PathGuide.stand_x(800.0, 720.0, 1557.0, 5000.0), sp.y, "right of it -> right end")

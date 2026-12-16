@@ -120,7 +120,7 @@ func _build() -> void:
 	var feet_y := 880.0 + _mid - Metrics.GAP_S - 84.0 - 10.0
 	var head_min := 350.0 + _top + _mid * 0.6   # below the title + subtitle block, with room for the speech bubble
 	var sc := clampf((feet_y - head_min) / BODY_H, 1.5, BASE_SCALE)
-	var feet_x := clampf(PathGuide.screen_x(feet_y, float(_lay["w"]), float(_lay["h"])) - float(_lay["ox"]), 190.0, 530.0)
+	var feet_x := clampf(PathGuide.stand_x(feet_y, float(_lay["w"]), float(_lay["h"]), float(_lay["w"]) * 0.5) - float(_lay["ox"]), 190.0, 530.0)
 	var shadow := GroundShadow.new()
 	shadow.radius = 120.0 * sc / BASE_SCALE
 	shadow.position = Vector2(feet_x, feet_y - 4.0)

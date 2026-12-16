@@ -112,16 +112,22 @@ func _build() -> void:
 	add_child(gear)
 
 	mascot = Mascot.new()
-	# Feet must end above the start button (top = 880 + _mid) with a gap, so she never stands on it.
+	# She stands on the stone path of the background, in the middle of it, just above the gift/challenge row
+	# (so she never stands on a button). The path bends, so its centre is looked up for her row on this screen.
 	const FEET_DY := 143.0   # mascot origin -> soles, at scale 2.3 (measured on a phone screenshot)
-	var feet_y := 880.0 + _mid - Metrics.GAP_M
+	const BASE_SCALE := 2.3
+	const BODY_H := 232.0    # sprite height at scale 1 (head to soles)
+	var feet_y := 880.0 + _mid - Metrics.GAP_S - 84.0 - 10.0
+	var head_min := 350.0 + _top + _mid * 0.6   # below the title + subtitle block, with room for the speech bubble
+	var sc := clampf((feet_y - head_min) / BODY_H, 1.5, BASE_SCALE)
+	var feet_x := clampf(PathGuide.screen_x(feet_y, float(_lay["w"]), float(_lay["h"])) - float(_lay["ox"]), 190.0, 530.0)
 	var shadow := GroundShadow.new()
-	shadow.radius = 120.0
-	shadow.position = Vector2(372, feet_y - 4.0)
+	shadow.radius = 120.0 * sc / BASE_SCALE
+	shadow.position = Vector2(feet_x, feet_y - 4.0)
 	shadow.z_index = 2
 	add_child(shadow)
-	mascot.position = Vector2(372, feet_y - FEET_DY)
-	mascot.scale = Vector2(2.3, 2.3)
+	mascot.position = Vector2(feet_x, feet_y - FEET_DY * sc / BASE_SCALE)
+	mascot.scale = Vector2(sc, sc)
 	mascot.z_index = 3
 	mascot.bubble_above = true
 	mascot.bubble_min_y = 282.0 + _top + _mid * 0.6   # below the title + subtitle block

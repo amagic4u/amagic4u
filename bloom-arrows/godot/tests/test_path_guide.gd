@@ -19,7 +19,7 @@ func test_gardener_stands_on_the_path_on_every_screen_shape() -> void:
 		var audio := GameAudio.new()
 		TestCase.tree.root.add_child(audio)
 		hs.start(m, audio)
-		var feet_y: float = hs.mascot.position.y + 143.0 * hs.mascot.scale.x / 2.3
+		var feet_y: float = hs.mascot.position.y + 113.0 * hs.mascot.scale.x / 2.3
 		var w := float(hs._lay["w"])
 		var h := float(hs._lay["h"])
 		var ox := float(hs._lay["ox"])

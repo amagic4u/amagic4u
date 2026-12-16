@@ -28,16 +28,22 @@ var _coins: Label
 var _seeds: Label
 var _play: Button
 var _boost_btn: Button
-var _chapter_label: Label
+var _card: HomeCard
+var _boost_row: Control
+var _boost_toggle: ToggleSwitch
+var _boost_label: Label
+var _boost_price: Control
+var _boost_price_label: Label
+var _boost_ad: Label
 ## Clock on the start button: as tall as the label glyphs (about 44 px) and centred on the glyphs, which sit above the
 ## geometric centre of the thick-bottomed button.
 const CLOCK_PX := 54.0
 const CLOCK_CY := 62.5
 var _time_clock: Control
 var _play_label: Label
-var _play_lift := 0.0
 
 
+const ROW_H := 76.0   # gift / challenge row above the card
 const CHALLENGE_H := 1018.0   # content ends 922 below the card top + PopupStyle.BOTTOM_PAD
 const DAILY_H := 650.0   # content ends 554 below the card top + PopupStyle.BOTTOM_PAD
 
@@ -57,16 +63,10 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 
 
 func _build() -> void:
-	var title := UIKit.label(Tips.APP_NAME, 76, Palette.INK)
-	title.add_theme_color_override("font_outline_color", Palette.PAPER)
-	title.add_theme_constant_override("outline_size", 16)
-	title.position = Vector2(30, 122 + _top + _mid * 0.6)
-	title.size = Vector2(660, 110)
-	add_child(title)
-	var sub := UIKit.label(Loc.t("같은 꽃씨를 이어 정원을 가꿔요"), 30, Palette.INK)
-	sub.position = Vector2(30, 234 + _top + _mid * 0.6)
-	sub.size = Vector2(660, 44)
-	add_child(sub)
+	var logo := TitleLogo.new()
+	logo.subtitle = Loc.t("같은 꽃씨를 이어 정원을 가꿔요")
+	logo.position = Vector2((720.0 - logo.size.x) * 0.5, 104.0 + _top + _mid * 0.6)
+	add_child(logo)
 
 	# resource res_box: same height and baseline as the two round buttons on its right
 	var top := Panel.new()
@@ -119,8 +119,12 @@ func _build() -> void:
 	const BODY_H := 232.0    # sprite height at scale 1 (head to soles)
 	const FEET_GAP := 28.0   # soles -> top of the gift/challenge buttons (shadow included)
 	const SHADOW_R := 96.0   # contact shadow half width at scale 2.3
-	var feet_y := 880.0 + _mid - Metrics.GAP_S - 84.0 - FEET_GAP
-	var head_min := 350.0 + _top + _mid * 0.6   # below the title + subtitle block, with room for the speech bubble
+	var with_boost := meta.booster_available(meta.next_stage())
+	var tab_y := 1046.0 + _by
+	var card_top := tab_y - 12.0 - HomeCard.height_for(with_boost)
+	var gift_y := card_top - 26.0 - ROW_H
+	var feet_y := gift_y - FEET_GAP
+	var head_min := 304.0 + _top + _mid * 0.6   # below the title logo, with room for the speech bubble
 	var sc := clampf((feet_y - head_min) / BODY_H, 1.5, BASE_SCALE)
 	var feet_x := clampf(PathGuide.stand_x(feet_y, float(_lay["w"]), float(_lay["h"]), float(_lay["w"]) * 0.5) - float(_lay["ox"]), 190.0, 530.0)
 	var shadow := GroundShadow.new()
@@ -132,7 +136,7 @@ func _build() -> void:
 	mascot.scale = Vector2(sc, sc)
 	mascot.z_index = 3
 	mascot.bubble_above = true
-	mascot.bubble_min_y = 282.0 + _top + _mid * 0.6   # below the title + subtitle block
+	mascot.bubble_min_y = 296.0 + _top + _mid * 0.6   # below the title logo
 	add_child(mascot)
 	mascot.follow = shadow   # the contact shadow walks with her
 	mascot._follow_x = shadow.position.x
@@ -140,58 +144,58 @@ func _build() -> void:
 	mascot.water_provider = func() -> Vector2: return water_to
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 
-	_box_btn = UIKit.ad_button(Loc.t("선물 상자"), Vector2(250, 84), Palette.PAPER, 28)
-	_box_btn.position = Vector2(720.0 - Metrics.EDGE - 250.0, 880.0 + _mid - Metrics.GAP_S - 84.0)
+	_box_btn = UIKit.ad_button(Loc.t("선물 상자"), Vector2(250, ROW_H), Palette.PAPER, 28)
+	_box_btn.position = Vector2(720.0 - Metrics.EDGE - 250.0, gift_y)
 	_box_btn.pressed.connect(_on_box)
 	add_child(_box_btn)
 
-	_boost_btn = UIKit.button("", Vector2(236, 64), Palette.PAPER, Palette.INK, 26)
-	_boost_btn.name = "BoosterButton"
-	_boost_btn.position = Vector2(720.0 - Metrics.EDGE - 236.0, 880.0 + _mid + 132.0 + 8.0)   # right under the start button, beside the chapter line
-	_boost_btn.pressed.connect(_on_booster)
-	add_child(_boost_btn)
-
-	_challenge_btn = UIKit.button(Loc.t("이번 주 챌린지"), Vector2(250, 84), Palette.PAPER, Palette.INK, 28)
+	_challenge_btn = UIKit.button(Loc.t("이번 주 챌린지"), Vector2(250, ROW_H), Palette.PAPER, Palette.INK, 28)
 	_challenge_btn.name = "ChallengeButton"
-	_challenge_btn.position = Vector2(Metrics.EDGE, 880.0 + _mid - Metrics.GAP_S - 84.0)
+	_challenge_btn.position = Vector2(Metrics.EDGE, gift_y)
 	_challenge_btn.pressed.connect(_show_challenge)
 	add_child(_challenge_btn)
 	_challenge_dot = NotifyDot.attach(_challenge_btn)
 
-	_play = UIKit.button("", Vector2(720.0 - 2.0 * Metrics.EDGE, 132), Palette.ACCENT, Palette.INK, 48)
-	_play.position = Vector2(Metrics.EDGE, 880 + _mid)
+	# one card: stage line, start-booster row (from stage 10) and the start button
+	_card = HomeCard.new()
+	_card.build(720.0 - 2.0 * Metrics.EDGE, with_boost)
+	_card.position = Vector2(Metrics.EDGE, card_top)
+	add_child(_card)
+	var rc: Dictionary = HomeCard.rects(_card.size.x, with_boost)
+	if with_boost:
+		_build_boost_row(rc["boost"])
+	var pr: Rect2 = rc["play"]
+	_play = UIKit.button("", pr.size, Palette.ACCENT, Palette.INK, 44)
+	_play.position = pr.position
 	_play.pressed.connect(func():
 		play_requested.emit())
-	add_child(_play)
+	_card.add_child(_play)
 	if not EffectsPref.reduced:   # the start button breathes softly: it is the one thing to press
 		_play.pivot_offset = _play.size * 0.5
 		var bt := create_tween().set_loops()
 		bt.tween_property(_play, "scale", Vector2(1.018, 1.018), 1.3).set_trans(Tween.TRANS_SINE)
 		bt.tween_property(_play, "scale", Vector2.ONE, 1.3).set_trans(Tween.TRANS_SINE)
+	var pi := _PlayIcon.new()   # white disc with a play triangle on the left
+	pi.size = Vector2(56, 56)
+	pi.position = Vector2(30, (pr.size.y - 56.0) * 0.5 - 6.0)
+	pi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_play.add_child(pi)
 	_time_clock = _PlayClock.new()   # clock on the start button marks a timed stage
 	_time_clock.position = Vector2(34, CLOCK_CY - CLOCK_PX * 0.5)
 	_time_clock.size = Vector2(CLOCK_PX, CLOCK_PX)
 	_time_clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_time_clock.visible = false
 	_play.add_child(_time_clock)
-
-	_play_label = UIKit.label("", 48, Palette.INK, HORIZONTAL_ALIGNMENT_CENTER)   # own label: the button's text cannot be lifted without growing the button
+	_play_label = UIKit.label("", 44, Palette.INK, HORIZONTAL_ALIGNMENT_CENTER)   # own label: the button's text cannot be lifted without growing the button
 	_play_label.size = Vector2(_play.size.x, 60.0)
-	_play_label.position = Vector2(0.0, 30.0)
+	_play_label.position = Vector2(0.0, 22.0)
 	_play.add_child(_play_label)
-	# chapter name sits INSIDE the start button, on a second line under the stage text
-	_chapter_label = UIKit.label("", 26, Color("2F5A1F"), HORIZONTAL_ALIGNMENT_CENTER)
-	_chapter_label.size = Vector2(_play.size.x - 80.0, 34.0)
-	_chapter_label.position = Vector2(40.0, 66.0)
-	_chapter_label.add_theme_font_override("font", UIKit.bold_font())
-	_play.add_child(_chapter_label)
 
 	var tab_w := (720.0 - 2.0 * Metrics.EDGE - 2.0 * Metrics.GAP_M) / 3.0
-	var tab_y := 1044.0 + _by
-	var defs := [[Loc.t("정원"), "garden", Vector2(Metrics.EDGE, tab_y)], [Loc.t("미션"), "missions", Vector2(Metrics.EDGE + tab_w + Metrics.GAP_M, tab_y)], [Loc.t("출석"), "attendance", Vector2(Metrics.EDGE + 2.0 * (tab_w + Metrics.GAP_M), tab_y)]]
+	var defs := [[Loc.t("정원"), "garden", HomeTab.Kind.GARDEN, Vector2(Metrics.EDGE, tab_y)], [Loc.t("미션"), "missions", HomeTab.Kind.MISSIONS, Vector2(Metrics.EDGE + tab_w + Metrics.GAP_M, tab_y)], [Loc.t("출석"), "attendance", HomeTab.Kind.ATTENDANCE, Vector2(Metrics.EDGE + 2.0 * (tab_w + Metrics.GAP_M), tab_y)]]
 	for d in defs:
-		var b := UIKit.button(d[0], Vector2(tab_w, 110), Palette.PAPER, Palette.INK, 34)
-		b.position = d[2]
+		var b := HomeTab.make(d[2], d[0], Vector2(tab_w, 108))
+		b.position = d[3]
 		var key: String = d[1]
 		b.pressed.connect(func(): _on_tab(key))
 		add_child(b)
@@ -211,18 +215,18 @@ func _greeting() -> String:
 func _refresh() -> void:
 	_coins.text = Loc.t("코인 %d") % meta.profile.coins
 	_seeds.text = Loc.t("씨앗 %d") % meta.profile.seeds
-	_play_label.text = Loc.t("스테이지 %d 시작") % meta.next_stage()
+	_play_label.text = Loc.t("게임 시작")
+	_card.stage_label.text = Loc.t("스테이지 %d") % meta.next_stage()
+	UIKit.fit(_card.stage_label, 18)
 	var _ch := Chapters.of(meta.next_stage())
-	_chapter_label.text = (Loc.t("제 %d장  %s") % [_ch, Loc.t(Chapters.chapter_name(_ch))]) if _ch > 0 else ""
-	_chapter_label.add_theme_font_size_override("font_size", 26)
-	_chapter_label.set_meta("base_px", 26)
-	UIKit.fit(_chapter_label, 18)
-	_play_lift = 36.0 if _ch > 0 else 0.0
-	_play_label.position.y = 27.0 - _play_lift * 0.5
+	_card.chapter_label.text = (Loc.t("제 %d장  %s") % [_ch, Loc.t(Chapters.chapter_name(_ch))]) if _ch > 0 else ""
+	_card.chapter_label.add_theme_font_size_override("font_size", 26)
+	_card.chapter_label.set_meta("base_px", 26)
+	UIKit.fit(_card.chapter_label, 16)
 	var _lv := LevelLoader.load_stage(maxi(meta.next_stage(), 1))
 	_time_clock.visible = _lv["ok"] and _lv["level"].time_limit > 0
-	# keep the clock right next to the (centered) label instead of at the far left edge
-	var tw := UIKit.font().get_string_size(_play_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
+	# the clock sits right next to the (centred) label
+	var tw := UIKit.font().get_string_size(_play_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
 	_time_clock.position.x = (_play.size.x - tw) * 0.5 - CLOCK_PX - 14.0
 	_time_clock.position.y = _play_label.position.y + 30.0 - CLOCK_PX * 0.5
 	DailyMissions.ensure_today(meta.profile.missions, meta.today())
@@ -241,20 +245,99 @@ func _refresh() -> void:
 
 ## "Moves +3" chip next to the start button (from stage 10): armed it adds moves to the next stage; coins are taken at the start.
 func _refresh_booster() -> void:
+	if _boost_row == null:
+		return
 	var stage := meta.next_stage()
-	_boost_btn.visible = meta.booster_available(stage)
-	if not _boost_btn.visible:
+	_boost_row.visible = meta.booster_available(stage)
+	if not _boost_row.visible:
 		meta.disarm_booster()
 		return
 	var m := MetaService.BOOSTER_MOVES
-	if meta.booster_armed:
-		UIKit.clear_coin_price(_boost_btn)
-		_boost_btn.text = Loc.t("이동 +%d") % m + " " + Loc.t("준비됨")
-	elif meta.can_afford(MetaService.BOOSTER_PRICE) or ads == null or not ads.can_offer(AdPolicy.Placement.BOOSTER, "booster"):
-		UIKit.apply_coin_price(_boost_btn, Loc.t("이동 +%d") % m, MetaService.BOOSTER_PRICE, meta.can_afford(MetaService.BOOSTER_PRICE), 26)
-	else:
-		UIKit.clear_coin_price(_boost_btn)
-		_boost_btn.text = Loc.t("이동 +%d") % m + " · " + Loc.t("광고")
+	var afford := meta.can_afford(MetaService.BOOSTER_PRICE)
+	var ad_ok := ads != null and ads.can_offer(AdPolicy.Placement.BOOSTER, "booster")
+	_boost_label.text = Loc.t("이동 +%d 추가") % m
+	UIKit.fit(_boost_label, 18)
+	_boost_toggle.set_on(meta.booster_armed)
+	var show_ad := not meta.booster_armed and not afford and ad_ok
+	_boost_price.visible = not show_ad
+	_boost_ad.visible = show_ad
+	_boost_price_label.add_theme_color_override("font_color", Palette.INK if (afford or meta.booster_armed) else Palette.WARN)
+
+
+## Start-booster row inside the card: boot badge, label, ON/OFF switch and the coin price (or the ad mark). One
+## transparent button (named BoosterButton) covers the row.
+func _build_boost_row(br: Rect2) -> void:
+	_boost_row = Control.new()
+	_boost_row.position = br.position
+	_boost_row.size = br.size
+	_card.add_child(_boost_row)
+	var bg := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("F1E2BF")
+	sb.border_color = Color("DCC48C")
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(int(br.size.y * 0.5))
+	sb.anti_aliasing = true
+	bg.add_theme_stylebox_override("panel", sb)
+	bg.size = br.size
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boost_row.add_child(bg)
+	var boot := _BootBadge.new()
+	boot.size = Vector2(46, 46)
+	boot.position = Vector2(8, (br.size.y - 46.0) * 0.5)
+	_boost_row.add_child(boot)
+	var price_w := 128.0
+	var tog_w := ToggleSwitch.SIZE_PX.x * 0.8
+	_boost_label = UIKit.label("", 28, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	_boost_label.add_theme_font_override("font", UIKit.bold_font())
+	_boost_label.position = Vector2(64, 0)
+	_boost_label.size = Vector2(br.size.x - 64.0 - price_w - tog_w - 28.0, br.size.y)
+	_boost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_boost_row.add_child(_boost_label)
+	_boost_toggle = ToggleSwitch.new()
+	_boost_toggle.scale = Vector2(0.8, 0.8)
+	_boost_toggle.position = Vector2(br.size.x - price_w - tog_w - 12.0, (br.size.y - ToggleSwitch.SIZE_PX.y * 0.8) * 0.5)
+	_boost_row.add_child(_boost_toggle)
+	_boost_price = Control.new()
+	_boost_price.position = Vector2(br.size.x - price_w - 8.0, 5.0)
+	_boost_price.size = Vector2(price_w, br.size.y - 10.0)
+	_boost_price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boost_row.add_child(_boost_price)
+	var pill := Panel.new()
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color("FBF1D8")
+	psb.border_color = Color("E5CD94")
+	psb.set_border_width_all(2)
+	psb.set_corner_radius_all(24)
+	psb.anti_aliasing = true
+	pill.add_theme_stylebox_override("panel", psb)
+	pill.size = _boost_price.size
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boost_price.add_child(pill)
+	var ci := UIKit.icon("coin", 34.0)
+	if ci != null:
+		ci.position = Vector2(12, (_boost_price.size.y - 34.0) * 0.5)
+		_boost_price.add_child(ci)
+	_boost_price_label = UIKit.label(str(MetaService.BOOSTER_PRICE), 28, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	_boost_price_label.add_theme_font_override("font", UIKit.bold_font())
+	_boost_price_label.position = Vector2(52, 0)
+	_boost_price_label.size = Vector2(price_w - 58.0, _boost_price.size.y)
+	_boost_price_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_boost_price.add_child(_boost_price_label)
+	_boost_ad = UIKit.label(Loc.t("광고"), 26, Color("2F5A1F"), HORIZONTAL_ALIGNMENT_CENTER)
+	_boost_ad.add_theme_font_override("font", UIKit.bold_font())
+	_boost_ad.position = _boost_price.position
+	_boost_ad.size = _boost_price.size
+	_boost_ad.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_boost_ad.visible = false
+	_boost_row.add_child(_boost_ad)
+	_boost_btn = Button.new()
+	_boost_btn.name = "BoosterButton"
+	_boost_btn.flat = true
+	_boost_btn.size = br.size
+	_boost_btn.focus_mode = Control.FOCUS_NONE
+	_boost_btn.pressed.connect(_on_booster)
+	_boost_row.add_child(_boost_btn)
 
 
 func _on_booster() -> void:
@@ -825,3 +908,29 @@ class _PlayClock extends Control:
 		TileSample.clock(self, size * 0.5, size.x * 0.46)
 
 
+
+
+class _PlayIcon:
+	extends Control
+	## White disc with a green play triangle (start button).
+	func _draw() -> void:
+		var c := size * 0.5
+		draw_circle(c + Vector2(0, 2), size.x * 0.5, Color(0, 0, 0, 0.18))
+		draw_circle(c, size.x * 0.5, Color("FFF8E6"))
+		var r := size.x * 0.22
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.7, -r * 1.05), c + Vector2(r * 1.2, 0), c + Vector2(-r * 0.7, r * 1.05)]), Color("5FA83A"))
+
+
+class _BootBadge:
+	extends Control
+	## Round badge with a little boot: the "extra moves" booster.
+	func _draw() -> void:
+		var c := size * 0.5
+		draw_circle(c, size.x * 0.5, Color("A86F3E"))
+		draw_circle(c, size.x * 0.5 - 3.0, Color("FBF1D8"))
+		var u := size.x
+		var boot := PackedVector2Array([c + Vector2(-0.14, -0.22) * u, c + Vector2(0.06, -0.22) * u, c + Vector2(0.06, 0.02) * u, c + Vector2(0.24, 0.1) * u, c + Vector2(0.24, 0.22) * u, c + Vector2(-0.14, 0.22) * u])
+		draw_colored_polygon(boot, Color("8A5530"))
+		draw_rect(Rect2(c + Vector2(-0.14, 0.16) * u, Vector2(0.38, 0.06) * u), Color("5A3A1E"))
+		draw_line(c + Vector2(0.3, -0.26) * u, c + Vector2(0.3, -0.12) * u, Color("4CAF50"), 3.0, true)
+		draw_line(c + Vector2(0.23, -0.19) * u, c + Vector2(0.37, -0.19) * u, Color("4CAF50"), 3.0, true)

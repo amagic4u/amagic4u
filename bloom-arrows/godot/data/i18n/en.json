@@ -35,7 +35,6 @@
 	"지난 실행이 비정상 종료됐어요.\n마지막 기록(화면을 캡처해 보내 주세요):\n\n": "The last run ended unexpectedly.\nLast log (please send a screenshot):\n\n",
 	"자는 동안 씨앗 %d개를 모았어요!": "Seeds gathered while away: %d!",
 	"같은 꽃씨를 이어 정원을 가꿔요": "Match seeds, grow a garden",
-	"스테이지 %d 시작": "Play Stage %d",
 	"선물 상자": "Gift box",
 	"시간 제한 판": "Timed stages",
 	"정원": "Garden",
@@ -499,8 +498,6 @@
 	"폭탄이 생겼어요!": "A bomb appeared!",
 	"코인이 %d 필요해요": "You need %d coins",
 	"자리가 %d칸 늘었어요": "%d more places!",
-	"이동 +%d": "Moves +%d",
-	"준비됨": "Ready",
 	"이동 +%d 적용!": "Moves +%d applied!",
 	"코인 수입 %d / 지출 %d (오늘 %d / %d)": "Coins earned %d / spent %d (today %d / %d)",
 	"힘내요! 이동 +%d 도와드려요": "Hang in there! Moves +%d on the house",
@@ -511,5 +508,7 @@
 	"자리 +%d": "Space +%d",
 	"화면을 누르면 낮/밤 버튼이 나와요": "Tap the screen for the day / night button",
 	"놓을 수 있는 자리가 %d칸 늘어요": "Room for %d more pieces",
-	"확장": "Expand"
+	"확장": "Expand",
+	"이동 +%d 추가": "Moves +%d",
+	"게임 시작": "Play"
 }

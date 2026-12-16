@@ -261,6 +261,12 @@ func _init() -> void:
 			root.add_child(node)
 			node.start(meta, audio)
 			node.set_boost_handler(func(): pass, func() -> Dictionary: return ads.status(AdPolicy.Placement.GARDEN_BOOST))
+			if OS.get_environment("SHOT_WATER_T") != "":   # freeze the gardener inside her watering trip at this second
+				node.mascot.mood = Mascot.Mood.IDLE
+				node.mascot._mood_left = 0.0
+				node.mascot._trip_to = node._water_offset()
+				node.mascot._idle = Mascot.Idle.WATER
+				node.mascot._idle_t = float(OS.get_environment("SHOT_WATER_T"))
 			if what == "shop":
 				node._show_shop()
 			if what == "book" or what == "showcase":

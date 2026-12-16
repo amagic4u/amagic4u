@@ -31,13 +31,18 @@ var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops
 const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 5.5, Idle.SKIP: 1.1}
 ## Watering trip: turn, walk to the flowers, pour, walk back. Seconds of each leg (sum = IDLE_LEN[WATER]).
 const TRIP_TURN := 0.15
-const TRIP_OUT := 1.2
 const TRIP_POUR := 2.8
-const TRIP_BACK := 1.2
+const TRIP_END := 0.15
+const WALK_SPEED := 260.0        # px/s while walking to the flowers
 const WALK_BACK_SPEED := 600.0   # px/s a cancelled trip returns home at
-var water_dx := 0.0     # set by the host: how far (screen px, negative = left) the nearest flowers are; 0 = no watering trips
-var walk_dx := 0.0      # current walking offset from the standing place (screen px)
-var follow: CanvasItem      # optional contact shadow (a sibling) that walks with her
+const FAR_SCALE := 0.6           # how small she gets when the flowers are far up the screen (perspective)
+const FAR_PX := 500.0            # distance at which she reaches FAR_SCALE
+var water_provider: Callable    # () -> Vector2: where the flowers are, relative to where she stands (screen px); ZERO = nothing to water
+var pour_left := true            # she faces left while pouring (the flowers are left of where she stands)
+var _trip_to := Vector2.ZERO    # the offset of the current trip (fixed when it starts)
+var walk := Vector2.ZERO        # current walking offset from the standing place (screen px)
+var walk_scale := 1.0           # perspective shrink while she is up in the garden
+var follow: CanvasItem          # optional contact shadow (a sibling) that walks with her (x only)
 var _follow_x := 0.0
 var _flip := false      # facing left (the painted pose faces right)
 
@@ -104,8 +109,8 @@ static func next_idle(rng: RandomNumberGenerator, last: int, can_water := false)
 
 ## Whole-body transform of a behaviour at `t` seconds: {"rot": radians, "scale": Vector2, "lift": px, "pose": ""}
 ## ("pose" names a painted pose to show instead of idle). Rotation/scale pivot on the feet.
-static func idle_motion(kind: int, t: float, dist := 0.0) -> Dictionary:
-	var dur: float = IDLE_LEN.get(kind, 1.0)
+static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := true) -> Dictionary:
+	var dur: float = IDLE_LEN.get(kind, 1.0) if kind != Idle.WATER else trip_len(to)
 	var k := clampf(t / dur, 0.0, 1.0)
 	var env := sin(k * PI)   # fade in and out so behaviours never pop
 	match kind:
@@ -116,37 +121,56 @@ static func idle_motion(kind: int, t: float, dist := 0.0) -> Dictionary:
 		Idle.STRETCH:
 			return {"rot": 0.0, "scale": Vector2(1.0 - 0.025 * env, 1.0 + 0.06 * env), "lift": 0.0, "pose": ""}
 		Idle.WATER:
-			if dist == 0.0:   # nowhere to walk: pour on the spot
+			if to == Vector2.ZERO:   # nowhere to walk: pour on the spot
 				return {"rot": 0.04 * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "water"}
-			var w := water_trip(t, dist)
+			var w := water_trip(t, to, pour_left)
 			var pouring: bool = w["pose"] == "water"
 			var stride := sin(float(w["step"]))
-			return {"rot": 0.04 * env if pouring else 0.05 * stride, "scale": Vector2.ONE,
-				"lift": 0.0 if pouring else -absf(stride) * 3.0, "pose": w["pose"], "dx": w["dx"], "flip": w["flip"]}
+			# with painted walking frames (walk_a / walk_b) the body needs no code bounce
+			var framed := ArtLib.has("gardener_walk_a") and ArtLib.has("gardener_walk_b")
+			var pose: String = w["pose"]
+			if not pouring and framed:
+				pose = "walk_a" if stride >= 0.0 else "walk_b"
+			var bounce := 0.0 if (pouring or framed) else absf(stride) * 3.0
+			return {"rot": 0.04 * env if pouring else (0.0 if framed else 0.05 * stride), "scale": Vector2.ONE,
+				"lift": -bounce, "pose": pose, "pos": w["pos"], "flip": w["flip"], "far": w["far"]}
 		Idle.SKIP:
 			return {"rot": 0.0, "scale": Vector2.ONE, "lift": -absf(sin(k * TAU)) * 16.0 * env, "pose": ""}
 	return {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
 
 
-## The watering trip at `t` seconds: {"dx": px from home, "flip": facing left, "pose": "" (walking) or "water", "step": stride phase}.
-## `dist` is the signed distance to the flowers (negative = to the left).
-static func water_trip(t: float, dist: float) -> Dictionary:
+## Seconds each walking leg takes for a trip of offset `to` (distance based, so a long climb is not a sprint).
+static func trip_leg(to: Vector2) -> float:
+	return clampf(to.length() / WALK_SPEED, 1.0, 2.4)
+
+
+static func trip_len(to: Vector2) -> float:
+	return TRIP_TURN + 2.0 * trip_leg(to) + TRIP_POUR + TRIP_END
+
+
+## The watering trip at `t` seconds: {"pos": offset from home (px), "far": 0..1 how far up she is, "flip": facing left,
+## "pose": "" (walking) or "water", "step": stride phase}. `to` = offset of the flowers (x < 0: they are to the left).
+static func water_trip(t: float, to: Vector2, pour_left := true) -> Dictionary:
+	var leg := trip_leg(to)
 	var out_at := TRIP_TURN
-	var pour_at := out_at + TRIP_OUT
+	var pour_at := out_at + leg
 	var back_at := pour_at + TRIP_POUR
-	var end_at := back_at + TRIP_BACK
-	var toward := dist < 0.0
+	var end_at := back_at + leg
+	var toward := to.x < 0.0   # walking out to the left
+	var far := clampf(to.length() / FAR_PX, 0.0, 1.0)
 	if t < out_at:
-		return {"dx": 0.0, "flip": toward, "pose": "", "step": 0.0}
+		return {"pos": Vector2.ZERO, "far": 0.0, "flip": toward, "pose": "", "step": 0.0}
 	if t < pour_at:
-		var k := (t - out_at) / TRIP_OUT
-		return {"dx": dist * (k * k * (3.0 - 2.0 * k)), "flip": toward, "pose": "", "step": t * 11.0}
+		var k := (t - out_at) / leg
+		var e := k * k * (3.0 - 2.0 * k)
+		return {"pos": to * e, "far": far * e, "flip": toward, "pose": "", "step": t * 11.0}
 	if t < back_at:
-		return {"dx": dist, "flip": toward, "pose": "water", "step": 0.0}
+		return {"pos": to, "far": far, "flip": pour_left, "pose": "water", "step": 0.0}
 	if t < end_at:
-		var k := (t - back_at) / TRIP_BACK
-		return {"dx": dist * (1.0 - k * k * (3.0 - 2.0 * k)), "flip": not toward, "pose": "", "step": t * 11.0}
-	return {"dx": 0.0, "flip": not toward, "pose": "", "step": 0.0}
+		var k := (t - back_at) / leg
+		var e := 1.0 - k * k * (3.0 - 2.0 * k)
+		return {"pos": to * e, "far": far * e, "flip": not toward, "pose": "", "step": t * 11.0}
+	return {"pos": Vector2.ZERO, "far": 0.0, "flip": not toward, "pose": "", "step": 0.0}
 
 
 ## Idle up-and-down sway; none with reduced effects (no jump either, see _process).
@@ -190,17 +214,22 @@ func _step_idle(delta: float) -> void:
 		if _idle_wait <= 0.0:
 			var rng := RandomNumberGenerator.new()
 			rng.randomize()
-			_idle = next_idle(rng, _idle_last)
+			var to: Variant = water_provider.call() if water_provider.is_valid() else Vector2.ZERO
+			var off: Vector2 = to if to is Vector2 else Vector2.ZERO
+			_idle = next_idle(rng, _idle_last, off.length() > 30.0)
+			_trip_to = off
 			_idle_last = _idle
 			_idle_t = 0.0
 			_idle_wait = rng.randf_range(6.0, 12.0)
 	else:
 		_idle_t += delta
-		if _idle_t >= float(IDLE_LEN[_idle]):
+		var length: float = trip_len(_trip_to) if _idle == Idle.WATER else float(IDLE_LEN[_idle])
+		if _idle_t >= length:
 			_idle = Idle.NONE
 	if _idle == Idle.WATER:
-		var w := water_trip(_idle_t, water_dx)
-		walk_dx = float(w["dx"])
+		var w := water_trip(_idle_t, _trip_to, pour_left)
+		walk = w["pos"]
+		walk_scale = lerpf(1.0, FAR_SCALE, float(w["far"]))
 		_flip = bool(w["flip"])
 	else:
 		_walk_home(delta)
@@ -212,27 +241,29 @@ func _step_idle(delta: float) -> void:
 	_drops = _drops.filter(func(d): return d[2] > 0.0 and d[0].y < 80.0)
 
 
-## Walks back to the standing place (a trip that was cut short, or its last frames).
 func _sync_follow() -> void:
 	if follow != null:
-		follow.position.x = _follow_x + walk_dx   # Control or Node2D: both have position
+		follow.position.x = _follow_x + walk.x   # Control or Node2D: both have position
 
 
+## Walks back to the standing place (a trip that was cut short, or its last frames).
 func _walk_home(delta: float) -> void:
-	walk_dx = move_toward(walk_dx, 0.0, WALK_BACK_SPEED * delta)
+	walk = walk.move_toward(Vector2.ZERO, WALK_BACK_SPEED * delta)
+	walk_scale = move_toward(walk_scale, 1.0, delta * 1.5)
 	_flip = false
 
 
 func _draw() -> void:
 	var bob := _bob()
-	var wx := walk_dx / maxf(scale.x, 0.01)   # walking offset in local units
+	var wp := walk / maxf(scale.x, 0.01)   # walking offset in local units
+	var ws := walk_scale
 	var hop := -absf(sin(_hop * PI)) * 46.0 * _hop
 	# Ground shadow
-	draw_set_transform(Vector2(wx, 66), 0.0, Vector2(1.0, 0.28))
+	draw_set_transform(Vector2(wp.x, 66 + wp.y), 0.0, Vector2(ws, 0.28 * ws))
 	draw_circle(Vector2.ZERO, 58.0 * (1.0 + hop * 0.003), Color(0, 0, 0, 0.18))
 	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 	var pose_name: String = ["idle", "happy", "cheer", "oops", "worried", "sad"][clampi(mood, 0, 5)]
-	var im := idle_motion(_idle, _idle_t, water_dx) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
+	var im := idle_motion(_idle, _idle_t, _trip_to, pour_left) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
 	if im["pose"] != "":
 		pose_name = im["pose"]
 	var pose := ArtLib.tex("gardener_" + pose_name)
@@ -242,8 +273,9 @@ func _draw() -> void:
 		var breath := 1.0 if EffectsPref.reduced else 1.0 + 0.012 * sin(_t * 1.9)
 		var sc: Vector2 = im["scale"] * Vector2(breath * (1.0 + 0.07 * _squash), (2.0 - breath) * (1.0 - 0.09 * _squash))
 		# pivot on the soles: rotation and scale never lift her off the ground
+		sc *= ws   # perspective: smaller the farther up the garden she is
 		sc.x *= -1.0 if _flip else 1.0   # facing left: mirror about the soles' axis
-		draw_set_transform(Vector2(wx, 74.0 + bob + hop + im["lift"]), im["rot"], sc)
+		draw_set_transform(Vector2(wp.x, 74.0 + wp.y + (bob + hop + im["lift"]) * ws), im["rot"], sc)
 		draw_texture_rect(pose, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		for d in _drops:

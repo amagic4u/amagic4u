@@ -152,6 +152,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	mascot.scale = Vector2(1.45, 1.45)   # same size as in the puzzle screen
 	mascot.bubble_above = true
 	mascot.z_index = 5
+	mascot.water_provider = _water_offset
 	add_child(mascot)
 	apply_cosmetics()
 	_hint_for_state()
@@ -321,6 +322,30 @@ func _start_plant(i: int) -> void:
 
 
 ## Spots a growing flower turning mature and rings it once.
+## Where the gardener goes to water, relative to where she stands now: in front of (and a little right of) the nearest growing
+## flower, so the water falls on it (she faces left). A ripe flower will do when nothing grows; ZERO when the garden is empty.
+func _water_offset() -> Vector2:
+	var g := meta.profile.garden
+	var now := meta.now()
+	var feet := mascot.position + Vector2(0.0, 74.0 * mascot.scale.y)
+	var best := -1
+	var best_key := INF
+	for i in GardenState.SLOTS:
+		if g.slots[i] == null:
+			continue
+		var d := slot_rect(i).get_center().distance_to(feet)
+		var key := d + (0.0 if not g.is_mature(i, now) else 5000.0)   # growing flowers first, then the nearest
+		if key < best_key:
+			best_key = key
+			best = i
+	if best < 0:
+		return Vector2.ZERO
+	var c := slot_rect(best).get_center()
+	var stand := Vector2(clampf(c.x + 70.0, 60.0, 660.0), c.y + 110.0)
+	var off := stand - feet
+	return off if off.length() > 40.0 else Vector2.ZERO
+
+
 func _watch_ripening() -> void:
 	var g := meta.profile.garden
 	var now := meta.now()

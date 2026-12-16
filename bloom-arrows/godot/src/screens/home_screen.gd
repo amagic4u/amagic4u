@@ -136,7 +136,8 @@ func _build() -> void:
 	add_child(mascot)
 	mascot.follow = shadow   # the contact shadow walks with her
 	mascot._follow_x = shadow.position.x
-	mascot.water_dx = PathGuide.water_dx(feet_y, float(_lay["w"]), float(_lay["h"]), feet_x + float(_lay["ox"]))   # walks to the flower bed to water it
+	var water_to := Vector2(PathGuide.water_dx(feet_y, float(_lay["w"]), float(_lay["h"]), feet_x + float(_lay["ox"])), 0.0)   # walks to the flower bed to water it
+	mascot.water_provider = func() -> Vector2: return water_to
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 
 	_box_btn = UIKit.ad_button(Loc.t("선물 상자"), Vector2(250, 84), Palette.PAPER, 28)

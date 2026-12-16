@@ -90,23 +90,40 @@ func test_watering_needs_a_target() -> void:
 
 
 func test_water_trip_walks_pours_and_returns() -> void:
-	var d := -150.0
+	var d := Vector2(-150.0, 0.0)
 	var a := Mascot.water_trip(0.0, d)
-	var end := Mascot.water_trip(Mascot.IDLE_LEN[Mascot.Idle.WATER], d)
-	near(a["dx"], 0.0, 0.001, "starts at home")
-	near(end["dx"], 0.0, 0.001, "ends at home")
-	var pour := Mascot.water_trip(Mascot.TRIP_TURN + Mascot.TRIP_OUT + 0.5, d)
-	near(pour["dx"], d, 0.001, "stands at the flowers while pouring")
+	var len := Mascot.trip_len(d)
+	var end := Mascot.water_trip(len, d)
+	check((a["pos"] as Vector2).length() < 0.001, "starts at home")
+	check((end["pos"] as Vector2).length() < 0.001, "ends at home")
+	var leg := Mascot.trip_leg(d)
+	var pour := Mascot.water_trip(Mascot.TRIP_TURN + leg + 0.5, d)
+	check((pour["pos"] as Vector2).is_equal_approx(d), "stands at the flowers while pouring")
 	eq(pour["pose"], "water", "pours there")
 	check(pour["flip"], "faces the flowers (left)")
 	var walking := Mascot.water_trip(0.8, d)
 	eq(walking["pose"], "", "walks with the normal picture")
-	check(float(walking["dx"]) < 0.0 and float(walking["dx"]) > d, "on the way out")
-	var back := Mascot.water_trip(Mascot.TRIP_TURN + Mascot.TRIP_OUT + Mascot.TRIP_POUR + 0.6, d)
+	check((walking["pos"] as Vector2).x < 0.0 and (walking["pos"] as Vector2).x > d.x, "on the way out")
+	var back := Mascot.water_trip(Mascot.TRIP_TURN + leg + Mascot.TRIP_POUR + 0.6, d)
 	check(not back["flip"], "faces home on the way back")
-	var prev := 0.0
-	for i in 600:
-		var x := float(Mascot.water_trip(float(i) * 0.01, d)["dx"])
-		check(absf(x - prev) < 6.0, "no jumps at %d" % i)
+	var prev := Vector2.ZERO
+	for i in int(len * 100.0):
+		var x: Vector2 = Mascot.water_trip(float(i) * 0.01, d)["pos"]
+		check(x.distance_to(prev) < 6.0, "no jumps at %d" % i)
 		prev = x
-	eq(Mascot.IDLE_LEN[Mascot.Idle.WATER], Mascot.TRIP_TURN + Mascot.TRIP_OUT + Mascot.TRIP_POUR + Mascot.TRIP_BACK + 0.15, "legs add up to the length")
+
+
+func test_long_climb_is_slower_and_shrinks() -> void:
+	var up := Vector2(200.0, -700.0)
+	eq(Mascot.trip_leg(up), 2.4, "leg is capped")
+	eq(Mascot.trip_leg(Vector2(-10.0, 0.0)), 1.0, "short trips still take a second")
+	var mid := Mascot.water_trip(Mascot.TRIP_TURN + 2.4 + 1.0, up)
+	near(mid["far"], 1.0, 0.0001, "fully far while pouring")
+	var scale_far := lerpf(1.0, Mascot.FAR_SCALE, float(mid["far"]))
+	near(scale_far, Mascot.FAR_SCALE, 0.0001, "smallest up in the garden")
+	check(Mascot.trip_len(up) > Mascot.trip_len(Vector2(-100.0, 0.0)), "longer trip lasts longer")
+	var prev := Vector2.ZERO
+	for i in int(Mascot.trip_len(up) * 100.0):
+		var x: Vector2 = Mascot.water_trip(float(i) * 0.01, up)["pos"]
+		check(x.distance_to(prev) < 8.0, "smooth climb at %d" % i)
+		prev = x

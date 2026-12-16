@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art" / "source" / "gardener_v2"
 OUT = ROOT / "godot" / "assets" / "art"
 POSES = ["idle", "happy", "cheer", "oops", "worried", "sad", "wave", "water"]
+OPTIONAL = ["walk_a", "walk_b"]   # walking frames: used when both exist (art/source/gardener_v2/walk_a.png, walk_b.png)
 IDLE_H = 520
 
 
@@ -38,7 +39,7 @@ def feet_axis(im: Image.Image) -> float:
 
 def main() -> None:
     cut = {}
-    for p in POSES:
+    for p in POSES + [q for q in OPTIONAL if (SRC / f"{q}.png").exists()]:
         im = key(Image.open(SRC / f"{p}.png"))
         im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
         cut[p] = im

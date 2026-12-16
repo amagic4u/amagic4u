@@ -208,6 +208,11 @@ func _init() -> void:
 			node.ads = ads
 			root.add_child(node)
 			node.start(meta, audio)
+			if OS.get_environment("SHOT_WATER_T") != "":   # freeze the gardener inside her watering trip at this second
+				node.mascot.mood = Mascot.Mood.IDLE
+				node.mascot._mood_left = 0.0
+				node.mascot._idle = Mascot.Idle.WATER
+				node.mascot._idle_t = float(OS.get_environment("SHOT_WATER_T"))
 			if what == "settings" or what == "settings_on":
 				node._show_settings()
 			elif what == "howto":

@@ -9,6 +9,7 @@ const ROWS := [[560, 430, 70], [640, 440, 60], [700, 480, 55], [780, 510, 70], [
 ## Third value = half of the width the stones span on that row. Only the inner part of it is used for standing
 ## (the kerb and grass at the edges are not path), so both soles always stay on stone.
 const STAND_SHARE := 0.4
+const WATER_MAX := 220.0   # farthest she walks to water the flowers (screen px)
 
 
 ## Cover-fit of the picture on a w x h screen (same maths as the Backdrop): scale and top-left corner.
@@ -62,3 +63,13 @@ static func screen_x(screen_y: float, w: float, h: float) -> float:
 	var f := fit(w, h)
 	var img_y := (screen_y - float(f["y"])) / float(f["k"])
 	return float(f["x"]) + image_x(img_y) * float(f["k"])
+
+
+## How far left (negative, screen px) she walks from `from_x` to reach the flower bed at the path's left edge to water it.
+## 0 when the edge is too close to bother (< 30 px) or the picture has no room; capped so she stays near the path.
+static func water_dx(screen_y: float, w: float, h: float, from_x: float) -> float:
+	var f := fit(w, h)
+	var img_y := (screen_y - float(f["y"])) / float(f["k"])
+	var edge := float(f["x"]) + (image_x(img_y) - half_width(img_y)) * float(f["k"])
+	var dx := maxf(edge - from_x, -WATER_MAX)
+	return dx if dx < -30.0 else 0.0

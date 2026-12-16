@@ -28,7 +28,16 @@ var _idle_last := Idle.NONE
 var _squash := 0.0          # landing squash after a jump
 var _was_hop := 0.0
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
-const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 2.2, Idle.SKIP: 1.1}
+const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 5.5, Idle.SKIP: 1.1}
+## Watering trip: turn, walk to the flowers, pour, walk back. Seconds of each leg (sum = IDLE_LEN[WATER]).
+const TRIP_TURN := 0.15
+const TRIP_OUT := 1.2
+const TRIP_POUR := 2.8
+const TRIP_BACK := 1.2
+const WALK_BACK_SPEED := 600.0   # px/s a cancelled trip returns home at
+var water_dx := 0.0     # set by the host: how far (screen px, negative = left) the nearest flowers are; 0 = no watering trips
+var walk_dx := 0.0      # current walking offset from the standing place (screen px)
+var _flip := false      # facing left (the painted pose faces right)
 
 
 func _ready() -> void:
@@ -83,15 +92,17 @@ func _place_bubble() -> void:
 
 
 ## The next idle behaviour: never the same twice in a row. Pure so the variety can be tested.
-static func next_idle(rng: RandomNumberGenerator, last: int) -> int:
-	var pool := [Idle.LOOK, Idle.WAVE, Idle.STRETCH, Idle.WATER, Idle.SKIP]
+static func next_idle(rng: RandomNumberGenerator, last: int, can_water := false) -> int:
+	var pool := [Idle.LOOK, Idle.WAVE, Idle.STRETCH, Idle.SKIP]
+	if can_water:
+		pool.append(Idle.WATER)
 	pool.erase(last)
 	return pool[rng.randi_range(0, pool.size() - 1)]
 
 
 ## Whole-body transform of a behaviour at `t` seconds: {"rot": radians, "scale": Vector2, "lift": px, "pose": ""}
 ## ("pose" names a painted pose to show instead of idle). Rotation/scale pivot on the feet.
-static func idle_motion(kind: int, t: float) -> Dictionary:
+static func idle_motion(kind: int, t: float, dist := 0.0) -> Dictionary:
 	var dur: float = IDLE_LEN.get(kind, 1.0)
 	var k := clampf(t / dur, 0.0, 1.0)
 	var env := sin(k * PI)   # fade in and out so behaviours never pop
@@ -103,10 +114,37 @@ static func idle_motion(kind: int, t: float) -> Dictionary:
 		Idle.STRETCH:
 			return {"rot": 0.0, "scale": Vector2(1.0 - 0.025 * env, 1.0 + 0.06 * env), "lift": 0.0, "pose": ""}
 		Idle.WATER:
-			return {"rot": 0.04 * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "water"}
+			if dist == 0.0:   # nowhere to walk: pour on the spot
+				return {"rot": 0.04 * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "water"}
+			var w := water_trip(t, dist)
+			var pouring: bool = w["pose"] == "water"
+			var stride := sin(float(w["step"]))
+			return {"rot": 0.04 * env if pouring else 0.05 * stride, "scale": Vector2.ONE,
+				"lift": 0.0 if pouring else -absf(stride) * 9.0, "pose": w["pose"], "dx": w["dx"], "flip": w["flip"]}
 		Idle.SKIP:
 			return {"rot": 0.0, "scale": Vector2.ONE, "lift": -absf(sin(k * TAU)) * 16.0 * env, "pose": ""}
 	return {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
+
+
+## The watering trip at `t` seconds: {"dx": px from home, "flip": facing left, "pose": "" (walking) or "water", "step": stride phase}.
+## `dist` is the signed distance to the flowers (negative = to the left).
+static func water_trip(t: float, dist: float) -> Dictionary:
+	var out_at := TRIP_TURN
+	var pour_at := out_at + TRIP_OUT
+	var back_at := pour_at + TRIP_POUR
+	var end_at := back_at + TRIP_BACK
+	var toward := dist < 0.0
+	if t < out_at:
+		return {"dx": 0.0, "flip": toward, "pose": "", "step": 0.0}
+	if t < pour_at:
+		var k := (t - out_at) / TRIP_OUT
+		return {"dx": dist * (k * k * (3.0 - 2.0 * k)), "flip": toward, "pose": "", "step": t * 11.0}
+	if t < back_at:
+		return {"dx": dist, "flip": toward, "pose": "water", "step": 0.0}
+	if t < end_at:
+		var k := (t - back_at) / TRIP_BACK
+		return {"dx": dist * (1.0 - k * k * (3.0 - 2.0 * k)), "flip": not toward, "pose": "", "step": t * 11.0}
+	return {"dx": 0.0, "flip": not toward, "pose": "", "step": 0.0}
 
 
 ## Idle up-and-down sway; none with reduced effects (no jump either, see _process).
@@ -142,6 +180,7 @@ func _step_idle(delta: float) -> void:
 	if EffectsPref.reduced or mood != Mood.IDLE or (auto_hide and modulate.a < 0.5):
 		_idle = Idle.NONE
 		_drops.clear()
+		_walk_home(delta)
 		return
 	if _idle == Idle.NONE:
 		_idle_wait -= delta
@@ -156,6 +195,12 @@ func _step_idle(delta: float) -> void:
 		_idle_t += delta
 		if _idle_t >= float(IDLE_LEN[_idle]):
 			_idle = Idle.NONE
+	if _idle == Idle.WATER:
+		var w := water_trip(_idle_t, water_dx)
+		walk_dx = float(w["dx"])
+		_flip = bool(w["flip"])
+	else:
+		_walk_home(delta)
 	for d in _drops:
 		d[0] += d[1] * delta
 		d[1] += Vector2(0, 220) * delta
@@ -163,15 +208,22 @@ func _step_idle(delta: float) -> void:
 	_drops = _drops.filter(func(d): return d[2] > 0.0 and d[0].y < 80.0)
 
 
+## Walks back to the standing place (a trip that was cut short, or its last frames).
+func _walk_home(delta: float) -> void:
+	walk_dx = move_toward(walk_dx, 0.0, WALK_BACK_SPEED * delta)
+	_flip = false
+
+
 func _draw() -> void:
 	var bob := _bob()
+	var wx := walk_dx / maxf(scale.x, 0.01)   # walking offset in local units
 	var hop := -absf(sin(_hop * PI)) * 46.0 * _hop
 	# Ground shadow
-	draw_set_transform(Vector2(0, 66), 0.0, Vector2(1.0, 0.28))
+	draw_set_transform(Vector2(wx, 66), 0.0, Vector2(1.0, 0.28))
 	draw_circle(Vector2.ZERO, 58.0 * (1.0 + hop * 0.003), Color(0, 0, 0, 0.18))
 	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 	var pose_name: String = ["idle", "happy", "cheer", "oops", "worried", "sad"][clampi(mood, 0, 5)]
-	var im := idle_motion(_idle, _idle_t) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
+	var im := idle_motion(_idle, _idle_t, water_dx) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
 	if im["pose"] != "":
 		pose_name = im["pose"]
 	var pose := ArtLib.tex("gardener_" + pose_name)
@@ -181,7 +233,8 @@ func _draw() -> void:
 		var breath := 1.0 if EffectsPref.reduced else 1.0 + 0.012 * sin(_t * 1.9)
 		var sc: Vector2 = im["scale"] * Vector2(breath * (1.0 + 0.07 * _squash), (2.0 - breath) * (1.0 - 0.09 * _squash))
 		# pivot on the soles: rotation and scale never lift her off the ground
-		draw_set_transform(Vector2(0, 74.0 + bob + hop + im["lift"]), im["rot"], sc)
+		sc.x *= -1.0 if _flip else 1.0   # facing left: mirror about the soles' axis
+		draw_set_transform(Vector2(wx, 74.0 + bob + hop + im["lift"]), im["rot"], sc)
 		draw_texture_rect(pose, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		for d in _drops:

@@ -42,3 +42,12 @@ func test_stand_x_takes_the_nearest_point_of_the_path() -> void:
 	eq(PathGuide.stand_x(800.0, 720.0, 1557.0, (sp.x + sp.y) * 0.5), (sp.x + sp.y) * 0.5, "inside the span it stays put")
 	eq(PathGuide.stand_x(800.0, 720.0, 1557.0, -500.0), sp.x, "left of it -> left end")
 	eq(PathGuide.stand_x(800.0, 720.0, 1557.0, 5000.0), sp.y, "right of it -> right end")
+
+
+func test_water_target_is_left_of_the_stand_spot_and_near() -> void:
+	for sz in [Vector2(720, 1557), Vector2(720, 1280), Vector2(923, 1996), Vector2(800, 1280), Vector2(720, 1600)]:
+		var y: float = sz.y * 0.55
+		var x: float = PathGuide.stand_x(y, sz.x, sz.y, sz.x * 0.5)
+		var dx: float = PathGuide.water_dx(y, sz.x, sz.y, x)
+		check(dx <= 0.0 and dx >= -PathGuide.WATER_MAX, "water walk is a short step left %s" % [sz])
+		check(x + dx >= 0.0, "stays on screen")

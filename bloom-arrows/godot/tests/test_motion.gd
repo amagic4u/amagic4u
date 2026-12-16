@@ -8,7 +8,7 @@ func test_next_idle_never_repeats_and_reaches_every_behaviour() -> void:
 	var last := Mascot.Idle.NONE
 	var seen := {}
 	for i in 300:
-		var k := Mascot.next_idle(rng, last)
+		var k := Mascot.next_idle(rng, last, true)
 		check(k != last and k != Mascot.Idle.NONE, "step %d differs from the last" % i)
 		seen[k] = true
 		last = k
@@ -80,3 +80,33 @@ func test_portrait_mood_and_texture_fallback() -> void:
 	var base := ArtLib.tex("hud_portrait")
 	if base != null:
 		check(Gardener.portrait_texture("worried") != null, "falls back to the single portrait")
+
+
+func test_watering_needs_a_target() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for i in 200:
+		check(Mascot.next_idle(rng, Mascot.Idle.NONE, false) != Mascot.Idle.WATER, "no flowers -> no watering")
+
+
+func test_water_trip_walks_pours_and_returns() -> void:
+	var d := -150.0
+	var a := Mascot.water_trip(0.0, d)
+	var end := Mascot.water_trip(Mascot.IDLE_LEN[Mascot.Idle.WATER], d)
+	near(a["dx"], 0.0, 0.001, "starts at home")
+	near(end["dx"], 0.0, 0.001, "ends at home")
+	var pour := Mascot.water_trip(Mascot.TRIP_TURN + Mascot.TRIP_OUT + 0.5, d)
+	near(pour["dx"], d, 0.001, "stands at the flowers while pouring")
+	eq(pour["pose"], "water", "pours there")
+	check(pour["flip"], "faces the flowers (left)")
+	var walking := Mascot.water_trip(0.8, d)
+	eq(walking["pose"], "", "walks with the normal picture")
+	check(float(walking["dx"]) < 0.0 and float(walking["dx"]) > d, "on the way out")
+	var back := Mascot.water_trip(Mascot.TRIP_TURN + Mascot.TRIP_OUT + Mascot.TRIP_POUR + 0.6, d)
+	check(not back["flip"], "faces home on the way back")
+	var prev := 0.0
+	for i in 600:
+		var x := float(Mascot.water_trip(float(i) * 0.01, d)["dx"])
+		check(absf(x - prev) < 6.0, "no jumps at %d" % i)
+		prev = x
+	eq(Mascot.IDLE_LEN[Mascot.Idle.WATER], Mascot.TRIP_TURN + Mascot.TRIP_OUT + Mascot.TRIP_POUR + Mascot.TRIP_BACK + 0.15, "legs add up to the length")

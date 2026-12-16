@@ -15,6 +15,8 @@ var ads: AdGate
 var _box_btn: Button
 var audio: GameAudio
 var mascot: Mascot
+var _shadow: GroundShadow
+var _feet_x := 0.0
 var _overlay: Control
 var _lay: Dictionary = {}
 var _card_y := 0.0   # top of the open popup card (content is positioned relative to it)
@@ -123,7 +125,9 @@ func _build() -> void:
 	var head_min := 350.0 + _top + _mid * 0.6   # below the title + subtitle block, with room for the speech bubble
 	var sc := clampf((feet_y - head_min) / BODY_H, 1.5, BASE_SCALE)
 	var feet_x := clampf(PathGuide.stand_x(feet_y, float(_lay["w"]), float(_lay["h"]), float(_lay["w"]) * 0.5) - float(_lay["ox"]), 190.0, 530.0)
-	var shadow := GroundShadow.new()
+	_shadow = GroundShadow.new()
+	var shadow := _shadow
+	_feet_x = feet_x
 	shadow.radius = SHADOW_R * sc / BASE_SCALE
 	shadow.position = Vector2(feet_x, feet_y - 4.0)
 	shadow.z_index = 2
@@ -134,6 +138,7 @@ func _build() -> void:
 	mascot.bubble_above = true
 	mascot.bubble_min_y = 282.0 + _top + _mid * 0.6   # below the title + subtitle block
 	add_child(mascot)
+	mascot.water_dx = PathGuide.water_dx(feet_y, float(_lay["w"]), float(_lay["h"]), feet_x + float(_lay["ox"]))   # walks to the flower bed to water it
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 
 	_box_btn = UIKit.ad_button(Loc.t("선물 상자"), Vector2(250, 84), Palette.PAPER, 28)
@@ -820,3 +825,8 @@ class _PlayClock extends Control:
 	func _draw() -> void:
 		TileSample.clock(self, size * 0.5, size.x * 0.46)
 
+
+
+func _process(_delta: float) -> void:
+	if _shadow != null and mascot != null:
+		_shadow.position.x = _feet_x + mascot.walk_dx   # the contact shadow walks with her

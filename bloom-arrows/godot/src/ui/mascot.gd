@@ -30,7 +30,7 @@ var _was_hop := 0.0
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
 const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 5.5, Idle.SKIP: 1.1}
 ## Watering trip: turn, walk to the flowers, pour, walk back. Seconds of each leg (sum = IDLE_LEN[WATER]).
-const TRIP_TURN := 0.15
+const TRIP_TURN := 0.3
 const TRIP_POUR := 2.8
 const TRIP_END := 0.15
 const WALK_SPEED := 260.0        # px/s while walking to the flowers
@@ -45,6 +45,8 @@ var walk_scale := 1.0           # perspective shrink while she is up in the gard
 var follow: CanvasItem          # optional contact shadow (a sibling) that walks with her (x only)
 var _follow_x := 0.0
 var _flip := false      # facing left (the painted pose faces right)
+var _turn_x := 1.0        # smoothed facing: 1 right, -1 left; passes through 0 so a turn reads as a body turn, not a pop
+const TURN_SPEED := 6.0
 
 
 func _ready() -> void:
@@ -233,6 +235,7 @@ func _step_idle(delta: float) -> void:
 		_flip = bool(w["flip"])
 	else:
 		_walk_home(delta)
+	_turn_x = move_toward(_turn_x, -1.0 if _flip else 1.0, TURN_SPEED * delta)
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -274,7 +277,7 @@ func _draw() -> void:
 		var sc: Vector2 = im["scale"] * Vector2(breath * (1.0 + 0.07 * _squash), (2.0 - breath) * (1.0 - 0.09 * _squash))
 		# pivot on the soles: rotation and scale never lift her off the ground
 		sc *= ws   # perspective: smaller the farther up the garden she is
-		sc.x *= -1.0 if _flip else 1.0   # facing left: mirror about the soles' axis
+		sc.x *= _turn_x   # facing left: mirror about the soles' axis, eased through the turn
 		draw_set_transform(Vector2(wp.x, 74.0 + wp.y + (bob + hop + im["lift"]) * ws), im["rot"], sc)
 		draw_texture_rect(pose, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)

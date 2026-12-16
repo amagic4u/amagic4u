@@ -108,11 +108,23 @@ func test_gift_basket_shows_what_the_box_gave() -> void:
 	TestCase.tree.root.add_child(audio)
 	hs.start(m, audio)
 	hs._show_gift(MetaService.DAILY_BOX)
-	check(hs._overlay != null and hs._overlay.find_child("GiftBasket", true, false) != null, "the basket popup is up")
+	check(hs._overlay == null, "no popup card around the basket")
+	var fx: Control = hs.find_child("GiftFx", true, false)
+	check(fx != null and fx.find_child("GiftBasket", true, false) != null, "the basket is on the home screen")
+	eq(fx.mouse_filter, Control.MOUSE_FILTER_IGNORE, "it never blocks a tap")
 	var icons := 0
-	for c in hs._overlay.get_children():
+	for c in fx.get_children():
 		if c is TextureRect:
 			icons += 1
 	eq(icons, 2, "coin and seed drop into the basket")
+	check(Rect2(0, 0, 720, 1600).encloses(Rect2(fx.position, fx.size)), "the basket stays on screen")
+	hs._show_gift(MetaService.DAILY_BOX)
+	var count := 0
+	for c in hs.get_children():
+		if c is Control and c.find_child("GiftBasket", false, false) != null and not c.is_queued_for_deletion():
+			count += 1
+	eq(count, 1, "a second gift replaces the first one")
+	hs._end_gift()
+	eq(hs._gift, null, "it goes away on its own")
 	hs.free()
 	audio.free()

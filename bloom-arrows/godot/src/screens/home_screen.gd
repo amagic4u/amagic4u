@@ -271,27 +271,49 @@ func _on_box() -> void:
 		_refresh())
 
 
-## The gift basket: what the box gave drops into a basket one item at a time (nothing to tap, tap outside to close).
+## The gift basket: no card, no dim. The basket appears above the gift button, what the box gave drops in,
+## then it floats away on its own. It never blocks a tap.
+const GIFT_W := 260.0
+const GIFT_H := 250.0
+const GIFT_HOLD := 1.7
+
+var _gift: Control = null
+
+
 func _show_gift(r: Dictionary) -> void:
-	var ov := _panel(Loc.t("선물 바구니"), 560)
-	var y := _card_y
-	var items: Array = [["coin", int(r.get("coins", 0))], ["seed", int(r.get("seeds", 0))]]
+	_end_gift()
+	var coins := int(r.get("coins", 0))
+	var seeds := int(r.get("seeds", 0))
+	var fx := Control.new()
+	fx.name = "GiftFx"
+	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx.size = Vector2(GIFT_W, GIFT_H)
+	var cx := _box_btn.position.x + _box_btn.size.x * 0.5
+	var px := clampf(cx - GIFT_W * 0.5, Metrics.EDGE, 720.0 - Metrics.EDGE - GIFT_W)
+	fx.position = Vector2(px, _box_btn.position.y - GIFT_H - 6.0)
+	fx.z_index = 15
+	add_child(fx)
+	_gift = fx
+	var items: Array = [["coin", coins], ["seed", seeds]]
 	items = items.filter(func(it): return int(it[1]) > 0)
-	var mouth := Vector2(Layout.COLUMN_W * 0.5, y + 330.0)
+	var mouth := Vector2(GIFT_W * 0.5, 150.0)
 	var n := items.size()
 	var quick := meta.profile.reduced_effects
+	var icons: Array = []
 	for i in n:
-		var ic := UIKit.icon(str(items[i][0]), 84.0)
+		var ic := UIKit.icon(str(items[i][0]), 64.0)
 		if ic == null:
 			continue
-		var rest := Vector2(mouth.x + (float(i) - float(n - 1) * 0.5) * 100.0 - 42.0, mouth.y - 62.0)
-		ov.add_child(ic)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rest := Vector2(mouth.x + (float(i) - float(n - 1) * 0.5) * 76.0 - 32.0, mouth.y - 34.0)
+		fx.add_child(ic)
+		icons.append(ic)
 		if quick:
 			ic.position = rest
 			continue
-		ic.position = rest + Vector2(0, -150)
+		ic.position = rest + Vector2(0, -64)
 		ic.modulate.a = 0.0
-		ic.pivot_offset = Vector2(42, 42)
+		ic.pivot_offset = Vector2(32, 32)
 		ic.scale = Vector2(0.4, 0.4)
 		var tw := ic.create_tween()
 		tw.tween_interval(0.12 + 0.28 * float(i))
@@ -300,12 +322,38 @@ func _show_gift(r: Dictionary) -> void:
 		tw.parallel().tween_property(ic, "position", rest, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	var basket := _Basket.new()
 	basket.name = "GiftBasket"
-	basket.size = Vector2(240, 130)
-	basket.position = mouth - Vector2(120, 20)
+	basket.size = Vector2(200, 108)
+	basket.position = Vector2(mouth.x - 100.0, mouth.y - 8.0)
 	basket.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ov.add_child(basket)
-	var l := PopupStyle.line(ov, _reward_text(int(r.get("coins", 0)), int(r.get("seeds", 0)), ""), y + 190.0 + 0.0, 34, Palette.INK)
-	l.position.y = y + 452.0
+	fx.add_child(basket)
+	var txt := _reward_text(coins, seeds, "")
+	var l := UIKit.label(txt, UIKit.fit_font(txt, 34, GIFT_W + 40.0, 24), Color("FFF4D6"))
+	l.name = "GiftText"
+	l.add_theme_color_override("font_outline_color", Color("5A3A1E"))
+	l.add_theme_constant_override("outline_size", 9)
+	l.position = Vector2(-20, 0)
+	l.size = Vector2(GIFT_W + 40.0, 56)
+	fx.add_child(l)
+	if quick:
+		get_tree().create_timer(GIFT_HOLD).timeout.connect(func():
+			if is_instance_valid(fx):
+				_end_gift(fx))
+		return
+	var out := fx.create_tween()
+	out.tween_interval(0.9 + GIFT_HOLD)
+	out.tween_property(fx, "modulate:a", 0.0, 0.35)
+	out.parallel().tween_property(fx, "position:y", fx.position.y - 24.0, 0.35)
+	out.tween_callback(_end_gift.bind(fx))
+
+
+func _end_gift(which: Control = null) -> void:
+	if _gift == null or not is_instance_valid(_gift):
+		_gift = null
+		return
+	if which != null and which != _gift:
+		return
+	_gift.queue_free()
+	_gift = null
 
 
 ## A wicker basket drawn in code (body, weave, rim and handle).

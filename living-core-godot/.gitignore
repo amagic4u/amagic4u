@@ -1,0 +1,11 @@
+# Godot generated
+.godot/
+*.translation
+# Build outputs (APK is delivered, not committed)
+build/
+*.apk
+*.aab
+*.idsig
+# Keystores must never be committed
+*.keystore
+*.jks

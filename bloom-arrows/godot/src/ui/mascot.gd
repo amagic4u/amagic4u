@@ -136,13 +136,17 @@ static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := tr
 			var sided := side_frames()
 			var framed := sided or (ArtLib.has("gardener_walk_a") and ArtLib.has("gardener_walk_b"))
 			var pose: String = w["pose"]
-			if not pouring and sided:   # profile walking pictures: she walks along the path, facing where she goes
-				pose = "side_walk_a" if stride >= 0.0 else "side_walk_b"
+			var alt := ""
+			var blend := 0.0
+			if not pouring and sided:   # profile walking pictures cross-fade into each other: no hard frame swap
+				pose = "side_walk_a"
+				alt = "side_walk_b"
+				blend = 0.5 - 0.5 * stride
 			elif not pouring and framed:
 				pose = "walk_a" if stride >= 0.0 else "walk_b"
-			var bounce := 0.0 if (pouring or framed) else absf(stride) * 3.0
+			var bounce := 0.0 if (pouring or (framed and not sided)) else absf(stride) * (4.0 if sided else 3.0)
 			return {"rot": 0.04 * env if pouring else (0.0 if framed else 0.05 * stride), "scale": Vector2.ONE,
-				"lift": -bounce, "pose": pose, "pos": w["pos"], "flip": w["flip"], "far": w["far"]}
+				"lift": -bounce, "pose": pose, "alt": alt, "blend": blend, "pos": w["pos"], "flip": w["flip"], "far": w["far"]}
 		Idle.SKIP:
 			return {"rot": 0.0, "scale": Vector2.ONE, "lift": -absf(sin(k * TAU)) * 16.0 * env, "pose": ""}
 	return {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
@@ -177,13 +181,13 @@ static func water_trip(t: float, to: Vector2, pour_left := true) -> Dictionary:
 	if t < pour_at:
 		var k := (t - out_at) / leg
 		var e := k * k * (3.0 - 2.0 * k)
-		return {"pos": to * e, "far": far * e, "flip": toward, "pose": "", "step": t * 11.0}
+		return {"pos": to * e, "far": far * e, "flip": toward, "pose": "", "step": t * 8.0}
 	if t < back_at:
 		return {"pos": to, "far": far, "flip": pour_left, "pose": "water", "step": 0.0}
 	if t < end_at:
 		var k := (t - back_at) / leg
 		var e := 1.0 - k * k * (3.0 - 2.0 * k)
-		return {"pos": to * e, "far": far * e, "flip": not toward, "pose": "", "step": t * 11.0}
+		return {"pos": to * e, "far": far * e, "flip": not toward, "pose": "", "step": t * 8.0}
 	return {"pos": Vector2.ZERO, "far": 0.0, "flip": not toward, "pose": "", "step": 0.0}
 
 
@@ -297,8 +301,6 @@ func _draw() -> void:
 	var im := idle_motion(_idle, _idle_t, _trip_to, pour_left) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
 	if im["pose"] != "":
 		pose_name = im["pose"]
-	if _turn_t > 0.0 and ArtLib.has("gardener_turn_34"):
-		pose_name = "turn_34"
 	var pose := ArtLib.tex("gardener_" + pose_name)
 	if pose != null:   # painted full-body gardener, feet on the ground shadow
 		var k := 232.0 / 520.0     # all poses share one scale (idle = 520 px) and one canvas, soles on the bottom edge
@@ -310,6 +312,14 @@ func _draw() -> void:
 		sc.x *= _turn_x   # facing left: mirror about the soles' axis, eased through the turn
 		draw_set_transform(Vector2(wp.x, 74.0 + wp.y + (bob + hop + im["lift"]) * ws), im["rot"], sc)
 		draw_texture_rect(pose, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false)
+		var alt_tex: Texture2D = ArtLib.tex("gardener_" + String(im.get("alt", ""))) if String(im.get("alt", "")) != "" else null
+		if alt_tex != null and float(im["blend"]) > 0.01:   # walking frames melt into each other
+			draw_texture_rect(alt_tex, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false, Color(1, 1, 1, float(im["blend"])))
+		var turn_tex := ArtLib.tex("gardener_turn_34") if _turn_t > 0.0 else null
+		if turn_tex != null:   # the three-quarter picture fades in and out over the pose underneath
+			var prog := 1.0 - _turn_t / TURN_SHOW
+			var a := clampf(sin(prog * PI) * 1.6, 0.0, 1.0)
+			draw_texture_rect(turn_tex, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false, Color(1, 1, 1, a))
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		for d in _drops:
 			draw_circle(d[0], 4.0 * clampf(d[2], 0.3, 1.0), Color("8FD8F2", clampf(d[2], 0.0, 1.0)))

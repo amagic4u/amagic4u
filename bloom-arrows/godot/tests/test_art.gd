@@ -268,10 +268,15 @@ func test_changing_direction_shows_the_three_quarter_picture() -> void:
 func test_walking_to_the_flowers_uses_the_profile_pictures() -> void:
 	check(Mascot.side_frames(), "both profile walking pictures ship")
 	var to := Vector2(-200.0, 0.0)
-	var seen := {}
+	var lo := 1.0
+	var hi := 0.0
 	var t := Mascot.TRIP_TURN + 0.1
 	while t < Mascot.TRIP_TURN + Mascot.trip_leg(to) - 0.1:
-		seen[Mascot.idle_motion(Mascot.Idle.WATER, t, to)["pose"]] = true
-		t += 0.05
-	check(seen.has("side_walk_a") and seen.has("side_walk_b"), "the two profile frames alternate while walking, saw %s" % [seen.keys()])
+		var im := Mascot.idle_motion(Mascot.Idle.WATER, t, to)
+		eq(im["pose"], "side_walk_a", "base frame is the first profile picture")
+		eq(im["alt"], "side_walk_b", "it melts into the second")
+		lo = minf(lo, float(im["blend"]))
+		hi = maxf(hi, float(im["blend"]))
+		t += 0.02
+	check(lo < 0.1 and hi > 0.9, "the cross-fade sweeps the whole range, saw %.2f-%.2f" % [lo, hi])
 	eq(Mascot.idle_motion(Mascot.Idle.WATER, Mascot.TRIP_TURN + Mascot.trip_leg(to) + 0.5, to)["pose"], "water", "pouring keeps the watering picture")

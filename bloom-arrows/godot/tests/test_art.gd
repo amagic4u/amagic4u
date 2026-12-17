@@ -265,18 +265,28 @@ func test_changing_direction_shows_the_three_quarter_picture() -> void:
 	m.free()
 
 
-func test_walking_to_the_flowers_uses_the_profile_pictures() -> void:
-	check(Mascot.side_frames(), "both profile walking pictures ship")
+func test_walking_to_the_flowers_uses_the_jointed_parts() -> void:
+	check(GardenerRig.available(), "the rig parts ship")
 	var to := Vector2(-200.0, 0.0)
-	var lo := 1.0
-	var hi := 0.0
 	var t := Mascot.TRIP_TURN + 0.1
+	var steps := {}
 	while t < Mascot.TRIP_TURN + Mascot.trip_leg(to) - 0.1:
 		var im := Mascot.idle_motion(Mascot.Idle.WATER, t, to)
-		eq(im["pose"], "side_walk_a", "base frame is the first profile picture")
-		eq(im["alt"], "side_walk_b", "it melts into the second")
-		lo = minf(lo, float(im["blend"]))
-		hi = maxf(hi, float(im["blend"]))
-		t += 0.02
-	check(lo < 0.1 and hi > 0.9, "the cross-fade sweeps the whole range, saw %.2f-%.2f" % [lo, hi])
+		eq(im["pose"], "rig_walk", "walking draws the jointed body")
+		steps[snappedf(float(im["step"]), 0.5)] = true
+		t += 0.05
+	check(steps.size() > 3, "the stride phase keeps advancing")
 	eq(Mascot.idle_motion(Mascot.Idle.WATER, Mascot.TRIP_TURN + Mascot.trip_leg(to) + 0.5, to)["pose"], "water", "pouring keeps the watering picture")
+
+
+func test_rig_joint_angles_swing_opposite_and_lift_one_foot_at_a_time() -> void:
+	for i in 16:
+		var ph := TAU * float(i) / 16.0
+		var a := GardenerRig.angles(ph)
+		check(absf(float(a["leg_near"]) + float(a["leg_far"])) < 0.0001, "legs swing opposite at %.2f" % ph)
+		check(float(a["lift_near"]) >= 0.0 and float(a["lift_far"]) >= 0.0, "feet only lift")
+		check(float(a["lift_near"]) == 0.0 or float(a["lift_far"]) == 0.0, "never both feet up")
+		check(float(a["arm_near"]) * float(a["leg_near"]) <= 0.0001, "the near arm swings against the near leg")
+		check(float(a["bob"]) <= 0.0, "the body only rises")
+	var g := GardenerRig.geometry()
+	check(float(g["scale"]) > 0.0 and float(g["ground"]) > float(g["x0"]) * 0.5, "geometry is sane")

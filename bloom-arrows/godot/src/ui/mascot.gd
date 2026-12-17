@@ -138,6 +138,9 @@ static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := tr
 			var pose: String = w["pose"]
 			var alt := ""
 			var blend := 0.0
+			if not pouring and GardenerRig.available():   # jointed painted parts: a continuous walk
+				return {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": "rig_walk", "alt": "", "blend": 0.0,
+					"step": float(w["step"]), "pos": w["pos"], "flip": w["flip"], "far": w["far"]}
 			if not pouring and sided:   # profile walking pictures cross-fade into each other: no hard frame swap
 				pose = "side_walk_a"
 				alt = "side_walk_b"
@@ -251,11 +254,12 @@ func _step_idle(delta: float) -> void:
 		_flip = bool(w["flip"])
 	else:
 		_walk_home(delta)
-	if side_frames() and ArtLib.has("gardener_turn_34"):
+	if (side_frames() or GardenerRig.available()) and ArtLib.has("gardener_turn_34"):
 		# the turn picture also bridges front <-> profile: shown whenever the walking picture set starts or ends
 		var side_now := false
 		if _idle == Idle.WATER:
-			side_now = String(idle_motion(_idle, _idle_t, _trip_to, pour_left)["pose"]).begins_with("side_walk")
+			var np := String(idle_motion(_idle, _idle_t, _trip_to, pour_left)["pose"])
+			side_now = np.begins_with("side_walk") or np == "rig_walk"
 		if side_now != _was_side:
 			_was_side = side_now
 			_turn_t = 0.0 if EffectsPref.reduced else TURN_SHOW
@@ -301,6 +305,22 @@ func _draw() -> void:
 	var im := idle_motion(_idle, _idle_t, _trip_to, pour_left) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
 	if im["pose"] != "":
 		pose_name = im["pose"]
+	var rig_now := pose_name == "rig_walk" and GardenerRig.available()
+	if rig_now:
+		var rsc: Vector2 = im["scale"] * ws
+		rsc.x *= _turn_x
+		var base := Transform2D(float(im["rot"]), rsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
+		GardenerRig.draw(self, base, float(im["step"]))
+		draw_set_transform_matrix(base)
+		var ref := ArtLib.tex("gardener_idle")
+		var rk := 232.0 / 520.0
+		var rsz := Vector2(ref.get_width(), ref.get_height()) * rk
+		var rturn := ArtLib.tex("gardener_turn_34") if _turn_t > 0.0 else null
+		if rturn != null:
+			var rp := 1.0 - _turn_t / TURN_SHOW
+			draw_texture_rect(rturn, Rect2(Vector2(-rsz.x * 0.5, -rsz.y), rsz), false, Color(1, 1, 1, clampf(sin(rp * PI) * 4.0, 0.0, 1.0)))
+		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
+		return
 	var pose := ArtLib.tex("gardener_" + pose_name)
 	if pose != null:   # painted full-body gardener, feet on the ground shadow
 		var k := 232.0 / 520.0     # all poses share one scale (idle = 520 px) and one canvas, soles on the bottom edge

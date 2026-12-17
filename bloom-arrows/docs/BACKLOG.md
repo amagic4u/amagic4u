@@ -35,7 +35,7 @@
 - 부위 파일(옆모습, 오른쪽을 봄, 마젠타 배경): `part_head`(모자+머리카락+얼굴), `part_torso`(블라우스+멜빵 상의), `part_arm_near`(앞팔 전체), `part_arm_far`(뒷팔 전체), `part_leg_near`(앞다리 허벅지부터 부츠), `part_leg_far`(뒷다리), `part_can`(물뿌리개).
 - Meta AI 로고는 오른쪽 아래에 찍히므로 부위를 캔버스 왼쪽 위에 모으고 오른쪽 아래를 비울 것.
 - 연결: 신규 `src/ui/gardener_rig.gd`(부위 노드 + 관절 회전, 걷기 사이클은 순수 함수로 각도 계산), `Mascot`이 옆모습 걷기 구간에서 이 리그를 사용. 부위 그림이 없으면 현재의 그림 교체 방식으로 대체.
-- 임시 시도: 기존 `side_walk_a`를 잘라 프로토타입을 만들어 품질 확인(가려진 부위는 비어 있어 한계 있음).
+- 진행 상태(2026-12-17): Meta AI 부위 시트로 적용 완료(`art/source/gardener_v2/rig_sheet.png` -> `tools/make_gardener_rig.py` -> `rig_*.png` + `data/rig.json`, 코드 `src/ui/gardener_rig.gd`). ChatGPT 시트로 교체하려면 `rig_sheet.png`를 바꾸고 `PART_RULES`/`ASSEMBLY`(관절 위치)만 맞춘 뒤 스크립트를 다시 실행. 확인용: `tools/shot_rig.gd`.
 
 ## 2. 코드로 남은 것
 

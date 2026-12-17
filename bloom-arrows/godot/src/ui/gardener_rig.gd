@@ -1,0 +1,109 @@
+class_name GardenerRig
+extends RefCounted
+## The gardener as separate painted parts (head, torso, two arms, two legs, watering can) that turn about their joints:
+## a smooth walk with no picture swapping. Parts and joints come from data/rig.json (tools/make_gardener_rig.py), the
+## pictures are `rig_<part>.png`. Without them `available()` is false and the screens use the plain pictures.
+## Everything is placed in "sheet" pixels of the part sheet, then scaled so the assembled body is BODY_H units tall
+## (the same 232 units as the painted poses); the origin is the soles, centred on the torso.
+
+const BODY_H := 232.0
+const DRAW_ORDER := ["arm_far", "leg_far", "leg_near", "torso", "head", "can", "arm_near"]
+const LEG_SWING := 0.5     # radians each leg turns forward and back
+const ARM_SWING := 0.42    # the arm that is free
+const HOLD_SWING := 0.2    # the arm that carries the can swings less
+const BOB := 2.6           # body rises this much (units) when the legs pass each other
+const LIFT := 5.0          # the swinging foot comes off the ground this much
+
+static var _data: Dictionary = {}
+static var _loaded := false
+
+
+static func _load() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var f := FileAccess.open("res://data/rig.json", FileAccess.READ)
+	if f == null:
+		return
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	if parsed is Dictionary and parsed.has("parts"):
+		_data = parsed
+
+
+static func available() -> bool:
+	_load()
+	if _data.is_empty():
+		return false
+	for n in DRAW_ORDER:
+		if not _data["parts"].has(n) or not ArtLib.has("rig_" + n):
+			return false
+	return true
+
+
+## Assembled-body geometry in sheet pixels: {"scale": units per sheet pixel, "x0": centre x, "ground": soles y}.
+static func geometry() -> Dictionary:
+	_load()
+	var parts: Dictionary = _data["parts"]
+	var top := 1.0e9
+	var bottom := -1.0e9
+	for n in ["head", "leg_near", "leg_far"]:
+		var p: Dictionary = parts[n]
+		top = minf(top, float(p["box"][1]) + float(p["offset"][1]))
+		bottom = maxf(bottom, float(p["box"][3]) + float(p["offset"][1]))
+	return {"scale": BODY_H / (bottom - top), "x0": float(parts["torso"]["pivot"][0]), "ground": bottom}
+
+
+## Joint angles (radians, positive = clockwise) and small offsets at walking phase `phase` (radians, one stride = TAU).
+## Facing right: a negative angle swings a hanging limb forward. Pure, so the motion can be tested.
+static func angles(phase: float) -> Dictionary:
+	var s := sin(phase)
+	var c := cos(phase)
+	return {
+		"leg_near": -LEG_SWING * s, "leg_far": LEG_SWING * s,
+		"arm_near": HOLD_SWING * s, "arm_far": -ARM_SWING * s,
+		"lift_near": LIFT * maxf(c, 0.0), "lift_far": LIFT * maxf(-c, 0.0),
+		"bob": -BOB * absf(c), "lean": 0.03 * s, "nod": 0.025 * c,
+	}
+
+
+## Draws the body at walking phase `phase`; `base` places the soles' centre (position, turn, size, flip).
+static func draw(ci: CanvasItem, base: Transform2D, phase: float) -> void:
+	_load()
+	var g := geometry()
+	var u: float = g["scale"]
+	var origin := Vector2(float(g["x0"]), float(g["ground"]))
+	var store: float = _data["store"]
+	var a := angles(phase)
+	for n in DRAW_ORDER:
+		var p: Dictionary = _data["parts"][n]
+		var tex := ArtLib.tex("rig_" + n)
+		var box: Array = p["box"]
+		var off := Vector2(float(p["offset"][0]), float(p["offset"][1]))
+		var piv := Vector2(float(p["pivot"][0]), float(p["pivot"][1]))
+		var tl := Vector2(float(box[0]), float(box[1])) + off
+		var ang := 0.0
+		var dy := 0.0
+		match n:
+			"leg_near":
+				ang = a["leg_near"]
+				dy = -float(a["lift_near"]) / u
+			"leg_far":
+				ang = a["leg_far"]
+				dy = -float(a["lift_far"]) / u
+			"arm_near", "can":
+				ang = a["arm_near"]
+				dy = float(a["bob"]) / u
+			"arm_far":
+				ang = a["arm_far"]
+				dy = float(a["bob"]) / u
+			"torso":
+				ang = a["lean"]
+				dy = float(a["bob"]) / u
+			"head":
+				ang = float(a["nod"]) + float(a["lean"])
+				dy = float(a["bob"]) / u
+		var local_piv := (piv - origin) * u + Vector2(0.0, dy * u)
+		var xf := base * Transform2D(ang, Vector2.ONE, 0.0, local_piv)
+		ci.draw_set_transform_matrix(xf)
+		var size := Vector2(tex.get_width(), tex.get_height()) / store * u
+		ci.draw_texture_rect(tex, Rect2((tl - piv) * u, size), false)

@@ -152,7 +152,12 @@ func _build() -> void:
 	_challenge_btn = UIKit.button(Loc.t("이번 주 챌린지"), Vector2(250, ROW_H), Palette.PAPER, Palette.INK, 28)
 	_challenge_btn.name = "ChallengeButton"
 	_challenge_btn.position = Vector2(Metrics.EDGE, gift_y)
-	_challenge_btn.pressed.connect(_show_challenge)
+	if HomeUnlocks.is_open("challenge", meta.profile.highest_cleared):
+		_challenge_btn.pressed.connect(_show_challenge)
+	else:
+		_challenge_btn.text = Loc.t("%d판 클리어 후") % HomeUnlocks.need("challenge")
+		_challenge_btn.modulate = Color(0.78, 0.78, 0.78, 0.88)
+		_challenge_btn.pressed.connect(func(): _say_locked("challenge"))
 	add_child(_challenge_btn)
 	_challenge_dot = NotifyDot.attach(_challenge_btn)
 
@@ -194,9 +199,12 @@ func _build() -> void:
 	var tab_w := (720.0 - 2.0 * Metrics.EDGE - 2.0 * Metrics.GAP_M) / 3.0
 	var defs := [[Loc.t("정원"), "garden", HomeTab.Kind.GARDEN, Vector2(Metrics.EDGE, tab_y)], [Loc.t("미션"), "missions", HomeTab.Kind.MISSIONS, Vector2(Metrics.EDGE + tab_w + Metrics.GAP_M, tab_y)], [Loc.t("출석"), "attendance", HomeTab.Kind.ATTENDANCE, Vector2(Metrics.EDGE + 2.0 * (tab_w + Metrics.GAP_M), tab_y)]]
 	for d in defs:
-		var b := HomeTab.make(d[2], d[0], Vector2(tab_w, 108))
-		b.position = d[3]
 		var key: String = d[1]
+		var open := HomeUnlocks.is_open(key, meta.profile.highest_cleared)
+		var b := HomeTab.make(d[2], d[0] if open else Loc.t("%d판 클리어 후") % HomeUnlocks.need(key), Vector2(tab_w, 108))
+		b.position = d[3]
+		if not open:
+			b.modulate = Color(0.78, 0.78, 0.78, 0.88)
 		b.pressed.connect(func(): _on_tab(key))
 		add_child(b)
 		var dot := NotifyDot.attach(b, 26.0, 10.0)
@@ -241,6 +249,9 @@ func _refresh() -> void:
 	_challenge_dot.visible = WeeklyChallenge.any_claimable(meta.challenge_state()) or DailyBoard.claimable(meta.daily_state())
 	_badges["attendance"].visible = Attendance.can_claim(meta.profile.attendance, meta.today())
 	_badges["garden"].visible = meta.should_prompt_garden() or not meta.profile.garden.find_merge(meta.now()).is_empty()
+	for key in _badges:   # a locked button gives no "reward waiting" dot
+		if not HomeUnlocks.is_open(key, meta.profile.highest_cleared):
+			_badges[key].visible = false
 
 
 ## "Moves +3" chip next to the start button (from stage 10): armed it adds moves to the next stage; coins are taken at the start.
@@ -500,7 +511,15 @@ func offer_offline_double(seeds: int) -> void:
 	ov.add_child(b)
 
 
+## A locked button: the gardener says when it opens.
+func _say_locked(key: String) -> void:
+	mascot.react(Mascot.Mood.WORRIED, Loc.t("스테이지 %d를 클리어하면 열려요") % HomeUnlocks.need(key), 3.0)
+
+
 func _on_tab(key: String) -> void:
+	if not HomeUnlocks.is_open(key, meta.profile.highest_cleared):
+		_say_locked(key)
+		return
 	match key:
 		"garden":
 			garden_requested.emit()

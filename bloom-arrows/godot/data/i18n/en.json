@@ -512,5 +512,7 @@
 	"이동 +%d 추가": "Moves +%d",
 	"게임 시작": "Play",
 	"작게": "Smaller",
-	"크게": "Bigger"
+	"크게": "Bigger",
+	"%d판 클리어 후": "After stage %d",
+	"스테이지 %d를 클리어하면 열려요": "Clear stage %d to unlock this"
 }

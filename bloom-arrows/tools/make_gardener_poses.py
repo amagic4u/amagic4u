@@ -11,12 +11,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art" / "source" / "gardener_v2"
 OUT = ROOT / "godot" / "assets" / "art"
 POSES = ["idle", "happy", "cheer", "oops", "worried", "sad", "wave", "water"]
-OPTIONAL = ["walk_a", "walk_b", "turn_34", "side_idle"]   # walking frames: used when both exist (art/source/gardener_v2/walk_a.png, walk_b.png)
+OPTIONAL = ["walk_a", "walk_b", "turn_34", "side_idle", "side_walk_a", "side_walk_b"]   # walking frames: used when both exist (art/source/gardener_v2/walk_a.png, walk_b.png)
 IDLE_H = 520
 # Sheets from a tool that stamps its logo in the bottom-right corner of the background: the logo is not part of the
 # character, so that corner is left out of the cut-out (the artwork itself is not touched).
-CORNER_STAMPED = {"turn_34", "side_idle"}
-NORMALISED = {"turn_34", "side_idle"}
+CORNER_STAMPED = {"turn_34", "side_idle", "side_walk_a", "side_walk_b"}
+NORMALISED = {"turn_34", "side_idle", "side_walk_a", "side_walk_b"}
 
 
 def key(img: Image.Image) -> Image.Image:

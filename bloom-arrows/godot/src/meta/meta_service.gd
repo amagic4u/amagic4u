@@ -628,6 +628,20 @@ func yard_set_rot(index: int, deg: float) -> bool:
 	return ok
 
 
+func yard_resize(index: int, dir: int, save_now: bool = true) -> bool:
+	var ok := Yard.resize(profile.yard, yard_plot(), index, dir)
+	if ok and save_now:
+		save()
+	return ok
+
+
+func yard_set_size(index: int, v: float) -> bool:
+	var ok := Yard.set_size(profile.yard, yard_plot(), index, v)
+	if ok:
+		save()
+	return ok
+
+
 func yard_remove(index: int) -> bool:
 	var ok := Yard.remove(profile.yard, yard_plot(), index)
 	if ok:

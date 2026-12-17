@@ -164,6 +164,41 @@ static func clamp_rot(id: String, deg: float) -> int:
 	return clampi(int(round(deg / float(ROT_STEP))) * ROT_STEP, -m, m)
 
 
+const SIZE_MIN := 0.6
+const SIZE_MAX := 1.6
+const SIZE_STEP := 0.1
+
+
+static func clamp_size(v: float) -> float:
+	return clampf(snappedf(v, 0.05), SIZE_MIN, SIZE_MAX)
+
+
+## Size factor of a placed piece (1.0 = normal; old saves have none).
+static func size_of_piece(e: Dictionary) -> float:
+	return clamp_size(float(e.get("size", 1.0)))
+
+
+## Makes a piece one step bigger (dir +1) or smaller (-1). False at the limit or for a bad index.
+static func resize(st: Dictionary, plot_id: String, index: int, dir: int) -> bool:
+	var l := layout(st, plot_id)
+	if index < 0 or index >= l.size():
+		return false
+	var now := size_of_piece(l[index])
+	var nxt := clamp_size(now + SIZE_STEP * float(dir))
+	if is_equal_approx(nxt, now):
+		return false
+	l[index]["size"] = nxt
+	return true
+
+
+static func set_size(st: Dictionary, plot_id: String, index: int, v: float) -> bool:
+	var l := layout(st, plot_id)
+	if index < 0 or index >= l.size():
+		return false
+	l[index]["size"] = clamp_size(v)
+	return true
+
+
 static func rot_of(e: Dictionary) -> int:
 	var id := str(e.get("id", ""))
 	return clamp_rot(id, float(int(e.get("rot", 0)))) if is_rotatable(id) else 0
@@ -252,7 +287,7 @@ static func place(st: Dictionary, plot_id: String, id: String, best_level: int) 
 		return -1
 	var l := layout(st, plot_id)
 	var k := l.size()
-	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.55 + 0.05 * float(k % 4), 0.3, 0.95), "rot": 0})
+	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.55 + 0.05 * float(k % 4), 0.3, 0.95), "rot": 0, "size": 1.0})
 	return l.size() - 1
 
 
@@ -364,7 +399,7 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 					continue
 				counts[id] = int(counts.get(id, 0)) + 1
 				out.append({"id": id, "x": clampf(float(e.get("x", 0.5)), 0.0, 1.0), "y": clamp_y(float(e.get("y", 0.5))),
-					"rot": rot_of(e)})
+					"rot": rot_of(e), "size": size_of_piece(e)})
 			st["layouts"][pid] = out
 	st["day"] = str(raw.get("day", ""))
 	var cl: Variant = raw.get("claimed")

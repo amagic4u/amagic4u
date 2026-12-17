@@ -510,5 +510,7 @@
 	"놓을 수 있는 자리가 %d칸 늘어요": "Room for %d more pieces",
 	"확장": "Expand",
 	"이동 +%d 추가": "Moves +%d",
-	"게임 시작": "Play"
+	"게임 시작": "Play",
+	"작게": "Smaller",
+	"크게": "Bigger"
 }

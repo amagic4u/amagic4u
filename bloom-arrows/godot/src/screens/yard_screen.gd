@@ -53,6 +53,11 @@ var _tool_y := 0.0
 var _touches := {}           # finger index -> position (screen coordinates)
 var _twist_active := false
 var _twist_deg := 0.0        # live tilt while two fingers twist the selected piece
+var _pinch_size := 1.0       # live size while two fingers pinch the selected piece
+var _pinch_start_size := 1.0
+var _pinch_start_dist := 1.0
+var _size_dn_btn: Button
+var _size_up_btn: Button
 var _overlay: Control
 var _card_y := 0.0
 var _toast_label: Label
@@ -151,6 +156,8 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_discard_btn = _tool_button("DiscardButton", Loc.t("파기"), _discard_selected, Glyph.Kind.TRASH)
 	_rot_back_btn = _tool_button("RotateBackButton", Loc.t("왼쪽 회전"), func(): _rotate_selected(-1), Glyph.Kind.ROT_L)
 	_rot_btn = _tool_button("RotateButton", Loc.t("오른쪽 회전"), func(): _rotate_selected(1), Glyph.Kind.ROT_R)
+	_size_dn_btn = _tool_button("SizeDownButton", Loc.t("작게"), func(): _resize_selected(-1), Glyph.Kind.SIZE_DOWN)
+	_size_up_btn = _tool_button("SizeUpButton", Loc.t("크게"), func(): _resize_selected(1), Glyph.Kind.SIZE_UP)
 	_tool_hint = UIKit.label(Loc.t("아이템을 눌러 고르세요"), 26, Color("FFF8E6"))
 	_tool_hint.add_theme_color_override("font_outline_color", Color("5A3A1E"))
 	_tool_hint.add_theme_constant_override("outline_size", 6)
@@ -566,6 +573,23 @@ func _rotate_selected(dir: int = 1) -> void:
 		_field.queue_redraw()
 
 
+func _resize_selected(dir: int) -> void:
+	if _selected >= 0 and meta.yard_resize(_selected, dir, false):
+		audio.play("tick")
+		_save_wait = 0.8
+		_field.queue_redraw()
+
+
+## Size factor shown for piece `i` (the live pinch size while two fingers are pinching it).
+func shown_size(i: int, e: Dictionary) -> float:
+	return _pinch_size if _twist_active and i == _selected else Yard.size_of_piece(e)
+
+
+## Whole scale of a piece on screen: depth (further up the yard = smaller) times its own size.
+func piece_scale(i: int, e: Dictionary) -> float:
+	return Yard.depth_scale(float(e["y"])) * shown_size(i, e)
+
+
 func _claim_gift() -> void:
 	var r := meta.yard_claim_gift()
 	if r["ok"]:
@@ -582,7 +606,7 @@ func _claim_gift() -> void:
 func _update_tools() -> void:
 	var ok := _selected >= 0 and _selected < layout().size() and not _view_mode
 	_tool_hint.visible = not ok and not _view_mode
-	for b in [_remove_btn, _discard_btn, _rot_back_btn, _rot_btn]:
+	for b in [_remove_btn, _discard_btn, _rot_back_btn, _rot_btn, _size_dn_btn, _size_up_btn]:
 		b.visible = false
 	if not ok:
 		return
@@ -592,6 +616,7 @@ func _update_tools() -> void:
 		tools.append(_discard_btn)
 	if Yard.is_rotatable(id):
 		tools.append_array([_rot_back_btn, _rot_btn])
+	tools.append_array([_size_dn_btn, _size_up_btn])
 	var total := float(tools.size()) * ICON_BTN + float(tools.size() - 1) * TOOL_GAP
 	var x := (720.0 - total) * 0.5
 	for b in tools:
@@ -647,6 +672,8 @@ func _input(event: InputEvent) -> void:
 				if k != event.index:
 					other = _touches[k]
 			_twist_deg += Yard.twist_delta(prev_pos, other, event.position, other)
+			var ratio: float = event.position.distance_to(other) / maxf(_pinch_start_dist, 1.0)
+			_pinch_size = _pinch_start_size if absf(ratio - 1.0) < 0.08 else Yard.clamp_size(_pinch_start_size * ratio)   # a pure twist leaves the size alone
 			if _selected >= 0 and _selected < layout().size():
 				var tid := str(layout()[_selected]["id"])
 				if not Yard.is_yaw(tid):
@@ -666,13 +693,19 @@ func _twist_begin() -> void:
 	_field.cancel_drag()
 	_twist_active = true
 	_twist_deg = float(Yard.rot_of(e))
+	var pts: Array = _touches.values()
+	_pinch_start_dist = (pts[0] as Vector2).distance_to(pts[1] as Vector2)
+	_pinch_start_size = Yard.size_of_piece(e)
+	_pinch_size = _pinch_start_size
 
 
 func _twist_end() -> void:
 	if not _twist_active:
 		return
 	_twist_active = false
-	if meta.yard_set_rot(_selected, _twist_deg):
+	var changed := meta.yard_set_rot(_selected, _twist_deg)
+	changed = meta.yard_set_size(_selected, _pinch_size) or changed
+	if changed:
 		audio.play("tick")
 	_refresh()
 
@@ -688,7 +721,7 @@ func pick(p: Vector2) -> int:
 		var at := Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h)
 		# into the piece's own (tilted) frame
 		var rot := shown_rot(i, e)
-		var local := YardArt.xform(id, at, Yard.depth_scale(float(e["y"])), YardArt.frame_rot(id, rot)).affine_inverse() * p
+		var local := YardArt.xform(id, at, piece_scale(i, e), YardArt.frame_rot(id, rot)).affine_inverse() * p
 		if YardArt.local_rect(id, rot).grow(8.0).has_point(local) and at.y >= best_y:
 			best = i
 			best_y = at.y
@@ -771,7 +804,7 @@ func _lantern_lights() -> Array:
 		out.append(Vector2(float(bl.x) * _ambience.size.x, float(bl.y) * _ambience.size.y))
 	for e in layout():
 		if Yard.LIGHT_AT.has(str(e["id"])):   # lanterns, campfires, string lights and the Christmas tree glow at night
-			var sc := Yard.depth_scale(float(e["y"]))
+			var sc := Yard.depth_scale(float(e["y"])) * Yard.size_of_piece(e)
 			out.append(Vector2(float(_lay["ox"]), 0.0) + _field.position + Vector2(float(e["x"]) * 720.0, float(e["y"]) * _field_h - float(Yard.LIGHT_AT[str(e["id"])]) * sc))
 	return out
 
@@ -1035,7 +1068,7 @@ class _Field:
 			var id := str(e["id"])
 			var at := Vector2(float(e["x"]) * size.x, float(e["y"]) * size.y)
 			var rot := screen.shown_rot(i, e)
-			var sc := Yard.depth_scale(float(e["y"]))
+			var sc := screen.piece_scale(i, e)
 			var picked := i == screen._selected
 			if picked:
 				YardArt._ellipse(self, at + Vector2(0, -2), YardArt.size_of(id).x * 0.5 * sc, 16.0 * sc, Color(1, 0.95, 0.6, 0.8))

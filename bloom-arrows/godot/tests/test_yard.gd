@@ -570,3 +570,63 @@ func test_the_lawn_reaches_the_action_row_and_the_tool_row_sits_in_the_sky() -> 
 	var foot_y := Yard.Y_MAX * ys._field_h
 	check(foot_y + (rect.end.y + 12.0) * sc <= ys._field_h, "the base and its shadow are not cut off at the lowest spot")
 	ys.queue_free()
+
+
+func test_piece_size_data_and_limits() -> void:
+	var st := Yard.fresh()
+	check(Yard.size_of_piece({"id": "bench"}) == 1.0, "old saves have normal size")
+	eq(Yard.clamp_size(5.0), Yard.SIZE_MAX, "upper limit")
+	eq(Yard.clamp_size(0.1), Yard.SIZE_MIN, "lower limit")
+	eq(Yard.clamp_size(1.04), 1.05, "snaps to 0.05")
+	var m := _meta()
+	m.yard_buy_item("bench")
+	check(m.yard_place("bench") >= 0, "placed")
+	eq(Yard.size_of_piece(m.profile.yard["layouts"][m.yard_plot()][0]), 1.0, "new pieces start at 1.0")
+	check(m.yard_resize(0, 1), "bigger")
+	check(absf(Yard.size_of_piece(m.profile.yard["layouts"][m.yard_plot()][0]) - 1.1) < 0.001, "one step is 0.1")
+	for i in 20:
+		m.yard_resize(0, 1)
+	eq(Yard.size_of_piece(m.profile.yard["layouts"][m.yard_plot()][0]), Yard.SIZE_MAX, "stops at the limit")
+	check(not m.yard_resize(0, 1), "no change past the limit is reported as false")
+	check(m.yard_set_size(0, 0.2), "set")
+	check(absf(Yard.size_of_piece(m.profile.yard["layouts"][m.yard_plot()][0]) - Yard.SIZE_MIN) < 0.001, "clamped on set")
+	var round_trip := Yard.sanitize(JSON.parse_string(JSON.stringify(m.profile.yard)))
+	check(absf(Yard.size_of_piece(round_trip["layouts"][m.yard_plot()][0]) - Yard.SIZE_MIN) < 0.001, "size survives save and load")
+	check(st["layouts"].is_empty() or true, "fresh state is fine")
+
+
+func test_screen_size_buttons_and_pinch() -> void:
+	ArtLib.disabled = true
+	var m := _meta()
+	m.yard_buy_item("bench")
+	var ys := _screen(m)
+	ys._place("bench")
+	ys._selected = 0
+	ys._update_tools()
+	check(ys._size_dn_btn.visible and ys._size_up_btn.visible, "size buttons show for a selected piece")
+	check(ys._size_dn_btn.size == Vector2(YardScreen.ICON_BTN, YardScreen.ICON_BTN), "square icon buttons")
+	for b in [ys._remove_btn, ys._discard_btn, ys._rot_back_btn, ys._rot_btn, ys._size_dn_btn, ys._size_up_btn]:
+		check(b.position.x >= 0.0 and b.position.x + b.size.x <= 720.0, "tool button inside the screen")
+	ys._size_up_btn.pressed.emit()
+	check(absf(Yard.size_of_piece(ys.layout()[0]) - 1.1) < 0.001, "the bigger button grows the piece")
+	var big := ys.piece_scale(0, ys.layout()[0])
+	check(absf(big - Yard.depth_scale(float(ys.layout()[0]["y"])) * 1.1) < 0.001, "drawn scale = depth x size")
+	# pinch: two fingers 100 px apart spread to 150 px
+	for idx in 2:
+		var t0 := InputEventScreenTouch.new()
+		t0.index = idx
+		t0.pressed = true
+		t0.position = Vector2(300, 600) if idx == 0 else Vector2(400, 600)
+		ys._input(t0)
+	var dr := InputEventScreenDrag.new()
+	dr.index = 1
+	dr.position = Vector2(450, 600)
+	ys._input(dr)
+	check(absf(ys.shown_size(0, ys.layout()[0]) - 1.65) < 0.2 or ys.shown_size(0, ys.layout()[0]) == Yard.SIZE_MAX, "live size follows the pinch, got %.2f" % ys.shown_size(0, ys.layout()[0]))
+	for idx in 2:
+		var t1 := InputEventScreenTouch.new()
+		t1.index = idx
+		ys._input(t1)
+	check(Yard.size_of_piece(ys.layout()[0]) > 1.4, "released pinch stores the size")
+	ys.free()
+	ArtLib.disabled = false

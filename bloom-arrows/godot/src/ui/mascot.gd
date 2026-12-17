@@ -141,7 +141,7 @@ static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := tr
 			if not pouring and sided:   # profile walking pictures cross-fade into each other: no hard frame swap
 				pose = "side_walk_a"
 				alt = "side_walk_b"
-				blend = 0.5 - 0.5 * stride
+				blend = clampf(0.5 - stride * 4.0, 0.0, 1.0)   # one clean picture almost all the time; a very short melt at the swap (a wide one shows two girls)
 			elif not pouring and framed:
 				pose = "walk_a" if stride >= 0.0 else "walk_b"
 			var bounce := 0.0 if (pouring or (framed and not sided)) else absf(stride) * (4.0 if sided else 3.0)
@@ -318,7 +318,7 @@ func _draw() -> void:
 		var turn_tex := ArtLib.tex("gardener_turn_34") if _turn_t > 0.0 else null
 		if turn_tex != null:   # the three-quarter picture fades in and out over the pose underneath
 			var prog := 1.0 - _turn_t / TURN_SHOW
-			var a := clampf(sin(prog * PI) * 1.6, 0.0, 1.0)
+			var a := clampf(sin(prog * PI) * 4.0, 0.0, 1.0)
 			draw_texture_rect(turn_tex, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false, Color(1, 1, 1, a))
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		for d in _drops:

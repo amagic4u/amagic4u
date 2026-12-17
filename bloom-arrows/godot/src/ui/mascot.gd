@@ -30,6 +30,10 @@ var _was_hop := 0.0
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
 const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 5.5, Idle.SKIP: 1.1}
 ## Watering trip: turn, walk to the flowers, pour, walk back. Seconds of each leg (sum = IDLE_LEN[WATER]).
+## Screen pixels she travels per radian of stride. The feet follow the ground: the stance foot moves back at the body's speed
+## (leg swing x leg length), times STRIDE_SLIP so the cadence is lively without the legs flapping far faster than she moves.
+const DEFAULT_STRIDE_PX := 70.0
+const STRIDE_SLIP := 0.6
 const TRIP_TURN := 0.3
 const TRIP_POUR := 2.8
 const TRIP_END := 0.15
@@ -115,7 +119,7 @@ static func next_idle(rng: RandomNumberGenerator, last: int, can_water := false)
 
 ## Whole-body transform of a behaviour at `t` seconds: {"rot": radians, "scale": Vector2, "lift": px, "pose": ""}
 ## ("pose" names a painted pose to show instead of idle). Rotation/scale pivot on the feet.
-static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := true) -> Dictionary:
+static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := true, stride_px := DEFAULT_STRIDE_PX) -> Dictionary:
 	var dur: float = IDLE_LEN.get(kind, 1.0) if kind != Idle.WATER else trip_len(to)
 	var k := clampf(t / dur, 0.0, 1.0)
 	var env := sin(k * PI)   # fade in and out so behaviours never pop
@@ -129,7 +133,7 @@ static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := tr
 		Idle.WATER:
 			if to == Vector2.ZERO:   # nowhere to walk: pour on the spot
 				return {"rot": 0.04 * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "water"}
-			var w := water_trip(t, to, pour_left)
+			var w := water_trip(t, to, pour_left, stride_px)
 			var pouring: bool = w["pose"] == "water"
 			var stride := sin(float(w["step"]))
 			# with painted walking frames (walk_a / walk_b) the body needs no code bounce
@@ -171,7 +175,7 @@ static func trip_len(to: Vector2) -> float:
 
 ## The watering trip at `t` seconds: {"pos": offset from home (px), "far": 0..1 how far up she is, "flip": facing left,
 ## "pose": "" (walking) or "water", "step": stride phase}. `to` = offset of the flowers (x < 0: they are to the left).
-static func water_trip(t: float, to: Vector2, pour_left := true) -> Dictionary:
+static func water_trip(t: float, to: Vector2, pour_left := true, stride_px := DEFAULT_STRIDE_PX) -> Dictionary:
 	var leg := trip_leg(to)
 	var out_at := TRIP_TURN
 	var pour_at := out_at + leg
@@ -184,14 +188,20 @@ static func water_trip(t: float, to: Vector2, pour_left := true) -> Dictionary:
 	if t < pour_at:
 		var k := (t - out_at) / leg
 		var e := k * k * (3.0 - 2.0 * k)
-		return {"pos": to * e, "far": far * e, "flip": toward, "pose": "", "step": t * 8.0}
+		return {"pos": to * e, "far": far * e, "flip": toward, "pose": "", "step": (to * e).length() / stride_px}
 	if t < back_at:
 		return {"pos": to, "far": far, "flip": pour_left, "pose": "water", "step": 0.0}
 	if t < end_at:
 		var k := (t - back_at) / leg
 		var e := 1.0 - k * k * (3.0 - 2.0 * k)
-		return {"pos": to * e, "far": far * e, "flip": not toward, "pose": "", "step": t * 8.0}
+		return {"pos": to * e, "far": far * e, "flip": not toward, "pose": "", "step": to.length() * (2.0 - e) / stride_px}
 	return {"pos": Vector2.ZERO, "far": 0.0, "flip": not toward, "pose": "", "step": 0.0}
+
+
+## Pixels of travel per stride radian for the mascot's current size (she is smaller far up the garden).
+func _stride_px() -> float:
+	var leg := GardenerRig.leg_units() if GardenerRig.available() else 100.0
+	return maxf(GardenerRig.LEG_SWING * leg * absf(scale.x) * lerpf(1.0, FAR_SCALE, 0.5) * STRIDE_SLIP, 12.0)
 
 
 ## Idle up-and-down sway; none with reduced effects (no jump either, see _process).
@@ -248,7 +258,7 @@ func _step_idle(delta: float) -> void:
 		if _idle_t >= length:
 			_idle = Idle.NONE
 	if _idle == Idle.WATER:
-		var w := water_trip(_idle_t, _trip_to, pour_left)
+		var w := water_trip(_idle_t, _trip_to, pour_left, _stride_px())
 		walk = w["pos"]
 		walk_scale = lerpf(1.0, FAR_SCALE, float(w["far"]))
 		_flip = bool(w["flip"])
@@ -258,7 +268,7 @@ func _step_idle(delta: float) -> void:
 		# the turn picture also bridges front <-> profile: shown whenever the walking picture set starts or ends
 		var side_now := false
 		if _idle == Idle.WATER:
-			var np := String(idle_motion(_idle, _idle_t, _trip_to, pour_left)["pose"])
+			var np := String(idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px())["pose"])
 			side_now = np.begins_with("side_walk") or np == "rig_walk"
 		if side_now != _was_side:
 			_was_side = side_now
@@ -302,7 +312,7 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 58.0 * (1.0 + hop * 0.003), Color(0, 0, 0, 0.18))
 	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 	var pose_name: String = ["idle", "happy", "cheer", "oops", "worried", "sad"][clampi(mood, 0, 5)]
-	var im := idle_motion(_idle, _idle_t, _trip_to, pour_left) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
+	var im := idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px()) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
 	if im["pose"] != "":
 		pose_name = im["pose"]
 	var rig_now := pose_name == "rig_walk" and GardenerRig.available()

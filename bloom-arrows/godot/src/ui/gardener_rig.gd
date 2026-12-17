@@ -53,6 +53,14 @@ static func geometry() -> Dictionary:
 	return {"scale": BODY_H / (bottom - top), "x0": float(parts["torso"]["pivot"][0]), "ground": bottom}
 
 
+## Hip-to-sole length in units (what a leg swings about).
+static func leg_units() -> float:
+	_load()
+	var geo := geometry()
+	var hip: Array = _data["parts"]["leg_near"]["pivot"]
+	return (float(geo["ground"]) - float(hip[1])) * float(geo["scale"])
+
+
 ## Joint angles (radians, positive = clockwise) and small offsets at walking phase `phase` (radians, one stride = TAU).
 ## Facing right: a negative angle swings a hanging limb forward. Pure, so the motion can be tested.
 static func angles(phase: float) -> Dictionary:

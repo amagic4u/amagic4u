@@ -290,3 +290,21 @@ func test_rig_joint_angles_swing_opposite_and_lift_one_foot_at_a_time() -> void:
 		check(float(a["bob"]) <= 0.0, "the body only rises")
 	var g := GardenerRig.geometry()
 	check(float(g["scale"]) > 0.0 and float(g["ground"]) > float(g["x0"]) * 0.5, "geometry is sane")
+
+
+func test_stride_phase_follows_the_distance_walked() -> void:
+	var to := Vector2(-300.0, -200.0)
+	var leg := Mascot.trip_leg(to)
+	var prev := 0.0
+	var t := Mascot.TRIP_TURN
+	while t < Mascot.TRIP_TURN + leg:
+		var w := Mascot.water_trip(t, to, true, 50.0)
+		check(float(w["step"]) >= prev - 0.0001, "the stride never runs backwards going out")
+		prev = float(w["step"])
+		t += 0.02
+	var out_end := float(Mascot.water_trip(Mascot.TRIP_TURN + leg - 0.001, to, true, 50.0)["step"])
+	eq(snappedf(out_end, 0.1), snappedf(to.length() / 50.0, 0.1), "the stride covers exactly the distance to the flowers")
+	var back_start := float(Mascot.water_trip(Mascot.TRIP_TURN + leg + Mascot.TRIP_POUR + 0.001, to, true, 50.0)["step"])
+	check(absf(back_start - out_end) < 0.1, "the way back continues the stride, no jump")
+	var back_end := float(Mascot.water_trip(Mascot.trip_len(to) - Mascot.TRIP_END - 0.001, to, true, 50.0)["step"])
+	eq(snappedf(back_end, 0.1), snappedf(2.0 * to.length() / 50.0, 0.1), "and covers the same distance again")

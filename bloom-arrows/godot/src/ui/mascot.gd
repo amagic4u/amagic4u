@@ -47,6 +47,9 @@ var _follow_x := 0.0
 var _flip := false      # facing left (the painted pose faces right)
 var _turn_x := 1.0        # smoothed facing: 1 right, -1 left; passes through 0 so a turn reads as a body turn, not a pop
 const TURN_SPEED := 6.0
+const TURN_SHOW := 0.22   # seconds the three-quarter picture shows while she changes direction
+var _facing_left := false
+var _turn_t := 0.0
 
 
 func _ready() -> void:
@@ -235,7 +238,15 @@ func _step_idle(delta: float) -> void:
 		_flip = bool(w["flip"])
 	else:
 		_walk_home(delta)
-	_turn_x = move_toward(_turn_x, -1.0 if _flip else 1.0, TURN_SPEED * delta)
+	if ArtLib.has("gardener_turn_34"):
+		# a painted three-quarter picture carries the turn: the body is never squashed
+		if _flip != _facing_left:
+			_facing_left = _flip
+			_turn_t = 0.0 if EffectsPref.reduced else TURN_SHOW
+		_turn_t = maxf(_turn_t - delta, 0.0)
+		_turn_x = -1.0 if _flip else 1.0
+	else:
+		_turn_x = move_toward(_turn_x, -1.0 if _flip else 1.0, TURN_SPEED * delta)
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -269,6 +280,8 @@ func _draw() -> void:
 	var im := idle_motion(_idle, _idle_t, _trip_to, pour_left) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
 	if im["pose"] != "":
 		pose_name = im["pose"]
+	if _turn_t > 0.0 and ArtLib.has("gardener_turn_34"):
+		pose_name = "turn_34"
 	var pose := ArtLib.tex("gardener_" + pose_name)
 	if pose != null:   # painted full-body gardener, feet on the ground shadow
 		var k := 232.0 / 520.0     # all poses share one scale (idle = 520 px) and one canvas, soles on the bottom edge

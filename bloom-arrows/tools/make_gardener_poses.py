@@ -11,8 +11,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art" / "source" / "gardener_v2"
 OUT = ROOT / "godot" / "assets" / "art"
 POSES = ["idle", "happy", "cheer", "oops", "worried", "sad", "wave", "water"]
-OPTIONAL = ["walk_a", "walk_b"]   # walking frames: used when both exist (art/source/gardener_v2/walk_a.png, walk_b.png)
+OPTIONAL = ["walk_a", "walk_b", "turn_34", "side_idle"]   # walking frames: used when both exist (art/source/gardener_v2/walk_a.png, walk_b.png)
 IDLE_H = 520
+# Sheets from a tool that stamps its logo in the bottom-right corner of the background: the logo is not part of the
+# character, so that corner is left out of the cut-out (the artwork itself is not touched).
+CORNER_STAMPED = {"turn_34", "side_idle"}
+NORMALISED = {"turn_34", "side_idle"}
 
 
 def key(img: Image.Image) -> Image.Image:
@@ -40,11 +44,19 @@ def feet_axis(im: Image.Image) -> float:
 def main() -> None:
     cut = {}
     for p in POSES + [q for q in OPTIONAL if (SRC / f"{q}.png").exists()]:
-        im = key(Image.open(SRC / f"{p}.png"))
+        raw = Image.open(SRC / f"{p}.png").convert("RGB")
+        if p in CORNER_STAMPED:
+            w0, h0 = raw.size
+            raw.paste((255, 0, 255), (int(w0 * 0.74), int(h0 * 0.925), w0, h0))
+        im = key(raw)
         im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
         cut[p] = im
     s = IDLE_H / cut["idle"].height
-    scaled = {p: im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS) for p, im in cut.items()}
+    # sheets made on another canvas are normalised to idle's height one by one; the first batch shares idle's scale
+    scaled = {}
+    for p, im in cut.items():
+        k = (IDLE_H / im.height) if p in NORMALISED else s
+        scaled[p] = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     axis = {p: feet_axis(im) for p, im in scaled.items()}
     half = max(max(axis[p], im.width - axis[p]) for p, im in scaled.items())
     w = int(round(half * 2.0))

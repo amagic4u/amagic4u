@@ -246,3 +246,20 @@ func test_wave_behaviour_uses_the_waving_picture() -> void:
 	eq(Mascot.idle_motion(Mascot.Idle.WATER, 1.0)["pose"], "water", "watering idle -> the watering-can picture")
 	check(ArtLib.tex("gardener_water") != null, "water picture ships")
 	check(ArtLib.tex("gardener_wave") != null, "wave picture ships")
+
+
+func test_changing_direction_shows_the_three_quarter_picture() -> void:
+	var m := Mascot.new()
+	TestCase.tree.root.add_child(m)
+	m.mood = Mascot.Mood.IDLE
+	m._idle = Mascot.Idle.WATER
+	m._trip_to = Vector2(-200.0, 0.0)
+	m._idle_t = 0.05   # the trip starts by turning towards the flowers on the left
+	EffectsPref.reduced = false
+	m._step_idle(0.016)
+	check(m._turn_t > 0.0, "facing changed -> the turn picture shows")
+	eq(m._turn_x, -1.0, "she now faces left, not squashed")
+	for _i in 30:
+		m._step_idle(0.016)
+	eq(m._turn_t, 0.0, "the turn picture ends after a moment")
+	m.free()

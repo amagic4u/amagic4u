@@ -98,7 +98,6 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_field.screen = self
 	_field.position = Vector2(0, field_y)
 	_field.size = Vector2(720, _field_h)
-	_field.clip_contents = true
 	add_child(_field)
 	_header = GardenHeader.new().setup(_top, Loc.t("내 뜰"), "", func(): closed.emit(), func(): enter_view(), 76.0)
 	add_child(_header)

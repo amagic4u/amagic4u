@@ -300,6 +300,8 @@ func _init() -> void:
 				spots = []
 				for lv in range(1, 11):
 					spots.append([Yard.flower_id(lv), 0.12 + 0.19 * float((lv - 1) % 5), 0.62 if lv <= 5 else 0.9])
+			if OS.get_environment("SHOT_BACK") == "1":   # the tall pieces at the very back of the lawn (their tops reach into the sky)
+				spots = [["tree", 0.25, 0.18], ["maple", 0.6, 0.18], ["windmill", 0.88, 0.18], ["scarecrow", 0.08, 0.18]]
 			for sp in spots:
 				var idx: int = Yard.place(meta.yard(), meta.yard_plot(), sp[0], 10)
 				if idx >= 0:

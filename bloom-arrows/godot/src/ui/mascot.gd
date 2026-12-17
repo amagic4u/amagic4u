@@ -49,6 +49,7 @@ var _turn_x := 1.0        # smoothed facing: 1 right, -1 left; passes through 0 
 const TURN_SPEED := 6.0
 const TURN_SHOW := 0.22   # seconds the three-quarter picture shows while she changes direction
 var _facing_left := false
+var _was_side := false
 var _turn_t := 0.0
 
 
@@ -132,9 +133,12 @@ static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := tr
 			var pouring: bool = w["pose"] == "water"
 			var stride := sin(float(w["step"]))
 			# with painted walking frames (walk_a / walk_b) the body needs no code bounce
-			var framed := ArtLib.has("gardener_walk_a") and ArtLib.has("gardener_walk_b")
+			var sided := side_frames()
+			var framed := sided or (ArtLib.has("gardener_walk_a") and ArtLib.has("gardener_walk_b"))
 			var pose: String = w["pose"]
-			if not pouring and framed:
+			if not pouring and sided:   # profile walking pictures: she walks along the path, facing where she goes
+				pose = "side_walk_a" if stride >= 0.0 else "side_walk_b"
+			elif not pouring and framed:
 				pose = "walk_a" if stride >= 0.0 else "walk_b"
 			var bounce := 0.0 if (pouring or framed) else absf(stride) * 3.0
 			return {"rot": 0.04 * env if pouring else (0.0 if framed else 0.05 * stride), "scale": Vector2.ONE,
@@ -142,6 +146,11 @@ static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := tr
 		Idle.SKIP:
 			return {"rot": 0.0, "scale": Vector2.ONE, "lift": -absf(sin(k * TAU)) * 16.0 * env, "pose": ""}
 	return {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
+
+
+## True when both profile walking pictures ship.
+static func side_frames() -> bool:
+	return ArtLib.has("gardener_side_walk_a") and ArtLib.has("gardener_side_walk_b")
 
 
 ## Seconds each walking leg takes for a trip of offset `to` (distance based, so a long climb is not a sprint).
@@ -238,6 +247,14 @@ func _step_idle(delta: float) -> void:
 		_flip = bool(w["flip"])
 	else:
 		_walk_home(delta)
+	if side_frames() and ArtLib.has("gardener_turn_34"):
+		# the turn picture also bridges front <-> profile: shown whenever the walking picture set starts or ends
+		var side_now := false
+		if _idle == Idle.WATER:
+			side_now = String(idle_motion(_idle, _idle_t, _trip_to, pour_left)["pose"]).begins_with("side_walk")
+		if side_now != _was_side:
+			_was_side = side_now
+			_turn_t = 0.0 if EffectsPref.reduced else TURN_SHOW
 	if ArtLib.has("gardener_turn_34"):
 		# a painted three-quarter picture carries the turn: the body is never squashed
 		if _flip != _facing_left:

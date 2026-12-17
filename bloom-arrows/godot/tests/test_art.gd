@@ -263,3 +263,15 @@ func test_changing_direction_shows_the_three_quarter_picture() -> void:
 		m._step_idle(0.016)
 	eq(m._turn_t, 0.0, "the turn picture ends after a moment")
 	m.free()
+
+
+func test_walking_to_the_flowers_uses_the_profile_pictures() -> void:
+	check(Mascot.side_frames(), "both profile walking pictures ship")
+	var to := Vector2(-200.0, 0.0)
+	var seen := {}
+	var t := Mascot.TRIP_TURN + 0.1
+	while t < Mascot.TRIP_TURN + Mascot.trip_leg(to) - 0.1:
+		seen[Mascot.idle_motion(Mascot.Idle.WATER, t, to)["pose"]] = true
+		t += 0.05
+	check(seen.has("side_walk_a") and seen.has("side_walk_b"), "the two profile frames alternate while walking, saw %s" % [seen.keys()])
+	eq(Mascot.idle_motion(Mascot.Idle.WATER, Mascot.TRIP_TURN + Mascot.trip_leg(to) + 0.5, to)["pose"], "water", "pouring keeps the watering picture")

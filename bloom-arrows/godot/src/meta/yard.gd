@@ -306,7 +306,21 @@ static func clamp_y(y: float) -> float:
 
 ## The emptiest spot of the field: the grid point farthest from every placed piece (ties go nearest the middle), so a new
 ## piece never lands on a crowded corner where it is hard to pick. An empty field gives the middle.
-static func free_spot(l: Array) -> Vector2:
+const FOOT_DEFAULT := 0.07
+const FOOT := {
+	"stones": 0.04, "string_lights": 0.05, "lantern": 0.05, "mailbox": 0.05, "snowman": 0.06,
+	"bench": 0.10, "fence": 0.10, "bush": 0.08, "scarecrow": 0.07, "campfire": 0.06,
+	"pond": 0.13, "fountain": 0.13, "windmill": 0.13, "tree": 0.12, "maple": 0.12, "xmas_tree": 0.11,
+}
+
+
+## Half-width a piece takes on the field (x fraction), from its kind, its size and how near the viewer it stands.
+static func footprint(id: String, size: float, y: float) -> float:
+	var base: float = 0.04 if is_flower(id) else float(FOOT.get(id, FOOT_DEFAULT))
+	return base * size * depth_scale(y)
+
+
+static func free_spot(l: Array, new_id: String = "") -> Vector2:
 	var best := Vector2(0.5, 0.6)
 	if l.is_empty():
 		return best
@@ -317,7 +331,11 @@ static func free_spot(l: Array) -> Vector2:
 			var x := 0.1 + 0.05 * float(ix)
 			var d := 1.0e9
 			for e in l:
-				d = minf(d, Vector2(float(e["x"]) - x, (float(e["y"]) - y) * 1.2).length())
+				var gap := Vector2(float(e["x"]) - x, (float(e["y"]) - y) * 1.2).length()
+				gap -= footprint(str(e["id"]), float(e.get("size", 1.0)), float(e["y"]))
+				d = minf(d, gap)
+			if new_id != "":
+				d -= footprint(new_id, 1.0, y)
 			d -= 0.02 * Vector2(x - 0.5, y - 0.6).length()
 			if d > best_d:
 				best_d = d
@@ -330,7 +348,7 @@ static func place(st: Dictionary, plot_id: String, id: String, best_level: int) 
 	if not can_place(st, plot_id, id, best_level):
 		return -1
 	var l := layout(st, plot_id)
-	var sp := free_spot(l)
+	var sp := free_spot(l, id)
 	l.append({"id": id, "x": sp.x, "y": clamp_y(sp.y), "rot": 0, "size": 1.0})
 	return l.size() - 1
 

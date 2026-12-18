@@ -643,3 +643,13 @@ func test_new_piece_lands_on_the_emptiest_spot() -> void:
 	check(d > 0.25, "far from the crowd (%.2f)" % d)
 	check(sp.x >= 0.1 and sp.x <= 0.9 and sp.y >= Yard.Y_MIN and sp.y <= Yard.Y_MAX, "inside the field")
 	eq(Yard.free_spot([]), Vector2(0.5, 0.6), "an empty field gives the middle")
+
+
+func test_big_pieces_leave_more_room_than_small_ones() -> void:
+	check(Yard.footprint("tree", 1.0, 0.6) > Yard.footprint("stones", 1.0, 0.6), "a tree takes more room than a stone")
+	check(Yard.footprint("tree", 1.5, 0.6) > Yard.footprint("tree", 1.0, 0.6), "a bigger piece takes more room")
+	check(Yard.footprint("tree", 1.0, 0.9) > Yard.footprint("tree", 1.0, 0.3), "near pieces look bigger")
+	var l: Array = [{"id": "tree", "x": 0.5, "y": 0.6, "rot": 0, "size": 1.0}]
+	var sp := Yard.free_spot(l, "tree")
+	var clear := Vector2(sp.x - 0.5, (sp.y - 0.6) * 1.2).length()
+	check(clear > Yard.footprint("tree", 1.0, 0.6) + Yard.footprint("tree", 1.0, sp.y), "no overlap with the tree there")

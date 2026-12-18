@@ -514,5 +514,11 @@
 	"작게": "Smaller",
 	"크게": "Bigger",
 	"%d판 클리어 후": "After stage %d",
-	"스테이지 %d를 클리어하면 열려요": "Clear stage %d to unlock this"
+	"스테이지 %d를 클리어하면 열려요": "Clear stage %d to unlock this",
+	"뜰 선물: %s": "Yard gift: %s",
+	"뜰 선물: %s  코인 +%d": "Yard gift: %s  Coins +%d",
+	"내 뜰을 꾸며 보세요": "Decorate your yard",
+	"내 뜰  아늑함 %d": "My yard  Cozy %d",
+	"제 %d장 선물: %s": "Chapter %d gift: %s",
+	"장 완료 선물 %d개를 받았어요": "Got %d chapter gifts"
 }

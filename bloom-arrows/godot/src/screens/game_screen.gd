@@ -6,6 +6,7 @@ extends Control
 signal finished(cleared: bool, stage_id: int, score: int, collected: int)
 signal quit_requested
 signal open_garden
+signal open_yard
 
 const BOARD_ORIGIN_Y := 300.0
 
@@ -1134,7 +1135,15 @@ func _show_result(cleared: bool) -> void:
 		h += Metrics.GAP_XS + LINE_H
 	if not chapter_bonus.is_empty():
 		h += LINE_H
+	var yard_gift: Dictionary = _reward.get("yard_gift", {}) if has_reward else {}
+	if not yard_gift.is_empty():
+		h += LINE_H
 	h += Metrics.GAP_L + btn_rows * (BTN_H + Metrics.GAP_S) + SMALL_H + BOTTOM_PAD
+	# a window onto the player's yard (tap: open it), only when the card still fits the screen with it
+	var strip_h := 120.0
+	var has_strip := cleared and not challenge and meta != null and h + strip_h + Metrics.GAP_S <= Layout.MIN_H - 40.0
+	if has_strip:
+		h += strip_h + Metrics.GAP_S
 	var card_y := (Layout.MIN_H - h) * 0.5
 	var ov := _overlay_base(Loc.t("클리어!") if cleared else Loc.t("아쉬워요"), Palette.GOOD if cleared else Palette.INK, card_y, h)
 	var y := card_y + TOP_PAD
@@ -1161,6 +1170,19 @@ func _show_result(cleared: bool) -> void:
 			var cl := PopupStyle.line(ov, Loc.t("제 %d장 완료!  코인 +%d 씨앗 +%d 힌트 +%d") % [chapter_bonus["chapter"], chapter_bonus["coins"], chapter_bonus["seeds"], chapter_bonus["hints"]], y, 28, Palette.WARN)
 			cl.size.y = LINE_H
 			y += LINE_H
+		if not yard_gift.is_empty():
+			var yl := PopupStyle.line(ov, Loc.t("뜰 선물: %s") % Loc.t(str(Yard.item(str(yard_gift["id"]))["name"])) if not bool(yard_gift["owned"]) \
+				else Loc.t("뜰 선물: %s  코인 +%d") % [Loc.t(str(Yard.item(str(yard_gift["id"]))["name"])), int(yard_gift["coins"])], y, 28, Palette.WARN)
+			yl.size.y = LINE_H
+			y += LINE_H
+	if has_strip:
+		y += Metrics.GAP_XS
+		var strip := YardStrip.new().setup(Yard.layout(meta.yard(), meta.yard_plot()), meta.yard_cozy())
+		strip.name = "YardStrip"
+		strip.position = Vector2(120, y)
+		strip.pressed.connect(func(): open_yard.emit())
+		ov.add_child(strip)
+		y += strip_h + Metrics.GAP_S - Metrics.GAP_XS
 	y += Metrics.GAP_L
 	var primary_used := false
 	if ad_kind != -1:

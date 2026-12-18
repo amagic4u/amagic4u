@@ -308,3 +308,4 @@ func _start_game_now(stage_id: int, challenge := false, daily := false) -> void:
 			_start_game(stage_id + 1 if cleared else stage_id))
 	gs.quit_requested.connect(func(): _show_home())
 	gs.open_garden.connect(_show_garden)
+	gs.open_yard.connect(_show_yard)

@@ -78,6 +78,10 @@ func on_stage_cleared(stage_id: int, score: int, bloom_paths: int, double: bool 
 			profile.seeds += int(cb["seeds"])
 			profile.hints = mini(HINT_CAP, profile.hints + int(cb["hints"]))
 			reward["chapter"] = cb
+			var yg := Yard.claim_chapter_gift(profile.yard, int(cb["chapter"]))   # the chapter also gives a decoration for the yard
+			if not yg.is_empty():
+				profile.coins += int(yg["coins"])
+				reward["yard_gift"] = yg
 	profile.stats["clears"] += 1
 	profile.stats["blooms"] += bloom_paths
 	profile.stats["total_score"] += maxi(0, score)
@@ -654,6 +658,21 @@ func yard_discard(id: String) -> bool:
 	if ok:
 		save()
 	return ok
+
+
+## Gifts of chapters already finished that were never handed over (an old save, or a chapter cleared before this existed).
+## Returns [{id, coins, owned, chapter}] of what was given now.
+func yard_collect_gifts() -> Array:
+	var out: Array = []
+	for ch in range(1, mini(profile.highest_cleared / Chapters.SIZE, Yard.CHAPTER_GIFTS.size()) + 1):
+		var g := Yard.claim_chapter_gift(profile.yard, ch)
+		if not g.is_empty():
+			profile.coins += int(g["coins"])
+			g["chapter"] = ch
+			out.append(g)
+	if not out.is_empty():
+		save()
+	return out
 
 
 func yard_cozy() -> int:

@@ -379,6 +379,14 @@ func _init() -> void:
 			gs._reward = {"coins": 62, "seeds": 2}
 			if OS.get_environment("SHOT_CHAPTER") != "":
 				gs._reward["chapter"] = Chapters.bonus(int(OS.get_environment("SHOT_CHAPTER")))
+			if OS.get_environment("SHOT_YARD") != "":   # a furnished yard in the window, and a chapter gift line
+				meta.profile.garden.best_level = 6
+				for yid in ["tree", "windmill", "bench", "lantern", "mailbox", "bush"]:
+					meta.yard()["items"].append(yid)
+					var yi: int = Yard.place(meta.yard(), meta.yard_plot(), yid, 6)
+					if yi >= 0:
+						meta.yard_move(yi, 0.1 + 0.16 * float(["tree", "windmill", "bench", "lantern", "mailbox", "bush"].find(yid)), 0.6)
+				gs._reward["yard_gift"] = {"id": "pond", "coins": 0, "owned": false}
 			meta.profile.seeds = 2
 			meta.profile.highest_cleared = 8
 			if OS.get_environment("SHOT_PLANT") != "":

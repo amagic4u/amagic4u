@@ -84,8 +84,31 @@ const MILESTONES := [
 ]
 
 
+## Free decoration for finishing a chapter (the first clear of stage 10, 20, ... 100): index = chapter - 1. [추정] order by price.
+const CHAPTER_GIFTS := ["fence", "bush", "bench", "lantern", "mailbox", "scarecrow", "pond", "tree", "fountain", "windmill"]
+const GIFT_REFUND := 0.5   # a gift the player already bought pays this share of its price in coins instead
+
+
 static func fresh() -> Dictionary:
-	return {"items": [], "layouts": {}, "day": "", "claimed": [], "slots": 0}
+	return {"items": [], "layouts": {}, "day": "", "claimed": [], "slots": 0, "gifts": []}
+
+
+## The decoration chapter `chapter` (1-10) gives, "" for any other number.
+static func gift_item(chapter: int) -> String:
+	return str(CHAPTER_GIFTS[chapter - 1]) if chapter >= 1 and chapter <= CHAPTER_GIFTS.size() else ""
+
+
+## Hands over the gift of `chapter` once: a new item for the owned list, or coins when it is already owned. Safe to call again
+## (returns {}). {id, coins (0 for a new item), owned (it was already there)}
+static func claim_chapter_gift(st: Dictionary, chapter: int) -> Dictionary:
+	var id := gift_item(chapter)
+	if id == "" or (st["gifts"] as Array).has(chapter):
+		return {}
+	(st["gifts"] as Array).append(chapter)
+	if (st["items"] as Array).has(id):
+		return {"id": id, "coins": int(round(float(item(id)["price"]) * GIFT_REFUND)), "owned": true}
+	(st["items"] as Array).append(id)
+	return {"id": id, "coins": 0, "owned": false}
 
 
 ## Layout key = a garden background cosmetic id.
@@ -402,6 +425,12 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 					"rot": rot_of(e), "size": size_of_piece(e)})
 			st["layouts"][pid] = out
 	st["day"] = str(raw.get("day", ""))
+	var gf: Variant = raw.get("gifts")
+	if typeof(gf) == TYPE_ARRAY:
+		for g in gf:
+			var n := int(g)
+			if n >= 1 and n <= CHAPTER_GIFTS.size() and not st["gifts"].has(n):
+				st["gifts"].append(n)
 	var cl: Variant = raw.get("claimed")
 	if typeof(cl) == TYPE_ARRAY:
 		for m in MILESTONES:

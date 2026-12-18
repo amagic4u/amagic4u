@@ -225,6 +225,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_apply_plot()
 	_refresh()
 	_claim_gift()   # the visitor's gift is handed over on the first visit of the day (nothing happens otherwise)
+	_collect_chapter_gifts()
 
 
 func _exit_tree() -> void:
@@ -598,6 +599,19 @@ func _claim_gift() -> void:
 			s = Loc.t("방문객 선물 코인 %d, 씨앗 %d") % [int(r["coins"]), int(r["seeds"])]
 		_toast(s)
 		_refresh()
+
+
+## Decorations the finished chapters give (see Yard.CHAPTER_GIFTS): handed over when the yard opens, never twice.
+func _collect_chapter_gifts() -> void:
+	var got := meta.yard_collect_gifts()
+	if got.is_empty():
+		return
+	audio.play("bloom")
+	if got.size() == 1:
+		_toast(Loc.t("제 %d장 선물: %s") % [int(got[0]["chapter"]), Loc.t(str(Yard.item(str(got[0]["id"]))["name"]))])
+	else:
+		_toast(Loc.t("장 완료 선물 %d개를 받았어요") % got.size())
+	_refresh()
 
 
 # --- selection / drag (called by the field) ------------------------------------------------------------------------

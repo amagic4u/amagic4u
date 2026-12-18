@@ -304,13 +304,34 @@ static func clamp_y(y: float) -> float:
 	return clampf(y, Y_MIN, Y_MAX)
 
 
-## Adds one copy near the middle (slightly offset per copy so they do not stack). Returns the new index or -1.
+## The emptiest spot of the field: the grid point farthest from every placed piece (ties go nearest the middle), so a new
+## piece never lands on a crowded corner where it is hard to pick. An empty field gives the middle.
+static func free_spot(l: Array) -> Vector2:
+	var best := Vector2(0.5, 0.6)
+	if l.is_empty():
+		return best
+	var best_d := -1.0
+	for iy in 12:
+		var y := 0.34 + 0.05 * float(iy)
+		for ix in 17:
+			var x := 0.1 + 0.05 * float(ix)
+			var d := 1.0e9
+			for e in l:
+				d = minf(d, Vector2(float(e["x"]) - x, (float(e["y"]) - y) * 1.2).length())
+			d -= 0.02 * Vector2(x - 0.5, y - 0.6).length()
+			if d > best_d:
+				best_d = d
+				best = Vector2(x, y)
+	return best
+
+
+## Adds one copy on the emptiest spot. Returns the new index or -1.
 static func place(st: Dictionary, plot_id: String, id: String, best_level: int) -> int:
 	if not can_place(st, plot_id, id, best_level):
 		return -1
 	var l := layout(st, plot_id)
-	var k := l.size()
-	l.append({"id": id, "x": clampf(0.5 + 0.07 * float((k % 5) - 2), 0.05, 0.95), "y": clampf(0.55 + 0.05 * float(k % 4), 0.3, 0.95), "rot": 0, "size": 1.0})
+	var sp := free_spot(l)
+	l.append({"id": id, "x": sp.x, "y": clamp_y(sp.y), "rot": 0, "size": 1.0})
 	return l.size() - 1
 
 

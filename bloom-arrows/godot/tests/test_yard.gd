@@ -630,3 +630,16 @@ func test_screen_size_buttons_and_pinch() -> void:
 	check(Yard.size_of_piece(ys.layout()[0]) > 1.4, "released pinch stores the size")
 	ys.free()
 	ArtLib.disabled = false
+
+
+func test_new_piece_lands_on_the_emptiest_spot() -> void:
+	var l: Array = []
+	for i in 8:
+		l.append({"id": "bush", "x": 0.3 + 0.05 * float(i % 3), "y": 0.5 + 0.05 * float(i % 3), "rot": 0, "size": 1.0})
+	var sp := Yard.free_spot(l)
+	var d := 1.0e9
+	for e in l:
+		d = minf(d, Vector2(float(e["x"]) - sp.x, (float(e["y"]) - sp.y) * 1.2).length())
+	check(d > 0.25, "far from the crowd (%.2f)" % d)
+	check(sp.x >= 0.1 and sp.x <= 0.9 and sp.y >= Yard.Y_MIN and sp.y <= Yard.Y_MAX, "inside the field")
+	eq(Yard.free_spot([]), Vector2(0.5, 0.6), "an empty field gives the middle")

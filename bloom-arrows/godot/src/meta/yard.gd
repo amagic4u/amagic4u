@@ -90,7 +90,7 @@ const GIFT_REFUND := 0.5   # a gift the player already bought pays this share of
 
 
 static func fresh() -> Dictionary:
-	return {"items": [], "layouts": {}, "day": "", "claimed": [], "slots": 0, "gifts": []}
+	return {"items": [], "layouts": {}, "day": "", "claimed": [], "slots": 0, "gifts": [], "orders": []}
 
 
 ## The decoration chapter `chapter` (1-10) gives, "" for any other number.
@@ -431,9 +431,138 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 			var n := int(g)
 			if n >= 1 and n <= CHAPTER_GIFTS.size() and not st["gifts"].has(n):
 				st["gifts"].append(n)
+	var od: Variant = raw.get("orders")
+	if typeof(od) == TYPE_ARRAY:
+		for o in od:
+			var oid := int(o)
+			if oid >= 1 and oid <= ORDERS.size() and not st["orders"].has(oid):
+				st["orders"].append(oid)
 	var cl: Variant = raw.get("claimed")
 	if typeof(cl) == TYPE_ARRAY:
 		for m in MILESTONES:
 			if cl.has(m["id"]) or cl.has(float(m["id"])):
 				st["claimed"].append(int(m["id"]))
 	return st
+
+
+# --- orders ("의뢰") -----------------------------------------------------------------------------------------------------
+## A visitor asks for something about the yard; it is done as soon as the CURRENT plot's layout shows it (nothing is counted
+## over time), and the reward is taken once. A fixed ladder, easy first; three are open at a time. All numbers are [추정].
+enum Order { PLACE, FLOWERS, HAVE, KINDS, COZY, NEAR }
+const ORDERS_OPEN := 3
+const NEAR_X := 0.22   # two pieces count as "next to each other" inside this share of the yard's width ...
+const NEAR_Y := 0.12   # ... and of its height
+const ORDERS := [
+	{"id": 1, "kind": Order.PLACE, "n": 3, "coins": 60},
+	{"id": 2, "kind": Order.FLOWERS, "n": 2, "coins": 60, "seeds": 1},
+	{"id": 3, "kind": Order.HAVE, "a": "stones", "n": 2, "coins": 80},
+	{"id": 4, "kind": Order.COZY, "n": 10, "coins": 100, "seeds": 1},
+	{"id": 5, "kind": Order.KINDS, "n": 4, "coins": 120},
+	{"id": 6, "kind": Order.HAVE, "a": "bench", "n": 1, "coins": 150},
+	{"id": 7, "kind": Order.NEAR, "a": "tree", "b": "pond", "n": 1, "coins": 200, "seeds": 1},
+	{"id": 8, "kind": Order.HAVE, "a": "lantern", "n": 2, "coins": 160},
+	{"id": 9, "kind": Order.COZY, "n": 30, "coins": 250, "seeds": 2},
+	{"id": 10, "kind": Order.FLOWERS, "n": 6, "coins": 250, "seeds": 1},
+	{"id": 11, "kind": Order.HAVE, "a": "tree", "n": 2, "coins": 250},
+	{"id": 12, "kind": Order.KINDS, "n": 8, "coins": 300},
+	{"id": 13, "kind": Order.NEAR, "a": "bench", "b": "lantern", "n": 1, "coins": 200},
+	{"id": 14, "kind": Order.COZY, "n": 60, "coins": 400, "seeds": 3, "hints": 1},
+	{"id": 15, "kind": Order.HAVE, "a": "windmill", "n": 1, "coins": 500, "seeds": 2},
+]
+
+
+static func order_def(id: int) -> Dictionary:
+	for o in ORDERS:
+		if int(o["id"]) == id:
+			return o
+	return {}
+
+
+## The open orders: the first ORDERS_OPEN of the ladder that were not taken yet.
+static func active_orders(st: Dictionary) -> Array:
+	var out: Array = []
+	for o in ORDERS:
+		if not (st["orders"] as Array).has(int(o["id"])):
+			out.append(o)
+			if out.size() >= ORDERS_OPEN:
+				break
+	return out
+
+
+static func _near(layout_: Array, a: String, b: String) -> bool:
+	for e in layout_:
+		if str(e["id"]) != a:
+			continue
+		for f in layout_:
+			if str(f["id"]) == b and f != e and absf(float(e["x"]) - float(f["x"])) <= NEAR_X and absf(float(e["y"]) - float(f["y"])) <= NEAR_Y:
+				return true
+	return false
+
+
+## (what the plot shows now, what the order wants), both capped at the wish.
+static func order_progress(st: Dictionary, plot_id: String, o: Dictionary) -> Vector2i:
+	var lay := layout(st, plot_id)
+	var want := int(o["n"])
+	var have := 0
+	match int(o["kind"]):
+		Order.PLACE:
+			have = lay.size()
+		Order.FLOWERS:
+			for e in lay:
+				have += 1 if is_flower(str(e["id"])) else 0
+		Order.HAVE:
+			have = count_placed(st, plot_id, str(o["a"]))
+		Order.KINDS:
+			var seen := {}
+			for e in lay:
+				if not is_flower(str(e["id"])):
+					seen[str(e["id"])] = true
+			have = seen.size()
+		Order.COZY:
+			have = cozy(st, plot_id)
+		Order.NEAR:
+			have = 1 if _near(lay, str(o["a"]), str(o["b"])) else 0
+	return Vector2i(mini(have, want), want)
+
+
+static func order_done(st: Dictionary, plot_id: String, o: Dictionary) -> bool:
+	var p := order_progress(st, plot_id, o)
+	return p.x >= p.y
+
+
+## The piece an order needs that the player does not own yet ("" when nothing is missing).
+static func order_missing(st: Dictionary, o: Dictionary, best_level: int) -> String:
+	for key in ["a", "b"]:
+		var id := str(o.get(key, ""))
+		if id != "" and not owns_item(st, id, best_level):
+			return id
+	return ""
+
+
+static func order_text(o: Dictionary) -> String:
+	var n := int(o["n"])
+	match int(o["kind"]):
+		Order.PLACE:
+			return Loc.t("장식 %d개 놓기") % n
+		Order.FLOWERS:
+			return Loc.t("꽃 %d송이 놓기") % n
+		Order.HAVE:
+			return Loc.t("%s %d개 놓기") % [Loc.t(str(item(str(o["a"]))["name"])), n]
+		Order.KINDS:
+			return Loc.t("서로 다른 장식 %d종 놓기") % n
+		Order.COZY:
+			return Loc.t("아늑함 %d 만들기") % n
+		Order.NEAR:
+			return Loc.t("%s 옆에 %s 놓기") % [Loc.t(str(item(str(o["a"]))["name"])), Loc.t(str(item(str(o["b"]))["name"]))]
+	return ""
+
+
+## Takes the reward of an open, finished order once. {} when it is not open, not finished or already taken.
+static func claim_order(st: Dictionary, plot_id: String, id: int) -> Dictionary:
+	for o in active_orders(st):
+		if int(o["id"]) == id:
+			if not order_done(st, plot_id, o):
+				return {}
+			(st["orders"] as Array).append(id)
+			return {"id": id, "coins": int(o.get("coins", 0)), "seeds": int(o.get("seeds", 0)), "hints": int(o.get("hints", 0))}
+	return {}

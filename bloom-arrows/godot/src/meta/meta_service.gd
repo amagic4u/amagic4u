@@ -675,6 +675,35 @@ func yard_collect_gifts() -> Array:
 	return out
 
 
+## The open orders with their state on the current plot: [{order, have, need, done, missing}].
+func yard_orders() -> Array:
+	var out: Array = []
+	for o in Yard.active_orders(profile.yard):
+		var p := Yard.order_progress(profile.yard, yard_plot(), o)
+		out.append({"order": o, "have": p.x, "need": p.y, "done": p.x >= p.y, "missing": Yard.order_missing(profile.yard, o, profile.garden.best_level)})
+	return out
+
+
+func yard_orders_ready() -> bool:
+	for r in yard_orders():
+		if bool(r["done"]):
+			return true
+	return false
+
+
+## {ok, coins, seeds, hints} (hints: how many were really added, the stock is capped).
+func yard_claim_order(id: int) -> Dictionary:
+	var r := Yard.claim_order(profile.yard, yard_plot(), id)
+	if r.is_empty():
+		return {"ok": false, "coins": 0, "seeds": 0, "hints": 0}
+	profile.coins += int(r["coins"])
+	profile.seeds += int(r["seeds"])
+	var h := mini(int(r["hints"]), HINT_CAP - profile.hints)
+	profile.hints += maxi(0, h)
+	save()
+	return {"ok": true, "coins": int(r["coins"]), "seeds": int(r["seeds"]), "hints": maxi(0, h)}
+
+
 func yard_cozy() -> int:
 	return Yard.cozy(profile.yard, yard_plot())
 

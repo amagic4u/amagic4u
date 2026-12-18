@@ -3,7 +3,7 @@ extends Control
 ## Code-drawn button symbols (chevrons, pause) so buttons read as icons in every language and font.
 ## `Glyph.attach(button, kind)` empties the button text and centres the symbol on it; it dims with the button when disabled.
 
-enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH, GRID_PLUS, MERGE, BOOK, HOUSE, PALETTE, SIZE_UP, SIZE_DOWN }
+enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FLOWER, FENCE, GIFT, STORE, TRASH, GRID_PLUS, MERGE, BOOK, HOUSE, PALETTE, SIZE_UP, SIZE_DOWN, ORDER }
 
 var kind := Kind.CHEV_L
 var _btn: Button
@@ -186,6 +186,12 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 			draw_line(c + Vector2(-u * 0.12, 0), c + Vector2(u * 0.12, 0), cl, w, true)
 			if kind == Kind.SIZE_UP:
 				draw_line(c + Vector2(0, -u * 0.12), c + Vector2(0, u * 0.12), cl, w, true)
+		Kind.ORDER:   # orders: a clipboard with three lines and a clip
+			draw_rect(Rect2(c + Vector2(-u * 0.2, -u * 0.22), Vector2(u * 0.4, u * 0.5)), cl)
+			draw_rect(Rect2(c + Vector2(-u * 0.09, -u * 0.28), Vector2(u * 0.18, u * 0.1)), cl)
+			if top:
+				for ly in [-0.1, 0.02, 0.14]:
+					draw_line(c + Vector2(-u * 0.11, u * ly), c + Vector2(u * 0.11, u * ly), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.5, true)
 		Kind.MERGE:   # two small flowers flowing into one bigger one
 			for sx in [-1.0, 1.0]:
 				draw_circle(c + Vector2(sx * u * 0.17, -u * 0.19), u * 0.085, cl)

@@ -281,7 +281,7 @@ func _init() -> void:
 			if what == "garden_full":
 				node._selected.assign([3, 4, 5])
 				node._refresh()
-		"yard", "yard_plots", "yard_mile", "yard_flowers", "yard_view":
+		"yard", "yard_plots", "yard_mile", "yard_orders", "yard_flowers", "yard_view":
 			meta.profile.garden.best_level = 6
 			meta.profile.coins = 1500
 			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill", "mailbox", "scarecrow", "string_lights", "snowman", "campfire", "maple", "xmas_tree", "fountain", "stones"]:
@@ -323,6 +323,8 @@ func _init() -> void:
 				node._show_plots()
 			elif what == "yard_mile":
 				node._show_milestones()
+			elif what == "yard_orders":
+				node._show_orders()
 			elif what == "yard_flowers":
 				node._set_tab(YardScreen.TAB_FLOWERS)
 			elif what == "yard_view":

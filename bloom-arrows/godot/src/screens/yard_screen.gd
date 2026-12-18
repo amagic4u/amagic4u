@@ -40,6 +40,7 @@ var _tray_press := Vector2(-1e6, -1e6)
 var _tray_down := false
 var _tray_swiped := false      # true from the moment a drag starts until the next press: the buttons under it ignore the release
 var _expand_btn: Button
+var _order_dot: Control
 var _action_y := 0.0
 var _field_h := 0.0
 var _selected := -1
@@ -130,6 +131,9 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	Glyph.attach(_expand_btn, Glyph.Kind.GRID_PLUS)
 	add_child(_expand_btn)
 	# action row: yard (icon) / coziness rewards (icon); the visitor gift is handed over on the first visit of the day
+	var order_btn := _icon_button("OrderButton", Glyph.Kind.ORDER, Loc.t("의뢰"), _show_orders)
+	order_btn.position = Vector2(700.0 - 3.0 * ICON_BTN - 24.0, _action_y)
+	_order_dot = NotifyDot.attach(order_btn)
 	var plot_btn := _icon_button("PlotButton", Glyph.Kind.FENCE, Loc.t("뜰 바꾸기"), _show_plots)
 	plot_btn.position = Vector2(700.0 - 2.0 * ICON_BTN - 12.0, _action_y)
 	var mile_btn := _icon_button("MilestoneButton", Glyph.Kind.GIFT, Loc.t("아늑함 보상"), _show_milestones)
@@ -247,6 +251,7 @@ func _refresh() -> void:
 	_cozy_label.text = Loc.t("아늑함 %d  (%d/%d)") % [meta.yard_cozy(), layout().size(), Yard.max_placed(meta.yard())]
 	UIKit.fit(_cozy_label, 20)
 	_expand_btn.disabled = Yard.next_expand_price(meta.yard()) < 0
+	_order_dot.visible = meta.yard_orders_ready()
 	_selected = clampi(_selected, -1, layout().size() - 1)
 	_update_tools()
 	_build_tray()
@@ -994,6 +999,55 @@ func _show_plots() -> void:
 		y += 150.0
 	var hint := PopupStyle.line(ov, Loc.t("더 많은 배경은 나의 정원의 스타일에서 살 수 있어요"), y + 4.0, 24, Palette.INK)
 	hint.size.y = 40
+
+
+## Orders: three open requests. Each is done the moment the yard shows it; the reward is taken with the button.
+func _show_orders() -> void:
+	var rows := meta.yard_orders()
+	var n := maxi(rows.size(), 1)
+	var h := PopupStyle.height_for(124.0 + 124.0 * float(n) + 40.0)
+	var ov := _popup(Loc.t("의뢰"), h)
+	var y := _card_y + 124.0
+	if rows.is_empty():
+		var done := PopupStyle.line(ov, Loc.t("의뢰를 모두 마쳤어요"), y + 20.0, 30, Palette.INK)
+		done.size.y = 60
+		return
+	for r in rows:
+		var o: Dictionary = r["order"]
+		_row_panel(ov, y, 110.0)
+		var nm := UIKit.label(Yard.order_text(o), 28, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		nm.position = Vector2(124, y + 8)
+		nm.size = Vector2(350, 44)
+		UIKit.fit(nm, 18)
+		ov.add_child(nm)
+		var sub := ""
+		if str(r["missing"]) != "":
+			var it := Yard.item(str(r["missing"]))
+			sub = Loc.t("필요: %s (코인 %d)") % [Loc.t(str(it["name"])), int(it["price"])]
+		else:
+			sub = Loc.t("%d/%d   코인 +%d") % [int(r["have"]), int(r["need"]), int(o.get("coins", 0))]
+			if int(o.get("seeds", 0)) > 0:
+				sub += Loc.t("  씨앗 +%d") % int(o["seeds"])
+			if int(o.get("hints", 0)) > 0:
+				sub += Loc.t("  힌트 +%d") % int(o["hints"])
+		var rew := UIKit.label(sub, 22, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		rew.position = Vector2(124, y + 58)
+		rew.size = Vector2(350, 34)
+		UIKit.fit(rew, 16)
+		ov.add_child(rew)
+		var oid := int(o["id"])
+		var btn := UIKit.button(Loc.t("받기"), Vector2(116, 70), Palette.ACCENT, Palette.INK, 26)
+		btn.name = "Order_%d" % oid
+		btn.position = Vector2(482, y + 20)
+		btn.set_meta("axis", "row")
+		btn.disabled = not bool(r["done"])
+		btn.pressed.connect(func():
+			if meta.yard_claim_order(oid)["ok"]:
+				audio.play("bloom")
+				_refresh()
+				_show_orders())
+		ov.add_child(btn)
+		y += 124.0
 
 
 func _show_milestones() -> void:

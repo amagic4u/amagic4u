@@ -13,6 +13,9 @@ const ARM_SWING := 0.42    # the arm that is free
 const HOLD_SWING := 0.2    # the arm that carries the can swings less
 const BOB := 2.6           # body rises this much (units) when the legs pass each other
 const LIFT := 5.0          # the swinging foot comes off the ground this much
+const SWAY := 2.2          # hips drift sideways this much (units) as weight shifts
+const KNEE := 0.08         # a lifted leg shortens by this fraction (reads as a bent knee)
+const HEAD_LAG := 0.9      # the head follows the body a little late (radians of phase)
 
 static var _data: Dictionary = {}
 static var _loaded := false
@@ -69,8 +72,9 @@ static func angles(phase: float) -> Dictionary:
 	return {
 		"leg_near": -LEG_SWING * s, "leg_far": LEG_SWING * s,
 		"arm_near": HOLD_SWING * s, "arm_far": -ARM_SWING * s,
-		"lift_near": LIFT * maxf(c, 0.0), "lift_far": LIFT * maxf(-c, 0.0),
-		"bob": -BOB * absf(c), "lean": 0.03 * s, "nod": 0.025 * c,
+		"lift_near": LIFT * pow(maxf(c, 0.0), 1.5), "lift_far": LIFT * pow(maxf(-c, 0.0), 1.5),
+		"bob": -BOB * c * c, "lean": 0.03 * s, "nod": 0.03 * cos(phase - HEAD_LAG),
+		"sway": SWAY * s, "twist": -0.04 * s,
 	}
 
 
@@ -91,27 +95,37 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float) -> void:
 		var tl := Vector2(float(box[0]), float(box[1])) + off
 		var ang := 0.0
 		var dy := 0.0
+		var dx := 0.0
+		var sq := 1.0
 		match n:
 			"leg_near":
 				ang = a["leg_near"]
 				dy = -float(a["lift_near"]) / u
+				dx = float(a["sway"]) / u
+				sq = 1.0 - KNEE * float(a["lift_near"]) / LIFT
 			"leg_far":
 				ang = a["leg_far"]
 				dy = -float(a["lift_far"]) / u
+				dx = float(a["sway"]) / u
+				sq = 1.0 - KNEE * float(a["lift_far"]) / LIFT
 			"arm_near", "can":
 				ang = a["arm_near"]
 				dy = float(a["bob"]) / u
+				dx = float(a["sway"]) / u
 			"arm_far":
 				ang = a["arm_far"]
 				dy = float(a["bob"]) / u
+				dx = float(a["sway"]) / u
 			"torso":
-				ang = a["lean"]
+				ang = float(a["lean"]) + float(a["twist"])
 				dy = float(a["bob"]) / u
+				dx = float(a["sway"]) / u
 			"head":
-				ang = float(a["nod"]) + float(a["lean"])
+				ang = float(a["nod"]) + float(a["lean"]) - float(a["twist"])
 				dy = float(a["bob"]) / u
-		var local_piv := (piv - origin) * u + Vector2(0.0, dy * u)
-		var xf := base * Transform2D(ang, Vector2.ONE, 0.0, local_piv)
+				dx = float(a["sway"]) * 0.6 / u
+		var local_piv := (piv - origin) * u + Vector2(dx * u, dy * u)
+		var xf := base * Transform2D(ang, Vector2(1.0, sq), 0.0, local_piv)
 		ci.draw_set_transform_matrix(xf)
 		var size := Vector2(tex.get_width(), tex.get_height()) / store * u
 		ci.draw_texture_rect(tex, Rect2((tl - piv) * u, size), false)

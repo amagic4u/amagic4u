@@ -292,6 +292,17 @@ func test_rig_joint_angles_swing_opposite_and_lift_one_foot_at_a_time() -> void:
 	check(float(g["scale"]) > 0.0 and float(g["ground"]) > float(g["x0"]) * 0.5, "geometry is sane")
 
 
+func test_rig_secondary_motion_is_smooth_and_small() -> void:
+	var prev := GardenerRig.angles(0.0)
+	for i in range(1, 201):
+		var a := GardenerRig.angles(TAU * float(i) / 200.0)
+		for k in ["lift_near", "lift_far", "bob", "sway", "nod", "twist"]:
+			check(absf(float(a[k]) - float(prev[k])) < 0.9, "%s has no jump at step %d" % [k, i])
+		check(absf(float(a["sway"])) <= GardenerRig.SWAY + 0.001, "hips sway stays small")
+		check(absf(float(a["twist"])) <= 0.05, "the torso twist stays small")
+		prev = a
+
+
 func test_stride_phase_follows_the_distance_walked() -> void:
 	var to := Vector2(-300.0, -200.0)
 	var leg := Mascot.trip_leg(to)

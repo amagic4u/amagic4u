@@ -19,7 +19,7 @@
 
 | 파일명 | 상태 | 비고 |
 |---|---|---|
-| `side_walk_a` (옆모습 걷기, 왼발 앞) | ChatGPT 이미지로 교체 완료(2026-12-17) | 꽃밭으로 걸어가는 동안 사용. 오른쪽을 보는 방향 |
+| `side_walk_a` (옆모습 걷기, 왼발 앞) | ChatGPT 이미지로 교체 완료(2026-12-18, 두 번째 세트) | 꽃밭으로 걸어가는 동안 사용. 오른쪽을 보는 방향 |
 | `side_walk_b` (옆모습 걷기, 오른발 앞) | ChatGPT 이미지로 교체 완료 | A와 자세가 비슷해 걸음 차이가 약함. 팔 흔들림이 더 다른 B를 다시 받으면 교체 |
 | `turn_34` (3/4 각도) | 적용 중(Meta AI) | 화풍 통일을 위해 선택적으로 교체 |
 | `side_idle` (옆모습 서 있기) | 가공만 됨, 화면 미사용 | 옆모습 걷기와 함께 쓸 때 연결 |
@@ -35,7 +35,7 @@
 - 부위 파일(옆모습, 오른쪽을 봄, 마젠타 배경): `part_head`(모자+머리카락+얼굴), `part_torso`(블라우스+멜빵 상의), `part_arm_near`(앞팔 전체), `part_arm_far`(뒷팔 전체), `part_leg_near`(앞다리 허벅지부터 부츠), `part_leg_far`(뒷다리), `part_can`(물뿌리개).
 - Meta AI 로고는 오른쪽 아래에 찍히므로 부위를 캔버스 왼쪽 위에 모으고 오른쪽 아래를 비울 것.
 - 연결: 신규 `src/ui/gardener_rig.gd`(부위 노드 + 관절 회전, 걷기 사이클은 순수 함수로 각도 계산), `Mascot`이 옆모습 걷기 구간에서 이 리그를 사용. 부위 그림이 없으면 현재의 그림 교체 방식으로 대체.
-- 진행 상태(2026-12-17): Meta AI 부위 시트로 적용 완료(`art/source/gardener_v2/rig_sheet.png` -> `tools/make_gardener_rig.py` -> `rig_*.png` + `data/rig.json`, 코드 `src/ui/gardener_rig.gd`). ChatGPT 시트로 교체하려면 `rig_sheet.png`를 바꾸고 `PART_RULES`/`ASSEMBLY`(관절 위치)만 맞춘 뒤 스크립트를 다시 실행. 확인용: `tools/shot_rig.gd`.
+- 진행 상태(2026-12-18): ChatGPT 부위 시트(1536x1024)로 교체 완료. 이전(2026-12-17)은 Meta AI 시트였음. 적용 방식(`art/source/gardener_v2/rig_sheet.png` -> `tools/make_gardener_rig.py` -> `rig_*.png` + `data/rig.json`, 코드 `src/ui/gardener_rig.gd`). ChatGPT 시트로 교체하려면 `rig_sheet.png`를 바꾸고 `PART_RULES`/`ASSEMBLY`(관절 위치)만 맞춘 뒤 스크립트를 다시 실행. 확인용: `tools/shot_rig.gd`.
 
 ## 2. 코드로 남은 것
 

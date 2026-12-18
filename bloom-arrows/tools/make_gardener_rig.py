@@ -16,27 +16,27 @@ SHEET = ROOT / "art" / "source" / "gardener_v2" / "rig_sheet.png"
 OUT = ROOT / "godot" / "assets" / "art"
 DATA = ROOT / "godot" / "data" / "rig.json"
 STORE = 0.4   # stored picture size relative to the sheet
-CORNER = (0.80, 0.88)   # a tool logo sits in the bottom-right corner of the sheet: not part of any body part
+CORNER = (1.0, 1.0)   # no tool logo on the ChatGPT sheet (a corner of the sheet would be masked out here)
 
-# which component is which part: (x range, y range) of its box centre, in sheet pixels
+# which component is which part: (x range, y range) of its box centre, in sheet pixels (1536 x 1024 ChatGPT sheet)
 PART_RULES = {
-    "head": ((0, 800), (0, 450)),
-    "torso": ((820, 1120), (0, 600)),
-    "arm_near": ((0, 450), (400, 1000)),
-    "arm_far": ((600, 900), (400, 1000)),
-    "leg_near": ((300, 700), (600, 1280)),
-    "leg_far": ((820, 1120), (600, 1280)),
-    "can": ((1120, 1600), (400, 800)),
+    "head": ((0, 450), (0, 460)),
+    "torso": ((600, 760), (0, 500)),
+    "arm_far": ((800, 930), (0, 500)),
+    "arm_near": ((950, 1200), (0, 500)),
+    "leg_far": ((0, 300), (460, 1024)),
+    "leg_near": ((300, 640), (460, 1024)),
+    "can": ((500, 900), (520, 760)),
 }
 # assembled body (sheet coordinates): torso stays put; the others move so the joints meet.
 ASSEMBLY = {
-    "torso": {"offset": [0, 0], "pivot": [960, 300]},
-    "head": {"offset": [426, -273], "pivot": [958, 110]},       # neck bottom meets the torso's neck stub
-    "arm_near": {"offset": [650, -235], "pivot": [940, 245]},   # shoulder = centre of the puff sleeve on the torso
-    "arm_far": {"offset": [220, -250], "pivot": [950, 250]},
-    "leg_near": {"offset": [453, -199], "pivot": [965, 480]},   # hip, inside the torso's lower half
-    "leg_far": {"offset": [-12, -199], "pivot": [965, 480]},
-    "can": {"offset": [0, 0], "pivot": [0, 0]},                 # filled in below: hangs from the near hand
+    "torso": {"offset": [0, 0], "pivot": [652, 280]},
+    "head": {"offset": [290, -247], "pivot": [642, 105]},        # neck bottom meets the torso's neck stub
+    "arm_near": {"offset": [-435, 25], "pivot": [610, 200]},     # shoulder = centre of the puff sleeve on the torso
+    "arm_far": {"offset": [-222, 10], "pivot": [640, 190]},
+    "leg_near": {"offset": [180, -44], "pivot": [645, 410]},     # hip, inside the torso's lower half
+    "leg_far": {"offset": [470, -44], "pivot": [645, 410]},
+    "can": {"offset": [0, 0], "pivot": [0, 0]},                  # filled in below: hangs from the near hand
 }
 
 
@@ -113,7 +113,7 @@ def main() -> None:
     # the can hangs from the near hand: its handle top sits on the palm at the end of the near arm
     ab = parts["arm_near"]["box"]
     cb = parts["can"]["box"]
-    hand = [ab[0] + 40, ab[3] - 70]   # palm, assembled below with the arm's offset
+    hand = [ab[2] - 45, ab[3] - 60]   # palm, assembled below with the arm's offset
     a_off = ASSEMBLY["arm_near"]["offset"]
     hand_asm = [hand[0] + a_off[0], hand[1] + a_off[1]]
     handle_top = [(cb[0] + cb[2]) / 2 - 60, cb[1] + 6]

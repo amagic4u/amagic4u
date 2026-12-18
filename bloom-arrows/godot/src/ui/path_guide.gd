@@ -10,6 +10,7 @@ const ROWS := [[560, 430, 70], [640, 440, 60], [700, 480, 55], [780, 510, 70], [
 ## (the kerb and grass at the edges are not path), so both soles always stay on stone.
 const STAND_SHARE := 0.4
 const WATER_MAX := 220.0   # farthest she walks to water the flowers (screen px)
+const RIGHT_REACH := 2.1   # the pot stands farther out from the path centre than the bed does (x half widths)
 
 
 ## Cover-fit of the picture on a w x h screen (same maths as the Backdrop): scale and top-left corner.
@@ -73,3 +74,14 @@ static func water_dx(screen_y: float, w: float, h: float, from_x: float) -> floa
 	var edge := float(f["x"]) + (image_x(img_y) - half_width(img_y) * 1.7) * float(f["k"])   # onto the kerb, right in front of the bed
 	var dx := maxf(edge - from_x, -WATER_MAX)
 	return dx if dx < -30.0 else 0.0
+
+
+## The same for the pot and watering can at the path's right edge: how far right (positive, screen px) she walks.
+## 0 when it is too close (< 30 px); capped, and kept on screen.
+static func water_dx_right(screen_y: float, w: float, h: float, from_x: float) -> float:
+	var f := fit(w, h)
+	var img_y := (screen_y - float(f["y"])) / float(f["k"])
+	var edge := float(f["x"]) + (image_x(img_y) + half_width(img_y) * RIGHT_REACH) * float(f["k"])
+	var dx := minf(edge - from_x, WATER_MAX)
+	dx = minf(dx, w - 60.0 - from_x)
+	return dx if dx > 30.0 else 0.0

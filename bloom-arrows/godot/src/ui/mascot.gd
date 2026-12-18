@@ -41,7 +41,8 @@ const WALK_SPEED := 260.0        # px/s while walking to the flowers
 const WALK_BACK_SPEED := 600.0   # px/s a cancelled trip returns home at
 const FAR_SCALE := 0.6           # how small she gets when the flowers are far up the screen (perspective)
 const FAR_PX := 500.0            # distance at which she reaches FAR_SCALE
-var water_provider: Callable    # () -> Vector2: where the flowers are, relative to where she stands (screen px); ZERO = nothing to water
+var water_provider: Callable    # () -> Vector2 or Array of Vector2: where the flowers are, relative to where she stands (screen px); ZERO / empty = nothing to water. With several spots she visits them in turn.
+var _water_i := 0               # which spot the next trip goes to
 var pour_left := true            # she faces left while pouring (the flowers are left of where she stands)
 var _trip_to := Vector2.ZERO    # the offset of the current trip (fixed when it starts)
 var walk := Vector2.ZERO        # current walking offset from the standing place (screen px)
@@ -106,6 +107,21 @@ func _place_bubble() -> void:
 	screen.x = clampf(screen.x, 12.0, 708.0 - w)
 	screen.y = maxf(screen.y, bubble_min_y)
 	_bubble_panel.position = (screen - global_position) / scale
+
+
+## The spot for trip number `n` out of what the provider returned (one Vector2 or an Array of them): the spots
+## take turns; ones closer than 30 px are not worth a walk. ZERO when there is none.
+static func water_spot(spots: Variant, n: int) -> Vector2:
+	var list: Array = []
+	if spots is Vector2:
+		list.append(spots)
+	elif spots is Array:
+		list = spots
+	var ok: Array = []
+	for v in list:
+		if v is Vector2 and (v as Vector2).length() > 30.0:
+			ok.append(v)
+	return Vector2.ZERO if ok.is_empty() else ok[posmod(n, ok.size())]
 
 
 ## The next idle behaviour: never the same twice in a row. Pure so the variety can be tested.
@@ -246,9 +262,12 @@ func _step_idle(delta: float) -> void:
 			var rng := RandomNumberGenerator.new()
 			rng.randomize()
 			var to: Variant = water_provider.call() if water_provider.is_valid() else Vector2.ZERO
-			var off: Vector2 = to if to is Vector2 else Vector2.ZERO
+			var off := water_spot(to, _water_i)
 			_idle = next_idle(rng, _idle_last, off.length() > 30.0)
 			_trip_to = off
+			if _idle == Idle.WATER:
+				_water_i += 1
+				pour_left = off.x < 0.0   # she faces the bed she is watering
 			_idle_last = _idle
 			_idle_t = 0.0
 			_idle_wait = rng.randf_range(6.0, 12.0)

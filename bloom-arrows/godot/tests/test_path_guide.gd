@@ -51,3 +51,22 @@ func test_water_target_is_left_of_the_stand_spot_and_near() -> void:
 		var dx: float = PathGuide.water_dx(y, sz.x, sz.y, x)
 		check(dx <= 0.0 and dx >= -PathGuide.WATER_MAX, "water walk is a short step left %s" % [sz])
 		check(x + dx >= 0.0, "stays on screen")
+
+
+func test_water_target_right_is_right_of_the_stand_spot_and_on_screen() -> void:
+	for sz in [Vector2(720, 1557), Vector2(720, 1280), Vector2(923, 1996), Vector2(800, 1280), Vector2(720, 1600)]:
+		var y: float = sz.y * 0.55
+		var x: float = PathGuide.stand_x(y, sz.x, sz.y, sz.x * 0.5)
+		var dx: float = PathGuide.water_dx_right(y, sz.x, sz.y, x)
+		check(dx >= 0.0 and dx <= PathGuide.WATER_MAX, "right water walk is a short step right %s" % [sz])
+		check(x + dx <= sz.x - 60.0 or dx == 0.0, "stays on screen %s" % [sz])
+
+
+func test_water_spots_take_turns() -> void:
+	var spots := [Vector2(-150, 0), Vector2(130, 0)]
+	eq(Mascot.water_spot(spots, 0), Vector2(-150, 0), "first trip: left bed")
+	eq(Mascot.water_spot(spots, 1), Vector2(130, 0), "second trip: right pot")
+	eq(Mascot.water_spot(spots, 2), Vector2(-150, 0), "then the left again")
+	eq(Mascot.water_spot([Vector2(-150, 0), Vector2.ZERO], 1), Vector2(-150, 0), "a spot too close is skipped")
+	eq(Mascot.water_spot(Vector2(-90, 0), 3), Vector2(-90, 0), "a single Vector2 still works")
+	eq(Mascot.water_spot([], 0), Vector2.ZERO, "none: nowhere to go")

@@ -123,3 +123,44 @@ func test_all_taken_means_no_open_order() -> void:
 	for o in Yard.ORDERS:
 		st["orders"].append(int(o["id"]))
 	eq(Yard.active_orders(st).size(), 0, "the ladder is finished")
+
+
+func test_daily_is_stable_for_the_day_and_new_the_next() -> void:
+	var m := _meta()
+	m.profile.yard["items"].append("bench")
+	var d1 := Yard.ensure_daily(m.profile.yard, "2026-12-18", PLOT, 6).duplicate()
+	var d1b := Yard.ensure_daily(m.profile.yard, "2026-12-18", PLOT, 6)
+	eq(d1b, d1, "kept for the whole day")
+	var d2 := Yard.ensure_daily(m.profile.yard, "2026-12-19", PLOT, 6)
+	eq(d2["day"], "2026-12-19", "a new day makes a new one")
+	eq(d2["claimed"], false, "not taken yet")
+
+
+func test_daily_can_always_be_done_and_pays_once() -> void:
+	var m := _meta()
+	var dl := m.yard_daily()
+	check(not bool(dl["claimed"]), "not claimed")
+	check(not m.yard_claim_daily()["ok"], "not finished yet")
+	# satisfy it: place pieces until it is done (bounded)
+	var guard := 0
+	while not bool(m.yard_daily()["done"]) and guard < 40:
+		guard += 1
+		var o: Dictionary = m.yard_daily()["order"]
+		var id := str(o.get("a", ""))
+		if int(o["kind"]) == Yard.Order.HAVE and id != "":
+			m.yard_place(id)
+		else:
+			m.yard_place(Yard.flower_id(1 + guard % 6))
+	check(bool(m.yard_daily()["done"]), "it can be finished")
+	var coins := m.profile.coins
+	check(m.yard_claim_daily()["ok"], "taken")
+	eq(m.profile.coins, coins + Yard.DAILY_COINS, "coins paid")
+	check(not m.yard_claim_daily()["ok"], "once a day")
+
+
+func test_daily_sanitize() -> void:
+	var good := Yard.sanitize({"daily": {"day": "x", "kind": 4, "a": "", "n": 20, "claimed": true}})
+	eq(good["daily"]["n"], 20, "kept")
+	eq(Yard.sanitize({"daily": {"kind": 99, "n": 1}})["daily"], {}, "bad kind dropped")
+	eq(Yard.sanitize({"daily": {"kind": 2, "a": "nonsense", "n": 1}})["daily"], {}, "unknown piece dropped")
+	eq(Yard.sanitize({})["daily"], {}, "old saves start empty")

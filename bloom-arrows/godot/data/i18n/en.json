@@ -531,5 +531,6 @@
 	"아늑함 %d 만들기": "Reach Cozy %d",
 	"%s 옆에 %s 놓기": "Put a %s next to a %s",
 	"%d/%d   코인 +%d": "%d/%d   Coins +%d",
-	"  씨앗 +%d": "  Seeds +%d"
+	"  씨앗 +%d": "  Seeds +%d",
+	"오늘의 의뢰: %s": "Today: %s"
 }

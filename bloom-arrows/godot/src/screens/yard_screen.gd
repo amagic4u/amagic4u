@@ -1004,18 +1004,22 @@ func _show_plots() -> void:
 ## Orders: three open requests. Each is done the moment the yard shows it; the reward is taken with the button.
 func _show_orders() -> void:
 	var rows := meta.yard_orders()
-	var n := maxi(rows.size(), 1)
+	var dl := meta.yard_daily()
+	var n := rows.size() + 1
 	var h := PopupStyle.height_for(124.0 + 124.0 * float(n) + 40.0)
 	var ov := _popup(Loc.t("의뢰"), h)
 	var y := _card_y + 124.0
-	if rows.is_empty():
-		var done := PopupStyle.line(ov, Loc.t("의뢰를 모두 마쳤어요"), y + 20.0, 30, Palette.INK)
-		done.size.y = 60
-		return
-	for r in rows:
+	# today's order first, then the ladder
+	var all: Array = [{"order": dl["order"], "have": dl["have"], "need": dl["need"], "done": bool(dl["done"]) and not bool(dl["claimed"]), "missing": "", "daily": true, "claimed": dl["claimed"]}]
+	all.append_array(rows)
+	for r in all:
 		var o: Dictionary = r["order"]
+		var is_daily := bool(r.get("daily", false))
 		_row_panel(ov, y, 110.0)
-		var nm := UIKit.label(Yard.order_text(o), 28, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		var title := Yard.order_text(o)
+		if is_daily:
+			title = Loc.t("오늘의 의뢰: %s") % title
+		var nm := UIKit.label(title, 28, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		nm.position = Vector2(124, y + 8)
 		nm.size = Vector2(350, 44)
 		UIKit.fit(nm, 18)
@@ -1036,18 +1040,23 @@ func _show_orders() -> void:
 		UIKit.fit(rew, 16)
 		ov.add_child(rew)
 		var oid := int(o["id"])
-		var btn := UIKit.button(Loc.t("받기"), Vector2(116, 70), Palette.ACCENT, Palette.INK, 26)
+		var taken := is_daily and bool(r["claimed"])
+		var btn := UIKit.button(Loc.t("완료") if taken else Loc.t("받기"), Vector2(116, 70), Palette.ACCENT, Palette.INK, 26)
 		btn.name = "Order_%d" % oid
 		btn.position = Vector2(482, y + 20)
 		btn.set_meta("axis", "row")
-		btn.disabled = not bool(r["done"])
+		btn.disabled = taken or not bool(r["done"])
 		btn.pressed.connect(func():
-			if meta.yard_claim_order(oid)["ok"]:
+			var res := meta.yard_claim_daily() if is_daily else meta.yard_claim_order(oid)
+			if res["ok"]:
 				audio.play("bloom")
 				_refresh()
 				_show_orders())
 		ov.add_child(btn)
 		y += 124.0
+	if rows.is_empty():
+		var done := PopupStyle.line(ov, Loc.t("의뢰를 모두 마쳤어요"), y, 28, Palette.INK)
+		done.size.y = 50
 
 
 func _show_milestones() -> void:

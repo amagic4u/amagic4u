@@ -90,7 +90,7 @@ const GIFT_REFUND := 0.5   # a gift the player already bought pays this share of
 
 
 static func fresh() -> Dictionary:
-	return {"items": [], "layouts": {}, "day": "", "claimed": [], "slots": 0, "gifts": [], "orders": []}
+	return {"items": [], "layouts": {}, "day": "", "claimed": [], "slots": 0, "gifts": [], "orders": [], "daily": {}}
 
 
 ## The decoration chapter `chapter` (1-10) gives, "" for any other number.
@@ -437,6 +437,12 @@ static func sanitize(raw: Variant, best_level: int = 99) -> Dictionary:
 			var oid := int(o)
 			if oid >= 1 and oid <= ORDERS.size() and not st["orders"].has(oid):
 				st["orders"].append(oid)
+	var dl: Variant = raw.get("daily")
+	if typeof(dl) == TYPE_DICTIONARY:
+		var k := int(dl.get("kind", -1))
+		var a := str(dl.get("a", ""))
+		if k >= 0 and k <= Order.NEAR and int(dl.get("n", 0)) >= 1 and (a == "" or not item(a).is_empty()):
+			st["daily"] = {"day": str(dl.get("day", "")), "kind": k, "a": a, "n": mini(int(dl["n"]), MAX_PLACED), "claimed": bool(dl.get("claimed", false))}
 	var cl: Variant = raw.get("claimed")
 	if typeof(cl) == TYPE_ARRAY:
 		for m in MILESTONES:
@@ -566,3 +572,50 @@ static func claim_order(st: Dictionary, plot_id: String, id: int) -> Dictionary:
 			(st["orders"] as Array).append(id)
 			return {"id": id, "coins": int(o.get("coins", 0)), "seeds": int(o.get("seeds", 0)), "hints": int(o.get("hints", 0))}
 	return {}
+
+
+# --- the daily order ---------------------------------------------------------------------------------------------------
+## One extra request per day, made up once from what the player owns and how the yard looks that morning (so it can always be
+## done), then kept for the rest of the day. {day, kind, a, n, claimed}
+const DAILY_COINS := 70
+const DAILY_SEEDS := 1
+
+
+static func daily_as_order(d: Dictionary) -> Dictionary:
+	return {"id": 100, "kind": int(d["kind"]), "a": str(d["a"]), "n": int(d["n"]), "coins": DAILY_COINS, "seeds": DAILY_SEEDS}
+
+
+## Makes today's order when there is none for `day` yet. Returns the stored state.
+static func ensure_daily(st: Dictionary, day: String, plot_id: String, best_level: int) -> Dictionary:
+	var cur: Dictionary = st["daily"]
+	if cur.get("day", "") == day:
+		return cur
+	var rng := RandomNumberGenerator.new()
+	rng.seed = day.hash()
+	var options: Array = []
+	if best_level >= 1:
+		options.append({"kind": Order.FLOWERS, "a": "", "n": rng.randi_range(2, mini(4, 3 * best_level))})
+	var owned: Array = []
+	for id in st["items"]:
+		if int(item(str(id)).get("max", 0)) >= 1 and allowed_on(str(id), plot_id):
+			owned.append(str(id))
+	if not owned.is_empty():
+		var pick: String = owned[rng.randi_range(0, owned.size() - 1)]
+		options.append({"kind": Order.HAVE, "a": pick, "n": mini(2, max_copies(pick))})
+	options.append({"kind": Order.COZY, "a": "", "n": cozy(st, plot_id) + 10})
+	options.append({"kind": Order.PLACE, "a": "", "n": mini(layout(st, plot_id).size() + 3, max_placed(st))})
+	var o: Dictionary = options[rng.randi_range(0, options.size() - 1)]
+	st["daily"] = {"day": day, "kind": int(o["kind"]), "a": str(o["a"]), "n": int(o["n"]), "claimed": false}
+	return st["daily"]
+
+
+## Takes the reward of today's order once (done and not taken). {} otherwise.
+static func claim_daily(st: Dictionary, plot_id: String) -> Dictionary:
+	var d: Dictionary = st["daily"]
+	if d.is_empty() or bool(d["claimed"]):
+		return {}
+	var o := daily_as_order(d)
+	if not order_done(st, plot_id, o):
+		return {}
+	d["claimed"] = true
+	return {"coins": DAILY_COINS, "seeds": DAILY_SEEDS}

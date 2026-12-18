@@ -684,7 +684,29 @@ func yard_orders() -> Array:
 	return out
 
 
+## Today's extra order: {order, have, need, done, claimed}.
+func yard_daily() -> Dictionary:
+	var d := Yard.ensure_daily(profile.yard, today(), yard_plot(), profile.garden.best_level)
+	var o := Yard.daily_as_order(d)
+	var p := Yard.order_progress(profile.yard, yard_plot(), o)
+	return {"order": o, "have": p.x, "need": p.y, "done": p.x >= p.y, "claimed": bool(d["claimed"])}
+
+
+func yard_claim_daily() -> Dictionary:
+	yard_daily()
+	var r := Yard.claim_daily(profile.yard, yard_plot())
+	if r.is_empty():
+		return {"ok": false, "coins": 0, "seeds": 0}
+	profile.coins += int(r["coins"])
+	profile.seeds += int(r["seeds"])
+	save()
+	return {"ok": true, "coins": int(r["coins"]), "seeds": int(r["seeds"])}
+
+
 func yard_orders_ready() -> bool:
+	var dl := yard_daily()
+	if bool(dl["done"]) and not bool(dl["claimed"]):
+		return true
 	for r in yard_orders():
 		if bool(r["done"]):
 			return true

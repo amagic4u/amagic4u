@@ -143,7 +143,7 @@ func _build() -> void:
 	var wx := feet_x + float(_lay["ox"])
 	var water_to := [   # two places to water, in turn: the flower bed on the left and the pot on the right
 		Vector2(PathGuide.water_dx(feet_y, float(_lay["w"]), float(_lay["h"]), wx), 0.0),
-		Vector2(PathGuide.water_dx_right(feet_y, float(_lay["w"]), float(_lay["h"]), wx), 0.0)]
+		PathGuide.water_offset_right(feet_y, float(_lay["w"]), float(_lay["h"]), wx)]
 	mascot.water_provider = func() -> Array: return water_to
 	mascot.react(Mascot.Mood.HAPPY, _greeting(), 4.0)
 

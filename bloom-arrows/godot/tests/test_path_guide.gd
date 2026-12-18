@@ -53,13 +53,14 @@ func test_water_target_is_left_of_the_stand_spot_and_near() -> void:
 		check(x + dx >= 0.0, "stays on screen")
 
 
-func test_water_target_right_is_right_of_the_stand_spot_and_on_screen() -> void:
+func test_water_target_right_is_right_and_further_back() -> void:
 	for sz in [Vector2(720, 1557), Vector2(720, 1280), Vector2(923, 1996), Vector2(800, 1280), Vector2(720, 1600)]:
 		var y: float = sz.y * 0.55
 		var x: float = PathGuide.stand_x(y, sz.x, sz.y, sz.x * 0.5)
-		var dx: float = PathGuide.water_dx_right(y, sz.x, sz.y, x)
-		check(dx >= 0.0 and dx <= PathGuide.WATER_MAX, "right water walk is a short step right %s" % [sz])
-		check(x + dx <= sz.x - 60.0 or dx == 0.0, "stays on screen %s" % [sz])
+		var to: Vector2 = PathGuide.water_offset_right(y, sz.x, sz.y, x)
+		check(to.x >= 0.0 and to.y <= 0.0, "right water walk goes right and up the screen %s" % [sz])
+		check(to.length() <= PathGuide.WATER_MAX * 1.4 + 0.5, "short walk %s" % [sz])
+		check(to == Vector2.ZERO or x + to.x <= sz.x - 60.0, "stays on screen %s" % [sz])
 
 
 func test_water_spots_take_turns() -> void:

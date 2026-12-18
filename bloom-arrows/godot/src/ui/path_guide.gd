@@ -10,7 +10,6 @@ const ROWS := [[560, 430, 70], [640, 440, 60], [700, 480, 55], [780, 510, 70], [
 ## (the kerb and grass at the edges are not path), so both soles always stay on stone.
 const STAND_SHARE := 0.4
 const WATER_MAX := 220.0   # farthest she walks to water the flowers (screen px)
-const RIGHT_REACH := 2.1   # the pot stands farther out from the path centre than the bed does (x half widths)
 
 
 ## Cover-fit of the picture on a w x h screen (same maths as the Backdrop): scale and top-left corner.
@@ -76,12 +75,19 @@ static func water_dx(screen_y: float, w: float, h: float, from_x: float) -> floa
 	return dx if dx < -30.0 else 0.0
 
 
-## The same for the pot and watering can at the path's right edge: how far right (positive, screen px) she walks.
-## 0 when it is too close (< 30 px); capped, and kept on screen.
-static func water_dx_right(screen_y: float, w: float, h: float, from_x: float) -> float:
+## Where she stands to water the pot at the path's right edge (picture px). The pot is farther back in the garden
+## than the path she stands on, so the walk goes right AND up the screen.
+const RIGHT_SPOT := Vector2(585.0, 700.0)
+
+
+## Offset (screen px) from her standing place (from_x, screen_y) to the pot: right and up. ZERO when it is too close
+## (< 30 px) or would leave the screen; capped so the walk stays short.
+static func water_offset_right(screen_y: float, w: float, h: float, from_x: float) -> Vector2:
 	var f := fit(w, h)
-	var img_y := (screen_y - float(f["y"])) / float(f["k"])
-	var edge := float(f["x"]) + (image_x(img_y) + half_width(img_y) * RIGHT_REACH) * float(f["k"])
-	var dx := minf(edge - from_x, WATER_MAX)
-	dx = minf(dx, w - 60.0 - from_x)
-	return dx if dx > 30.0 else 0.0
+	var k := float(f["k"])
+	var to := Vector2(float(f["x"]) + RIGHT_SPOT.x * k - from_x, float(f["y"]) + RIGHT_SPOT.y * k - screen_y)
+	to.x = minf(to.x, w - 60.0 - from_x)
+	to.y = minf(to.y, 0.0)   # never down the screen
+	if to.length() > WATER_MAX * 1.4:
+		to = to.normalized() * WATER_MAX * 1.4
+	return to if to.length() > 30.0 and to.x > 0.0 else Vector2.ZERO

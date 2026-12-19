@@ -70,3 +70,8 @@
 - 엔딩 "다시 보기" 노출 시점은 출시 직전에 재결정
 
 - 보관: `art/source/gardener_v2/greet.png` (ChatGPT, 모자 잡고 인사하는 정면 포즈). 아직 게임에 연결하지 않음.
+
+## 엔진 4.8 전환 (2026-12-19)
+- 4.4.1에서 4.8 stable로 전환. 테스트 473개, i18n, 디버그 APK, 서명된 릴리스 AAB 빌드 확인(컨테이너 기준, 폰 광고 동작은 사용자 확인).
+- 빌드 환경: 에디터와 내보내기 템플릿 4.8, Android SDK `build-tools 36.1.0`, `platforms android-36`, `godot/android/build`는 4.8 템플릿(저장소 제외 폴더). 이전 4.4.1 템플릿은 컨테이너 `/tmp/gd/android441`에 백업(재시작하면 사라짐).
+- `project.godot`는 4.8이 자동으로 `features`를 4.8로, `[animation]` 3D 호환 값을 추가함(2D 게임이라 영향 없음).

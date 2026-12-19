@@ -12,12 +12,16 @@ config_version=5
 
 general/android/app_id="ca-app-pub-4454559507961854~6686558075"
 
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
+
 [application]
 
 config/name="꽃길 정원"
 run/main_scene="res://scenes/main.tscn"
 config/quit_on_go_back=false
-config/features=PackedStringArray("4.4", "GL Compatibility")
+config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.9647, 0.9216, 0.8157, 1)
 boot_splash/show_image=false
 config/icon="res://assets/icon/icon_1024.png"

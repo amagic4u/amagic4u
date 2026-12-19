@@ -15,7 +15,7 @@ OPTIONAL = ["walk_a", "walk_b", "turn_34", "side_idle", "side_walk_a", "side_wal
 IDLE_H = 520
 # Sheets from a tool that stamps its logo in the bottom-right corner of the background: the logo is not part of the
 # character, so that corner is left out of the cut-out (the artwork itself is not touched).
-CORNER_STAMPED = {"turn_34", "side_idle"}   # side_walk_a/b are now ChatGPT images (no logo)
+CORNER_STAMPED = {"side_idle"}   # turn_34 is now a ChatGPT image (no logo); side_walk_a/b too
 NORMALISED = {"turn_34", "side_idle", "side_walk_a", "side_walk_b"}
 
 

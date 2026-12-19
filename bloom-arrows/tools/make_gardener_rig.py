@@ -12,34 +12,25 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-SHEET = ROOT / "art" / "source" / "gardener_v2" / "rig_sheet.png"
+SHEET = ROOT / "art" / "source" / "gardener_v2" / "rig_sheet_v3.png"
 OUT = ROOT / "godot" / "assets" / "art"
 DATA = ROOT / "godot" / "data" / "rig.json"
 STORE = 0.4   # stored picture size relative to the sheet
 CORNER = (1.0, 1.0)   # no tool logo on the ChatGPT sheet (a corner of the sheet would be masked out here)
+SHIN_BOOT_Y = 847   # sheet row where the shin's bare ankle ends and the boot starts (one blob on the sheet)
 
 # which component is which part: (x range, y range) of its box centre, in sheet pixels (1536 x 1024 ChatGPT sheet)
 PART_RULES = {
-    "head": ((0, 450), (0, 460)),
-    "torso": ((600, 760), (0, 500)),
-    "arm_far": ((800, 930), (0, 500)),
-    "arm_near": ((950, 1200), (0, 500)),
-    "leg_far": ((0, 300), (460, 1024)),
-    "leg_near": ((300, 640), (460, 1024)),
-    "can": ((500, 900), (520, 760)),
+    "head": ((0, 620), (0, 500)),
+    "torso": ((620, 980), (0, 500)),
+    "arm_near": ((1000, 1230), (0, 500)),
+    "arm_far": ((1230, 1536), (0, 500)),
+    "thigh_near": ((300, 620), (460, 640)),
+    "thigh_far": ((620, 900), (460, 640)),
+    "low_near": ((300, 620), (640, 1024)),   # shin and boot together, split at SHIN_BOOT_Y
+    "low_far": ((620, 900), (640, 1024)),
+    "can": ((900, 1400), (560, 900)),
 }
-# assembled body (sheet coordinates): torso stays put; the others move so the joints meet.
-ASSEMBLY = {
-    "torso": {"offset": [0, 0], "pivot": [652, 280]},
-    "head": {"offset": [290, -247], "pivot": [642, 105]},        # neck bottom meets the torso's neck stub
-    "arm_near": {"offset": [-435, 25], "pivot": [610, 200]},     # shoulder = centre of the puff sleeve on the torso
-    "arm_far": {"offset": [-222, 10], "pivot": [640, 190]},
-    "leg_near": {"offset": [180, -44], "pivot": [645, 410]},     # hip, inside the torso's lower half
-    "leg_far": {"offset": [470, -44], "pivot": [645, 410]},
-    "can": {"offset": [0, 0], "pivot": [0, 0]},                  # filled in below: hangs from the near hand
-}
-
-
 def key(img: Image.Image) -> Image.Image:
     a = np.asarray(img.convert("RGB")).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
@@ -100,6 +91,10 @@ def main() -> None:
     missing = [n for n in PART_RULES if n not in found]
     if missing:
         raise SystemExit(f"parts not found on the sheet: {missing}; blobs: {boxes}")
+    for side in ("near", "far"):   # shin and boot are one blob: cut it at the ankle
+        b = found.pop("low_" + side)
+        found["shin_" + side] = [b[0], b[1], b[2], SHIN_BOOT_Y]
+        found["boot_" + side] = [b[0], SHIN_BOOT_Y, b[2], b[3]]
     parts = {}
     for name, b in found.items():
         crop = keyed.crop(b)
@@ -110,17 +105,41 @@ def main() -> None:
         small.save(OUT / f"rig_{name}.png", optimize=True)
         parts[name] = {"box": box}
         print(name, box, small.size)
+    tb = parts["torso"]["box"]
+    hb = parts["head"]["box"]
+    asm = {"torso": {"offset": [0, 0], "pivot": [round((tb[0] + tb[2]) / 2), round(tb[1] + (tb[3] - tb[1]) * 0.6)]}}
+    # head: its neck stub meets the torso's neck opening
+    neck_head = [hb[0] + (hb[2] - hb[0]) * 0.67, hb[3] - 70]
+    neck_torso = [tb[0] + (tb[2] - tb[0]) * 0.5, tb[1] + 40]
+    asm["head"] = {"offset": [round(neck_torso[0] - neck_head[0]), round(neck_torso[1] - neck_head[1])], "pivot": [round(neck_torso[0]), round(neck_torso[1])]}
+    # arms: the puff sleeve centre sits on the torso's sleeve stub
+    sleeve_torso = [tb[0] + (tb[2] - tb[0]) * 0.22, tb[1] + 110]
+    for n in ("arm_near", "arm_far"):
+        ab = parts[n]["box"]
+        sleeve = [ab[0] + (ab[2] - ab[0]) * 0.40, ab[1] + 80]
+        off = [round(sleeve_torso[0] - sleeve[0]), round(sleeve_torso[1] - sleeve[1]) + (0 if n == "arm_near" else 10)]
+        asm[n] = {"offset": off, "pivot": [round(sleeve_torso[0]), round(sleeve_torso[1])]}
+    # legs: thigh top at the hips, knee at the thigh's lower end, ankle at the shin's lower end
+    hip = [tb[0] + (tb[2] - tb[0]) * 0.52, tb[3] - 28]
+    for side, dx in (("near", 0.0), ("far", 14.0)):
+        t, sh, bo = parts["thigh_" + side]["box"], parts["shin_" + side]["box"], parts["boot_" + side]["box"]
+        tcx = (t[0] + t[2]) / 2
+        g_off = [round(hip[0] + dx - tcx), round(hip[1] - (t[1] + 14))]
+        asm["thigh_" + side] = {"offset": g_off, "pivot": [round(hip[0] + dx), round(hip[1])]}
+        # the shin hangs from the thigh's lower end, boot continues the shin (they were one picture)
+        shin_off = [g_off[0], g_off[1] + 14]
+        asm["shin_" + side] = {"offset": shin_off, "pivot": [round((t[0] + t[2]) / 2 + g_off[0]), round(t[3] + g_off[1] - 16)]}
+        asm["boot_" + side] = {"offset": shin_off, "pivot": [round((sh[0] + sh[2]) / 2 + shin_off[0]), round(sh[3] + shin_off[1] - 14)]}
     # the can hangs from the near hand: its handle top sits on the palm at the end of the near arm
     ab = parts["arm_near"]["box"]
     cb = parts["can"]["box"]
-    hand = [ab[2] - 45, ab[3] - 60]   # palm, assembled below with the arm's offset
-    a_off = ASSEMBLY["arm_near"]["offset"]
+    hand = [ab[2] - 45, ab[3] - 60]
+    a_off = asm["arm_near"]["offset"]
     hand_asm = [hand[0] + a_off[0], hand[1] + a_off[1]]
-    handle_top = [(cb[0] + cb[2]) / 2 - 60, cb[1] + 6]
-    ASSEMBLY["can"]["offset"] = [round(hand_asm[0] - handle_top[0]), round(hand_asm[1] - handle_top[1])]
-    ASSEMBLY["can"]["pivot"] = [ASSEMBLY["arm_near"]["pivot"][0], ASSEMBLY["arm_near"]["pivot"][1]]
+    handle_top = [(cb[0] + cb[2]) / 2 - 50, cb[1] + 6]
+    asm["can"] = {"offset": [round(hand_asm[0] - handle_top[0]), round(hand_asm[1] - handle_top[1])], "pivot": list(asm["arm_near"]["pivot"])}
     for name in parts:
-        parts[name].update(ASSEMBLY[name])
+        parts[name].update(asm[name])
     DATA.parent.mkdir(exist_ok=True)
     DATA.write_text(json.dumps({"store": STORE, "parts": parts}, indent=1))
     print("wrote", DATA)

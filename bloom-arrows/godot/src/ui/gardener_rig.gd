@@ -7,14 +7,15 @@ extends RefCounted
 ## (the same 232 units as the painted poses); the origin is the soles, centred on the torso.
 
 const BODY_H := 232.0
-const DRAW_ORDER := ["arm_far", "leg_far", "leg_near", "torso", "head", "can", "arm_near"]
+const DRAW_ORDER := ["arm_far", "shin_far", "boot_far", "thigh_far", "shin_near", "boot_near", "thigh_near", "torso", "head", "can", "arm_near"]
 const LEG_SWING := 0.5     # radians each leg turns forward and back
 const ARM_SWING := 0.42    # the arm that is free
 const HOLD_SWING := 0.2    # the arm that carries the can swings less
 const BOB := 2.6           # body rises this much (units) when the legs pass each other
 const LIFT := 5.0          # the swinging foot comes off the ground this much
 const SWAY := 2.2          # hips drift sideways this much (units) as weight shifts
-const KNEE := 0.08         # a lifted leg shortens by this fraction (reads as a bent knee)
+const KNEE_BEND := 0.9     # radians the knee folds when the foot is lifted
+const ANKLE_KEEP := 0.6    # the foot stays this much flatter than the leg it hangs from
 const HEAD_LAG := 0.9      # the head follows the body a little late (radians of phase)
 const REACH_LEAN := 0.13   # stepping over the kerb / reaching into a bed: the body leans forward this much (radians)
 const REACH_LIFT := 1.6    # ... and the feet come up this much higher (share on top of LIFT)
@@ -51,7 +52,7 @@ static func geometry() -> Dictionary:
 	var parts: Dictionary = _data["parts"]
 	var top := 1.0e9
 	var bottom := -1.0e9
-	for n in ["head", "leg_near", "leg_far"]:
+	for n in ["head", "boot_near", "boot_far"]:
 		var p: Dictionary = parts[n]
 		top = minf(top, float(p["box"][1]) + float(p["offset"][1]))
 		bottom = maxf(bottom, float(p["box"][3]) + float(p["offset"][1]))
@@ -62,7 +63,7 @@ static func geometry() -> Dictionary:
 static func leg_units() -> float:
 	_load()
 	var geo := geometry()
-	var hip: Array = _data["parts"]["leg_near"]["pivot"]
+	var hip: Array = _data["parts"]["thigh_near"]["pivot"]
 	return (float(geo["ground"]) - float(hip[1])) * float(geo["scale"])
 
 
@@ -73,12 +74,25 @@ static func angles(phase: float, reach := 0.0) -> Dictionary:
 	var s := sin(phase)
 	var c := cos(phase)
 	return {
+		"knee_near": KNEE_BEND * pow(maxf(c, 0.0), 1.5), "knee_far": KNEE_BEND * pow(maxf(-c, 0.0), 1.5),
 		"leg_near": -LEG_SWING * (1.0 - 0.3 * reach) * s, "leg_far": LEG_SWING * (1.0 - 0.3 * reach) * s,
 		"arm_near": HOLD_SWING * s, "arm_far": -ARM_SWING * (1.0 - 0.4 * reach) * s,
 		"lift_near": LIFT * (1.0 + REACH_LIFT * reach) * pow(maxf(c, 0.0), 1.5), "lift_far": LIFT * (1.0 + REACH_LIFT * reach) * pow(maxf(-c, 0.0), 1.5),
 		"bob": -BOB * c * c, "lean": 0.03 * s + REACH_LEAN * reach, "nod": 0.03 * cos(phase - HEAD_LAG) - 0.04 * reach,
 		"sway": SWAY * s, "twist": -0.04 * s,
 	}
+
+
+## One part drawn in transform `xf` that turns about assembled point `piv`.
+static func _put(ci: CanvasItem, xf: Transform2D, tex: Texture2D, p: Dictionary, piv: Vector2, u: float, store: float) -> void:
+	var box: Array = p["box"]
+	var tl := Vector2(float(box[0]) + float(p["offset"][0]), float(box[1]) + float(p["offset"][1]))
+	ci.draw_set_transform_matrix(xf)
+	ci.draw_texture_rect(tex, Rect2((tl - piv) * u, Vector2(tex.get_width(), tex.get_height()) / store * u), false)
+
+
+static func _piv(p: Dictionary) -> Vector2:
+	return Vector2(float(p["pivot"][0]), float(p["pivot"][1]))
 
 
 ## Draws the body at walking phase `phase`; `base` places the soles' centre (position, turn, size, flip).
@@ -89,46 +103,44 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0) 
 	var origin := Vector2(float(g["x0"]), float(g["ground"]))
 	var store: float = _data["store"]
 	var a := angles(phase, reach)
+	var parts: Dictionary = _data["parts"]
 	for n in DRAW_ORDER:
-		var p: Dictionary = _data["parts"][n]
+		var p: Dictionary = parts[n]
 		var tex := ArtLib.tex("rig_" + n)
-		var box: Array = p["box"]
-		var off := Vector2(float(p["offset"][0]), float(p["offset"][1]))
-		var piv := Vector2(float(p["pivot"][0]), float(p["pivot"][1]))
-		var tl := Vector2(float(box[0]), float(box[1])) + off
+		var piv := _piv(p)
+		var side: String = n.get_slice("_", 1)
+		var dx := float(a["sway"]) / u
+		var dy := float(a["bob"]) / u
 		var ang := 0.0
-		var dy := 0.0
-		var dx := 0.0
-		var sq := 1.0
 		match n:
-			"leg_near":
-				ang = a["leg_near"]
-				dy = -float(a["lift_near"]) / u
-				dx = float(a["sway"]) / u
-				sq = 1.0 - KNEE * float(a["lift_near"]) / LIFT
-			"leg_far":
-				ang = a["leg_far"]
-				dy = -float(a["lift_far"]) / u
-				dx = float(a["sway"]) / u
-				sq = 1.0 - KNEE * float(a["lift_far"]) / LIFT
+			"thigh_near", "thigh_far", "shin_near", "shin_far", "boot_near", "boot_far":
+				var lift := float(a["lift_" + side]) * 0.6
+				var hip := _piv(parts["thigh_" + side])
+				var knee := _piv(parts["shin_" + side])
+				var ankle := _piv(parts["boot_" + side])
+				var th := float(a["leg_" + side])
+				var kn := float(a["knee_" + side])
+				var an := -(th + kn) * ANKLE_KEEP
+				var xf := base * Transform2D(0.0, Vector2.ONE, 0.0, Vector2(dx * u, -lift * 1.0 + 0.0))
+				xf = xf * Transform2D(th, Vector2.ONE, 0.0, (hip - origin) * u)
+				if n.begins_with("thigh"):
+					_put(ci, xf, tex, p, hip, u, store)
+					continue
+				xf = xf * Transform2D(kn, Vector2.ONE, 0.0, (knee - hip) * u)
+				if n.begins_with("shin"):
+					_put(ci, xf, tex, p, knee, u, store)
+					continue
+				xf = xf * Transform2D(an, Vector2.ONE, 0.0, (ankle - knee) * u)
+				_put(ci, xf, tex, p, ankle, u, store)
+				continue
 			"arm_near", "can":
 				ang = a["arm_near"]
-				dy = float(a["bob"]) / u
-				dx = float(a["sway"]) / u
 			"arm_far":
 				ang = a["arm_far"]
-				dy = float(a["bob"]) / u
-				dx = float(a["sway"]) / u
 			"torso":
 				ang = float(a["lean"]) + float(a["twist"])
-				dy = float(a["bob"]) / u
-				dx = float(a["sway"]) / u
 			"head":
 				ang = float(a["nod"]) + float(a["lean"]) - float(a["twist"])
-				dy = float(a["bob"]) / u
-				dx = float(a["sway"]) * 0.6 / u
+				dx *= 0.6
 		var local_piv := (piv - origin) * u + Vector2(dx * u, dy * u)
-		var xf := base * Transform2D(ang, Vector2(1.0, sq), 0.0, local_piv)
-		ci.draw_set_transform_matrix(xf)
-		var size := Vector2(tex.get_width(), tex.get_height()) / store * u
-		ci.draw_texture_rect(tex, Rect2((tl - piv) * u, size), false)
+		_put(ci, base * Transform2D(ang, Vector2.ONE, 0.0, local_piv), tex, p, piv, u, store)

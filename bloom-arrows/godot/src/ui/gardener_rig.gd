@@ -7,7 +7,7 @@ extends RefCounted
 ## (the same 232 units as the painted poses); the origin is the soles, centred on the torso.
 
 const BODY_H := 232.0
-const DRAW_ORDER := ["arm_far", "shin_far", "boot_far", "thigh_far", "shin_near", "boot_near", "thigh_near", "torso", "head", "can", "arm_near"]
+const DRAW_ORDER := ["arm_far", "shin_far", "boot_far", "thigh_far", "shin_near", "boot_near", "thigh_near", "torso", "hair_back", "head", "hat_ribbon", "can", "arm_near"]
 const LEG_SWING := 0.5     # radians each leg turns forward and back
 const ARM_SWING := 0.42    # the arm that is free
 const HOLD_SWING := 0.2    # the arm that carries the can swings less
@@ -139,8 +139,16 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0) 
 				ang = a["arm_far"]
 			"torso":
 				ang = float(a["lean"]) + float(a["twist"])
-			"head":
-				ang = float(a["nod"]) + float(a["lean"]) - float(a["twist"])
-				dx *= 0.6
+			"head", "hair_back", "hat_ribbon":
+				var head_ang := float(a["nod"]) + float(a["lean"]) - float(a["twist"])
+				var head_piv := _piv(parts["head"])
+				var hx := dx * 0.6
+				var hxf := base * Transform2D(head_ang, Vector2.ONE, 0.0, (head_piv - origin) * u + Vector2(hx * u, dy * u))
+				if n == "head":
+					_put(ci, hxf, tex, p, piv, u, store)
+				else:   # rides on the head, and swings a beat later of its own (back hair heavier, ribbon lighter)
+					var swing := (0.07 * sin(phase - HEAD_LAG - 0.9) if n == "hair_back" else 0.16 * sin(phase * 2.0 - 1.4)) * (1.0 + 0.5 * reach)
+					_put(ci, hxf * Transform2D(swing, Vector2.ONE, 0.0, (piv - head_piv) * u), tex, p, piv, u, store)
+				continue
 		var local_piv := (piv - origin) * u + Vector2(dx * u, dy * u)
 		_put(ci, base * Transform2D(ang, Vector2.ONE, 0.0, local_piv), tex, p, piv, u, store)

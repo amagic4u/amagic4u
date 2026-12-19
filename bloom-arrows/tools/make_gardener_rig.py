@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHEET = ROOT / "art" / "source" / "gardener_v2" / "rig_sheet_v3.png"
 OUT = ROOT / "godot" / "assets" / "art"
 DATA = ROOT / "godot" / "data" / "rig.json"
+SHEET_C = ROOT / "art" / "source" / "gardener_v2" / "sheet_c_head.png"   # head with short front hair, back hair, hat ribbon (+ a torso for scale)
 STORE = 0.4   # stored picture size relative to the sheet
 CORNER = (1.0, 1.0)   # no tool logo on the ChatGPT sheet (a corner of the sheet would be masked out here)
 SHIN_BOOT_Y = 847   # sheet row where the shin's bare ankle ends and the boot starts (one blob on the sheet)
@@ -74,6 +75,42 @@ def components(mask: np.ndarray, step: int = 4):
     return out
 
 
+def cut_sheet_c(parts: dict, tb_ref: list) -> dict:
+    """Head (short front hair), back hair and hat ribbon from sheet C, scaled so its torso matches the main sheet's torso.
+    Replaces parts["head"]; adds parts["hair_back"], parts["hat_ribbon"]. Returns the attachment points (assembled sheet px)."""
+    keyed = key(Image.open(SHEET_C).convert("RGB"))
+    boxes = components(np.asarray(keyed.getchannel("A")) > 40)
+    rules = {"head": ((0, 900), (0, 540)), "torso": ((0, 900), (540, 1100)), "hair_back": ((800, 1536), (0, 660)), "hat_ribbon": ((800, 1536), (660, 1024))}
+    found = {}
+    for b in boxes:
+        cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        for name, (xr, yr) in rules.items():
+            if xr[0] <= cx < xr[1] and yr[0] <= cy < yr[1] and name not in found:
+                found[name] = b
+                break
+    if len(found) != 4:
+        raise SystemExit(f"sheet C parts not found: {found}")
+    f = (tb_ref[3] - tb_ref[1]) / (found["torso"][3] - found["torso"][1])
+    for name in ("head", "hair_back", "hat_ribbon"):
+        b = found[name]
+        crop = keyed.crop(b)
+        bb = crop.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+        crop = crop.crop(bb)
+        box = [(b[0] + bb[0]) * f, (b[1] + bb[1]) * f, (b[0] + bb[2]) * f, (b[1] + bb[3]) * f]
+        small = crop.resize((max(1, round(crop.width * f * STORE)), max(1, round(crop.height * f * STORE))), Image.LANCZOS)
+        small.save(OUT / f"rig_{name}.png", optimize=True)
+        parts[name] = {"box": [round(v) for v in box]}
+        print(name, parts[name]["box"], small.size)
+    hb = parts["head"]["box"]
+    hw, hh = hb[2] - hb[0], hb[3] - hb[1]
+    rb = parts["hair_back"]["box"]
+    tb = parts["hat_ribbon"]["box"]
+    return {
+        "hair_anchor": [hb[0] + hw * 0.30, hb[1] + hh * 0.52], "hair_own": [(rb[0] + rb[2]) / 2 + 20, rb[1] + (rb[3] - rb[1]) * 0.22],
+        "ribbon_anchor": [hb[0] + hw * 0.30, hb[1] + hh * 0.40], "ribbon_own": [tb[0] + (tb[2] - tb[0]) * 0.12, tb[1] + (tb[3] - tb[1]) * 0.30],
+    }
+
+
 def main() -> None:
     sheet = Image.open(SHEET).convert("RGB")
     w0, h0 = sheet.size
@@ -105,13 +142,19 @@ def main() -> None:
         small.save(OUT / f"rig_{name}.png", optimize=True)
         parts[name] = {"box": box}
         print(name, box, small.size)
+    head_extra = cut_sheet_c(parts, tb_ref=parts["torso"]["box"])
     tb = parts["torso"]["box"]
     hb = parts["head"]["box"]
     asm = {"torso": {"offset": [0, 0], "pivot": [round((tb[0] + tb[2]) / 2), round(tb[1] + (tb[3] - tb[1]) * 0.6)]}}
     # head: its neck stub meets the torso's neck opening
-    neck_head = [hb[0] + (hb[2] - hb[0]) * 0.67, hb[3] - 70]
-    neck_torso = [tb[0] + (tb[2] - tb[0]) * 0.5, tb[1] + 40]
+    neck_head = [hb[0] + (hb[2] - hb[0]) * 0.52, hb[3] - 14]   # bottom of the neck stub
+    neck_torso = [tb[0] + (tb[2] - tb[0]) * 0.55, tb[1] + 26]
     asm["head"] = {"offset": [round(neck_torso[0] - neck_head[0]), round(neck_torso[1] - neck_head[1])], "pivot": [round(neck_torso[0]), round(neck_torso[1])]}
+    # back hair hangs from the back of the skull, the ribbon tail from the hat band's knot (both ride on the head)
+    for n, anchor_part, anchor_own in (("hair_back", head_extra["hair_anchor"], head_extra["hair_own"]), ("hat_ribbon", head_extra["ribbon_anchor"], head_extra["ribbon_own"])):
+        hoff = asm["head"]["offset"]
+        want = [anchor_part[0] + hoff[0], anchor_part[1] + hoff[1]]
+        asm[n] = {"offset": [round(want[0] - anchor_own[0]), round(want[1] - anchor_own[1])], "pivot": [round(want[0]), round(want[1])]}
     # arms: the puff sleeve centre sits on the torso's sleeve stub
     sleeve_torso = [tb[0] + (tb[2] - tb[0]) * 0.22, tb[1] + 110]
     for n in ("arm_near", "arm_far"):

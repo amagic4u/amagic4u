@@ -124,6 +124,25 @@ static func water_spot(spots: Variant, n: int) -> Vector2:
 	return Vector2.ZERO if ok.is_empty() else ok[posmod(n, ok.size())]
 
 
+## Sends her to water at `off` (screen px from where she stands) right now, e.g. where the player double-tapped.
+## It takes over whatever mood she is in (a greeting line, say). False when she cannot: reduced effects, already on a
+## watering trip, or the spot is too close.
+func water_at(off: Vector2) -> bool:
+	if EffectsPref.reduced or _idle == Idle.WATER or off.length() <= 30.0:
+		return false
+	mood = Mood.IDLE
+	_mood_left = 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	_trip_to = off
+	_idle = Idle.WATER
+	_idle_last = Idle.WATER
+	_idle_t = 0.0
+	_idle_wait = rng.randf_range(6.0, 12.0)
+	pour_left = off.x < 0.0
+	return true
+
+
 ## The next idle behaviour: never the same twice in a row. Pure so the variety can be tested.
 static func next_idle(rng: RandomNumberGenerator, last: int, can_water := false) -> int:
 	var pool := [Idle.LOOK, Idle.WAVE, Idle.STRETCH, Idle.SKIP]

@@ -15,6 +15,10 @@ var ads: AdGate
 var _box_btn: Button
 var audio: GameAudio
 var mascot: Mascot
+var _stand := Vector2.ZERO        # where her soles are on screen (home position)
+var _walk_top := 0.0              # highest screen y she may be sent to water at
+var _last_tap_ms := -10000
+var _last_tap := Vector2.ZERO
 var _overlay: Control
 var _lay: Dictionary = {}
 var _card_y := 0.0   # top of the open popup card (content is positioned relative to it)
@@ -140,6 +144,8 @@ func _build() -> void:
 	add_child(mascot)
 	mascot.follow = shadow   # the contact shadow walks with her
 	mascot._follow_x = shadow.position.x
+	_stand = Vector2(feet_x, feet_y)
+	_walk_top = head_min + 120.0
 	var wx := feet_x + float(_lay["ox"])
 	var water_to := [   # two places to water, in turn: the flower bed on the left and the pot on the right
 		Vector2(PathGuide.water_dx(feet_y, float(_lay["w"]), float(_lay["h"]), wx), 0.0),
@@ -352,6 +358,42 @@ func _build_boost_row(br: Rect2) -> void:
 	_boost_btn.focus_mode = Control.FOCUS_NONE
 	_boost_btn.pressed.connect(_on_booster)
 	_boost_row.add_child(_boost_btn)
+
+
+## Double tap on the garden picture: she walks there and waters. Taps on buttons never get here (they consume them).
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var now := Time.get_ticks_msec()
+		if now - _last_tap_ms <= DOUBLE_TAP_MS and event.position.distance_to(_last_tap) <= DOUBLE_TAP_PX:
+			_last_tap_ms = -10000
+			send_to_water(event.position)
+		else:
+			_last_tap_ms = now
+			_last_tap = event.position
+
+
+const DOUBLE_TAP_MS := 450
+const DOUBLE_TAP_PX := 70.0
+const WATER_REACH := 460.0
+
+
+## The walking offset for a tap at `p`: from her standing place, kept on the grass (not above the title, not onto the
+## buttons below her) and within a reasonable walk.
+static func water_offset_for(stand: Vector2, top_y: float, p: Vector2) -> Vector2:
+	var target := Vector2(clampf(p.x, 60.0, 660.0), clampf(p.y, top_y, stand.y))
+	var off := target - stand
+	if off.length() > WATER_REACH:
+		off = off.normalized() * WATER_REACH
+	return off
+
+
+func send_to_water(p: Vector2) -> bool:
+	if mascot == null:
+		return false
+	var off := water_offset_for(_stand, _walk_top, p)
+	if mascot.water_at(off):
+		return true
+	return false
 
 
 func _on_booster() -> void:

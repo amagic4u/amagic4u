@@ -71,3 +71,21 @@ func test_water_spots_take_turns() -> void:
 	eq(Mascot.water_spot([Vector2(-150, 0), Vector2.ZERO], 1), Vector2(-150, 0), "a spot too close is skipped")
 	eq(Mascot.water_spot(Vector2(-90, 0), 3), Vector2(-90, 0), "a single Vector2 still works")
 	eq(Mascot.water_spot([], 0), Vector2.ZERO, "none: nowhere to go")
+
+
+func test_double_tap_sends_her_to_water_where_tapped() -> void:
+	var stand := Vector2(360.0, 900.0)
+	var off := HomeScreen.water_offset_for(stand, 500.0, Vector2(200.0, 700.0))
+	eq(off, Vector2(-160.0, -200.0), "walks to the tapped spot")
+	check(HomeScreen.water_offset_for(stand, 500.0, Vector2(360.0, 100.0)).y >= -400.0, "never above the allowed top")
+	check(HomeScreen.water_offset_for(stand, 500.0, Vector2(360.0, 1400.0)).y <= 0.0, "never onto the buttons below her")
+	check(HomeScreen.water_offset_for(stand, 0.0, Vector2(700.0, 0.0)).length() <= HomeScreen.WATER_REACH + 0.01, "a walk has a limit")
+	var m := Mascot.new()
+	check(m.water_at(Vector2(-160.0, -200.0)), "she goes")
+	check(m._idle == Mascot.Idle.WATER and m._trip_to == Vector2(-160.0, -200.0), "on a watering trip to the spot")
+	check(m.pour_left, "faces the left spot")
+	check(not m.water_at(Vector2(100.0, 0.0)), "not while already watering")
+	var m2 := Mascot.new()
+	check(not m2.water_at(Vector2(10.0, 0.0)), "too close is not worth a walk")
+	m.free()
+	m2.free()

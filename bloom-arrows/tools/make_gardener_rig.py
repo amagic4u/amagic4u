@@ -19,7 +19,9 @@ SHEET_B = ROOT / "art" / "source" / "gardener_v2" / "sheet_b_arms.png"   # two-p
 SHEET_FACES = ROOT / "art" / "source" / "gardener_v2" / "sheet_faces.png"   # the head three times: open smile, blink, closed smile
 SHEET_TORSO = ROOT / "art" / "source" / "gardener_v2" / "sheet_torso_profile.png"   # torso in true side profile
 TORSO_STRETCH = 1.3   # the profile torso came out slim: a little wider so it carries the big chibi head
-FACE_SCALE = 1.1   # faces sheet to main sheet scale [estimate, tuned by eye]
+LEG_STRETCH = 1.3   # thigh and shin are drawn longer so the legs match the long trousers of the standing picture
+HAIR_SCALE = 0.85   # back hair and ribbon follow the smaller head
+FACE_SCALE = 0.85   # faces sheet to main sheet scale [estimate, tuned by eye]
 SHEET_C = ROOT / "art" / "source" / "gardener_v2" / "sheet_c_head.png"   # head with short front hair, back hair, hat ribbon (+ a torso for scale)
 STORE = 0.4   # stored picture size relative to the sheet
 CORNER = (1.0, 1.0)   # no tool logo on the ChatGPT sheet (a corner of the sheet would be masked out here)
@@ -101,8 +103,9 @@ def cut_sheet_c(parts: dict, tb_ref: list) -> dict:
         crop = keyed.crop(b)
         bb = crop.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
         crop = crop.crop(bb)
-        box = [(b[0] + bb[0]) * f, (b[1] + bb[1]) * f, (b[0] + bb[2]) * f, (b[1] + bb[3]) * f]
-        small = crop.resize((max(1, round(crop.width * f * STORE)), max(1, round(crop.height * f * STORE))), Image.LANCZOS)
+        k = f * HAIR_SCALE
+        box = [(b[0] + bb[0]) * f, (b[1] + bb[1]) * f, (b[0] + bb[0]) * f + crop.width * k, (b[1] + bb[1]) * f + crop.height * k]
+        small = crop.resize((max(1, round(crop.width * k * STORE)), max(1, round(crop.height * k * STORE))), Image.LANCZOS)
         small.save(OUT / f"rig_{name}.png", optimize=True)
         parts[name] = {"box": [round(v) for v in box]}
         print(name, parts[name]["box"], small.size)
@@ -187,6 +190,25 @@ def cut_sheet_b(parts: dict, tb_ref: list) -> None:
         print(name, parts[name]["box"], small.size)
 
 
+def stretch_legs(parts: dict) -> dict:
+    """Thigh and shin pictures are stretched lengthwise by LEG_STRETCH (rewrites the stored pictures and boxes).
+    Returns how much lower the boots must sit per side."""
+    extra = {}
+    for side in ("near", "far"):
+        for part in ("thigh", "shin"):
+            n = f"{part}_{side}"
+            path = OUT / f"rig_{n}.png"
+            im = Image.open(path)
+            h = max(1, round(im.height * LEG_STRETCH))
+            im.resize((im.width, h), Image.LANCZOS).save(path, optimize=True)
+            b = parts[n]["box"]
+            new_h = (b[3] - b[1]) * LEG_STRETCH
+            if part == "shin":
+                extra[side] = round(new_h - (b[3] - b[1]))
+            parts[n]["box"] = [b[0], b[1], b[2], round(b[1] + new_h)]
+    return extra
+
+
 def main() -> None:
     sheet = Image.open(SHEET).convert("RGB")
     w0, h0 = sheet.size
@@ -223,6 +245,7 @@ def main() -> None:
     cut_faces(parts)
     head_extra = head_anchors(parts)
     cut_torso(parts)
+    leg_extra = stretch_legs(parts)
     tb = parts["torso"]["box"]
     hb = parts["head"]["box"]
     asm = {"torso": {"offset": [0, 0], "pivot": [round((tb[0] + tb[2]) / 2), round(tb[1] + (tb[3] - tb[1]) * 0.6)]}}
@@ -257,7 +280,7 @@ def main() -> None:
         # the shin hangs from the thigh's lower end, boot continues the shin (they were one picture)
         shin_off = [g_off[0], g_off[1] + 14]
         asm["shin_" + side] = {"offset": shin_off, "pivot": [round((t[0] + t[2]) / 2 + g_off[0]), round(t[3] + g_off[1] - 16)]}
-        asm["boot_" + side] = {"offset": shin_off, "pivot": [round((sh[0] + sh[2]) / 2 + shin_off[0]), round(sh[3] + shin_off[1] - 14)]}
+        asm["boot_" + side] = {"offset": [shin_off[0], shin_off[1] + leg_extra[side]], "pivot": [round((sh[0] + sh[2]) / 2 + shin_off[0]), round(sh[3] + shin_off[1] - 14)]}
     # the can hangs from the near hand: its carrying handle sits in the fist at the end of the near forearm
     fb = parts["arm_near_fore"]["box"]
     cb = parts["can"]["box"]

@@ -16,6 +16,7 @@ IDLE_H = 520
 # Sheets from a tool that stamps its logo in the bottom-right corner of the background: the logo is not part of the
 # character, so that corner is left out of the cut-out (the artwork itself is not touched).
 CORNER_STAMPED = {"side_idle"}   # turn_34 is now a ChatGPT image (no logo); side_walk_a/b too
+EXTRA_SCALE = {"turn_34": 0.8}   # the new turn picture has a bigger head than idle: drawn smaller so the head size matches
 NORMALISED = {"turn_34", "side_idle", "side_walk_a", "side_walk_b"}
 
 
@@ -55,7 +56,7 @@ def main() -> None:
     # sheets made on another canvas are normalised to idle's height one by one; the first batch shares idle's scale
     scaled = {}
     for p, im in cut.items():
-        k = (IDLE_H / im.height) if p in NORMALISED else s
+        k = ((IDLE_H / im.height) if p in NORMALISED else s) * EXTRA_SCALE.get(p, 1.0)
         scaled[p] = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     axis = {p: feet_axis(im) for p, im in scaled.items()}
     half = max(max(axis[p], im.width - axis[p]) for p, im in scaled.items())

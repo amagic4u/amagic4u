@@ -208,7 +208,12 @@ func _init() -> void:
 			node.ads = ads
 			root.add_child(node)
 			node.start(meta, audio)
-			if OS.get_environment("SHOT_WATER_T") != "":   # freeze the gardener inside her watering trip at this second
+			if OS.get_environment("SHOT_TAP") != "":   # a double tap at "x,y": she walks there (use with SHOT_WATER_T)
+				var xy := OS.get_environment("SHOT_TAP").split(",")
+				node.send_to_water(Vector2(float(xy[0]), float(xy[1])))
+				if OS.get_environment("SHOT_WATER_T") != "":
+					node.mascot._idle_t = float(OS.get_environment("SHOT_WATER_T"))
+			elif OS.get_environment("SHOT_WATER_T") != "":   # freeze the gardener inside her watering trip at this second
 				node.mascot.mood = Mascot.Mood.IDLE
 				node.mascot._mood_left = 0.0
 				node.mascot._idle = Mascot.Idle.WATER

@@ -91,3 +91,33 @@ static func water_offset_right(screen_y: float, w: float, h: float, from_x: floa
 	if to.length() > WATER_MAX * 1.4:
 		to = to.normalized() * WATER_MAX * 1.4
 	return to if to.length() > 30.0 and to.x > 0.0 else Vector2.ZERO
+
+
+## How many half-widths from the path's centre she may stand to water: the kerb and the beds right beside the stones.
+const EDGE_REACH := 1.7
+const CLIMB_STEP := 45.0       # waypoints along the path every this many px of climb
+const FAR_SHARE := 1.8         # full-shrink climb = this times the climb she is allowed: at the top she is about 78 percent tall
+
+
+## Where she walks to water when the player taps `tap` (all in the home screen's own coordinates; `ox` = its left edge in
+## viewport coordinates, `w` x `h` = the viewport). The tap is moved to the nearest place she can water from: on the
+## path or the beds beside it, never down the screen past where she stands and never above `top_y`. She follows the
+## path's bends up to that row, then steps sideways. Returns {"target": Vector2, "off": Vector2 (target - stand),
+## "route": PackedVector2Array of offsets from `stand` (first ZERO, last off), "far_dy": climb for the full perspective shrink}.
+static func water_plan(stand: Vector2, tap: Vector2, w: float, h: float, ox: float, top_y: float) -> Dictionary:
+	var f := fit(w, h)
+	var k := float(f["k"])
+	var ty := clampf(tap.y, minf(top_y, stand.y), stand.y)
+	var img_y := (ty - float(f["y"])) / k
+	var cx := float(f["x"]) + image_x(img_y) * k - ox
+	var reach := half_width(img_y) * EDGE_REACH * k
+	var tx := clampf(tap.x, maxf(cx - reach, 40.0), minf(cx + reach, w - ox * 2.0 - 40.0))
+	var target := Vector2(tx, ty)
+	var route := PackedVector2Array([Vector2.ZERO])
+	var y := stand.y - CLIMB_STEP
+	while y > ty + CLIMB_STEP * 0.5:
+		var yi := (y - float(f["y"])) / k
+		route.append(Vector2(float(f["x"]) + image_x(yi) * k - ox, y) - stand)
+		y -= CLIMB_STEP
+	route.append(target - stand)
+	return {"target": target, "off": target - stand, "route": route, "far_dy": maxf(stand.y - top_y, 1.0) * FAR_SHARE}

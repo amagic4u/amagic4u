@@ -145,7 +145,7 @@ func _build() -> void:
 	mascot.follow = shadow   # the contact shadow walks with her
 	mascot._follow_x = shadow.position.x
 	_stand = Vector2(feet_x, feet_y)
-	_walk_top = head_min + 120.0
+	_walk_top = head_min + BODY_H * sc * 0.78   # up here she is about 78 percent tall: her head stays under the title
 	var wx := feet_x + float(_lay["ox"])
 	var water_to := [   # two places to water, in turn: the flower bed on the left and the pot on the right
 		Vector2(PathGuide.water_dx(feet_y, float(_lay["w"]), float(_lay["h"]), wx), 0.0),
@@ -374,26 +374,15 @@ func _gui_input(event: InputEvent) -> void:
 
 const DOUBLE_TAP_MS := 450
 const DOUBLE_TAP_PX := 70.0
-const WATER_REACH := 460.0
-
-
-## The walking offset for a tap at `p`: from her standing place, kept on the grass (not above the title, not onto the
-## buttons below her) and within a reasonable walk.
-static func water_offset_for(stand: Vector2, top_y: float, p: Vector2) -> Vector2:
-	var target := Vector2(clampf(p.x, 60.0, 660.0), clampf(p.y, top_y, stand.y))
-	var off := target - stand
-	if off.length() > WATER_REACH:
-		off = off.normalized() * WATER_REACH
-	return off
 
 
 func send_to_water(p: Vector2) -> bool:
 	if mascot == null:
 		return false
-	var off := water_offset_for(_stand, _walk_top, p)
-	if mascot.water_at(off):
-		return true
-	return false
+	var f := PathGuide.fit(float(_lay["w"]), float(_lay["h"]))
+	var top_y := maxf(_walk_top, float(f["y"]) + 540.0 * float(f["k"]))   # the farthest row of the path she may walk to
+	var plan := PathGuide.water_plan(_stand, p, float(_lay["w"]), float(_lay["h"]), float(_lay["ox"]), top_y)
+	return mascot.water_at(plan["off"], plan["route"], float(plan["far_dy"]))
 
 
 func _on_booster() -> void:

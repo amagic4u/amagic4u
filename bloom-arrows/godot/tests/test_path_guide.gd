@@ -73,17 +73,44 @@ func test_water_spots_take_turns() -> void:
 	eq(Mascot.water_spot([], 0), Vector2.ZERO, "none: nowhere to go")
 
 
-func test_double_tap_sends_her_to_water_where_tapped() -> void:
-	var stand := Vector2(360.0, 900.0)
-	var off := HomeScreen.water_offset_for(stand, 500.0, Vector2(200.0, 700.0))
-	eq(off, Vector2(-160.0, -200.0), "walks to the tapped spot")
-	check(HomeScreen.water_offset_for(stand, 500.0, Vector2(360.0, 100.0)).y >= -400.0, "never above the allowed top")
-	check(HomeScreen.water_offset_for(stand, 500.0, Vector2(360.0, 1400.0)).y <= 0.0, "never onto the buttons below her")
-	check(HomeScreen.water_offset_for(stand, 0.0, Vector2(700.0, 0.0)).length() <= HomeScreen.WATER_REACH + 0.01, "a walk has a limit")
+func test_double_tap_plan_follows_the_path_and_snaps_to_where_she_can_water() -> void:
+	var w := 720.0
+	var h := 1280.0
+	var stand := Vector2(PathGuide.stand_x(678.0, w, h, 360.0), 678.0)
+	var top_y := 540.0
+	var plan := PathGuide.water_plan(stand, Vector2(stand.x, 600.0), w, h, 0.0, top_y)
+	var route: PackedVector2Array = plan["route"]
+	eq(route[0], Vector2.ZERO, "the route starts where she stands")
+	eq(route[route.size() - 1], plan["off"], "and ends at the spot")
+	check(route.size() >= 3, "a climb has waypoints along the path")
+	for i in range(1, route.size()):
+		check(route[i].y <= route[i - 1].y + 0.01, "the route never goes down the screen")
+	var far := PathGuide.water_plan(stand, Vector2(10.0, 5.0), w, h, 0.0, top_y)
+	check(float(far["target"].y) >= top_y - 0.01, "a tap high in the sky goes to the highest row she may reach")
+	var cx := PathGuide.screen_x(far["target"].y, w, h)
+	var reach := PathGuide.half_width((far["target"].y - float(PathGuide.fit(w, h)["y"])) / float(PathGuide.fit(w, h)["k"])) * PathGuide.EDGE_REACH * float(PathGuide.fit(w, h)["k"])
+	check(absf(float(far["target"].x) - cx) <= reach + 0.01, "a tap in the trees is moved to the beds beside the path")
+	var down := PathGuide.water_plan(stand, Vector2(stand.x, 1200.0), w, h, 0.0, top_y)
+	check(float(down["target"].y) <= stand.y + 0.01, "never down onto the buttons")
+	check(float(plan["far_dy"]) > 0.0, "perspective reference is set")
+
+
+func test_route_walk_follows_the_bends_and_shrinks_with_height() -> void:
+	var to := Vector2(-100.0, -200.0)
+	var route := PackedVector2Array([Vector2.ZERO, Vector2(60.0, -100.0), to])
+	var rl := Mascot.route_length(to, route)
+	check(rl > to.length(), "a bent route is longer than the straight line")
+	var t_mid := Mascot.TRIP_TURN + Mascot.trip_leg(to, route) * 0.5
+	var mid := Mascot.water_trip(t_mid, to, true, 50.0, route, 300.0)
+	check(float(mid["pos"].y) < 0.0 and float(mid["far"]) > 0.0, "perspective follows her height")
+	var peak := Mascot.water_trip(Mascot.TRIP_TURN + Mascot.trip_leg(to, route) + 0.1, to, true, 50.0, route, 300.0)
+	eq(snappedf(float(peak["far"]), 0.01), snappedf(200.0 / 300.0, 0.01), "full climb = its share of the shrink")
+	eq(peak["pos"], to, "she ends at the spot")
+	var first := Mascot.water_trip(Mascot.TRIP_TURN + 0.05, to, true, 50.0, route, 300.0)
+	check(not bool(first["flip"]), "she faces right while the route first bends right")
 	var m := Mascot.new()
-	check(m.water_at(Vector2(-160.0, -200.0)), "she goes")
-	check(m._idle == Mascot.Idle.WATER and m._trip_to == Vector2(-160.0, -200.0), "on a watering trip to the spot")
-	check(m.pour_left, "faces the left spot")
+	check(m.water_at(to, route, 300.0), "she goes")
+	check(m._trip_route.size() == 3 and m.pour_left, "route stored, faces the left spot")
 	check(not m.water_at(Vector2(100.0, 0.0)), "not while already watering")
 	var m2 := Mascot.new()
 	check(not m2.water_at(Vector2(10.0, 0.0)), "too close is not worth a walk")

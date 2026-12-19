@@ -451,14 +451,7 @@ func _draw() -> void:
 		rsc.x *= _turn_x
 		var base := Transform2D(float(im["rot"]), rsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
 		GardenerRig.draw(self, base, float(im["step"]), float(im.get("reach", 0.0)), face_now(), float(im.get("pour", 0.0)), _t)
-		draw_set_transform_matrix(base)
-		var ref := ArtLib.tex("gardener_idle")
-		var rk := 232.0 / 520.0
-		var rsz := Vector2(ref.get_width(), ref.get_height()) * rk
-		var rturn := ArtLib.tex("gardener_turn_34") if _turn_t > 0.0 else null
-		if rturn != null:
-			var rp := 1.0 - _turn_t / TURN_SHOW
-			draw_texture_rect(rturn, Rect2(Vector2(-rsz.x * 0.5, -rsz.y), rsz), false, Color(1, 1, 1, clampf(sin(rp * PI) * 4.0, 0.0, 1.0)))
+		# no painted three-quarter picture over the jointed body: its chibi proportions looked like another character
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return
 	var pose := ArtLib.tex("gardener_" + pose_name)

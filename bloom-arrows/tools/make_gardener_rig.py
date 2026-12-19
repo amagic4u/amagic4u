@@ -271,7 +271,7 @@ def main() -> None:
         asm[f"arm_{side}_up"] = {"offset": u_off, "pivot": [round(sleeve_torso[0]), round(sleeve_torso[1]) + dy]}
         asm[f"arm_{side}_fore"] = {"offset": f_off, "pivot": [round(elbow[0]), round(elbow[1])]}
     # legs: thigh top at the hips, knee at the thigh's lower end, ankle at the shin's lower end
-    hip = [tb[0] + (tb[2] - tb[0]) * 0.50, tb[3] - (tb[3] - tb[1]) * 0.07]
+    hip = [tb[0] + (tb[2] - tb[0]) * 0.46, tb[3] - (tb[3] - tb[1]) * 0.17]
     for side, dx in (("near", 0.0), ("far", 14.0)):
         t, sh, bo = parts["thigh_" + side]["box"], parts["shin_" + side]["box"], parts["boot_" + side]["box"]
         tcx = (t[0] + t[2]) / 2

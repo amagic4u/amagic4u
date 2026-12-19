@@ -47,6 +47,7 @@ var pour_left := true            # she faces left while pouring (the flowers are
 var _trip_to := Vector2.ZERO    # the offset of the current trip (fixed when it starts)
 var _trip_route := PackedVector2Array()   # waypoints of the current trip (offsets from home); empty = straight line
 var _trip_far_dy := -1.0        # climb (px) at which she reaches FAR_SCALE on this trip; < 0 = by trip length
+var _trip_slip := Vector2.ZERO  # gap between where she is and the new route after a redirect; closes as she walks
 var _trip_cross := 1.0          # share of the route where she steps off the path over the kerb into a bed (1 = never)
 var walk := Vector2.ZERO        # current walking offset from the standing place (screen px)
 var walk_scale := 1.0           # perspective shrink while she is up in the garden
@@ -131,8 +132,10 @@ static func water_spot(spots: Variant, n: int) -> Vector2:
 ## It takes over whatever mood she is in (a greeting line, say). False when she cannot: reduced effects, already on a
 ## watering trip, or the spot is too close.
 func water_at(off: Vector2, route := PackedVector2Array(), far_dy := -1.0, cross := 1.0) -> bool:
-	if EffectsPref.reduced or _idle == Idle.WATER or off.length() <= 30.0:
+	var was_trip := _idle == Idle.WATER
+	if EffectsPref.reduced or (off - (walk if was_trip else Vector2.ZERO)).length() <= 30.0 or (not was_trip and off.length() <= 30.0):
 		return false
+	var from := walk
 	mood = Mood.IDLE
 	_mood_left = 0.0
 	var rng := RandomNumberGenerator.new()
@@ -146,7 +149,27 @@ func water_at(off: Vector2, route := PackedVector2Array(), far_dy := -1.0, cross
 	_idle_t = 0.0
 	_idle_wait = rng.randf_range(6.0, 12.0)
 	pour_left = off.x < 0.0
+	_trip_slip = Vector2.ZERO
+	if was_trip:   # called elsewhere while on her way: carry on from where she stands, no trip back home first
+		var k0 := nearest_k(off, route, from)
+		_idle_t = TRIP_TURN + k0 * trip_leg(off, route)
+		var e0 := k0 * k0 * (3.0 - 2.0 * k0)
+		_trip_slip = from - Vector2(route_point(off, route, e0)["pos"])
 	return true
+
+
+## Walk-out time fraction (0..1) whose route point is closest to `p` (a redirected trip joins the new route there).
+static func nearest_k(to: Vector2, route: PackedVector2Array, p: Vector2) -> float:
+	var best_k := 0.0
+	var best_d := INF
+	for i in range(0, 41):
+		var k := i / 40.0
+		var e := k * k * (3.0 - 2.0 * k)
+		var d := p.distance_squared_to(Vector2(route_point(to, route, e)["pos"]))
+		if d < best_d:
+			best_d = d
+			best_k = k
+	return best_k
 
 
 ## The next idle behaviour: never the same twice in a row. Pure so the variety can be tested.
@@ -352,7 +375,8 @@ func _step_idle(delta: float) -> void:
 			_idle = Idle.NONE
 	if _idle == Idle.WATER:
 		var w := water_trip(_idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross)
-		walk = w["pos"]
+		_trip_slip = _trip_slip.move_toward(Vector2.ZERO, 240.0 * delta)
+		walk = Vector2(w["pos"]) + _trip_slip
 		walk_scale = lerpf(1.0, FAR_SCALE, float(w["far"]))
 		_flip = bool(w["flip"])
 	else:

@@ -121,7 +121,8 @@ func test_route_walk_follows_the_bends_and_shrinks_with_height() -> void:
 	var m := Mascot.new()
 	check(m.water_at(to, route, 300.0), "she goes")
 	check(m._trip_route.size() == 3 and m.pour_left, "route stored, faces the left spot")
-	check(not m.water_at(Vector2(100.0, 0.0)), "not while already watering")
+	m.walk = to
+	check(not m.water_at(to), "the same spot again is not worth a new trip")
 	var m2 := Mascot.new()
 	check(not m2.water_at(Vector2(10.0, 0.0)), "too close is not worth a walk")
 	m.free()
@@ -154,3 +155,22 @@ func test_stepping_into_a_bed_changes_the_pose() -> void:
 	var step := GardenerRig.angles(0.5, 1.0)
 	check(float(step["lean"]) > float(flat["lean"]) + 0.1, "the stepping pose leans forward")
 	check(float(GardenerRig.angles(0.0, 1.0)["lift_near"]) > float(GardenerRig.angles(0.0, 0.0)["lift_near"]) * 2.0, "and lifts the feet higher")
+
+
+func test_calling_her_elsewhere_redirects_the_trip() -> void:
+	var m := Mascot.new()
+	var to := Vector2(-100.0, -200.0)
+	var route := PackedVector2Array([Vector2.ZERO, Vector2(0.0, -200.0), to])
+	m.water_at(to, route, 300.0)
+	m._idle_t = Mascot.TRIP_TURN + Mascot.trip_leg(to, route) * 0.6
+	m.walk = Vector2(Mascot.water_trip(m._idle_t, to, true, 50.0, route, 300.0)["pos"])
+	var here := m.walk
+	var to2 := Vector2(120.0, -240.0)
+	var route2 := PackedVector2Array([Vector2.ZERO, Vector2(0.0, -240.0), to2])
+	check(m.water_at(to2, route2, 300.0), "a new call while walking is accepted")
+	eq(m._trip_to, to2, "new target stored")
+	check(m._idle_t > Mascot.TRIP_TURN, "she carries on, not from home")
+	var w := Mascot.water_trip(m._idle_t, to2, false, 50.0, route2, 300.0)
+	var shown: Vector2 = Vector2(w["pos"]) + m._trip_slip
+	check(shown.distance_to(here) < 1.0, "no jump at the moment of the new call")
+	m.free()

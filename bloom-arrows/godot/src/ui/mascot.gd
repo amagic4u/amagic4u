@@ -56,12 +56,10 @@ var _follow_x := 0.0
 var _flip := false      # facing left (the painted pose faces right)
 var _turn_x := 1.0        # smoothed facing: 1 right, -1 left; passes through 0 so a turn reads as a body turn, not a pop
 const TURN_SPEED := 6.0
-const RIG_FADE := 0.3   # crossfade between the painted standing picture and the jointed body
 const TURN_SHOW := 0.22   # seconds the three-quarter picture shows while she changes direction
 var _facing_left := false
 var _was_side := false
 var _turn_t := 0.0
-var _rig_mix := 0.0   # 0 = painted standing picture, 1 = jointed body (eased over RIG_FADE seconds)
 
 
 func _ready() -> void:
@@ -414,10 +412,6 @@ func _step_idle(delta: float) -> void:
 		_turn_x = -1.0 if _flip else 1.0
 	else:
 		_turn_x = move_toward(_turn_x, -1.0 if _flip else 1.0, TURN_SPEED * delta)
-	var rig_want := false
-	if _idle == Idle.WATER and GardenerRig.available():
-		rig_want = String(idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross)["pose"]) == "rig_walk"
-	_rig_mix = 1.0 if rig_want else 0.0   # a hard swap: a crossfade showed two girls at once
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -445,25 +439,22 @@ func _draw() -> void:
 	var hop := -absf(sin(_hop * PI)) * 46.0 * _hop
 	# Ground shadow
 	draw_set_transform(Vector2(wp.x, 66 + wp.y), 0.0, Vector2(ws, 0.28 * ws))
-	draw_circle(Vector2.ZERO, 58.0 * (1.0 + hop * 0.003), Color(0, 0, 0, 0.18))
+	draw_circle(Vector2.ZERO, 58.0 * maxf(0.55, 1.0 + hop * 0.006), Color(0, 0, 0, 0.18 * maxf(0.4, 1.0 + hop * 0.01)))
 	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 	var pose_name: String = ["idle", "happy", "cheer", "oops", "worried", "sad"][clampi(mood, 0, 5)]
 	var im := idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
 	if im["pose"] != "":
 		pose_name = im["pose"]
-	var rig_now := pose_name == "rig_walk" and GardenerRig.available()
-	if rig_now or _rig_mix > 0.01:
+	# standing, greeting, waving, cheering, sulking: the jointed body too (the painted front pictures are a different, stubbier girl)
+	var stand_mods := {}
+	if _idle != Idle.WATER and GardenerRig.available() and pose_name in ["idle", "happy", "cheer", "oops", "worried", "sad", "wave"]:
+		stand_mods = {"wave": 1.0 if pose_name in ["wave", "cheer"] else 0.0, "droop": 0.2 if pose_name == "sad" else (0.1 if pose_name in ["worried", "oops"] else 0.0)}
+	var rig_now := (pose_name == "rig_walk" or not stand_mods.is_empty()) and GardenerRig.available()
+	if rig_now:
 		var rsc: Vector2 = im["scale"] * ws
 		rsc.x *= _turn_x
 		var base := Transform2D(float(im["rot"]), rsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
-		if _rig_mix < 0.99:   # the painted standing picture fades out underneath as the jointed body fades in (and back)
-			var mood_name: String = ["idle", "happy", "cheer", "oops", "worried", "sad"][clampi(mood, 0, 5)]
-			var stand := ArtLib.tex("gardener_" + (pose_name if pose_name != "rig_walk" and pose_name != "" else mood_name))
-			if stand != null:
-				var ssz := Vector2(stand.get_width(), stand.get_height()) * (232.0 / 520.0)
-				draw_set_transform(Vector2(wp.x, 74.0 + wp.y + (bob + hop) * ws), 0.0, Vector2(ws * _turn_x, ws))
-				draw_texture_rect(stand, Rect2(Vector2(-ssz.x * 0.5, -ssz.y), ssz), false, Color(1, 1, 1, 1.0 - _rig_mix))
-		GardenerRig.draw(self, base, float(im["step"]) if rig_now else 0.0, float(im.get("reach", 0.0)) if rig_now else 0.0, face_now(), float(im.get("pour", 0.0)) if rig_now else 0.0, _t, _rig_mix)
+		GardenerRig.draw(self, base, float(im.get("step", 0.0)), float(im.get("reach", 0.0)), face_now(), float(im.get("pour", 0.0)), _t, 1.0, stand_mods)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return
 	var pose := ArtLib.tex("gardener_" + pose_name)

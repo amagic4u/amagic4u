@@ -125,7 +125,7 @@ static func _foot_rise(parts: Dictionary, a: Dictionary, side: String, ground: f
 
 
 ## Draws the body at walking phase `phase`; `base` places the soles' centre (position, turn, size, flip).
-static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0, pour := 0.0, time := 0.0, alpha := 1.0) -> void:
+static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0, pour := 0.0, time := 0.0, alpha := 1.0, still := {}) -> void:
 	_alpha = alpha
 	_load()
 	var g := geometry()
@@ -133,6 +133,19 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, 
 	var origin := Vector2(float(g["x0"]), float(g["ground"]))
 	var store: float = _data["store"]
 	var a := angles(phase, reach, pour)
+	if not still.is_empty():   # standing: both feet planted, arms hanging, a slow breath (still: "wave" 0..1 raises the free arm, "droop" bows the head)
+		for k in ["leg_near", "leg_far", "knee_near", "knee_far", "lift_near", "lift_far", "arm_near", "sway", "lean", "twist"]:
+			a[k] = 0.0
+		a["arm_far"] = 0.04
+		a["elbow_near"] = -0.3
+		a["elbow_far"] = -0.15
+		a["can_swing"] = 0.05 * sin(time * 1.6)
+		a["bob"] = -0.5 * (0.5 + 0.5 * sin(time * 1.9))
+		a["nod"] = 0.02 * sin(time * 1.3) + float(still.get("droop", 0.0))
+		var wv := float(still.get("wave", 0.0))
+		if wv > 0.0:
+			a["arm_far"] = lerpf(0.04, -2.5, wv)
+			a["elbow_far"] = lerpf(-0.15, -0.25 + 0.4 * sin(time * 10.0), wv)
 	var parts: Dictionary = _data["parts"]
 	# the lowest foot always stands on the ground: the body sinks by how far both feet are in the air
 	var rise := minf(_foot_rise(parts, a, "near", float(g["ground"]), u), _foot_rise(parts, a, "far", float(g["ground"]), u))

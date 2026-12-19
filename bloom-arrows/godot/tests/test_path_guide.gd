@@ -88,7 +88,7 @@ func test_double_tap_plan_follows_the_path_and_snaps_to_where_she_can_water() ->
 	var far := PathGuide.water_plan(stand, Vector2(10.0, 5.0), w, h, 0.0, top_y)
 	check(float(far["target"].y) >= top_y - 0.01, "a tap high in the sky goes to the highest row she may reach")
 	var cx := PathGuide.screen_x(far["target"].y, w, h)
-	var reach := PathGuide.half_width((far["target"].y - float(PathGuide.fit(w, h)["y"])) / float(PathGuide.fit(w, h)["k"])) * PathGuide.EDGE_REACH * float(PathGuide.fit(w, h)["k"])
+	var reach := PathGuide.half_width((far["target"].y - float(PathGuide.fit(w, h)["y"])) / float(PathGuide.fit(w, h)["k"])) * PathGuide.BED_REACH * float(PathGuide.fit(w, h)["k"])
 	check(absf(float(far["target"].x) - cx) <= reach + 0.01, "a tap in the trees is moved to the beds beside the path")
 	var down := PathGuide.water_plan(stand, Vector2(stand.x, 1200.0), w, h, 0.0, top_y)
 	check(float(down["target"].y) <= stand.y + 0.01, "never down onto the buttons")
@@ -126,3 +126,31 @@ func test_route_walk_follows_the_bends_and_shrinks_with_height() -> void:
 	check(not m2.water_at(Vector2(10.0, 0.0)), "too close is not worth a walk")
 	m.free()
 	m2.free()
+
+
+func test_stepping_into_a_bed_changes_the_pose() -> void:
+	var w := 720.0
+	var h := 1280.0
+	var stand := Vector2(PathGuide.stand_x(678.0, w, h, 360.0), 678.0)
+	var on_path := PathGuide.water_plan(stand, Vector2(stand.x, 640.0), w, h, 0.0, 540.0)
+	check(not bool(on_path["in_bed"]) and float(on_path["cross"]) == 1.0, "a spot on the path has no kerb to cross")
+	var bed := PathGuide.water_plan(stand, Vector2(60.0, 640.0), w, h, 0.0, 540.0)
+	check(bool(bed["in_bed"]), "a spot well beside the path is inside a bed")
+	check(float(bed["cross"]) > 0.0 and float(bed["cross"]) < 1.0, "the kerb lies part-way along the route (%.2f)" % float(bed["cross"]))
+	var route: PackedVector2Array = bed["route"]
+	eq(route[route.size() - 1], bed["off"], "the route still ends at the spot")
+	eq(Mascot.reach_at(0.2, 1.0), 0.0, "no bed, no reach")
+	eq(Mascot.reach_at(0.3, 0.6), 0.0, "well before the kerb she walks normally")
+	check(Mascot.reach_at(0.6, 0.6) > 0.0 and Mascot.reach_at(0.6, 0.6) < 1.0, "easing in at the kerb")
+	eq(Mascot.reach_at(0.9, 0.6), 1.0, "in the bed she is fully in the stepping pose")
+	var to: Vector2 = bed["off"]
+	var cross: float = bed["cross"]
+	var leg := Mascot.trip_leg(to, route)
+	var pour := Mascot.water_trip(Mascot.TRIP_TURN + leg + 0.5, to, true, 50.0, route, float(bed["far_dy"]), cross)
+	eq(float(pour["reach"]), 1.0, "she pours leaning in over the bed")
+	var im := Mascot.idle_motion(Mascot.Idle.WATER, Mascot.TRIP_TURN + leg + 0.5, to, true, 50.0, route, float(bed["far_dy"]), cross)
+	check(float(im["rot"]) < -0.05, "facing left she leans left (forward) to pour into the bed")
+	var flat := GardenerRig.angles(0.5, 0.0)
+	var step := GardenerRig.angles(0.5, 1.0)
+	check(float(step["lean"]) > float(flat["lean"]) + 0.1, "the stepping pose leans forward")
+	check(float(GardenerRig.angles(0.0, 1.0)["lift_near"]) > float(GardenerRig.angles(0.0, 0.0)["lift_near"]) * 2.0, "and lifts the feet higher")

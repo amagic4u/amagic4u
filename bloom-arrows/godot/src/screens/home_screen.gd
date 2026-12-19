@@ -382,7 +382,7 @@ func send_to_water(p: Vector2) -> bool:
 	var f := PathGuide.fit(float(_lay["w"]), float(_lay["h"]))
 	var top_y := maxf(_walk_top, float(f["y"]) + 540.0 * float(f["k"]))   # the farthest row of the path she may walk to
 	var plan := PathGuide.water_plan(_stand, p, float(_lay["w"]), float(_lay["h"]), float(_lay["ox"]), top_y)
-	return mascot.water_at(plan["off"], plan["route"], float(plan["far_dy"]))
+	return mascot.water_at(plan["off"], plan["route"], float(plan["far_dy"]), float(plan["cross"]))
 
 
 func _on_booster() -> void:

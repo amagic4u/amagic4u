@@ -94,7 +94,8 @@ static func water_offset_right(screen_y: float, w: float, h: float, from_x: floa
 
 
 ## How many half-widths from the path's centre she may stand to water: the kerb and the beds right beside the stones.
-const EDGE_REACH := 1.7
+const EDGE_REACH := 1.7       # the kerb: where the stones end and the beds begin
+const BED_REACH := 2.8        # how far into a bed beside the path she may reach (the circled beds on the home screen)
 const CLIMB_STEP := 45.0       # waypoints along the path every this many px of climb
 
 ## Depth of the painting, measured on bg_full.png (756x1344): the stepping stones on the path, as stone width in picture
@@ -118,8 +119,9 @@ static func screen_depth_ratio(screen_y: float, ref_screen_y: float, w: float, h
 
 ## Where she walks to water when the player taps `tap` (all in the home screen's own coordinates; `ox` = its left edge in
 ## viewport coordinates, `w` x `h` = the viewport). The tap is moved to the nearest place she can water from: on the
-## path or the beds beside it, never down the screen past where she stands and never above `top_y`. She follows the
-## path's bends up to that row, then steps sideways. Returns {"target": Vector2, "off": Vector2 (target - stand),
+## path or the beds beside it (up to BED_REACH half-widths from the centre), never down the screen past where she stands
+## and never above `top_y`. She follows the path's bends up to that row, then steps sideways; into a bed she steps over
+## the kerb ("in_bed", and "cross" = the share of the route where the kerb is, 1 when the spot is on the path). Returns {"target": Vector2, "off": Vector2 (target - stand),
 ## "route": PackedVector2Array of offsets from `stand` (first ZERO, last off), "far_dy": the climb (px) that shrinks her to Mascot.FAR_SCALE: she scales linearly with the distance below the painting's horizon, see HORIZON_IMG}.
 static func water_plan(stand: Vector2, tap: Vector2, w: float, h: float, ox: float, top_y: float) -> Dictionary:
 	var f := fit(w, h)
@@ -127,7 +129,8 @@ static func water_plan(stand: Vector2, tap: Vector2, w: float, h: float, ox: flo
 	var ty := clampf(tap.y, minf(top_y, stand.y), stand.y)
 	var img_y := (ty - float(f["y"])) / k
 	var cx := float(f["x"]) + image_x(img_y) * k - ox
-	var reach := half_width(img_y) * EDGE_REACH * k
+	var kerb := half_width(img_y) * EDGE_REACH * k
+	var reach := half_width(img_y) * BED_REACH * k
 	var tx := clampf(tap.x, maxf(cx - reach, 40.0), minf(cx + reach, w - ox * 2.0 - 40.0))
 	var target := Vector2(tx, ty)
 	var route := PackedVector2Array([Vector2.ZERO])
@@ -136,5 +139,20 @@ static func water_plan(stand: Vector2, tap: Vector2, w: float, h: float, ox: flo
 		var yi := (y - float(f["y"])) / k
 		route.append(Vector2(float(f["x"]) + image_x(yi) * k - ox, y) - stand)
 		y -= CLIMB_STEP
+	var in_bed := absf(tx - cx) > kerb
+	var kerb_at := -1
+	if in_bed:   # she goes along the path first, then steps over the kerb into the bed
+		route.append(Vector2(cx + signf(tx - cx) * kerb, ty) - stand)
+		kerb_at = route.size() - 1
 	route.append(target - stand)
-	return {"target": target, "off": target - stand, "route": route, "far_dy": maxf(stand.y - (float(f["y"]) + HORIZON_IMG * k), 1.0) * (1.0 - Mascot.FAR_SCALE)}
+	var cross := 1.0
+	if in_bed:
+		var total := 0.0
+		var to_kerb := 0.0
+		for i in range(1, route.size()):
+			total += route[i].distance_to(route[i - 1])
+			if i == kerb_at:
+				to_kerb = total
+		cross = to_kerb / maxf(total, 1.0)
+	return {"target": target, "off": target - stand, "route": route, "cross": cross, "in_bed": in_bed,
+		"far_dy": maxf(stand.y - (float(f["y"]) + HORIZON_IMG * k), 1.0) * (1.0 - Mascot.FAR_SCALE)}

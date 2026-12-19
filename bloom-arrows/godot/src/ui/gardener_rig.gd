@@ -16,6 +16,8 @@ const LIFT := 5.0          # the swinging foot comes off the ground this much
 const SWAY := 2.2          # hips drift sideways this much (units) as weight shifts
 const KNEE := 0.08         # a lifted leg shortens by this fraction (reads as a bent knee)
 const HEAD_LAG := 0.9      # the head follows the body a little late (radians of phase)
+const REACH_LEAN := 0.13   # stepping over the kerb / reaching into a bed: the body leans forward this much (radians)
+const REACH_LIFT := 1.6    # ... and the feet come up this much higher (share on top of LIFT)
 
 static var _data: Dictionary = {}
 static var _loaded := false
@@ -66,26 +68,27 @@ static func leg_units() -> float:
 
 ## Joint angles (radians, positive = clockwise) and small offsets at walking phase `phase` (radians, one stride = TAU).
 ## Facing right: a negative angle swings a hanging limb forward. Pure, so the motion can be tested.
-static func angles(phase: float) -> Dictionary:
+## `reach` (0..1) is the careful stepping-over pose: high feet, short strides, leaning forward.
+static func angles(phase: float, reach := 0.0) -> Dictionary:
 	var s := sin(phase)
 	var c := cos(phase)
 	return {
-		"leg_near": -LEG_SWING * s, "leg_far": LEG_SWING * s,
-		"arm_near": HOLD_SWING * s, "arm_far": -ARM_SWING * s,
-		"lift_near": LIFT * pow(maxf(c, 0.0), 1.5), "lift_far": LIFT * pow(maxf(-c, 0.0), 1.5),
-		"bob": -BOB * c * c, "lean": 0.03 * s, "nod": 0.03 * cos(phase - HEAD_LAG),
+		"leg_near": -LEG_SWING * (1.0 - 0.3 * reach) * s, "leg_far": LEG_SWING * (1.0 - 0.3 * reach) * s,
+		"arm_near": HOLD_SWING * s, "arm_far": -ARM_SWING * (1.0 - 0.4 * reach) * s,
+		"lift_near": LIFT * (1.0 + REACH_LIFT * reach) * pow(maxf(c, 0.0), 1.5), "lift_far": LIFT * (1.0 + REACH_LIFT * reach) * pow(maxf(-c, 0.0), 1.5),
+		"bob": -BOB * c * c, "lean": 0.03 * s + REACH_LEAN * reach, "nod": 0.03 * cos(phase - HEAD_LAG) - 0.04 * reach,
 		"sway": SWAY * s, "twist": -0.04 * s,
 	}
 
 
 ## Draws the body at walking phase `phase`; `base` places the soles' centre (position, turn, size, flip).
-static func draw(ci: CanvasItem, base: Transform2D, phase: float) -> void:
+static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0) -> void:
 	_load()
 	var g := geometry()
 	var u: float = g["scale"]
 	var origin := Vector2(float(g["x0"]), float(g["ground"]))
 	var store: float = _data["store"]
-	var a := angles(phase)
+	var a := angles(phase, reach)
 	for n in DRAW_ORDER:
 		var p: Dictionary = _data["parts"][n]
 		var tex := ArtLib.tex("rig_" + n)

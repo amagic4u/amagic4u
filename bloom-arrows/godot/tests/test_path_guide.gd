@@ -187,3 +187,22 @@ func test_pouring_plants_both_feet_and_tips_the_can() -> void:
 	check(float(mid["pour"]) > 0.9, "mid-pour is a full pour")
 	var start := Mascot.water_trip(Mascot.TRIP_TURN + Mascot.trip_leg(Vector2(-100.0, -50.0)) + 0.01, Vector2(-100.0, -50.0))
 	check(float(start["pour"]) < 0.05, "the can starts level")
+
+
+func test_contact_shadow_walks_up_the_path_with_her_and_shrinks() -> void:
+	var m := MetaService.new("user://_test_shadow.json", func() -> float: return 1000.0)
+	m.load_or_new()
+	var hs := HomeScreen.new()
+	TestCase.tree.root.add_child(hs)
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	hs.start(m, audio)
+	var sh: Control = hs.mascot.follow
+	var y0 := sh.position.y
+	hs.mascot.walk = Vector2(30.0, -200.0)
+	hs.mascot.walk_scale = 0.5
+	hs.mascot._sync_follow()
+	eq(sh.position.y, y0 - 200.0, "the shadow moved up with her")
+	eq(sh.scale.x, 0.5, "and shrank with her")
+	hs.queue_free()
+	audio.queue_free()

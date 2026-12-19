@@ -144,6 +144,7 @@ func _build() -> void:
 	add_child(mascot)
 	mascot.follow = shadow   # the contact shadow walks with her
 	mascot._follow_x = shadow.position.x
+	mascot._follow_y = shadow.position.y
 	_stand = Vector2(feet_x, feet_y)
 	_walk_top = head_min + BODY_H * sc * 0.78   # up here she is about 78 percent tall: her head stays under the title
 	var wx := feet_x + float(_lay["ox"])

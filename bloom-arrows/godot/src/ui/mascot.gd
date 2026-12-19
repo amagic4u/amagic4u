@@ -51,8 +51,9 @@ var _trip_slip := Vector2.ZERO  # gap between where she is and the new route aft
 var _trip_cross := 1.0          # share of the route where she steps off the path over the kerb into a bed (1 = never)
 var walk := Vector2.ZERO        # current walking offset from the standing place (screen px)
 var walk_scale := 1.0           # perspective shrink while she is up in the garden
-var follow: CanvasItem          # optional contact shadow (a sibling) that walks with her (x only)
+var follow: CanvasItem          # optional contact shadow (a sibling) that walks with her (position and perspective size)
 var _follow_x := 0.0
+var _follow_y := 0.0
 var _flip := false      # facing left (the painted pose faces right)
 var _turn_x := 1.0        # smoothed facing: 1 right, -1 left; passes through 0 so a turn reads as a body turn, not a pop
 const TURN_SPEED := 6.0
@@ -422,7 +423,8 @@ func _step_idle(delta: float) -> void:
 
 func _sync_follow() -> void:
 	if follow != null:
-		follow.position.x = _follow_x + walk.x   # Control or Node2D: both have position
+		follow.position = Vector2(_follow_x + walk.x, _follow_y + walk.y)   # Control or Node2D: both have position
+		follow.scale = Vector2(walk_scale, walk_scale)   # smaller up the garden, like her
 
 
 ## Walks back to the standing place (a trip that was cut short, or its last frames).

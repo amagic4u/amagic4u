@@ -729,9 +729,16 @@ func _twist_end() -> void:
 
 
 ## Topmost piece under `p` (field coordinates) or -1. Pieces are drawn back-to-front by y, so the largest y wins.
+## The piece under a tap. First the core of each piece's box (its middle 76 percent): among those the tap lies deepest
+## inside the piece it is closest to the middle of, so a small piece in front of a big, mostly empty box (a fence, a string
+## of lights, a tree crown) is chosen by tapping it. A tap that misses every core falls back to the padded boxes, the
+## front-most piece winning, so a fingertip near an edge still lands.
 func pick(p: Vector2) -> int:
-	var best := -1
-	var best_y := -1.0
+	var core := -1
+	var core_d := 1.0e9
+	var core_y := -1.0
+	var edge := -1
+	var edge_y := -1.0
 	var l := layout()
 	for i in l.size():
 		var e: Dictionary = l[i]
@@ -740,10 +747,19 @@ func pick(p: Vector2) -> int:
 		# into the piece's own (tilted) frame
 		var rot := shown_rot(i, e)
 		var local := YardArt.xform(id, at, piece_scale(i, e), YardArt.frame_rot(id, rot)).affine_inverse() * p
-		if YardArt.local_rect(id, rot).grow(8.0).has_point(local) and at.y >= best_y:
-			best = i
-			best_y = at.y
-	return best
+		var r := YardArt.local_rect(id, rot)
+		var inner := r.grow_individual(-r.size.x * 0.12, -r.size.y * 0.12, -r.size.x * 0.12, -r.size.y * 0.12)
+		if inner.has_point(local):
+			var c := r.get_center()
+			var d := maxf(absf(local.x - c.x) / maxf(r.size.x * 0.5, 1.0), absf(local.y - c.y) / maxf(r.size.y * 0.5, 1.0))
+			if d < core_d - 0.0001 or (absf(d - core_d) <= 0.0001 and at.y >= core_y):
+				core = i
+				core_d = d
+				core_y = at.y
+		if r.grow(8.0).has_point(local) and at.y >= edge_y:
+			edge = i
+			edge_y = at.y
+	return core if core >= 0 else edge
 
 
 func drag_to(index: int, p: Vector2) -> void:

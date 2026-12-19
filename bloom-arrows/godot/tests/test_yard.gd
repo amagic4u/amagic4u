@@ -653,3 +653,18 @@ func test_big_pieces_leave_more_room_than_small_ones() -> void:
 	var sp := Yard.free_spot(l, "tree")
 	var clear := Vector2(sp.x - 0.5, (sp.y - 0.6) * 1.2).length()
 	check(clear > Yard.footprint("tree", 1.0, 0.6) + Yard.footprint("tree", 1.0, sp.y), "no overlap with the tree there")
+
+
+func test_tap_prefers_the_piece_it_is_closest_to_the_middle_of() -> void:
+	ArtLib.disabled = true
+	var m := _meta()
+	var ys := _screen(m)
+	var l := Yard.layout(m.yard(), "bg_default")
+	l.clear()
+	l.append({"id": "string_lights", "x": 0.5, "y": 0.6, "rot": 0, "size": 1.0})
+	l.append({"id": "snowman", "x": 0.5, "y": 0.6, "rot": 0, "size": 1.0})
+	ys._refresh()
+	var at := Vector2(0.5 * 720.0, 0.6 * ys._field_h)
+	var sr := YardArt.local_rect("snowman", 0.0)
+	var tap := at + sr.get_center() * ys.piece_scale(1, l[1])
+	check(ys.pick(tap) == 1, "tapping the middle of the small piece picks it, not the wide one behind")

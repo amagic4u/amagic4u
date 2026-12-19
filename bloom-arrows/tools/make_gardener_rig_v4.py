@@ -21,6 +21,7 @@ STORE = 0.4
 FORE_TURN = 55.0   # the forearm is drawn pointing forward-down; it is turned clockwise so that it hangs
 EYE = (366, 233)   # eye centre on the sheet (blink paint-over) [measured by eye]
 SKIN_AT = (395, 250)
+LEG_STRETCH = 1.3   # thigh and shin pictures drawn longer (lengthwise only)
 OLD = ["rig_arm_near", "rig_arm_far"]
 
 # (x range, y range) of the blob's centre -> part
@@ -80,6 +81,8 @@ def main() -> None:
         rot = FORE_TURN if name.startswith("fore") else 0.0
         img = crop_part(keyed, b, rot)
         out_name = {"sleeve_near": "arm_near_up", "sleeve_far": "arm_far_up", "fore_near": "arm_near_fore", "fore_far": "arm_far_fore"}.get(name, name)
+        if out_name.startswith(("thigh", "shin")):
+            img = img.resize((img.width, round(img.height * LEG_STRETCH)), Image.LANCZOS)
         parts[out_name] = {"img": img, "src": b}
     # blinking head: same box, other picture
     blinked = crop_part(key(blink(sheet)), found["head"])

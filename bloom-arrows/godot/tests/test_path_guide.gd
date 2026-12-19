@@ -165,15 +165,36 @@ func test_calling_her_elsewhere_redirects_the_trip() -> void:
 	m._idle_t = Mascot.TRIP_TURN + Mascot.trip_leg(to, route) * 0.6
 	m.walk = Vector2(Mascot.water_trip(m._idle_t, to, true, 50.0, route, 300.0)["pos"])
 	var here := m.walk
-	var to2 := Vector2(120.0, -240.0)
-	var route2 := PackedVector2Array([Vector2.ZERO, Vector2(0.0, -240.0), to2])
-	check(m.water_at(to2, route2, 300.0), "a new call while walking is accepted")
+	var to2 := Vector2(120.0, -100.0)   # closer than where she is now
+	var route2 := PackedVector2Array([Vector2.ZERO, Vector2(0.0, -100.0), to2])
+	var lead2 := PackedVector2Array([here, Vector2(0.0, -60.0), Vector2(0.0, -100.0), to2])   # from here, down the path, then aside
+	check(m.water_at(to2, route2, 300.0, 1.0, lead2, 1.0), "a new call while walking is accepted")
 	eq(m._trip_to, to2, "new target stored")
-	check(m._idle_t > Mascot.TRIP_TURN, "she carries on, not from home")
-	var w := Mascot.water_trip(m._idle_t, to2, false, 50.0, route2, 300.0)
-	var shown: Vector2 = Vector2(w["pos"]) + m._trip_slip
-	check(shown.distance_to(here) < 1.0, "no jump at the moment of the new call")
+	eq(m._trip_route, lead2, "she walks out from where she stands")
+	eq(m._trip_back, route2, "and goes home the old way")
+	eq(m._idle_t, 0.0, "the new walk starts at once")
+	var w := Mascot.water_trip(Mascot.TRIP_TURN + 0.001, to2, false, 50.0, lead2, 300.0, 1.0, route2, 1.0)
+	check(Vector2(w["pos"]).distance_to(here) < 1.0, "no jump at the moment of the new call")
+	var home := Mascot.water_trip(Mascot.trip_len(to2, lead2, route2) - Mascot.TRIP_END + 0.001, to2, false, 50.0, lead2, 300.0, 1.0, route2, 1.0)
+	check(Vector2(home["pos"]).length() < 1.0, "she still ends at home")
 	m.free()
+
+
+func test_a_call_to_a_nearer_spot_follows_the_path_not_a_straight_line() -> void:
+	var w := 720.0
+	var h := 1557.0
+	var f := PathGuide.fit(w, h)
+	var stand := Vector2(360.0, 960.0)
+	var top_y := float(f["y"]) + 540.0 * float(f["k"])
+	var far_plan := PathGuide.water_plan(stand, Vector2(stand.x, top_y + 20.0), w, h, 0.0, top_y)
+	var here: Vector2 = Vector2(far_plan["off"])
+	var near_plan := PathGuide.water_plan(stand, Vector2(stand.x, 800.0), w, h, 0.0, top_y, here)
+	var lead: PackedVector2Array = near_plan["lead"]
+	check(lead.size() >= 3, "a walk with bends in it")
+	eq(lead[0], here, "it starts where she is")
+	eq(lead[lead.size() - 1], Vector2(near_plan["off"]), "and ends at the spot")
+	for i in range(1, lead.size()):
+		check(lead[i].y >= lead[i - 1].y - 0.01, "it only comes down the screen (point %d)" % i)
 
 
 func test_pouring_plants_both_feet_and_tips_the_can() -> void:

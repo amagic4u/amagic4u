@@ -123,7 +123,7 @@ static func screen_depth_ratio(screen_y: float, ref_screen_y: float, w: float, h
 ## and never above `top_y`. She follows the path's bends up to that row, then steps sideways; into a bed she steps over
 ## the kerb ("in_bed", and "cross" = the share of the route where the kerb is, 1 when the spot is on the path). Returns {"target": Vector2, "off": Vector2 (target - stand),
 ## "route": PackedVector2Array of offsets from `stand` (first ZERO, last off), "far_dy": the climb (px) that shrinks her to Mascot.FAR_SCALE: she scales linearly with the distance below the painting's horizon, see HORIZON_IMG}.
-static func water_plan(stand: Vector2, tap: Vector2, w: float, h: float, ox: float, top_y: float) -> Dictionary:
+static func water_plan(stand: Vector2, tap: Vector2, w: float, h: float, ox: float, top_y: float, start_off := Vector2.ZERO) -> Dictionary:
 	var f := fit(w, h)
 	var k := float(f["k"])
 	var ty := clampf(tap.y, minf(top_y, stand.y), stand.y)
@@ -154,5 +154,35 @@ static func water_plan(stand: Vector2, tap: Vector2, w: float, h: float, ox: flo
 			if i == kerb_at:
 				to_kerb = total
 		cross = to_kerb / maxf(total, 1.0)
-	return {"target": target, "off": target - stand, "route": route, "cross": cross, "in_bed": in_bed,
+	# the way from where she is now (start_off from the stand spot): back onto the path, along it (up OR down the screen) and to the spot
+	var lead := route
+	var lead_cross := cross
+	if start_off != Vector2.ZERO:
+		var p := stand + start_off
+		lead = PackedVector2Array([start_off])
+		var pi_y := (p.y - float(f["y"])) / k
+		var pcx := float(f["x"]) + image_x(pi_y) * k - ox
+		if absf(p.x - pcx) > 6.0:   # off the path (in a bed): she steps back onto it first
+			lead.append(Vector2(pcx, p.y) - stand)
+		var dirn := -1.0 if ty < p.y else 1.0
+		var yy := p.y + dirn * CLIMB_STEP
+		while (yy - ty) * dirn < -CLIMB_STEP * 0.5:
+			var yi := (yy - float(f["y"])) / k
+			lead.append(Vector2(float(f["x"]) + image_x(yi) * k - ox, yy) - stand)
+			yy += dirn * CLIMB_STEP
+		var kerb_i := -1
+		if in_bed:
+			lead.append(Vector2(cx + signf(tx - cx) * kerb, ty) - stand)
+			kerb_i = lead.size() - 1
+		lead.append(target - stand)
+		lead_cross = 1.0
+		if in_bed:
+			var tot := 0.0
+			var to_k := 0.0
+			for i in range(1, lead.size()):
+				tot += lead[i].distance_to(lead[i - 1])
+				if i == kerb_i:
+					to_k = tot
+			lead_cross = to_k / maxf(tot, 1.0)
+	return {"target": target, "off": target - stand, "route": route, "cross": cross, "in_bed": in_bed, "lead": lead, "lead_cross": lead_cross,
 		"far_dy": maxf(stand.y - (float(f["y"]) + HORIZON_IMG * k), 1.0) * (1.0 - Mascot.FAR_SCALE)}

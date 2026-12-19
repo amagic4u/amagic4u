@@ -113,11 +113,11 @@ func test_water_trip_walks_pours_and_returns() -> void:
 		prev = x
 
 
-func test_long_climb_is_slower_and_shrinks() -> void:
+func test_long_climb_takes_longer_at_the_same_speed_and_shrinks() -> void:
 	var up := Vector2(200.0, -700.0)
-	eq(Mascot.trip_leg(up), 2.4, "leg is capped")
-	eq(Mascot.trip_leg(Vector2(-10.0, 0.0)), 1.0, "short trips still take a second")
-	var mid := Mascot.water_trip(Mascot.TRIP_TURN + 2.4 + 1.0, up)
+	near(Mascot.trip_leg(up), up.length() / Mascot.WALK_SPEED, 0.0001, "one walking speed for every trip")
+	check(Mascot.trip_leg(Vector2(-10.0, 0.0)) >= 0.5, "short trips still take a moment")
+	var mid := Mascot.water_trip(Mascot.TRIP_TURN + Mascot.trip_leg(up) + 1.0, up)
 	near(mid["far"], 1.0, 0.0001, "fully far while pouring")
 	var scale_far := lerpf(1.0, Mascot.FAR_SCALE, float(mid["far"]))
 	near(scale_far, Mascot.FAR_SCALE, 0.0001, "smallest up in the garden")

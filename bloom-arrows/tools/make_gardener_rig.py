@@ -16,6 +16,10 @@ SHEET = ROOT / "art" / "source" / "gardener_v2" / "rig_sheet_v3.png"
 OUT = ROOT / "godot" / "assets" / "art"
 DATA = ROOT / "godot" / "data" / "rig.json"
 SHEET_B = ROOT / "art" / "source" / "gardener_v2" / "sheet_b_arms.png"   # two-piece arms (upper with sleeve, forearm with hand) and the can
+SHEET_FACES = ROOT / "art" / "source" / "gardener_v2" / "sheet_faces.png"   # the head three times: open smile, blink, closed smile
+SHEET_TORSO = ROOT / "art" / "source" / "gardener_v2" / "sheet_torso_profile.png"   # torso in true side profile
+TORSO_STRETCH = 1.3   # the profile torso came out slim: a little wider so it carries the big chibi head
+FACE_SCALE = 1.1   # faces sheet to main sheet scale [estimate, tuned by eye]
 SHEET_C = ROOT / "art" / "source" / "gardener_v2" / "sheet_c_head.png"   # head with short front hair, back hair, hat ribbon (+ a torso for scale)
 STORE = 0.4   # stored picture size relative to the sheet
 CORNER = (1.0, 1.0)   # no tool logo on the ChatGPT sheet (a corner of the sheet would be masked out here)
@@ -102,6 +106,10 @@ def cut_sheet_c(parts: dict, tb_ref: list) -> dict:
         small.save(OUT / f"rig_{name}.png", optimize=True)
         parts[name] = {"box": [round(v) for v in box]}
         print(name, parts[name]["box"], small.size)
+    return head_anchors(parts)
+
+
+def head_anchors(parts: dict) -> dict:
     hb = parts["head"]["box"]
     hw, hh = hb[2] - hb[0], hb[3] - hb[1]
     rb = parts["hair_back"]["box"]
@@ -110,6 +118,39 @@ def cut_sheet_c(parts: dict, tb_ref: list) -> dict:
         "hair_anchor": [hb[0] + hw * 0.30, hb[1] + hh * 0.52], "hair_own": [(rb[0] + rb[2]) / 2 + 20, rb[1] + (rb[3] - rb[1]) * 0.22],
         "ribbon_anchor": [hb[0] + hw * 0.30, hb[1] + hh * 0.40], "ribbon_own": [tb[0] + (tb[2] - tb[0]) * 0.12, tb[1] + (tb[3] - tb[1]) * 0.30],
     }
+
+
+def cut_faces(parts: dict) -> None:
+    """The head from sheet_faces.png in three faces cut with one common box (so they swap without a jump):
+    head = open smile, head_blink, head_smile. Replaces the head of sheet C."""
+    keyed = key(Image.open(SHEET_FACES).convert("RGB"))
+    bands = [(0, 518), (518, 1020), (1020, 1536)]
+    first = keyed.crop((bands[0][0], 0, bands[0][1], keyed.height))
+    bb = first.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    for (x0, x1), name in zip(bands, ("head", "head_blink", "head_smile")):
+        crop = keyed.crop((x0, 0, x1, keyed.height)).crop(bb)
+        small = crop.resize((max(1, round(crop.width * FACE_SCALE * STORE)), max(1, round(crop.height * FACE_SCALE * STORE))), Image.LANCZOS)
+        small.save(OUT / f"rig_{name}.png", optimize=True)
+        parts[name] = {"box": [round(v * FACE_SCALE) for v in (x0 + bb[0], bb[1], x0 + bb[2], bb[3])]}
+        print(name, parts[name]["box"], small.size)
+    # all three faces share the first one's box position, the others only differ in the picture
+    for n in ("head_blink", "head_smile"):
+        parts[n]["box"] = list(parts["head"]["box"])
+
+
+def cut_torso(parts: dict) -> None:
+    """The side-profile torso, scaled to the height of the torso it replaces and set on the same spot."""
+    old = parts["torso"]["box"]
+    keyed = key(Image.open(SHEET_TORSO).convert("RGB"))
+    bb = keyed.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    crop = keyed.crop(bb)
+    k = (old[3] - old[1]) / crop.height
+    small = crop.resize((max(1, round(crop.width * k * STORE * TORSO_STRETCH)), max(1, round(crop.height * k * STORE))), Image.LANCZOS)
+    small.save(OUT / "rig_torso.png", optimize=True)
+    cx = (old[0] + old[2]) / 2
+    w = crop.width * k * TORSO_STRETCH
+    parts["torso"]["box"] = [round(cx - w / 2), old[1], round(cx + w / 2), old[3]]
+    print("torso", parts["torso"]["box"], small.size)
 
 
 def cut_sheet_b(parts: dict, tb_ref: list) -> None:
@@ -179,20 +220,25 @@ def main() -> None:
         print(name, box, small.size)
     cut_sheet_b(parts, tb_ref=parts["torso"]["box"])
     head_extra = cut_sheet_c(parts, tb_ref=parts["torso"]["box"])
+    cut_faces(parts)
+    head_extra = head_anchors(parts)
+    cut_torso(parts)
     tb = parts["torso"]["box"]
     hb = parts["head"]["box"]
     asm = {"torso": {"offset": [0, 0], "pivot": [round((tb[0] + tb[2]) / 2), round(tb[1] + (tb[3] - tb[1]) * 0.6)]}}
     # head: its neck stub meets the torso's neck opening
     neck_head = [hb[0] + (hb[2] - hb[0]) * 0.52, hb[3] - 14]   # bottom of the neck stub
-    neck_torso = [tb[0] + (tb[2] - tb[0]) * 0.55, tb[1] + 26]
+    neck_torso = [tb[0] + (tb[2] - tb[0]) * 0.51, tb[1] + (tb[3] - tb[1]) * 0.05]
     asm["head"] = {"offset": [round(neck_torso[0] - neck_head[0]), round(neck_torso[1] - neck_head[1])], "pivot": [round(neck_torso[0]), round(neck_torso[1])]}
+    asm["head_blink"] = dict(asm["head"])   # same spot: the faces only swap pictures
+    asm["head_smile"] = dict(asm["head"])
     # back hair hangs from the back of the skull, the ribbon tail from the hat band's knot (both ride on the head)
     for n, anchor_part, anchor_own in (("hair_back", head_extra["hair_anchor"], head_extra["hair_own"]), ("hat_ribbon", head_extra["ribbon_anchor"], head_extra["ribbon_own"])):
         hoff = asm["head"]["offset"]
         want = [anchor_part[0] + hoff[0], anchor_part[1] + hoff[1]]
         asm[n] = {"offset": [round(want[0] - anchor_own[0]), round(want[1] - anchor_own[1])], "pivot": [round(want[0]), round(want[1])]}
     # arms: the puff sleeve centre sits on the torso's sleeve stub
-    sleeve_torso = [tb[0] + (tb[2] - tb[0]) * 0.22, tb[1] + 110]
+    sleeve_torso = [tb[0] + (tb[2] - tb[0]) * 0.39, tb[1] + (tb[3] - tb[1]) * 0.23]
     for side, dy in (("near", 0), ("far", 10)):
         ub, fb = parts[f"arm_{side}_up"]["box"], parts[f"arm_{side}_fore"]["box"]
         sleeve = [ub[0] + (ub[2] - ub[0]) * 0.5, ub[1] + (ub[3] - ub[1]) * 0.30]
@@ -202,7 +248,7 @@ def main() -> None:
         asm[f"arm_{side}_up"] = {"offset": u_off, "pivot": [round(sleeve_torso[0]), round(sleeve_torso[1]) + dy]}
         asm[f"arm_{side}_fore"] = {"offset": f_off, "pivot": [round(elbow[0]), round(elbow[1])]}
     # legs: thigh top at the hips, knee at the thigh's lower end, ankle at the shin's lower end
-    hip = [tb[0] + (tb[2] - tb[0]) * 0.52, tb[3] - 28]
+    hip = [tb[0] + (tb[2] - tb[0]) * 0.50, tb[3] - (tb[3] - tb[1]) * 0.07]
     for side, dx in (("near", 0.0), ("far", 14.0)):
         t, sh, bo = parts["thigh_" + side]["box"], parts["shin_" + side]["box"], parts["boot_" + side]["box"]
         tcx = (t[0] + t[2]) / 2

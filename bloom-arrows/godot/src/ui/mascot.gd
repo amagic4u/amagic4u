@@ -308,6 +308,13 @@ static func reach_at(e: float, cross: float) -> float:
 	return smoothstep(cross - 0.12, cross + 0.04, e)
 
 
+## Which face the jointed body shows: 1 = a blink (every 3.4 s), 2 = a closed smile for a while, 0 = the open smile.
+func face_now() -> int:
+	if _blink > 3.22:
+		return 1
+	return 2 if fmod(_t, 11.0) > 7.5 and fmod(_t, 11.0) < 9.5 else 0
+
+
 ## Pixels of travel per stride radian for the mascot's current size (she is smaller far up the garden).
 func _stride_px() -> float:
 	var leg := GardenerRig.leg_units() if GardenerRig.available() else 100.0
@@ -437,7 +444,7 @@ func _draw() -> void:
 		var rsc: Vector2 = im["scale"] * ws
 		rsc.x *= _turn_x
 		var base := Transform2D(float(im["rot"]), rsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
-		GardenerRig.draw(self, base, float(im["step"]), float(im.get("reach", 0.0)))
+		GardenerRig.draw(self, base, float(im["step"]), float(im.get("reach", 0.0)), face_now())
 		draw_set_transform_matrix(base)
 		var ref := ArtLib.tex("gardener_idle")
 		var rk := 232.0 / 520.0

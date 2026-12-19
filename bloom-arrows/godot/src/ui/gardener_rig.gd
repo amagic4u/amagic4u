@@ -98,7 +98,7 @@ static func _piv(p: Dictionary) -> Vector2:
 
 
 ## Draws the body at walking phase `phase`; `base` places the soles' centre (position, turn, size, flip).
-static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0) -> void:
+static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0) -> void:
 	_load()
 	var g := geometry()
 	var u: float = g["scale"]
@@ -108,7 +108,12 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0) 
 	var parts: Dictionary = _data["parts"]
 	for n in DRAW_ORDER:
 		var p: Dictionary = parts[n]
-		var tex := ArtLib.tex("rig_" + n)
+		var pic: String = n
+		if n == "head" and face > 0:   # 1 = eyes shut (a blink), 2 = mouth closed
+			pic = "head_blink" if face == 1 else "head_smile"
+			if not ArtLib.has("rig_" + pic):
+				pic = n
+		var tex := ArtLib.tex("rig_" + pic)
 		var piv := _piv(p)
 		var side: String = n.get_slice("_", 1)
 		var dx := float(a["sway"]) / u

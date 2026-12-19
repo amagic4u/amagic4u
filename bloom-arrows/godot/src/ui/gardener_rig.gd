@@ -7,7 +7,7 @@ extends RefCounted
 ## (the same 232 units as the painted poses); the origin is the soles, centred on the torso.
 
 const BODY_H := 232.0
-const DRAW_ORDER := ["arm_far", "shin_far", "boot_far", "thigh_far", "shin_near", "boot_near", "thigh_near", "torso", "hair_back", "head", "hat_ribbon", "can", "arm_near"]
+const DRAW_ORDER := ["arm_far_fore", "arm_far_up", "shin_far", "boot_far", "thigh_far", "shin_near", "boot_near", "thigh_near", "torso", "hair_back", "head", "hat_ribbon", "can", "arm_near_fore", "arm_near_up"]
 const LEG_SWING := 0.5     # radians each leg turns forward and back
 const ARM_SWING := 0.42    # the arm that is free
 const HOLD_SWING := 0.2    # the arm that carries the can swings less
@@ -75,6 +75,8 @@ static func angles(phase: float, reach := 0.0) -> Dictionary:
 	var c := cos(phase)
 	return {
 		"knee_near": KNEE_BEND * pow(maxf(c, 0.0), 1.5), "knee_far": KNEE_BEND * pow(maxf(-c, 0.0), 1.5),
+		"elbow_near": -0.38 - 0.1 * s, "elbow_far": -0.12 - 0.5 * maxf(s, 0.0) * (1.0 - 0.4 * reach),
+		"can_swing": 0.1 * sin(phase * 2.0 + 0.8),
 		"leg_near": -LEG_SWING * (1.0 - 0.3 * reach) * s, "leg_far": LEG_SWING * (1.0 - 0.3 * reach) * s,
 		"arm_near": HOLD_SWING * s, "arm_far": -ARM_SWING * (1.0 - 0.4 * reach) * s,
 		"lift_near": LIFT * (1.0 + REACH_LIFT * reach) * pow(maxf(c, 0.0), 1.5), "lift_far": LIFT * (1.0 + REACH_LIFT * reach) * pow(maxf(-c, 0.0), 1.5),
@@ -133,10 +135,23 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0) 
 				xf = xf * Transform2D(an, Vector2.ONE, 0.0, (ankle - knee) * u)
 				_put(ci, xf, tex, p, ankle, u, store)
 				continue
-			"arm_near", "can":
-				ang = a["arm_near"]
-			"arm_far":
-				ang = a["arm_far"]
+			"arm_near_up", "arm_near_fore", "can", "arm_far_up", "arm_far_fore":
+				var side_a := "far" if n.contains("far") else "near"
+				var shoulder := _piv(parts["arm_%s_up" % side_a])
+				var elbow := _piv(parts["arm_%s_fore" % side_a])
+				var sh_ang := float(a["arm_" + side_a])
+				var xf_a := base * Transform2D(sh_ang, Vector2.ONE, 0.0, (shoulder - origin) * u + Vector2(dx * u, dy * u))
+				if n.ends_with("_up"):
+					_put(ci, xf_a, tex, p, shoulder, u, store)
+					continue
+				xf_a = xf_a * Transform2D(float(a["elbow_" + side_a]), Vector2.ONE, 0.0, (elbow - shoulder) * u)
+				if n == "can":   # swings on its handle inside the fist
+					var hold := piv
+					xf_a = xf_a * Transform2D(float(a["can_swing"]), Vector2.ONE, 0.0, (hold - elbow) * u)
+					_put(ci, xf_a, tex, p, hold, u, store)
+				else:
+					_put(ci, xf_a, tex, p, elbow, u, store)
+				continue
 			"torso":
 				ang = float(a["lean"]) + float(a["twist"])
 			"head", "hair_back", "hat_ribbon":

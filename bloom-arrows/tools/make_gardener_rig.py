@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHEET = ROOT / "art" / "source" / "gardener_v2" / "rig_sheet_v3.png"
 OUT = ROOT / "godot" / "assets" / "art"
 DATA = ROOT / "godot" / "data" / "rig.json"
+SHEET_B = ROOT / "art" / "source" / "gardener_v2" / "sheet_b_arms.png"   # two-piece arms (upper with sleeve, forearm with hand) and the can
 SHEET_C = ROOT / "art" / "source" / "gardener_v2" / "sheet_c_head.png"   # head with short front hair, back hair, hat ribbon (+ a torso for scale)
 STORE = 0.4   # stored picture size relative to the sheet
 CORNER = (1.0, 1.0)   # no tool logo on the ChatGPT sheet (a corner of the sheet would be masked out here)
@@ -111,6 +112,40 @@ def cut_sheet_c(parts: dict, tb_ref: list) -> dict:
     }
 
 
+def cut_sheet_b(parts: dict, tb_ref: list) -> None:
+    """Arms in two pieces and the can from sheet B, scaled so its torso matches the main sheet's torso.
+    Removes the one-piece arms; adds arm_<side>_up, arm_<side>_fore, and replaces can."""
+    keyed = key(Image.open(SHEET_B).convert("RGB"))
+    boxes = components(np.asarray(keyed.getchannel("A")) > 40)
+    rules = {"torso": ((0, 500), (0, 1100)), "arm_near_up": ((500, 740), (100, 520)), "arm_far_up": ((740, 1000), (100, 520)),
+             "arm_near_fore": ((500, 740), (520, 900)), "arm_far_fore": ((740, 1000), (520, 900)), "can": ((1000, 1536), (250, 700))}
+    found = {}
+    for b in boxes:
+        cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        for name, (xr, yr) in rules.items():
+            if xr[0] <= cx < xr[1] and yr[0] <= cy < yr[1] and name not in found:
+                found[name] = b
+                break
+    if len(found) != len(rules):
+        raise SystemExit(f"sheet B parts not found: {found}")
+    f = (tb_ref[3] - tb_ref[1]) / (found["torso"][3] - found["torso"][1])
+    parts.pop("arm_near", None)
+    parts.pop("arm_far", None)
+    for name in rules:
+        if name == "torso":
+            continue
+        b = found[name]
+        crop = keyed.crop(b)
+        bb = crop.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+        crop = crop.crop(bb)
+        k = f * (0.82 if name == "can" else 1.0)   # the can was drawn large: it should look like a small one
+        box = [(b[0] + bb[0]) * f, (b[1] + bb[1]) * f, (b[0] + bb[0]) * f + crop.width * k, (b[1] + bb[1]) * f + crop.height * k]
+        small = crop.resize((max(1, round(crop.width * k * STORE)), max(1, round(crop.height * k * STORE))), Image.LANCZOS)
+        small.save(OUT / f"rig_{name}.png", optimize=True)
+        parts[name] = {"box": [round(v) for v in box]}
+        print(name, parts[name]["box"], small.size)
+
+
 def main() -> None:
     sheet = Image.open(SHEET).convert("RGB")
     w0, h0 = sheet.size
@@ -142,6 +177,7 @@ def main() -> None:
         small.save(OUT / f"rig_{name}.png", optimize=True)
         parts[name] = {"box": box}
         print(name, box, small.size)
+    cut_sheet_b(parts, tb_ref=parts["torso"]["box"])
     head_extra = cut_sheet_c(parts, tb_ref=parts["torso"]["box"])
     tb = parts["torso"]["box"]
     hb = parts["head"]["box"]
@@ -157,11 +193,14 @@ def main() -> None:
         asm[n] = {"offset": [round(want[0] - anchor_own[0]), round(want[1] - anchor_own[1])], "pivot": [round(want[0]), round(want[1])]}
     # arms: the puff sleeve centre sits on the torso's sleeve stub
     sleeve_torso = [tb[0] + (tb[2] - tb[0]) * 0.22, tb[1] + 110]
-    for n in ("arm_near", "arm_far"):
-        ab = parts[n]["box"]
-        sleeve = [ab[0] + (ab[2] - ab[0]) * 0.40, ab[1] + 80]
-        off = [round(sleeve_torso[0] - sleeve[0]), round(sleeve_torso[1] - sleeve[1]) + (0 if n == "arm_near" else 10)]
-        asm[n] = {"offset": off, "pivot": [round(sleeve_torso[0]), round(sleeve_torso[1])]}
+    for side, dy in (("near", 0), ("far", 10)):
+        ub, fb = parts[f"arm_{side}_up"]["box"], parts[f"arm_{side}_fore"]["box"]
+        sleeve = [ub[0] + (ub[2] - ub[0]) * 0.5, ub[1] + (ub[3] - ub[1]) * 0.30]
+        u_off = [round(sleeve_torso[0] - sleeve[0]), round(sleeve_torso[1] - sleeve[1]) + dy]
+        elbow = [(ub[0] + ub[2]) / 2 + u_off[0], ub[3] - 12 + u_off[1]]   # where the bare upper arm ends, assembled
+        f_off = [round(elbow[0] - (fb[0] + fb[2]) / 2), round(elbow[1] - (fb[1] + 12))]
+        asm[f"arm_{side}_up"] = {"offset": u_off, "pivot": [round(sleeve_torso[0]), round(sleeve_torso[1]) + dy]}
+        asm[f"arm_{side}_fore"] = {"offset": f_off, "pivot": [round(elbow[0]), round(elbow[1])]}
     # legs: thigh top at the hips, knee at the thigh's lower end, ankle at the shin's lower end
     hip = [tb[0] + (tb[2] - tb[0]) * 0.52, tb[3] - 28]
     for side, dx in (("near", 0.0), ("far", 14.0)):
@@ -173,14 +212,13 @@ def main() -> None:
         shin_off = [g_off[0], g_off[1] + 14]
         asm["shin_" + side] = {"offset": shin_off, "pivot": [round((t[0] + t[2]) / 2 + g_off[0]), round(t[3] + g_off[1] - 16)]}
         asm["boot_" + side] = {"offset": shin_off, "pivot": [round((sh[0] + sh[2]) / 2 + shin_off[0]), round(sh[3] + shin_off[1] - 14)]}
-    # the can hangs from the near hand: its handle top sits on the palm at the end of the near arm
-    ab = parts["arm_near"]["box"]
+    # the can hangs from the near hand: its carrying handle sits in the fist at the end of the near forearm
+    fb = parts["arm_near_fore"]["box"]
     cb = parts["can"]["box"]
-    hand = [ab[2] - 45, ab[3] - 60]
-    a_off = asm["arm_near"]["offset"]
-    hand_asm = [hand[0] + a_off[0], hand[1] + a_off[1]]
-    handle_top = [(cb[0] + cb[2]) / 2 - 50, cb[1] + 6]
-    asm["can"] = {"offset": [round(hand_asm[0] - handle_top[0]), round(hand_asm[1] - handle_top[1])], "pivot": list(asm["arm_near"]["pivot"])}
+    f_off = asm["arm_near_fore"]["offset"]
+    hand_asm = [fb[0] + (fb[2] - fb[0]) * 0.45 + f_off[0], fb[3] - (fb[3] - fb[1]) * 0.12 + f_off[1]]
+    handle_top = [cb[0] + (cb[2] - cb[0]) * 0.38, cb[1] + (cb[3] - cb[1]) * 0.05]
+    asm["can"] = {"offset": [round(hand_asm[0] - handle_top[0]), round(hand_asm[1] - handle_top[1])], "pivot": [round(hand_asm[0]), round(hand_asm[1])]}
     for name in parts:
         parts[name].update(asm[name])
     DATA.parent.mkdir(exist_ok=True)

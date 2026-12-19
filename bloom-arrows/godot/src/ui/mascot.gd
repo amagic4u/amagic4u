@@ -391,7 +391,9 @@ func _step_idle(delta: float) -> void:
 		var w := water_trip(_idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross)
 		_trip_slip = _trip_slip.move_toward(Vector2.ZERO, 240.0 * delta)
 		walk = Vector2(w["pos"]) + _trip_slip
-		walk_scale = lerpf(1.0, FAR_SCALE, float(w["far"]))
+		# size follows where she really is (a redirected trip starts mid-way: the route's own far value would make her jump in size)
+		var far_now: float = clampf(-walk.y / _trip_far_dy, 0.0, 2.2) if _trip_far_dy > 0.0 else float(w["far"])
+		walk_scale = lerpf(1.0, FAR_SCALE, far_now)
 		_flip = bool(w["flip"])
 	else:
 		_walk_home(delta)

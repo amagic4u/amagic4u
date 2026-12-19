@@ -103,6 +103,27 @@ static func _piv(p: Dictionary) -> Vector2:
 	return Vector2(float(p["pivot"][0]), float(p["pivot"][1]))
 
 
+## How far (sheet px) the lowest point of one foot is above the ground at these joint angles (0 = on the ground).
+static func _foot_rise(parts: Dictionary, a: Dictionary, side: String, ground: float, u: float) -> float:
+	var hip := _piv(parts["thigh_" + side])
+	var knee := _piv(parts["shin_" + side])
+	var ankle := _piv(parts["boot_" + side])
+	var th := float(a["leg_" + side])
+	var kn := float(a["knee_" + side])
+	var an := -(th + kn) * ANKLE_KEEP
+	var bp: Dictionary = parts["boot_" + side]
+	var bx0 := float(bp["box"][0]) + float(bp["offset"][0])
+	var bw := float(bp["box"][2]) - float(bp["box"][0])
+	var knee_w := hip + (knee - hip).rotated(th)
+	var ankle_w := knee_w + (ankle - knee).rotated(th + kn)
+	var best := 1.0e9
+	for fx in [0.15, 0.85]:   # heel and toe
+		var sole := Vector2(bx0 + bw * fx, ground)
+		var w := ankle_w + (sole - ankle).rotated(th + kn + an)
+		best = minf(best, ground - w.y + float(a["lift_" + side]) / u)
+	return best
+
+
 ## Draws the body at walking phase `phase`; `base` places the soles' centre (position, turn, size, flip).
 static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0, pour := 0.0, time := 0.0, alpha := 1.0) -> void:
 	_alpha = alpha
@@ -113,6 +134,9 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, 
 	var store: float = _data["store"]
 	var a := angles(phase, reach, pour)
 	var parts: Dictionary = _data["parts"]
+	# the lowest foot always stands on the ground: the body sinks by how far both feet are in the air
+	var rise := minf(_foot_rise(parts, a, "near", float(g["ground"]), u), _foot_rise(parts, a, "far", float(g["ground"]), u))
+	base = base * Transform2D(0.0, Vector2.ONE, 0.0, Vector2(0.0, clampf(rise, 0.0, 60.0) * u))
 	var spout := Vector2.ZERO
 	for n in DRAW_ORDER:
 		var p: Dictionary = parts[n]

@@ -417,7 +417,7 @@ func _step_idle(delta: float) -> void:
 	var rig_want := false
 	if _idle == Idle.WATER and GardenerRig.available():
 		rig_want = String(idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross)["pose"]) == "rig_walk"
-	_rig_mix = (1.0 if rig_want else 0.0) if EffectsPref.reduced else move_toward(_rig_mix, 1.0 if rig_want else 0.0, delta / RIG_FADE)
+	_rig_mix = 1.0 if rig_want else 0.0   # a hard swap: a crossfade showed two girls at once
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta

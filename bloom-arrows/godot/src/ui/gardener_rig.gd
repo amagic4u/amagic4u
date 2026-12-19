@@ -89,6 +89,9 @@ static func angles(phase: float, reach := 0.0, pour := 0.0) -> Dictionary:
 
 
 ## One part drawn in transform `xf` that turns about assembled point `piv`.
+const FAR_TINT := Color(0.74, 0.76, 0.82)   # the limbs on the far side of the body sit in shade: depth without 3D
+const LEG_TINT := Color(0.95, 0.95, 0.97)  # trousers a little darker than the top: light comes from above
+static var _tint := Color.WHITE
 static var _alpha := 1.0   # set by draw(): the whole body fades in/out when it replaces the painted standing picture
 
 
@@ -96,7 +99,7 @@ static func _put(ci: CanvasItem, xf: Transform2D, tex: Texture2D, p: Dictionary,
 	var box: Array = p["box"]
 	var tl := Vector2(float(box[0]) + float(p["offset"][0]), float(box[1]) + float(p["offset"][1]))
 	ci.draw_set_transform_matrix(xf)
-	ci.draw_texture_rect(tex, Rect2((tl - piv) * u, Vector2(tex.get_width(), tex.get_height()) / store * u), false, Color(1, 1, 1, _alpha))
+	ci.draw_texture_rect(tex, Rect2((tl - piv) * u, Vector2(tex.get_width(), tex.get_height()) / store * u), false, Color(_tint.r, _tint.g, _tint.b, _alpha))
 
 
 static func _piv(p: Dictionary) -> Vector2:
@@ -159,6 +162,7 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, 
 			if not ArtLib.has("rig_" + pic):
 				pic = n
 		var tex := ArtLib.tex("rig_" + pic)
+		_tint = FAR_TINT if n.ends_with("_far") or n.begins_with("arm_far") else (LEG_TINT if n.ends_with("_near") and not n.begins_with("arm") else Color.WHITE)
 		var piv := _piv(p)
 		var side: String = n.get_slice("_", 1)
 		var dx := float(a["sway"]) / u

@@ -62,6 +62,7 @@ const TURN_SHOW := 0.22   # seconds the three-quarter picture shows while she ch
 var _facing_left := false
 var _was_side := false
 var _turn_t := 0.0
+var _turn_vis := 1.0   # facing as drawn: eases through a narrow body when she turns round (a flip would look like paper)
 
 
 func _ready() -> void:
@@ -408,6 +409,7 @@ func _step_idle(delta: float) -> void:
 		_turn_x = -1.0 if _flip else 1.0
 	else:
 		_turn_x = move_toward(_turn_x, -1.0 if _flip else 1.0, TURN_SPEED * delta)
+	_turn_vis = move_toward(_turn_vis, _turn_x, delta * (100.0 if EffectsPref.reduced else 7.0))
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -449,7 +451,7 @@ func _draw() -> void:
 	var rig_now := (pose_name == "rig_walk" or not stand_mods.is_empty()) and GardenerRig.available()
 	if rig_now:
 		var rsc: Vector2 = im["scale"] * ws
-		rsc.x *= _turn_x
+		rsc.x *= (-1.0 if _turn_vis < 0.0 else 1.0) * maxf(absf(_turn_vis), 0.32)
 		var base := Transform2D(float(im["rot"]), rsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
 		GardenerRig.draw(self, base, float(im.get("step", 0.0)), float(im.get("reach", 0.0)), face_now(), float(im.get("pour", 0.0)), _t, 1.0, stand_mods)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)

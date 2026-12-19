@@ -18,6 +18,8 @@ const KNEE_BEND := 0.9     # radians the knee folds when the foot is lifted
 const ANKLE_KEEP := 0.6    # the foot stays this much flatter than the leg it hangs from
 const HEAD_LAG := 0.9      # the head follows the body a little late (radians of phase)
 const REACH_LEAN := 0.13   # stepping over the kerb / reaching into a bed: the body leans forward this much (radians)
+const POUR_TILT := 1.0     # radians the can tips (spout down) while she pours
+const POUR_LEAN := 0.07    # she leans toward the flowers a little more
 const REACH_LIFT := 1.6    # ... and the feet come up this much higher (share on top of LIFT)
 
 static var _data: Dictionary = {}
@@ -70,17 +72,18 @@ static func leg_units() -> float:
 ## Joint angles (radians, positive = clockwise) and small offsets at walking phase `phase` (radians, one stride = TAU).
 ## Facing right: a negative angle swings a hanging limb forward. Pure, so the motion can be tested.
 ## `reach` (0..1) is the careful stepping-over pose: high feet, short strides, leaning forward.
-static func angles(phase: float, reach := 0.0) -> Dictionary:
+static func angles(phase: float, reach := 0.0, pour := 0.0) -> Dictionary:
 	var s := sin(phase)
 	var c := cos(phase)
+	var st := 1.0 - pour   # both feet planted while she pours
 	return {
-		"knee_near": KNEE_BEND * pow(maxf(c, 0.0), 1.5), "knee_far": KNEE_BEND * pow(maxf(-c, 0.0), 1.5),
-		"elbow_near": -0.38 - 0.1 * s, "elbow_far": -0.12 - 0.5 * maxf(s, 0.0) * (1.0 - 0.4 * reach),
-		"can_swing": 0.1 * sin(phase * 2.0 + 0.8),
-		"leg_near": -LEG_SWING * (1.0 - 0.3 * reach) * s, "leg_far": LEG_SWING * (1.0 - 0.3 * reach) * s,
-		"arm_near": HOLD_SWING * s, "arm_far": -ARM_SWING * (1.0 - 0.4 * reach) * s,
-		"lift_near": LIFT * (1.0 + REACH_LIFT * reach) * pow(maxf(c, 0.0), 1.5), "lift_far": LIFT * (1.0 + REACH_LIFT * reach) * pow(maxf(-c, 0.0), 1.5),
-		"bob": -BOB * c * c, "lean": 0.03 * s + REACH_LEAN * reach, "nod": 0.03 * cos(phase - HEAD_LAG) - 0.04 * reach,
+		"knee_near": st * KNEE_BEND * pow(maxf(c, 0.0), 1.5), "knee_far": st * KNEE_BEND * pow(maxf(-c, 0.0), 1.5),
+		"elbow_near": lerpf(-0.38 - 0.1 * s, -0.75, pour), "elbow_far": -0.12 - 0.5 * maxf(s, 0.0) * (1.0 - 0.4 * reach),
+		"can_swing": lerpf(0.1 * sin(phase * 2.0 + 0.8), POUR_TILT, pour),
+		"leg_near": -LEG_SWING * (1.0 - 0.3 * reach) * s * st, "leg_far": LEG_SWING * (1.0 - 0.3 * reach) * s * st,
+		"arm_near": lerpf(HOLD_SWING * s, -0.8, pour), "arm_far": -ARM_SWING * (1.0 - 0.4 * reach) * s,
+		"lift_near": st * LIFT * (1.0 + REACH_LIFT * reach) * pow(maxf(c, 0.0), 1.5), "lift_far": st * LIFT * (1.0 + REACH_LIFT * reach) * pow(maxf(-c, 0.0), 1.5),
+		"bob": -BOB * c * c, "lean": 0.03 * s + REACH_LEAN * reach + POUR_LEAN * pour, "nod": 0.03 * cos(phase - HEAD_LAG) - 0.04 * reach,
 		"sway": SWAY * s, "twist": -0.04 * s,
 	}
 
@@ -98,14 +101,15 @@ static func _piv(p: Dictionary) -> Vector2:
 
 
 ## Draws the body at walking phase `phase`; `base` places the soles' centre (position, turn, size, flip).
-static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0) -> void:
+static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0, pour := 0.0, time := 0.0) -> void:
 	_load()
 	var g := geometry()
 	var u: float = g["scale"]
 	var origin := Vector2(float(g["x0"]), float(g["ground"]))
 	var store: float = _data["store"]
-	var a := angles(phase, reach)
+	var a := angles(phase, reach, pour)
 	var parts: Dictionary = _data["parts"]
+	var spout := Vector2.ZERO
 	for n in DRAW_ORDER:
 		var p: Dictionary = parts[n]
 		var pic: String = n
@@ -154,6 +158,9 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, 
 					var hold := piv
 					xf_a = xf_a * Transform2D(float(a["can_swing"]), Vector2.ONE, 0.0, (hold - elbow) * u)
 					_put(ci, xf_a, tex, p, hold, u, store)
+					var cb: Array = p["box"]
+					var tip := Vector2(float(cb[2]) - 0.06 * (float(cb[2]) - float(cb[0])) + float(p["offset"][0]), float(cb[1]) + 0.14 * (float(cb[3]) - float(cb[1])) + float(p["offset"][1]))
+					spout = xf_a * ((tip - hold) * u)
 				else:
 					_put(ci, xf_a, tex, p, elbow, u, store)
 				continue
@@ -172,3 +179,13 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, 
 				continue
 		var local_piv := (piv - origin) * u + Vector2(dx * u, dy * u)
 		_put(ci, base * Transform2D(ang, Vector2.ONE, 0.0, local_piv), tex, p, piv, u, store)
+
+	if pour > 0.05:   # water from the spout: round drops that fall away from the can (pure function of time)
+		var fwd := signf(base.x.x) if absf(base.x.x) > 0.001 else 1.0
+		var sc := base.x.length()
+		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+		for k in 9:
+			var t := fposmod(time * 1.5 + float(k) / 9.0, 1.0)
+			var pos := spout + Vector2(fwd * (6.0 + 26.0 * t), -4.0 + 90.0 * t * t) * sc
+			var al := clampf(pour, 0.0, 1.0) * (1.0 - t * t)
+			ci.draw_circle(pos, 2.2 * (1.0 - 0.4 * t), Color(0.56, 0.85, 0.95, al))

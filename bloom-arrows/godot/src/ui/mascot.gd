@@ -196,6 +196,9 @@ static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := tr
 			return {"rot": 0.0, "scale": Vector2(1.0 - 0.025 * env, 1.0 + 0.06 * env), "lift": 0.0, "pose": ""}
 		Idle.WATER:
 			if to == Vector2.ZERO:   # nowhere to walk: pour on the spot
+				if GardenerRig.available():
+					return {"rot": 0.03 * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "rig_walk", "alt": "", "blend": 0.0, "step": 0.0,
+						"pos": Vector2.ZERO, "flip": pour_left, "far": 0.0, "reach": 0.0, "pour": clampf(env * 2.5, 0.0, 1.0)}
 				return {"rot": 0.04 * env, "scale": Vector2.ONE, "lift": 0.0, "pose": "water"}
 			var w := water_trip(t, to, pour_left, stride_px, route, far_dy, cross)
 			var pouring: bool = w["pose"] == "water"
@@ -206,9 +209,10 @@ static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := tr
 			var pose: String = w["pose"]
 			var alt := ""
 			var blend := 0.0
-			if not pouring and GardenerRig.available():   # jointed painted parts: a continuous walk
-				return {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": "rig_walk", "alt": "", "blend": 0.0,
-					"step": float(w["step"]), "pos": w["pos"], "flip": w["flip"], "far": w["far"], "reach": w.get("reach", 0.0)}
+			if GardenerRig.available():   # jointed painted parts: a continuous walk, and the pouring too
+				var rrot := ((-1.0 if pour_left else 1.0) * 0.12 * float(w.get("reach", 0.0))) if pouring else 0.0
+				return {"rot": rrot, "scale": Vector2.ONE, "lift": 0.0, "pose": "rig_walk", "alt": "", "blend": 0.0,
+					"step": float(w["step"]), "pos": w["pos"], "flip": w["flip"], "far": w["far"], "reach": w.get("reach", 0.0), "pour": w.get("pour", 0.0)}
 			if not pouring and sided:   # profile walking pictures cross-fade into each other: no hard frame swap
 				pose = "side_walk_a"
 				alt = "side_walk_b"
@@ -288,7 +292,9 @@ static func water_trip(t: float, to: Vector2, pour_left := true, stride_px := DE
 		return {"pos": pos, "far": far_now, "flip": (dir.x < 0.0) if absf(dir.x) > 0.5 else toward, "pose": "", "step": rl * e / stride_px, "reach": reach_at(e, cross)}
 	if t < back_at:
 		var far_pour := clampf(-to.y / far_dy, 0.0, 2.2) if far_dy > 0.0 else far_end
-		return {"pos": to, "far": far_pour, "flip": pour_left, "pose": "water", "step": 0.0, "reach": 1.0 if cross < 1.0 else 0.0}
+		var pl := t - pour_at
+		var pour := smoothstep(0.0, 0.7, pl) * (1.0 - smoothstep(TRIP_POUR - 0.7, TRIP_POUR, pl))
+		return {"pos": to, "far": far_pour, "flip": pour_left, "pose": "water", "step": 0.0, "reach": 1.0 if cross < 1.0 else 0.0, "pour": pour}
 	if t < end_at:
 		var k := (t - back_at) / leg
 		var e := 1.0 - k * k * (3.0 - 2.0 * k)
@@ -444,7 +450,7 @@ func _draw() -> void:
 		var rsc: Vector2 = im["scale"] * ws
 		rsc.x *= _turn_x
 		var base := Transform2D(float(im["rot"]), rsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
-		GardenerRig.draw(self, base, float(im["step"]), float(im.get("reach", 0.0)), face_now())
+		GardenerRig.draw(self, base, float(im["step"]), float(im.get("reach", 0.0)), face_now(), float(im.get("pour", 0.0)), _t)
 		draw_set_transform_matrix(base)
 		var ref := ArtLib.tex("gardener_idle")
 		var rk := 232.0 / 520.0

@@ -174,3 +174,16 @@ func test_calling_her_elsewhere_redirects_the_trip() -> void:
 	var shown: Vector2 = Vector2(w["pos"]) + m._trip_slip
 	check(shown.distance_to(here) < 1.0, "no jump at the moment of the new call")
 	m.free()
+
+
+func test_pouring_plants_both_feet_and_tips_the_can() -> void:
+	var walk := GardenerRig.angles(0.3, 0.0, 0.0)
+	var pour := GardenerRig.angles(0.3, 0.0, 1.0)
+	eq(float(pour["lift_near"]), 0.0, "no foot is lifted while pouring")
+	eq(float(pour["leg_near"]), 0.0, "the legs stand still")
+	check(float(pour["can_swing"]) > 0.5, "the can tips spout down")
+	check(float(pour["arm_near"]) < float(walk["arm_near"]) - 0.5, "the arm comes forward")
+	var mid := Mascot.water_trip(Mascot.TRIP_TURN + Mascot.trip_leg(Vector2(-100.0, -50.0)) + Mascot.TRIP_POUR * 0.5, Vector2(-100.0, -50.0))
+	check(float(mid["pour"]) > 0.9, "mid-pour is a full pour")
+	var start := Mascot.water_trip(Mascot.TRIP_TURN + Mascot.trip_leg(Vector2(-100.0, -50.0)) + 0.01, Vector2(-100.0, -50.0))
+	check(float(start["pour"]) < 0.05, "the can starts level")

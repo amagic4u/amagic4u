@@ -243,7 +243,7 @@ func test_gardener_poses_share_one_canvas_with_soles_on_the_bottom() -> void:
 
 func test_wave_behaviour_uses_the_waving_picture() -> void:
 	eq(Mascot.idle_motion(Mascot.Idle.WAVE, 1.0)["pose"], "wave", "waving idle -> wave picture")
-	eq(Mascot.idle_motion(Mascot.Idle.WATER, 1.0)["pose"], "water", "watering idle -> the watering-can picture")
+	eq(Mascot.idle_motion(Mascot.Idle.WATER, 1.0)["pose"], "rig_walk" if GardenerRig.available() else "water", "watering idle -> the jointed body pours")
 	check(ArtLib.tex("gardener_water") != null, "water picture ships")
 	check(ArtLib.tex("gardener_wave") != null, "wave picture ships")
 
@@ -276,7 +276,9 @@ func test_walking_to_the_flowers_uses_the_jointed_parts() -> void:
 		steps[snappedf(float(im["step"]), 0.5)] = true
 		t += 0.05
 	check(steps.size() > 3, "the stride phase keeps advancing")
-	eq(Mascot.idle_motion(Mascot.Idle.WATER, Mascot.TRIP_TURN + Mascot.trip_leg(to) + 0.5, to)["pose"], "water", "pouring keeps the watering picture")
+	var pour_im := Mascot.idle_motion(Mascot.Idle.WATER, Mascot.TRIP_TURN + Mascot.trip_leg(to) + 1.4, to)
+	eq(pour_im["pose"], "rig_walk", "pouring is drawn with the jointed body too")
+	check(float(pour_im["pour"]) > 0.9, "and the can is tipped")
 
 
 func test_rig_joint_angles_swing_opposite_and_lift_one_foot_at_a_time() -> void:

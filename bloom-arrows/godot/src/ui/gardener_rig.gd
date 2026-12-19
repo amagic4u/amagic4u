@@ -7,6 +7,7 @@ extends RefCounted
 ## (the same 232 units as the painted poses); the origin is the soles, centred on the torso.
 
 const BODY_H := 232.0
+const FRONTAL_ORDER := ["hair_back", "boot_far", "shin_far", "thigh_far", "boot_near", "shin_near", "thigh_near", "torso", "arm_far_fore", "arm_far_up", "can", "arm_near_fore", "arm_near_up", "head"]
 const DRAW_ORDER := ["arm_far_fore", "arm_far_up", "shin_far", "boot_far", "thigh_far", "shin_near", "boot_near", "thigh_near", "torso", "hair_back", "head", "hat_ribbon", "can", "arm_near_fore", "arm_near_up"]
 const LEG_SWING := 0.5     # radians each leg turns forward and back
 const ARM_SWING := 0.42    # the arm that is free
@@ -51,7 +52,10 @@ static func available() -> bool:
 ## Assembled-body geometry in sheet pixels: {"scale": units per sheet pixel, "x0": centre x, "ground": soles y}.
 static func geometry() -> Dictionary:
 	_load()
-	var parts: Dictionary = _data["parts"]
+	return _geometry_of(_data["parts"])
+
+
+static func _geometry_of(parts: Dictionary) -> Dictionary:
 	var top := 1.0e9
 	var bottom := -1.0e9
 	for n in ["head", "boot_near", "boot_far"]:
@@ -59,6 +63,34 @@ static func geometry() -> Dictionary:
 		top = minf(top, float(p["box"][1]) + float(p["offset"][1]))
 		bottom = maxf(bottom, float(p["box"][3]) + float(p["offset"][1]))
 	return {"scale": BODY_H / (bottom - top), "x0": float(parts["torso"]["pivot"][0]), "ground": bottom}
+
+
+## Whether the front or back picture set ("front" / "back") is installed; the side set is `available()`.
+static func available_view(view: String) -> bool:
+	_load()
+	if view == "side":
+		return available()
+	if _data.is_empty() or not _data.has("views") or not _data["views"].has(view):
+		return false
+	var parts: Dictionary = _data["views"][view]["parts"]
+	for n in FRONTAL_ORDER:
+		if not parts.has(n) or not ArtLib.has("rig_%s_%s" % [view, n]):
+			return false
+	return true
+
+
+## Which set to show for a walking direction (screen px per s; zero = not walking): toward the viewer = front, away =
+## back, along the path = side. `current` gives hysteresis so a bend in the path does not flicker between sets.
+static func view_for(dir: Vector2, current := "side") -> String:
+	if dir.length() < 0.001:
+		return current
+	var ax := absf(dir.x)
+	var ay := absf(dir.y)
+	if ay > ax * 1.8:
+		return "front" if dir.y > 0.0 else "back"
+	if ax > ay * 0.9:
+		return "side"
+	return current
 
 
 ## Hip-to-sole length in units (what a leg swings about).
@@ -127,9 +159,89 @@ static func _foot_rise(parts: Dictionary, a: Dictionary, side: String, ground: f
 	return best
 
 
+## The front or back view: the legs do not swing sideways seen from the front, the stepping foot just comes up; the arms
+## swing only a little, the body sways and bobs. `still` (see draw) = standing: "wave" raises the free arm.
+static func _draw_frontal(ci: CanvasItem, base: Transform2D, phase: float, view: String, face: int, time: float, still: Dictionary) -> void:
+	var parts: Dictionary = _data["views"][view]["parts"]
+	var g := _geometry_of(parts)
+	var u: float = g["scale"]
+	var origin := Vector2(float(g["x0"]), float(g["ground"]))
+	var store: float = _data["store"]
+	var s := sin(phase)
+	var c := cos(phase)
+	var lift_near := LIFT * 2.4 * pow(maxf(c, 0.0), 1.5)
+	var lift_far := LIFT * 2.4 * pow(maxf(-c, 0.0), 1.5)
+	var sway := SWAY * 0.7 * s
+	var bob := -BOB * 0.8 * c * c
+	var roll := 0.025 * s
+	var arm_far := 0.10 * s
+	var arm_near := -0.05 * s
+	var can_swing := 0.08 * sin(phase * 2.0 + 0.8)
+	var nod := 0.02 * cos(phase - HEAD_LAG)
+	var wave := 0.0
+	if not still.is_empty():
+		lift_near = 0.0
+		lift_far = 0.0
+		sway = 0.0
+		roll = 0.0
+		arm_far = 0.04
+		arm_near = 0.0
+		can_swing = 0.05 * sin(time * 1.6)
+		bob = -0.5 * (0.5 + 0.5 * sin(time * 1.9))
+		nod = 0.02 * sin(time * 1.3) + float(still.get("droop", 0.0)) * 0.0
+		wave = float(still.get("wave", 0.0))
+	var far_dir := 1.0 if view == "front" else -1.0   # the far arm hangs on the viewer's left in the front view, right in the back view
+	if wave > 0.0:
+		arm_far = lerpf(arm_far, far_dir * 2.45, wave)
+	_tint = Color.WHITE
+	for n in FRONTAL_ORDER:
+		var p: Dictionary = parts[n]
+		var pic: String = n
+		if n == "head" and face == 1 and view == "front":
+			pic = "head_blink"
+		var tex := ArtLib.tex("rig_%s_%s" % [view, pic])
+		var piv := _piv(p)
+		var side: String = "far" if n.ends_with("_far") or n.begins_with("arm_far") else "near"
+		var local := (piv - origin) * u + Vector2(sway, bob)
+		var ang := 0.0
+		match n:
+			"thigh_near", "thigh_far":
+				local = (piv - origin) * u + Vector2(sway * 0.5, 0.0)
+			"shin_near", "shin_far", "boot_near", "boot_far":
+				var lf := (lift_near if side == "near" else lift_far)
+				var kind: String = n.get_slice("_", 0)
+				local = (piv - origin) * u + Vector2(sway * 0.5, -lf * (0.55 if kind == "shin" else 1.0))
+			"torso":
+				ang = roll
+			"head", "hair_back":
+				ang = nod + roll
+			"arm_near_up", "arm_far_up":
+				ang = arm_near if side == "near" else arm_far
+			"arm_near_fore", "arm_far_fore":
+				ang = (arm_near if side == "near" else arm_far) + (0.0 if wave <= 0.0 or side == "near" else far_dir * 0.35 * sin(time * 10.0) * wave)
+				var sh := _piv(parts["arm_%s_up" % side])
+				var el := _piv(p)
+				# the forearm hangs from the elbow: it rides on the upper arm's turn
+				var rot_up := arm_near if side == "near" else arm_far
+				var el_pos := (sh - origin) * u + Vector2(sway, bob) + (el - sh).rotated(rot_up) * u
+				_put(ci, base * Transform2D(ang, Vector2.ONE, 0.0, el_pos), tex, p, piv, u, store)
+				continue
+			"can":
+				var shn := _piv(parts["arm_near_up"])
+				var hold := piv
+				var rot_n := arm_near
+				var hold_pos := (shn - origin) * u + Vector2(sway, bob) + (hold - shn).rotated(rot_n) * u
+				_put(ci, base * Transform2D(rot_n + can_swing, Vector2.ONE, 0.0, hold_pos), tex, p, piv, u, store)
+				continue
+		_put(ci, base * Transform2D(ang, Vector2.ONE, 0.0, local), tex, p, piv, u, store)
+
+
 ## Draws the body at walking phase `phase`; `base` places the soles' centre (position, turn, size, flip).
-static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0, pour := 0.0, time := 0.0, alpha := 1.0, still := {}) -> void:
+static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0, pour := 0.0, time := 0.0, alpha := 1.0, still := {}, view := "side") -> void:
 	_alpha = alpha
+	if view != "side" and available_view(view):
+		_draw_frontal(ci, base, phase, view, face, time, still)
+		return
 	_load()
 	var g := geometry()
 	var u: float = g["scale"]

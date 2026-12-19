@@ -321,3 +321,17 @@ func test_stride_phase_follows_the_distance_walked() -> void:
 	check(absf(back_start - out_end) < 0.1, "the way back continues the stride, no jump")
 	var back_end := float(Mascot.water_trip(Mascot.trip_len(to) - Mascot.TRIP_END - 0.001, to, true, 50.0)["step"])
 	eq(snappedf(back_end, 0.1), snappedf(2.0 * to.length() / 50.0, 0.1), "and covers the same distance again")
+
+
+func test_front_and_back_sets_are_installed_and_picked_by_direction() -> void:
+	check(GardenerRig.available_view("front"), "front pictures installed")
+	check(GardenerRig.available_view("back"), "back pictures installed")
+	eq(GardenerRig.view_for(Vector2(0.0, 100.0)), "front", "coming down the screen = front")
+	eq(GardenerRig.view_for(Vector2(10.0, -100.0)), "back", "going up = back")
+	eq(GardenerRig.view_for(Vector2(100.0, -20.0)), "side", "along the path = side")
+	eq(GardenerRig.view_for(Vector2(50.0, 70.0), "back"), "back", "a diagonal keeps what she shows (no flicker)")
+	eq(GardenerRig.view_for(Vector2.ZERO, "front"), "front", "not walking keeps the set")
+	var mid := Mascot.water_trip(Mascot.TRIP_TURN + 0.5, Vector2(0.0, -300.0), true, 50.0, PackedVector2Array([Vector2.ZERO, Vector2(0.0, -300.0)]), 400.0)
+	eq(GardenerRig.view_for(Vector2(mid["dir"])), "back", "walking straight up the path shows her back")
+	var home := Mascot.water_trip(Mascot.trip_len(Vector2(0.0, -300.0), PackedVector2Array([Vector2.ZERO, Vector2(0.0, -300.0)])) - Mascot.TRIP_END - 0.3, Vector2(0.0, -300.0), true, 50.0, PackedVector2Array([Vector2.ZERO, Vector2(0.0, -300.0)]), 400.0)
+	eq(GardenerRig.view_for(Vector2(home["dir"])), "front", "coming home shows her front")

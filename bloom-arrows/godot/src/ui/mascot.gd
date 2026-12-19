@@ -62,6 +62,7 @@ const TURN_SHOW := 0.22   # seconds the three-quarter picture shows while she ch
 var _facing_left := false
 var _was_side := false
 var _turn_t := 0.0
+var _view := "front"   # which picture set the jointed body shows: front (standing, coming toward us), back (walking away), side
 var _turn_vis := 1.0   # facing as drawn: eases through a narrow body when she turns round (a flip would look like paper)
 
 
@@ -202,7 +203,7 @@ static func idle_motion(kind: int, t: float, to := Vector2.ZERO, pour_left := tr
 			if GardenerRig.available():   # jointed painted parts: a continuous walk, and the pouring too
 				var rrot := ((-1.0 if pour_left else 1.0) * 0.12 * float(w.get("reach", 0.0))) if pouring else 0.0
 				return {"rot": rrot, "scale": Vector2.ONE, "lift": 0.0, "pose": "rig_walk", "alt": "", "blend": 0.0,
-					"step": float(w["step"]), "pos": w["pos"], "flip": w["flip"], "far": w["far"], "reach": w.get("reach", 0.0), "pour": w.get("pour", 0.0)}
+					"step": float(w["step"]), "pos": w["pos"], "flip": w["flip"], "far": w["far"], "reach": w.get("reach", 0.0), "pour": w.get("pour", 0.0), "dir": w.get("dir", Vector2.ZERO)}
 			if not pouring and sided:   # profile walking pictures cross-fade into each other: no hard frame swap
 				pose = "side_walk_a"
 				alt = "side_walk_b"
@@ -276,19 +277,19 @@ static func water_trip(t: float, to: Vector2, pour_left := true, stride_px := DE
 	var far_end := clampf(to.length() / FAR_PX, 0.0, 1.0)
 	if t < out_at:
 		var p0: Vector2 = route[0] if route.size() > 1 else Vector2.ZERO
-		return {"pos": p0, "far": clampf(-p0.y / far_dy, 0.0, 2.2) if far_dy > 0.0 else 0.0, "flip": toward, "pose": "", "step": 0.0}
+		return {"pos": p0, "far": clampf(-p0.y / far_dy, 0.0, 2.2) if far_dy > 0.0 else 0.0, "flip": toward, "pose": "", "step": 0.0, "dir": Vector2(route_point(to, route, 0.0)["dir"])}
 	if t < pour_at:
 		var e := (t - out_at) / leg   # constant speed
 		var rp := route_point(to, route, e)
 		var pos: Vector2 = rp["pos"]
 		var dir: Vector2 = rp["dir"]
 		var far_now := clampf(-pos.y / far_dy, 0.0, 2.2) if far_dy > 0.0 else far_end * e
-		return {"pos": pos, "far": far_now, "flip": (dir.x < 0.0) if absf(dir.x) > 0.5 else toward, "pose": "", "step": rl * e / stride_px, "reach": reach_at(e, cross)}
+		return {"pos": pos, "far": far_now, "flip": (dir.x < 0.0) if absf(dir.x) > 0.5 else toward, "pose": "", "step": rl * e / stride_px, "reach": reach_at(e, cross), "dir": dir}
 	if t < back_at:
 		var far_pour := clampf(-to.y / far_dy, 0.0, 2.2) if far_dy > 0.0 else far_end
 		var pl := t - pour_at
 		var pour := smoothstep(0.0, 0.7, pl) * (1.0 - smoothstep(TRIP_POUR - 0.7, TRIP_POUR, pl))
-		return {"pos": to, "far": far_pour, "flip": pour_left, "pose": "water", "step": 0.0, "reach": 1.0 if cross < 1.0 else 0.0, "pour": pour}
+		return {"pos": to, "far": far_pour, "flip": pour_left, "pose": "water", "step": 0.0, "reach": 1.0 if cross < 1.0 else 0.0, "pour": pour, "dir": Vector2.ZERO}
 	if t < end_at:
 		var k := (t - back_at) / leg_b
 		var e := 1.0 - k
@@ -296,7 +297,7 @@ static func water_trip(t: float, to: Vector2, pour_left := true, stride_px := DE
 		var pos: Vector2 = rp["pos"]
 		var dir: Vector2 = rp["dir"]
 		var far_now := clampf(-pos.y / far_dy, 0.0, 2.2) if far_dy > 0.0 else far_end * e
-		return {"pos": pos, "far": far_now, "flip": (dir.x > 0.0) if absf(dir.x) > 0.5 else not toward, "pose": "", "step": (rl + rl_b * k) / stride_px, "reach": reach_at(e, bc)}
+		return {"pos": pos, "far": far_now, "flip": (dir.x > 0.0) if absf(dir.x) > 0.5 else not toward, "pose": "", "step": (rl + rl_b * k) / stride_px, "reach": reach_at(e, bc), "dir": -dir}
 	return {"pos": Vector2.ZERO, "far": 0.0, "flip": not toward, "pose": "", "step": 0.0}
 
 
@@ -410,6 +411,12 @@ func _step_idle(delta: float) -> void:
 	else:
 		_turn_x = move_toward(_turn_x, -1.0 if _flip else 1.0, TURN_SPEED * delta)
 	_turn_vis = move_toward(_turn_vis, _turn_x, delta * (100.0 if EffectsPref.reduced else 7.0))
+	var want_view := "front"
+	if _idle == Idle.WATER and GardenerRig.available():
+		var imv := idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)
+		var vdir: Vector2 = imv.get("dir", Vector2.ZERO)
+		want_view = "side" if (float(imv.get("pour", 0.0)) > 0.0 or vdir == Vector2.ZERO) else GardenerRig.view_for(vdir, _view)
+	_view = want_view if GardenerRig.available_view(want_view) else "side"
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -451,9 +458,10 @@ func _draw() -> void:
 	var rig_now := (pose_name == "rig_walk" or not stand_mods.is_empty()) and GardenerRig.available()
 	if rig_now:
 		var rsc: Vector2 = im["scale"] * ws
-		rsc.x *= (-1.0 if _turn_vis < 0.0 else 1.0) * maxf(absf(_turn_vis), 0.32)
+		if _view == "side":
+			rsc.x *= (-1.0 if _turn_vis < 0.0 else 1.0) * maxf(absf(_turn_vis), 0.32)
 		var base := Transform2D(float(im["rot"]), rsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
-		GardenerRig.draw(self, base, float(im.get("step", 0.0)), float(im.get("reach", 0.0)), face_now(), float(im.get("pour", 0.0)), _t, 1.0, stand_mods)
+		GardenerRig.draw(self, base, float(im.get("step", 0.0)), float(im.get("reach", 0.0)), face_now(), float(im.get("pour", 0.0)), _t, 1.0, stand_mods, _view)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return
 	var pose := ArtLib.tex("gardener_" + pose_name)

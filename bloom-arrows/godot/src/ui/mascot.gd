@@ -239,7 +239,7 @@ static func trip_len(to: Vector2, route := PackedVector2Array()) -> float:
 ## The watering trip at `t` seconds: {"pos": offset from home (px), "far": 0..1 how far up she is, "flip": facing left,
 ## "pose": "" (walking) or "water", "step": stride phase}. `to` = offset of the flowers (x < 0: they are to the left).
 ## With a `route` she follows its bends and faces the way she walks; `far_dy` > 0 makes the perspective follow her
-## height (full shrink after climbing that many px) instead of the walk length.
+## height (FAR_SCALE after climbing that many px, further up still smaller) instead of the walk length.
 static func water_trip(t: float, to: Vector2, pour_left := true, stride_px := DEFAULT_STRIDE_PX, route := PackedVector2Array(), far_dy := -1.0) -> Dictionary:
 	var leg := trip_leg(to, route)
 	var rl := route_length(to, route)
@@ -257,10 +257,10 @@ static func water_trip(t: float, to: Vector2, pour_left := true, stride_px := DE
 		var rp := route_point(to, route, e)
 		var pos: Vector2 = rp["pos"]
 		var dir: Vector2 = rp["dir"]
-		var far_now := clampf(-pos.y / far_dy, 0.0, 1.0) if far_dy > 0.0 else far_end * e
+		var far_now := clampf(-pos.y / far_dy, 0.0, 2.2) if far_dy > 0.0 else far_end * e
 		return {"pos": pos, "far": far_now, "flip": (dir.x < 0.0) if absf(dir.x) > 0.5 else toward, "pose": "", "step": rl * e / stride_px}
 	if t < back_at:
-		var far_pour := clampf(-to.y / far_dy, 0.0, 1.0) if far_dy > 0.0 else far_end
+		var far_pour := clampf(-to.y / far_dy, 0.0, 2.2) if far_dy > 0.0 else far_end
 		return {"pos": to, "far": far_pour, "flip": pour_left, "pose": "water", "step": 0.0}
 	if t < end_at:
 		var k := (t - back_at) / leg
@@ -268,7 +268,7 @@ static func water_trip(t: float, to: Vector2, pour_left := true, stride_px := DE
 		var rp := route_point(to, route, e)
 		var pos: Vector2 = rp["pos"]
 		var dir: Vector2 = rp["dir"]
-		var far_now := clampf(-pos.y / far_dy, 0.0, 1.0) if far_dy > 0.0 else far_end * e
+		var far_now := clampf(-pos.y / far_dy, 0.0, 2.2) if far_dy > 0.0 else far_end * e
 		return {"pos": pos, "far": far_now, "flip": (dir.x > 0.0) if absf(dir.x) > 0.5 else not toward, "pose": "", "step": rl * (2.0 - e) / stride_px}
 	return {"pos": Vector2.ZERO, "far": 0.0, "flip": not toward, "pose": "", "step": 0.0}
 

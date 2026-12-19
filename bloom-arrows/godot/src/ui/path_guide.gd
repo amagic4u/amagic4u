@@ -96,14 +96,31 @@ static func water_offset_right(screen_y: float, w: float, h: float, from_x: floa
 ## How many half-widths from the path's centre she may stand to water: the kerb and the beds right beside the stones.
 const EDGE_REACH := 1.7
 const CLIMB_STEP := 45.0       # waypoints along the path every this many px of climb
-const FAR_SHARE := 1.8         # full-shrink climb = this times the climb she is allowed: at the top she is about 78 percent tall
+
+## Depth of the painting, measured on bg_full.png (756x1344): the stepping stones on the path, as stone width in picture
+## px at a picture row: 1280: 190, 1000: 140, 950: 120, 835: 100, 780: 95, 740: 90, 710: 80, 650: 65. On flat ground an
+## object's size grows in step with its distance below the horizon, so the widths fit w = 0.202 * (y - 340): the
+## horizon sits at picture row 340 (the pots and the fence posts at rows 600-700 fit the same line).
+const HORIZON_IMG := 340.0
+
+
+## Size of things standing at picture row `img_y` as a share of their size at row `ref_y` (1 = same, 0.5 = half).
+static func depth_ratio(img_y: float, ref_y: float) -> float:
+	return clampf((img_y - HORIZON_IMG) / maxf(ref_y - HORIZON_IMG, 1.0), 0.05, 2.0)
+
+
+## The same for two screen rows on a w x h screen (the picture is cover-fitted to it).
+static func screen_depth_ratio(screen_y: float, ref_screen_y: float, w: float, h: float) -> float:
+	var f := fit(w, h)
+	var k := float(f["k"])
+	return depth_ratio((screen_y - float(f["y"])) / k, (ref_screen_y - float(f["y"])) / k)
 
 
 ## Where she walks to water when the player taps `tap` (all in the home screen's own coordinates; `ox` = its left edge in
 ## viewport coordinates, `w` x `h` = the viewport). The tap is moved to the nearest place she can water from: on the
 ## path or the beds beside it, never down the screen past where she stands and never above `top_y`. She follows the
 ## path's bends up to that row, then steps sideways. Returns {"target": Vector2, "off": Vector2 (target - stand),
-## "route": PackedVector2Array of offsets from `stand` (first ZERO, last off), "far_dy": climb for the full perspective shrink}.
+## "route": PackedVector2Array of offsets from `stand` (first ZERO, last off), "far_dy": the climb (px) that shrinks her to Mascot.FAR_SCALE: she scales linearly with the distance below the painting's horizon, see HORIZON_IMG}.
 static func water_plan(stand: Vector2, tap: Vector2, w: float, h: float, ox: float, top_y: float) -> Dictionary:
 	var f := fit(w, h)
 	var k := float(f["k"])
@@ -120,4 +137,4 @@ static func water_plan(stand: Vector2, tap: Vector2, w: float, h: float, ox: flo
 		route.append(Vector2(float(f["x"]) + image_x(yi) * k - ox, y) - stand)
 		y -= CLIMB_STEP
 	route.append(target - stand)
-	return {"target": target, "off": target - stand, "route": route, "far_dy": maxf(stand.y - top_y, 1.0) * FAR_SHARE}
+	return {"target": target, "off": target - stand, "route": route, "far_dy": maxf(stand.y - (float(f["y"]) + HORIZON_IMG * k), 1.0) * (1.0 - Mascot.FAR_SCALE)}

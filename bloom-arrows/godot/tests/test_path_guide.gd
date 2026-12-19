@@ -93,6 +93,16 @@ func test_double_tap_plan_follows_the_path_and_snaps_to_where_she_can_water() ->
 	var down := PathGuide.water_plan(stand, Vector2(stand.x, 1200.0), w, h, 0.0, top_y)
 	check(float(down["target"].y) <= stand.y + 0.01, "never down onto the buttons")
 	check(float(plan["far_dy"]) > 0.0, "perspective reference is set")
+	# the painting's depth: things are smaller the nearer the horizon, in proportion to the distance below it
+	eq(snappedf(PathGuide.depth_ratio(PathGuide.HORIZON_IMG + 100.0, PathGuide.HORIZON_IMG + 200.0), 0.01), 0.5, "half as far below the horizon = half the size")
+	var d_near := PathGuide.screen_depth_ratio(678.0, 678.0, w, h)
+	eq(snappedf(d_near, 0.01), 1.0, "same row = same size")
+	check(PathGuide.screen_depth_ratio(540.0, 678.0, w, h) < 0.8, "farther up the garden she is clearly smaller")
+	# her scale on the route matches the depth ratio of the row she stands on
+	var tgt: Vector2 = plan["target"]
+	var s_expect := PathGuide.screen_depth_ratio(tgt.y, stand.y, w, h)
+	var s_walk := lerpf(1.0, Mascot.FAR_SCALE, clampf((stand.y - tgt.y) / float(plan["far_dy"]), 0.0, 2.2))
+	check(absf(s_walk - s_expect) < 0.02, "walk scale (%.3f) follows the depth table (%.3f)" % [s_walk, s_expect])
 
 
 func test_route_walk_follows_the_bends_and_shrinks_with_height() -> void:
@@ -104,7 +114,7 @@ func test_route_walk_follows_the_bends_and_shrinks_with_height() -> void:
 	var mid := Mascot.water_trip(t_mid, to, true, 50.0, route, 300.0)
 	check(float(mid["pos"].y) < 0.0 and float(mid["far"]) > 0.0, "perspective follows her height")
 	var peak := Mascot.water_trip(Mascot.TRIP_TURN + Mascot.trip_leg(to, route) + 0.1, to, true, 50.0, route, 300.0)
-	eq(snappedf(float(peak["far"]), 0.01), snappedf(200.0 / 300.0, 0.01), "full climb = its share of the shrink")
+	eq(snappedf(float(peak["far"]), 0.01), snappedf(200.0 / 300.0, 0.01), "far = climb / far_dy")
 	eq(peak["pos"], to, "she ends at the spot")
 	var first := Mascot.water_trip(Mascot.TRIP_TURN + 0.05, to, true, 50.0, route, 300.0)
 	check(not bool(first["flip"]), "she faces right while the route first bends right")

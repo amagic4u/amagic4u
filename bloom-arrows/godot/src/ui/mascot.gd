@@ -56,10 +56,12 @@ var _follow_x := 0.0
 var _flip := false      # facing left (the painted pose faces right)
 var _turn_x := 1.0        # smoothed facing: 1 right, -1 left; passes through 0 so a turn reads as a body turn, not a pop
 const TURN_SPEED := 6.0
+const RIG_FADE := 0.3   # crossfade between the painted standing picture and the jointed body
 const TURN_SHOW := 0.22   # seconds the three-quarter picture shows while she changes direction
 var _facing_left := false
 var _was_side := false
 var _turn_t := 0.0
+var _rig_mix := 0.0   # 0 = painted standing picture, 1 = jointed body (eased over RIG_FADE seconds)
 
 
 func _ready() -> void:
@@ -412,6 +414,10 @@ func _step_idle(delta: float) -> void:
 		_turn_x = -1.0 if _flip else 1.0
 	else:
 		_turn_x = move_toward(_turn_x, -1.0 if _flip else 1.0, TURN_SPEED * delta)
+	var rig_want := false
+	if _idle == Idle.WATER and GardenerRig.available():
+		rig_want = String(idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross)["pose"]) == "rig_walk"
+	_rig_mix = (1.0 if rig_want else 0.0) if EffectsPref.reduced else move_toward(_rig_mix, 1.0 if rig_want else 0.0, delta / RIG_FADE)
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -446,12 +452,18 @@ func _draw() -> void:
 	if im["pose"] != "":
 		pose_name = im["pose"]
 	var rig_now := pose_name == "rig_walk" and GardenerRig.available()
-	if rig_now:
+	if rig_now or _rig_mix > 0.01:
 		var rsc: Vector2 = im["scale"] * ws
 		rsc.x *= _turn_x
 		var base := Transform2D(float(im["rot"]), rsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
-		GardenerRig.draw(self, base, float(im["step"]), float(im.get("reach", 0.0)), face_now(), float(im.get("pour", 0.0)), _t)
-		# no painted three-quarter picture over the jointed body: its chibi proportions looked like another character
+		if _rig_mix < 0.99:   # the painted standing picture fades out underneath as the jointed body fades in (and back)
+			var mood_name: String = ["idle", "happy", "cheer", "oops", "worried", "sad"][clampi(mood, 0, 5)]
+			var stand := ArtLib.tex("gardener_" + (pose_name if pose_name != "rig_walk" and pose_name != "" else mood_name))
+			if stand != null:
+				var ssz := Vector2(stand.get_width(), stand.get_height()) * (232.0 / 520.0)
+				draw_set_transform(Vector2(wp.x, 74.0 + wp.y + (bob + hop) * ws), 0.0, Vector2(ws * _turn_x, ws))
+				draw_texture_rect(stand, Rect2(Vector2(-ssz.x * 0.5, -ssz.y), ssz), false, Color(1, 1, 1, 1.0 - _rig_mix))
+		GardenerRig.draw(self, base, float(im["step"]) if rig_now else 0.0, float(im.get("reach", 0.0)) if rig_now else 0.0, face_now(), float(im.get("pour", 0.0)) if rig_now else 0.0, _t, _rig_mix)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return
 	var pose := ArtLib.tex("gardener_" + pose_name)

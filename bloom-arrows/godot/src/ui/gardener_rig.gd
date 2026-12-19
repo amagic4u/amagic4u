@@ -89,11 +89,14 @@ static func angles(phase: float, reach := 0.0, pour := 0.0) -> Dictionary:
 
 
 ## One part drawn in transform `xf` that turns about assembled point `piv`.
+static var _alpha := 1.0   # set by draw(): the whole body fades in/out when it replaces the painted standing picture
+
+
 static func _put(ci: CanvasItem, xf: Transform2D, tex: Texture2D, p: Dictionary, piv: Vector2, u: float, store: float) -> void:
 	var box: Array = p["box"]
 	var tl := Vector2(float(box[0]) + float(p["offset"][0]), float(box[1]) + float(p["offset"][1]))
 	ci.draw_set_transform_matrix(xf)
-	ci.draw_texture_rect(tex, Rect2((tl - piv) * u, Vector2(tex.get_width(), tex.get_height()) / store * u), false)
+	ci.draw_texture_rect(tex, Rect2((tl - piv) * u, Vector2(tex.get_width(), tex.get_height()) / store * u), false, Color(1, 1, 1, _alpha))
 
 
 static func _piv(p: Dictionary) -> Vector2:
@@ -101,7 +104,8 @@ static func _piv(p: Dictionary) -> Vector2:
 
 
 ## Draws the body at walking phase `phase`; `base` places the soles' centre (position, turn, size, flip).
-static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0, pour := 0.0, time := 0.0) -> void:
+static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0, pour := 0.0, time := 0.0, alpha := 1.0) -> void:
+	_alpha = alpha
 	_load()
 	var g := geometry()
 	var u: float = g["scale"]
@@ -187,5 +191,5 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, 
 		for k in 9:
 			var t := fposmod(time * 1.5 + float(k) / 9.0, 1.0)
 			var pos := spout + Vector2(fwd * (6.0 + 26.0 * t), -4.0 + 90.0 * t * t) * sc
-			var al := clampf(pour, 0.0, 1.0) * (1.0 - t * t)
+			var al := clampf(pour, 0.0, 1.0) * (1.0 - t * t) * _alpha
 			ci.draw_circle(pos, 2.2 * (1.0 - 0.4 * t), Color(0.56, 0.85, 0.95, al))

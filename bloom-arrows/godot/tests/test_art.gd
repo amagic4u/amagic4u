@@ -402,3 +402,12 @@ func test_walking_frames_are_optional_and_cycle_evenly() -> void:
 	eq(Turntable.frame_at(4, 1.0), 0, "and it wraps")
 	eq(Turntable.frame_at(4, -0.1), 3, "negative phases wrap too")
 	eq(Turntable.frame_at(0, 0.5), 0, "no frames: 0")
+
+
+func test_every_direction_has_a_four_frame_walking_cycle_on_the_standing_canvas_height() -> void:
+	for v in Turntable.VIEWS:
+		eq(Turntable.walk_count(v), 4, "view %d has 4 walking frames" % v)
+		var stand := ArtLib.tex("turn_%d" % v)
+		for f in 4:
+			var t := ArtLib.tex("gw_%d_%d" % [v, f])
+			check(t != null and t.get_height() == stand.get_height(), "view %d frame %d is as tall as the standing picture (same draw scale)" % [v, f])

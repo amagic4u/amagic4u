@@ -39,7 +39,7 @@ OTHER_VIEWS = {   # view: (picture, drawn facing left -> mirror, yaw)
     "y135": ("turntable_135_hires_left.png", True, 135.0), "y157": ("turntable_157_hires_left.png", True, 157.5), "back": ("turntable_180_hires.png", False, 180.0),
 }
 TOP_FR, BOTTOM_FR, FADE_FR = 0.284, 0.66, 0.02
-WAIST_FR = 0.485   # the belt band ends here; below it only arms and hands are kept   # chest top, lower edge (below the hands) and the melt-out, as fractions of the figure's height
+WAIST_FR = 0.55   # a little below the hip joint (0.49): the tops of the swinging thighs stay covered; below it only arms and hands are kept   # chest top, lower edge (below the hands) and the melt-out, as fractions of the figure's height
 
 
 def rigid_view(data: dict, view: str, name: str, flip: bool, yaw: float) -> None:
@@ -71,8 +71,6 @@ def rigid_view(data: dict, view: str, name: str, flip: bool, yaw: float) -> None
     a = np.where(alpha, 255, 0).astype(float)
     a[:y0] = 0
     a[y1:] = 0
-    hm = np.asarray(Image.fromarray((hair_mask(arr[..., :3]) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 127
-    a[hm & (yy < y0 + int(ref_h * 0.14))] = 0   # hair on the shoulders belongs to the head piece
     a *= np.clip((y1 - yy) / (ref_h * FADE_FR), 0.0, 1.0)
     # below the waist only the arms and hands stay in this piece: the trousers are the swinging leg pieces
     skin0 = skin_mask(arr[..., :3]) & alpha
@@ -81,7 +79,7 @@ def rigid_view(data: dict, view: str, name: str, flip: bool, yaw: float) -> None
     arm_px = (skin0 | (grown & alpha & notgreen))
     waist = ref_top + ref_h * WAIST_FR
     below = yy > waist
-    cutfade = np.clip((waist + ref_h * 0.03 - yy) / (ref_h * 0.03), 0.0, 1.0)
+    cutfade = np.clip((waist + ref_h * 0.04 - yy) / (ref_h * 0.04), 0.0, 1.0)
     a = np.where(below & ~arm_px, a * cutfade, a)
     arr[..., 3] = a.astype(np.uint8)
     timg = Image.fromarray(arr)
@@ -172,7 +170,6 @@ def main() -> None:
     t[..., 3] = np.where(side_skin, 0, t[..., 3])
     t[:TORSO_Y[0]] = 0
     t[TORSO_Y[1]:] = 0
-    t[..., 3] = np.where(hair_mask(rgb) & (yy < TORSO_Y[0] + 110), 0, t[..., 3])   # hair on the shoulders belongs to the head piece
     fade = np.clip((TORSO_Y[1] - yy) / 60.0, 0.0, 1.0)   # the lower edge melts into the trouser pieces under it
     t[..., 3] = (t[..., 3] * fade).astype(np.uint8)
     timg = Image.fromarray(t)

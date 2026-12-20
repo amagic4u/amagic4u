@@ -479,12 +479,13 @@ func _draw() -> void:
 	if USE_FULL_BODY and rig_now and arms_down and Turntable.available():
 		var fstep := float(im.get("step", 0.0))
 		var moving: bool = Vector2(im.get("dir", Vector2.ZERO)).length() > 0.01 and float(im.get("pour", 0.0)) <= 0.0
-		var stride := absf(sin(fstep)) if moving else 0.0
-		var sway := 0.035 * sin(fstep) if moving else 0.0
+		var framed := moving and Turntable.walk_count(int(Turntable.pick(_yaw)["index"])) > 0   # painted walking frames carry the limbs: little code motion
+		var stride := (absf(sin(fstep)) * (0.3 if framed else 1.0)) if moving else 0.0
+		var sway := (0.035 * sin(fstep) * (0.3 if framed else 1.0)) if moving else 0.0
 		var lean := float(im["rot"])
 		var fsc: Vector2 = im["scale"] * ws * Vector2(1.0 + 0.012 * stride, 1.0 - 0.018 * stride)
 		var org := Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"]) - 5.0 * stride) * ws)
-		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw)
+		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw, 1.0, fposmod(fstep, TAU) / TAU if moving else -1.0)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return
 	if rig_now:

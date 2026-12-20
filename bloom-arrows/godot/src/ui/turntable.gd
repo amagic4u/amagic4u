@@ -17,6 +17,24 @@ static func pick(angle_deg: float) -> Dictionary:
 	return {"index": step, "mirror": false}
 
 
+## Walking frames: gw_<view>_<n>.png (n = 0 ... count-1, one full stride cycle: contact, passing, contact, passing), same canvas as turn_<view>.
+const WALK_FRAMES_MAX := 8
+
+
+static func walk_count(view: int) -> int:
+	var n := 0
+	while n < WALK_FRAMES_MAX and ArtLib.has("gw_%d_%d" % [view, n]):
+		n += 1
+	return n if n >= 2 else 0
+
+
+## Which of `count` frames shows at `phase` (0..1 around one cycle; wraps).
+static func frame_at(count: int, phase: float) -> int:
+	if count <= 0:
+		return 0
+	return int(floorf(fposmod(phase, 1.0) * float(count))) % count
+
+
 static func available() -> bool:
 	for i in VIEWS:
 		if not ArtLib.has("turn_%d" % i):
@@ -26,9 +44,16 @@ static func available() -> bool:
 
 ## Draws the picture for `angle_deg` with the soles at the origin of `base` (the same place the jointed body stands),
 ## as tall as the jointed body (GardenerRig.BODY_H units).
-static func draw(ci: CanvasItem, base: Transform2D, angle_deg: float, alpha := 1.0) -> void:
+## `phase` >= 0 picks a walking frame when that direction has them; otherwise the standing picture.
+static func draw(ci: CanvasItem, base: Transform2D, angle_deg: float, alpha := 1.0, phase := -1.0) -> void:
 	var pk := pick(angle_deg)
 	var tex := ArtLib.tex("turn_%d" % int(pk["index"]))
+	if phase >= 0.0:
+		var cnt := walk_count(int(pk["index"]))
+		if cnt > 0:
+			var ft := ArtLib.tex("gw_%d_%d" % [int(pk["index"]), frame_at(cnt, phase)])
+			if ft != null:
+				tex = ft
 	if tex == null:
 		return
 	var k := GardenerRig.BODY_H / float(tex.get_height() - 8)   # the picture has 8 px of margin above the hat

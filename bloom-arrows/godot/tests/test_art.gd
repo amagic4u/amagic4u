@@ -387,3 +387,18 @@ func test_the_gardener_is_drawn_from_one_full_body_picture_per_direction() -> vo
 				opaque_feet += 1
 		check(opaque_feet > 8, "view %d stands on the bottom edge (soles are the pivot)" % i)
 		check(im.get_pixel(0, 0).a < 0.05 and im.get_pixel(im.get_width() - 1, 0).a < 0.05, "view %d has a transparent background" % i)
+
+
+func test_walking_frames_are_optional_and_cycle_evenly() -> void:
+	eq(Turntable.walk_count(4), Turntable.walk_count(4), "counting is stable")
+	for v in Turntable.VIEWS:
+		var n := Turntable.walk_count(v)
+		check(n == 0 or n >= 2, "view %d has no frames or at least two" % v)
+		if n > 0:
+			check(ArtLib.has("gw_%d_%d" % [v, n - 1]), "view %d: every counted frame exists" % v)
+	eq(Turntable.frame_at(4, 0.0), 0, "the cycle starts on frame 0")
+	eq(Turntable.frame_at(4, 0.26), 1, "a quarter later: frame 1")
+	eq(Turntable.frame_at(4, 0.99), 3, "just before the end: the last frame")
+	eq(Turntable.frame_at(4, 1.0), 0, "and it wraps")
+	eq(Turntable.frame_at(4, -0.1), 3, "negative phases wrap too")
+	eq(Turntable.frame_at(0, 0.5), 0, "no frames: 0")

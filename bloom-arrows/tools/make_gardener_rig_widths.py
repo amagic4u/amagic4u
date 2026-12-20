@@ -25,12 +25,14 @@ REFS = {"front": ("turntable_front_hires.png", False), "y45": ("turntable_45_hir
         "y157": ("turntable_157_hires_left.png", True), "back": ("turntable_180_hires.png", False)}
 GROUPS = {
     "head": ("head", "head_blink", "head_smile", "hair_back"),
-    "upper": ("torso", "arm_near_up", "arm_far_up"),
+    "upper": ("torso",),
+    "arms": ("arm_near_up", "arm_far_up"),   # the sleeves keep their size (they are the puffed part); only the shoulders move apart
     "lower": ("thigh_near", "thigh_far", "shin_near", "shin_far"),
 }
-FOLLOW = {"upper": ("arm_near_fore", "arm_far_fore", "can"), "lower": ("boot_near", "boot_far")}   # moved with the group, not stretched
-ROWS = {"head": (0.08, 0.12), "upper": (0.24, 0.26), "lower": (0.78, 0.82)}
-LIMIT = (1.0, 1.3)   # only ever wider: the parts are cut a little thin; the in-between pictures differ a lot in noise
+FOLLOW = {"arms": ("arm_near_fore", "arm_far_fore", "can"), "lower": ("boot_near", "boot_far")}   # moved with the group, not stretched
+ROWS = {"head": (0.08, 0.12), "arms": (0.24, 0.26), "lower": (0.78, 0.82)}
+FIXED = {"upper": 1.12}   # the belly is not fitted (the arms hang in the same rows)
+LIMITS = {"head": (1.0, 1.3), "arms": (1.0, 1.9), "lower": (1.0, 1.3)}   # only ever wider: the parts are cut a little thin; the in-between pictures differ a lot in noise
 
 
 def ref_mask(view: str) -> np.ndarray:
@@ -91,7 +93,8 @@ def stretched(parts: dict, imgs: dict, factors: dict):
     tb = parts["torso"]["box"]
     tcx = (tb[0] + tb[2]) / 2 + parts["torso"]["offset"][0]
     for g, names in GROUPS.items():
-        r = factors[g]
+        r = factors[g] if g != "arms" else 1.0   # arms: spread only
+        rs = factors[g]
         for n in names:
             if n not in np_:
                 continue
@@ -102,7 +105,7 @@ def stretched(parts: dict, imgs: dict, factors: dict):
             w = max(1, round(im.width * r))
             ni[n] = im.resize((w, im.height), Image.LANCZOS)
             nw = ni[n].width * (bx[2] - bx[0]) / im.width
-            shift = (r - 1.0) * (cxa - tcx) if g != "head" else 0.0
+            shift = (rs - 1.0) * (cxa - tcx) if g != "head" else 0.0
             p["box"] = [cxa - nw / 2 - ox, bx[1], cxa - nw / 2 - ox + nw, bx[3]]
             p["offset"][0] = ox + shift
             if "pivot" in p:
@@ -123,7 +126,7 @@ def stretched(parts: dict, imgs: dict, factors: dict):
 
 def fit(view: str, parts: dict, imgs: dict) -> dict:
     ref = ref_mask(view)
-    factors = {g: 1.0 for g in GROUPS}
+    factors = {g: FIXED.get(g, 1.0) for g in GROUPS}
     for _ in range(6):
         cur_p, cur_i = stretched(parts, imgs, factors)
         rig = rig_mask(cur_p, cur_i)
@@ -131,7 +134,7 @@ def fit(view: str, parts: dict, imgs: dict) -> dict:
             a = np.mean([row_width(ref, f) for f in rows])
             b = np.mean([row_width(rig, f) for f in rows])
             if b > 1.0:
-                factors[g] = float(np.clip(factors[g] * (a / b) ** 0.8, *LIMIT))
+                factors[g] = float(np.clip(factors[g] * (a / b) ** 0.8, *LIMITS[g]))
     return factors
 
 
@@ -148,13 +151,19 @@ def main() -> None:
             print(v, {g: round(f, 2) for g, f in all_f[v].items()})
     mean = {g: float(np.mean([f[g] for f in all_f.values()])) for g in GROUPS}
     for v in all_f:   # the picture of one direction is noisy: pull each fit halfway to the mean of all directions
-        all_f[v] = {g: 0.5 * all_f[v][g] + 0.5 * mean[g] for g in GROUPS}
+        all_f[v] = {g: (FIXED[g] if g in FIXED else 0.5 * all_f[v][g] + 0.5 * mean[g]) for g in GROUPS}
     all_f["y22"] = {g: (all_f["front"][g] + all_f["y45"][g]) / 2 for g in GROUPS}
+    import math
+    yaws = {k: v["yaw"] for k, v in views.items() if "yaw" in v}
+    for v, yw in yaws.items():   # the shoulders' spread follows the turn smoothly: full at the front/back, none at the side
+        base = all_f["front"]["arms"] if yw <= 90 else all_f["back"]["arms"]
+        all_f[v]["arms"] = 1.0 + (base - 1.0) * abs(math.cos(math.radians(yw)))
     print("y22", {g: round(f, 2) for g, f in all_f["y22"].items()})
     for v, f in all_f.items():
-        f = dict(f)
-        f["head"] = f["head"]
-        factors = {"head": f["head"], "upper": f["upper"], "lower": f["lower"]}
+        factors = dict(f)
+        if v == "front":   # chest, sleeves and arms come straight from the picture (make_gardener_rig_front_picture.py)
+            factors["upper"] = 1.0
+            factors["arms"] = 1.0
         parts = views[v]["parts"]
         imgs = {n: Image.open(OUT / f"rig_{v}_{n}.png").convert("RGBA") for n in parts if (OUT / f"rig_{v}_{n}.png").exists()}
         new_p, new_i = stretched(parts, imgs, factors)

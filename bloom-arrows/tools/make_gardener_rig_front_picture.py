@@ -68,6 +68,12 @@ def rigid_view(data: dict, view: str, name: str, flip: bool, yaw: float) -> None
     y0, y1 = int(ref_top + ref_h * TOP_FR), int(ref_top + ref_h * BOTTOM_FR)
     arr = np.asarray(pic).copy()
     yy = np.mgrid[0:arr.shape[0], 0:arr.shape[1]][0]
+    # hair that hangs over the shoulders belongs to the head pieces. Hair lying on the blouse or skin stays (cutting it would leave
+    # holes); hair farther than a few pixels from any body pixel (floating curls above the shoulder) is dropped
+    hm = np.asarray(Image.fromarray((hair_mask(arr[..., :3]) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 127
+    body = alpha & ~hm
+    near_body = np.asarray(Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 127
+    alpha = alpha & ~(hm & ~near_body & (np.mgrid[0:alpha.shape[0], 0:alpha.shape[1]][0] < y0 + int(ref_h * 0.17)))
     a = np.where(alpha, 255, 0).astype(float)
     a[:y0] = 0
     a[y1:] = 0

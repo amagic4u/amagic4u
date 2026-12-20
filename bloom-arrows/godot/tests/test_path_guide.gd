@@ -135,22 +135,20 @@ func test_stepping_into_a_bed_changes_the_pose() -> void:
 	var stand := Vector2(PathGuide.stand_x(678.0, w, h, 360.0), 678.0)
 	var on_path := PathGuide.water_plan(stand, Vector2(stand.x, 640.0), w, h, 0.0, 540.0)
 	check(not bool(on_path["in_bed"]) and float(on_path["cross"]) == 1.0, "a spot on the path has no kerb to cross")
-	var bed := PathGuide.water_plan(stand, Vector2(60.0, 640.0), w, h, 0.0, 540.0)
-	check(bool(bed["in_bed"]), "a spot well beside the path is inside a bed")
-	check(float(bed["cross"]) > 0.0 and float(bed["cross"]) < 1.0, "the kerb lies part-way along the route (%.2f)" % float(bed["cross"]))
-	var route: PackedVector2Array = bed["route"]
-	eq(route[route.size() - 1], bed["off"], "the route still ends at the spot")
+	var beside := PathGuide.water_plan(stand, Vector2(60.0, 640.0), w, h, 0.0, 540.0)
+	check(not bool(beside["in_bed"]), "a tap far beside the path stops at the kerb: she never walks into the beds")
+	var f := PathGuide.fit(w, h)
+	var k := float(f["k"])
+	var img_y := (float(beside["target"].y) - float(f["y"])) / k
+	var kerb_x := float(f["x"]) + (PathGuide.image_x(img_y) - PathGuide.half_width(img_y) * PathGuide.EDGE_REACH) * k
+	check(float(beside["target"].x) >= kerb_x - 1.0, "and the spot is no farther out than the kerb")
+	var right := PathGuide.water_plan(stand, Vector2(700.0, 640.0), w, h, 0.0, 540.0)
+	var kerb_r := float(f["x"]) + (PathGuide.image_x(img_y) + PathGuide.half_width(img_y) * PathGuide.EDGE_REACH) * k
+	check(float(right["target"].x) <= kerb_r + 1.0, "the same on the right-hand side")
 	eq(Mascot.reach_at(0.2, 1.0), 0.0, "no bed, no reach")
 	eq(Mascot.reach_at(0.3, 0.6), 0.0, "well before the kerb she walks normally")
 	check(Mascot.reach_at(0.6, 0.6) > 0.0 and Mascot.reach_at(0.6, 0.6) < 1.0, "easing in at the kerb")
-	eq(Mascot.reach_at(0.9, 0.6), 1.0, "in the bed she is fully in the stepping pose")
-	var to: Vector2 = bed["off"]
-	var cross: float = bed["cross"]
-	var leg := Mascot.trip_leg(to, route)
-	var pour := Mascot.water_trip(Mascot.TRIP_TURN + leg + 0.5, to, true, 50.0, route, float(bed["far_dy"]), cross)
-	eq(float(pour["reach"]), 1.0, "she pours leaning in over the bed")
-	var im := Mascot.idle_motion(Mascot.Idle.WATER, Mascot.TRIP_TURN + leg + 0.5, to, true, 50.0, route, float(bed["far_dy"]), cross)
-	check(float(im["rot"]) < -0.05, "facing left she leans left (forward) to pour into the bed")
+	eq(Mascot.reach_at(0.9, 0.6), 1.0, "past the kerb she is fully in the stepping pose")
 	var flat := GardenerRig.angles(0.5, 0.0)
 	var step := GardenerRig.angles(0.5, 1.0)
 	check(float(step["lean"]) > float(flat["lean"]) + 0.1, "the stepping pose leans forward")

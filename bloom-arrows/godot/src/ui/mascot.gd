@@ -62,6 +62,9 @@ const TURN_SHOW := 0.22   # seconds the three-quarter picture shows while she ch
 var _facing_left := false
 var _was_side := false
 var _turn_t := 0.0
+var _view_hold := 0.0     # how long the other picture set has been wanted (a short wobble in the path does not turn her)
+var _view_turn := -1.0    # 0..1 while she turns from one picture set to the next (the body narrows, the set swaps in the middle, widens again); -1 = not turning
+var _view_to := "front"
 var _view := "front"   # which picture set the jointed body shows: front (standing, coming toward us), back (walking away), side
 var _turn_vis := 1.0   # facing as drawn: eases through a narrow body when she turns round (a flip would look like paper)
 
@@ -414,9 +417,31 @@ func _step_idle(delta: float) -> void:
 	var want_view := "front"
 	if _idle == Idle.WATER and GardenerRig.available():
 		var imv := idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)
-		var vdir: Vector2 = imv.get("dir", Vector2.ZERO)
-		want_view = "side" if (float(imv.get("pour", 0.0)) > 0.0 or vdir == Vector2.ZERO) else GardenerRig.view_for(vdir, _view)
-	_view = want_view if GardenerRig.available_view(want_view) else "side"
+		# the direction she is heading over the next moments (not the tiny bends of the route): smooth, so she does not keep turning
+		var here: Vector2 = water_trip(_idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
+		var ahead: Vector2 = water_trip(_idle_t + 0.45, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
+		want_view = "side" if float(imv.get("pour", 0.0)) > 0.0 else GardenerRig.view_for(ahead - here, _view_to)
+	if not GardenerRig.available_view(want_view):
+		want_view = "side"
+	if _view_turn < 0.0:
+		if want_view != _view:
+			_view_hold += delta
+			if _view_hold >= (0.0 if EffectsPref.reduced else 0.25):
+				_view_hold = 0.0
+				if EffectsPref.reduced:
+					_view = want_view
+					_view_to = want_view
+				else:
+					_view_turn = 0.0
+					_view_to = want_view
+		else:
+			_view_hold = 0.0
+	else:
+		_view_turn += delta / 0.32
+		if _view_turn >= 0.5 and _view != _view_to:
+			_view = _view_to
+		if _view_turn >= 1.0:
+			_view_turn = -1.0
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -460,6 +485,8 @@ func _draw() -> void:
 		var rsc: Vector2 = im["scale"] * ws
 		if _view == "side":
 			rsc.x *= (-1.0 if _turn_vis < 0.0 else 1.0) * maxf(absf(_turn_vis), 0.32)
+		if _view_turn >= 0.0:   # turning between front / back / side: narrow in the middle, where the set swaps
+			rsc.x *= 0.4 + 0.6 * absf(cos(_view_turn * PI))
 		var base := Transform2D(float(im["rot"]), rsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
 		GardenerRig.draw(self, base, float(im.get("step", 0.0)), float(im.get("reach", 0.0)), face_now(), float(im.get("pour", 0.0)), _t, 1.0, stand_mods, _view)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)

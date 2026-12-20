@@ -16,7 +16,7 @@ class Sheet:
 			var pk := Turntable.pick(22.5 * float(steps[k]))
 			var v := Vector2(sc, sc)
 			var base := Transform2D(0.0, v, 0.0, Vector2(2400.0 / float(n) * (float(k) + 0.5), 960.0))
-			Turntable.draw(self, base, 22.5 * float(steps[k]))
+			Turntable.draw(self, base, 22.5 * float(steps[k]), 1.0, -1.0 if still else float(k % 4) / 4.0)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		draw_line(Vector2(0, 960), Vector2(2400, 960), Color(1, 0, 0, 0.5), 1.0)
 

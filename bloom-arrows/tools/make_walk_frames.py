@@ -45,7 +45,7 @@ def segments(alpha: np.ndarray, n: int) -> list:
 def torso_centre(alpha: np.ndarray) -> float:
     ys = np.nonzero((alpha > 24).any(axis=1))[0]
     top, bot = int(ys.min()), int(ys.max())
-    band = alpha[top + int((bot - top) * 0.15): top + int((bot - top) * 0.60)] > 24
+    band = alpha[top: top + int((bot - top) * 0.40)] > 24   # hat and head: they barely move, unlike arms and the can
     xs = np.nonzero(band.any(axis=0))[0]
     return (xs.min() + xs.max()) / 2.0
 
@@ -82,13 +82,18 @@ def main() -> int:
     # one scale for all: the tallest frame (lifted foot included) is as tall as the standing picture
     tall = max(c.height for c in crops)
     k = ref_h / float(tall)
-    out_frames = []
+    scaled = []
     for img in crops:
-        a = np.asarray(img.getchannel("A"))
-        cx = torso_centre(a)
-        im2 = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
-        full = Image.new("RGBA", ref.size, (0, 0, 0, 0))
-        x = round(ref.width / 2 - (cx * k) + (ref_cx - ref.width / 2))
+        cx = torso_centre(np.asarray(img.getchannel("A")))
+        scaled.append((img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS), cx * k))
+    # the canvas is as tall as turn_<view> (so the picture is drawn at the same scale) and wide enough for the widest stride
+    half = max(max(cx, im.width - cx) for im, cx in scaled)
+    width = max(ref.width, int(2 * half) + 2 * PAD)
+    width += width % 2
+    out_frames = []
+    for im2, cx in scaled:
+        full = Image.new("RGBA", (width, ref.height), (0, 0, 0, 0))
+        x = round(width / 2 - cx)
         full.paste(im2, (x, ref.height - im2.height), im2)
         out_frames.append(full)
     for old in ART.glob("gw_%d_*.png" % view):
@@ -103,7 +108,7 @@ def main() -> int:
             full = Image.new("RGBA", f.size, (0, 0, 0, 0))
             full.alpha_composite(narrow, ((f.width - narrow.width) // 2, 0))
             full.save(ART / ("gw_1_%d.png" % i), optimize=True)
-    print("view %d: %d frames, scale %.3f, canvas %dx%d" % (view, len(out_frames), k, ref.width, ref.height))
+    print("view %d: %d frames, scale %.3f, canvas %dx%d" % (view, len(out_frames), k, out_frames[0].width, ref.height))
     return 0
 
 

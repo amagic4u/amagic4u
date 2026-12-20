@@ -38,7 +38,8 @@ OTHER_VIEWS = {   # view: (picture, drawn facing left -> mirror, yaw)
     "y90": ("turntable_90_hires.png", False, 90.0), "y112": ("turntable_112_hires.png", False, 112.5),
     "y135": ("turntable_135_hires_left.png", True, 135.0), "y157": ("turntable_157_hires_left.png", True, 157.5), "back": ("turntable_180_hires.png", False, 180.0),
 }
-TOP_FR, BOTTOM_FR, FADE_FR = 0.284, 0.66, 0.05   # chest top, lower edge (below the hands) and the melt-out, as fractions of the figure's height
+TOP_FR, BOTTOM_FR, FADE_FR = 0.284, 0.66, 0.02
+WAIST_FR = 0.485   # the belt band ends here; below it only arms and hands are kept   # chest top, lower edge (below the hands) and the melt-out, as fractions of the figure's height
 
 
 def rigid_view(data: dict, view: str, name: str, flip: bool, yaw: float) -> None:
@@ -73,6 +74,15 @@ def rigid_view(data: dict, view: str, name: str, flip: bool, yaw: float) -> None
     hm = np.asarray(Image.fromarray((hair_mask(arr[..., :3]) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 127
     a[hm & (yy < y0 + int(ref_h * 0.14))] = 0   # hair on the shoulders belongs to the head piece
     a *= np.clip((y1 - yy) / (ref_h * FADE_FR), 0.0, 1.0)
+    # below the waist only the arms and hands stay in this piece: the trousers are the swinging leg pieces
+    skin0 = skin_mask(arr[..., :3]) & alpha
+    grown = np.asarray(Image.fromarray((skin0 * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 127
+    notgreen = ~((arr[..., 1].astype(int) > arr[..., 0].astype(int) + 4) & (arr[..., 0] < 215))
+    arm_px = (skin0 | (grown & alpha & notgreen))
+    waist = ref_top + ref_h * WAIST_FR
+    below = yy > waist
+    cutfade = np.clip((waist + ref_h * 0.03 - yy) / (ref_h * 0.03), 0.0, 1.0)
+    a = np.where(below & ~arm_px, a * cutfade, a)
     arr[..., 3] = a.astype(np.uint8)
     timg = Image.fromarray(arr)
     bb = timg.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()

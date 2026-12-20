@@ -370,6 +370,6 @@ func test_every_facing_step_has_an_installed_picture_set_and_the_far_side_mirror
 			eq(String(pk["view"]), String(GardenerRig.set_for(22.5 * (16 - step))["view"]), "step %d uses the set of step %d" % [step, 16 - step])
 	eq(seen.size(), 9, "nine different sets cover the 16 directions")
 	eq(String(GardenerRig.set_for(0.0)["view"]), "front", "0 = toward us")
-	eq(String(GardenerRig.set_for(90.0)["view"]), "side", "90 = side")
+	eq(String(GardenerRig.set_for(90.0)["view"]), "y90", "90 = side")
 	eq(String(GardenerRig.set_for(180.0)["view"]), "back", "180 = away")
 	eq(bool(GardenerRig.set_for(270.0)["mirror"]), true, "270 = the side set, mirrored")

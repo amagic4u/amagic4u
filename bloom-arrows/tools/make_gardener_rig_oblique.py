@@ -20,6 +20,7 @@ SRC = ROOT / "art" / "source" / "gardener_v2"
 OUT = ROOT / "godot" / "assets" / "art"
 DATA = ROOT / "godot" / "data" / "rig.json"
 STORE = 0.4
+LEG_STRETCH = 1.42   # thigh and shin drawn longer, as in the side, front and back sets, so the legs do not change length when she turns
 BODY_H = 232.0
 YAWS = {"y22": 22.5, "y45": 45.0, "y67": 67.5, "y90": 90.0, "y112": 112.5, "y135": 135.0, "y157": 157.5}
 
@@ -66,6 +67,8 @@ def process(view: str, yaw: float, side_parts: dict) -> dict:
         crop = keyed.crop(b)
         bb = crop.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
         crop = crop.crop(bb)
+        if name.startswith(("thigh_", "shin_")):
+            crop = crop.resize((crop.width, round(crop.height * LEG_STRETCH)), Image.LANCZOS)
         box = [b[0] + bb[0], b[1] + bb[1], b[0] + bb[0] + crop.width, b[1] + bb[1] + crop.height]
         small = crop.resize((max(1, round(crop.width * STORE)), max(1, round(crop.height * STORE))), Image.LANCZOS)
         small.save(OUT / f"rig_{view}_{name}.png", optimize=True)

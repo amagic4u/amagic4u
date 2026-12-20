@@ -80,7 +80,7 @@ static func available_view(view: String) -> bool:
 
 
 ## The picture set for each 22.5 degree step of a facing angle, from facing the viewer (0) to facing away (180).
-const STEP_VIEWS := ["front", "y22", "y45", "y67", "side", "y112", "y135", "y157", "back"]
+const STEP_VIEWS := ["front", "y22", "y45", "y67", "y90", "y112", "y135", "y157", "back"]
 
 
 ## The picture set and whether to mirror it for a facing angle in degrees (0 = toward the viewer, 90 = the viewer's right,

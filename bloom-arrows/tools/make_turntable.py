@@ -49,10 +49,26 @@ def cut_background(im: Image.Image) -> Image.Image:
     return out
 
 
+def clean_feet(im: Image.Image) -> Image.Image:
+    """White background trapped between the legs and boots (not connected to the border) becomes transparent too:
+    in the lowest fifth of the figure, near-white pixels are never part of the girl (boots are orange, cuffs cream)."""
+    import numpy as np
+    arr = np.asarray(im).copy()
+    a = arr[..., 3] > 24
+    ys = np.nonzero(a.any(axis=1))[0]
+    top, bot = int(ys.min()), int(ys.max())
+    y0 = bot - int((bot - top) * 0.20)
+    low = arr[y0:bot + 1]
+    white = low[..., :3].min(axis=2) >= 232
+    low[..., 3][white] = 0
+    arr[y0:bot + 1] = low
+    return Image.fromarray(arr, "RGBA")
+
+
 # index -> (file in art/source/gardener_v2, mirror?, cell of the 3x3 sheet when the file is the sheet)
 SOURCES = [
     ("turntable_front_hires.png", False, None),    # 0
-    ("turntable_sheet.png", False, 1),             # 1  22.5 (only the sheet has it)
+    ("turntable_front_hires.png", False, "squeeze"),  # 1  22.5: no full-body picture exists; the front one, 7 percent narrower (the sheet picture is another tone)
     ("turntable_45_hires.png", False, None),       # 2
     ("turntable_67_hires.png", False, None),       # 3
     ("turntable_90_hires.png", False, None),       # 4
@@ -66,6 +82,9 @@ SOURCES = [
 def load_view(i: int) -> Image.Image:
     name, mirror, cell = SOURCES[i]
     im = Image.open(os.path.join(os.path.dirname(SRC), name))
+    if cell == "squeeze":
+        im = im.resize((round(im.width * 0.93), im.height), Image.LANCZOS)
+        cell = None
     if cell is not None:
         w, h = im.size
         cw, ch = w / 3.0, h / 3.0
@@ -73,7 +92,7 @@ def load_view(i: int) -> Image.Image:
         im = im.crop((round(col * cw), round(row * ch), round((col + 1) * cw), round((row + 1) * ch)))
     if mirror:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    return cut_background(im)
+    return clean_feet(cut_background(im))
 
 
 def main() -> int:
@@ -85,9 +104,7 @@ def main() -> int:
             print("empty view", i)
             return 1
         views.append([rgba, bb, 1.0])
-    # the sheet's picture is smaller than the single pictures: scale it to the height of its neighbours (0 and 2)
     hh = lambda v: v[1][3] - v[1][1]
-    views[1][2] = (hh(views[0]) + hh(views[2])) / 2.0 / hh(views[1])
     tallest = max(hh(v) * v[2] for v in views)
     k0 = CANVAS_H / tallest
     canvas_w = 0

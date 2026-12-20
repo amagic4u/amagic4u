@@ -42,7 +42,8 @@ const TRIP_POUR := 2.8
 const TRIP_END := 0.15
 const WALK_SPEED := 260.0        # px/s while walking to the flowers
 const WALK_BACK_SPEED := 600.0   # px/s a cancelled trip returns home at
-const FAR_SCALE := 0.6           # how small she gets when the flowers are far up the screen (perspective)
+const USE_FULL_BODY := true       # one painted full-body picture per direction (Turntable) instead of recombined parts
+const FAR_SCALE := 0.6          # how small she gets when the flowers are far up the screen (perspective)
 const FAR_PX := 500.0            # distance at which she reaches FAR_SCALE
 var water_provider: Callable    # () -> Vector2 or Array of Vector2: where the flowers are, relative to where she stands (screen px); ZERO / empty = nothing to water. With several spots she visits them in turn.
 var _water_i := 0               # which spot the next trip goes to
@@ -472,6 +473,20 @@ func _draw() -> void:
 	if _idle != Idle.WATER and GardenerRig.available() and pose_name in ["idle", "happy", "cheer", "oops", "worried", "sad", "wave"]:
 		stand_mods = {"wave": 1.0 if pose_name in ["wave", "cheer"] else 0.0, "droop": 0.2 if pose_name == "sad" else (0.1 if pose_name in ["worried", "oops"] else 0.0)}
 	var rig_now := (pose_name == "rig_walk" or not stand_mods.is_empty()) and GardenerRig.available()
+	# neutral standing, walking and pouring use ONE painted full-body picture per direction (never recombined parts);
+	# the jointed body stays only for the arm-raising moods (wave, cheer, sad)
+	var arms_down := stand_mods.is_empty() or (float(stand_mods.get("wave", 0.0)) == 0.0 and float(stand_mods.get("droop", 0.0)) == 0.0)
+	if USE_FULL_BODY and rig_now and arms_down and Turntable.available():
+		var fstep := float(im.get("step", 0.0))
+		var moving: bool = Vector2(im.get("dir", Vector2.ZERO)).length() > 0.01 and float(im.get("pour", 0.0)) <= 0.0
+		var stride := absf(sin(fstep)) if moving else 0.0
+		var sway := 0.035 * sin(fstep) if moving else 0.0
+		var lean := float(im["rot"])
+		var fsc: Vector2 = im["scale"] * ws * Vector2(1.0 + 0.012 * stride, 1.0 - 0.018 * stride)
+		var org := Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"]) - 5.0 * stride) * ws)
+		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw)
+		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
+		return
 	if rig_now:
 		var rsc: Vector2 = im["scale"] * ws
 		var pick := GardenerRig.set_for(_yaw)

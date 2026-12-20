@@ -373,3 +373,17 @@ func test_every_facing_step_has_an_installed_picture_set_and_the_far_side_mirror
 	eq(String(GardenerRig.set_for(90.0)["view"]), "y90", "90 = side")
 	eq(String(GardenerRig.set_for(180.0)["view"]), "back", "180 = away")
 	eq(bool(GardenerRig.set_for(270.0)["mirror"]), true, "270 = the side set, mirrored")
+
+
+func test_the_gardener_is_drawn_from_one_full_body_picture_per_direction() -> void:
+	check(Mascot.USE_FULL_BODY, "walking, standing and pouring use the full-body pictures")
+	check(Turntable.available(), "all nine full-body pictures ship")
+	for i in Turntable.VIEWS:
+		var im := ArtLib.tex("turn_%d" % i).get_image()
+		var bottom := im.get_height() - 1
+		var opaque_feet := 0
+		for x in im.get_width():
+			if im.get_pixel(x, bottom - 3).a > 0.5:
+				opaque_feet += 1
+		check(opaque_feet > 8, "view %d stands on the bottom edge (soles are the pivot)" % i)
+		check(im.get_pixel(0, 0).a < 0.05 and im.get_pixel(im.get_width() - 1, 0).a < 0.05, "view %d has a transparent background" % i)

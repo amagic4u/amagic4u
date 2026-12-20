@@ -35,7 +35,7 @@ const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER
 const DEFAULT_STRIDE_PX := 70.0
 const STRIDE_SLIP := 0.6
 const TRIP_TURN := 0.3
-const VIEW_TURN_LEN := 0.3   # front <-> side: she turns through the 22.5 degree pictures of the turntable
+const YAW_SPEED := 420.0   # degrees per second she turns (a quarter turn in about a fifth of a second)
 const TRIP_POUR := 2.8
 const TRIP_END := 0.15
 const WALK_SPEED := 260.0        # px/s while walking to the flowers
@@ -63,10 +63,7 @@ const TURN_SHOW := 0.22   # seconds the three-quarter picture shows while she ch
 var _facing_left := false
 var _was_side := false
 var _turn_t := 0.0
-var _view_hold := 0.0     # how long the other picture set has been wanted (a short wobble in the path does not turn her)
-var _view_turn := -1.0    # 0..1 while she turns from one picture set to the next (the body narrows, the set swaps in the middle, widens again); -1 = not turning
-var _view_to := "front"
-var _view := "front"   # which picture set the jointed body shows: front (standing, coming toward us), back (walking away), side
+var _yaw := 0.0   # the way she faces, in degrees: 0 toward us, 90 to our right, 180 away, 270 to our left. It turns step by step (22.5 degree pictures), never flips
 var _turn_vis := 1.0   # facing as drawn: eases through a narrow body when she turns round (a flip would look like paper)
 
 
@@ -415,30 +412,24 @@ func _step_idle(delta: float) -> void:
 	else:
 		_turn_x = move_toward(_turn_x, -1.0 if _flip else 1.0, TURN_SPEED * delta)
 	_turn_vis = move_toward(_turn_vis, _turn_x, delta * (100.0 if EffectsPref.reduced else 7.0))
-	# walking (and pouring) always uses the side set: switching picture sets while she moves looks like a flipping sheet of paper;
-	# the front set is for standing, greeting and waving only
-	var want_view := "side" if (_idle == Idle.WATER and GardenerRig.available()) else "front"
-	if not GardenerRig.available_view(want_view):
-		want_view = "side"
-	if _view_turn < 0.0:
-		if want_view != _view:
-			_view_hold += delta
-			if _view_hold >= 0.0:
-				_view_hold = 0.0
-				if EffectsPref.reduced:
-					_view = want_view
-					_view_to = want_view
-				else:
-					_view_turn = 0.0
-					_view_to = want_view
+	# the way she faces: standing = toward us; walking = along her path a moment ahead (smoothed); pouring = toward the bed.
+	# The facing angle turns at a limited speed through the 22.5 degree pictures, so a turn is never a flip.
+	var want_yaw := 0.0
+	if _idle == Idle.WATER and GardenerRig.available():
+		var imv := idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)
+		var here: Vector2 = water_trip(_idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
+		var ahead: Vector2 = water_trip(_idle_t + 0.45, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
+		var dv := ahead - here
+		if float(imv.get("pour", 0.0)) > 0.0:
+			want_yaw = 270.0 if _flip else 90.0
+		elif dv.length() > 0.5:
+			want_yaw = rad_to_deg(atan2(dv.x, dv.y))
 		else:
-			_view_hold = 0.0
-	else:
-		_view_turn += delta / VIEW_TURN_LEN
-		if _view_turn >= 1.0 and _view != _view_to:
-			_view = _view_to
-		if _view_turn >= 1.0:
-			_view_turn = -1.0
+			want_yaw = _yaw
+	var dyaw := wrapf(want_yaw - _yaw, -180.0, 180.0)
+	if not EffectsPref.reduced:
+		dyaw = clampf(dyaw, -YAW_SPEED * delta, YAW_SPEED * delta)
+	_yaw = fposmod(_yaw + dyaw, 360.0)
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -478,25 +469,13 @@ func _draw() -> void:
 	if _idle != Idle.WATER and GardenerRig.available() and pose_name in ["idle", "happy", "cheer", "oops", "worried", "sad", "wave"]:
 		stand_mods = {"wave": 1.0 if pose_name in ["wave", "cheer"] else 0.0, "droop": 0.2 if pose_name == "sad" else (0.1 if pose_name in ["worried", "oops"] else 0.0)}
 	var rig_now := (pose_name == "rig_walk" or not stand_mods.is_empty()) and GardenerRig.available()
-	if rig_now and _view_turn >= 0.0 and Turntable.available() and _view != _view_to:
-		# turning between standing (front) and walking (side): the turntable pictures, one 22.5 degree step after another
-		var toward := 90.0 if _view_to == "side" else 0.0
-		var from_a := 0.0 if _view_to == "side" else 90.0
-		var ang := lerpf(from_a, toward, clampf(_view_turn, 0.0, 1.0))
-		if _turn_vis < 0.0:   # facing left: the mirror side of the turntable
-			ang = 360.0 - ang
-		var tsc: Vector2 = im["scale"] * ws
-		Turntable.draw(self, Transform2D(float(im["rot"]), tsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws)), ang)
-		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
-		return
 	if rig_now:
 		var rsc: Vector2 = im["scale"] * ws
-		if _view == "side":
-			rsc.x *= (-1.0 if _turn_vis < 0.0 else 1.0) * maxf(absf(_turn_vis), 0.32)
-		if _view_turn >= 0.0:   # turning between front / back / side: narrow in the middle, where the set swaps
-			rsc.x *= 0.4 + 0.6 * absf(cos(_view_turn * PI))
+		var pick := GardenerRig.set_for(_yaw)
+		if bool(pick["mirror"]):
+			rsc.x *= -1.0
 		var base := Transform2D(float(im["rot"]), rsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
-		GardenerRig.draw(self, base, float(im.get("step", 0.0)), float(im.get("reach", 0.0)), face_now(), float(im.get("pour", 0.0)), _t, 1.0, stand_mods, _view)
+		GardenerRig.draw(self, base, float(im.get("step", 0.0)), float(im.get("reach", 0.0)), face_now(), float(im.get("pour", 0.0)), _t, 1.0, stand_mods, String(pick["view"]))
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return
 	var pose := ArtLib.tex("gardener_" + pose_name)

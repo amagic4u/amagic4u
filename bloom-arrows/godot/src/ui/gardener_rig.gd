@@ -79,6 +79,23 @@ static func available_view(view: String) -> bool:
 	return true
 
 
+## The picture set for each 22.5 degree step of a facing angle, from facing the viewer (0) to facing away (180).
+const STEP_VIEWS := ["front", "y22", "y45", "y67", "side", "y112", "y135", "y157", "back"]
+
+
+## The picture set and whether to mirror it for a facing angle in degrees (0 = toward the viewer, 90 = the viewer's right,
+## 180 = away, 270 = the viewer's left; any value wraps). A step whose set is not installed borrows the nearest one that is.
+static func set_for(yaw_deg: float) -> Dictionary:
+	var step := int(roundf(fposmod(yaw_deg, 360.0) / 22.5)) % 16
+	var mirror := step > 8
+	var idx := 16 - step if mirror else step
+	for d in 9:
+		for cand in [idx - d, idx + d]:
+			if cand >= 0 and cand < STEP_VIEWS.size() and available_view(STEP_VIEWS[cand]):
+				return {"view": STEP_VIEWS[cand], "mirror": mirror}
+	return {"view": "side", "mirror": mirror}
+
+
 ## Which set to show for a walking direction (screen px per s; zero = not walking): toward the viewer = front, away =
 ## back, along the path = side. `current` gives hysteresis so a bend in the path does not flicker between sets.
 static func view_for(dir: Vector2, current := "side") -> String:
@@ -122,6 +139,7 @@ static func angles(phase: float, reach := 0.0, pour := 0.0) -> Dictionary:
 
 ## One part drawn in transform `xf` that turns about assembled point `piv`.
 const FAR_TINT := Color(0.74, 0.76, 0.82)   # the limbs on the far side of the body sit in shade: depth without 3D
+const OBLIQUE_FAR_TINT := Color(0.88, 0.88, 0.92)   # in-between views: the far limb is mostly behind the body, a light shade is enough
 const LEG_TINT := Color(0.95, 0.95, 0.97)  # trousers a little darker than the top: light comes from above
 static var _tint := Color.WHITE
 static var _alpha := 1.0   # set by draw(): the whole body fades in/out when it replaces the painted standing picture
@@ -239,15 +257,21 @@ static func _draw_frontal(ci: CanvasItem, base: Transform2D, phase: float, view:
 ## Draws the body at walking phase `phase`; `base` places the soles' centre (position, turn, size, flip).
 static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, face := 0, pour := 0.0, time := 0.0, alpha := 1.0, still := {}, view := "side") -> void:
 	_alpha = alpha
-	if view != "side" and available_view(view):
+	_load()
+	if view in ["front", "back"] and available_view(view):
 		_draw_frontal(ci, base, phase, view, face, time, still)
 		return
-	_load()
-	var g := geometry()
+	var oblique := view != "side" and available_view(view)   # a set seen from a direction in between: the same jointed body, swinging less
+	var parts: Dictionary = _data["views"][view]["parts"] if oblique else _data["parts"]
+	var prefix := "rig_%s_" % view if oblique else "rig_"
+	var across := clampf(absf(sin(deg_to_rad(float(_data["views"][view]["yaw"])))), 0.25, 1.0) if oblique else 1.0
+	var g := _geometry_of(parts)
 	var u: float = g["scale"]
 	var origin := Vector2(float(g["x0"]), float(g["ground"]))
 	var store: float = _data["store"]
 	var a := angles(phase, reach, pour)
+	for k in ["leg_near", "leg_far", "knee_near", "knee_far", "arm_near", "arm_far"]:
+		a[k] = float(a[k]) * across   # across the line of sight a swinging leg shows less
 	if not still.is_empty():   # standing: both feet planted, arms hanging, a slow breath (still: "wave" 0..1 raises the free arm, "droop" bows the head)
 		for k in ["leg_near", "leg_far", "knee_near", "knee_far", "lift_near", "lift_far", "arm_near", "sway", "lean", "twist"]:
 			a[k] = 0.0
@@ -261,20 +285,21 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, 
 		if wv > 0.0:
 			a["arm_far"] = lerpf(0.04, -2.5, wv)
 			a["elbow_far"] = lerpf(-0.15, -0.25 + 0.4 * sin(time * 10.0), wv)
-	var parts: Dictionary = _data["parts"]
 	# the lowest foot always stands on the ground: the body sinks by how far both feet are in the air
 	var rise := minf(_foot_rise(parts, a, "near", float(g["ground"]), u), _foot_rise(parts, a, "far", float(g["ground"]), u))
 	base = base * Transform2D(0.0, Vector2.ONE, 0.0, Vector2(0.0, clampf(rise, 0.0, 60.0) * u))
 	var spout := Vector2.ZERO
 	for n in DRAW_ORDER:
+		if not parts.has(n):
+			continue   # the in-between sets have no separate hat ribbon
 		var p: Dictionary = parts[n]
 		var pic: String = n
 		if n == "head" and face > 0:   # 1 = eyes shut (a blink), 2 = mouth closed
 			pic = "head_blink" if face == 1 else "head_smile"
-			if not ArtLib.has("rig_" + pic):
+			if not ArtLib.has(prefix + pic):
 				pic = n
-		var tex := ArtLib.tex("rig_" + pic)
-		_tint = FAR_TINT if n.ends_with("_far") or n.begins_with("arm_far") else (LEG_TINT if n.ends_with("_near") and not n.begins_with("arm") else Color.WHITE)
+		var tex := ArtLib.tex(prefix + pic)
+		_tint = (OBLIQUE_FAR_TINT if oblique else FAR_TINT) if n.ends_with("_far") or n.begins_with("arm_far") else (LEG_TINT if n.ends_with("_near") and not n.begins_with("arm") else Color.WHITE)
 		var piv := _piv(p)
 		var side: String = n.get_slice("_", 1)
 		var dx := float(a["sway"]) / u

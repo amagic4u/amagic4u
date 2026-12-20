@@ -356,3 +356,20 @@ func test_turntable_has_nine_pictures_and_mirrors_the_other_seven_directions() -
 	eq(Turntable.pick(-90.0)["index"], 4, "negative angles wrap round")
 	eq(Turntable.pick(10.0)["index"], 0, "angles snap to the nearest step")
 	eq(Turntable.pick(12.0)["index"], 1, "...and 12 degrees is closer to 22.5 than to 0")
+
+
+func test_every_facing_step_has_an_installed_picture_set_and_the_far_side_mirrors() -> void:
+	for v in GardenerRig.STEP_VIEWS:
+		check(GardenerRig.available_view(v), "set %s is installed" % v)
+	var seen := {}
+	for step in 16:
+		var pk := GardenerRig.set_for(22.5 * step)
+		seen[String(pk["view"])] = true
+		eq(bool(pk["mirror"]), step > 8, "step %d mirrors only past the back view" % step)
+		if step > 8:
+			eq(String(pk["view"]), String(GardenerRig.set_for(22.5 * (16 - step))["view"]), "step %d uses the set of step %d" % [step, 16 - step])
+	eq(seen.size(), 9, "nine different sets cover the 16 directions")
+	eq(String(GardenerRig.set_for(0.0)["view"]), "front", "0 = toward us")
+	eq(String(GardenerRig.set_for(90.0)["view"]), "side", "90 = side")
+	eq(String(GardenerRig.set_for(180.0)["view"]), "back", "180 = away")
+	eq(bool(GardenerRig.set_for(270.0)["mirror"]), true, "270 = the side set, mirrored")

@@ -117,7 +117,7 @@ def process(view: str) -> dict:
     left_is_far = VIEWS[view] == "near_right"
     for side in ("near", "far"):
         on_left = (side == "far") == left_is_far   # far = the left one in the front view
-        shoulder = fx("torso", (0.13 if on_left else 0.87, 0.30))
+        shoulder = fx("torso", (0.19 if on_left else 0.81, 0.30))   # in from the very edge: the arms hang from the shoulders, not from the coat hanger
         up, fo = f"arm_{side}_up", f"arm_{side}_fore"
         sleeve = fx(up, (0.5, 0.35))
         u_off = [round(shoulder[0] - sleeve[0]), round(shoulder[1] - sleeve[1])]

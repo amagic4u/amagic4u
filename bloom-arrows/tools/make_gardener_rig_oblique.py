@@ -20,7 +20,6 @@ SRC = ROOT / "art" / "source" / "gardener_v2"
 OUT = ROOT / "godot" / "assets" / "art"
 DATA = ROOT / "godot" / "data" / "rig.json"
 STORE = 0.4
-LEG_STRETCH = 1.3   # thigh and shin drawn longer, as in the side, front and back sets, so the legs do not change length when she turns
 BODY_H = 232.0
 YAWS = {"y22": 22.5, "y45": 45.0, "y67": 67.5, "y90": 90.0, "y112": 112.5, "y135": 135.0, "y157": 157.5}
 
@@ -47,7 +46,7 @@ def classify(boxes, near_left: bool):
     return found
 
 
-def process(view: str, yaw: float, side_parts: dict) -> dict:
+def process(view: str, yaw: float, side_parts: dict, factors: dict) -> dict:
     # the "near" arm is the one that carries the can, her left arm: the viewer's right while she faces us (like the front set),
     # the viewer's left once she faces away (like the back set), so the can does not hop across her body as she turns
     near_left = yaw > 95.0
@@ -69,8 +68,9 @@ def process(view: str, yaw: float, side_parts: dict) -> dict:
         crop = keyed.crop(b)
         bb = crop.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
         crop = crop.crop(bb)
-        if name.startswith(("thigh_", "shin_")):
-            crop = crop.resize((crop.width, round(crop.height * LEG_STRETCH)), Image.LANCZOS)
+        f = factors.get(name, 1.0)
+        if abs(f - 1.0) > 0.002:   # scaled so this part is as big as the same part in the front set
+            crop = crop.resize((max(1, round(crop.width * f)), max(1, round(crop.height * f))), Image.LANCZOS)
         box = [b[0] + bb[0], b[1] + bb[1], b[0] + bb[0] + crop.width, b[1] + bb[1] + crop.height]
         small = crop.resize((max(1, round(crop.width * STORE)), max(1, round(crop.height * STORE))), Image.LANCZOS)
         small.save(OUT / f"rig_{view}_{name}.png", optimize=True)
@@ -163,12 +163,28 @@ def process(view: str, yaw: float, side_parts: dict) -> dict:
     return out
 
 
+TRACKED = ["head", "hair_back", "torso", "arm_near_up", "arm_far_up", "arm_near_fore", "arm_far_fore", "thigh_near", "thigh_far", "shin_near", "shin_far", "boot_near", "boot_far"]
+
+
+def heights(parts: dict) -> dict:
+    u = geometry_scale(parts)
+    return {n: (parts[n]["box"][3] - parts[n]["box"][1]) * u for n in TRACKED}
+
+
 def main() -> None:
     data = json.loads(DATA.read_text())
     views = data.setdefault("views", {})
+    ref = heights(views["front"]["parts"])   # the front set is the standard: every part is scaled to its height in units
     for v, yaw in YAWS.items():
-        views[v] = {"parts": process(v, yaw, data["parts"]), "yaw": yaw}
-        print(v, "ok")
+        factors: dict = {}
+        for it in range(5):
+            out = process(v, yaw, data["parts"], factors)
+            h = heights(out)
+            for n in TRACKED:
+                factors[n] = factors.get(n, 1.0) * ref[n] / h[n]
+        out = process(v, yaw, data["parts"], factors)
+        views[v] = {"parts": out, "yaw": yaw}
+        print(v, "ok", {n: round(factors[n], 2) for n in ("head", "torso", "thigh_near", "boot_near")})
     DATA.write_text(json.dumps(data, indent=1))
     print("wrote", DATA)
 

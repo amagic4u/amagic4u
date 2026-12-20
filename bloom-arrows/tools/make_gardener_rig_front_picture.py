@@ -31,6 +31,94 @@ LEFT_X = (240, 430)          # the viewer's left arm window (far arm)
 RIGHT_X = (590, 785)         # the viewer's right arm window (near arm: carries the can)
 
 
+# the other directions: the whole upper body (chest, straps, sleeves AND both arms) is one painted piece, the arms do not swing
+# (the full-body pictures show them overlapping the body in every direction; a rigid arm cannot slide over the straps)
+OTHER_VIEWS = {   # view: (picture, drawn facing left -> mirror, yaw)
+    "y22": ("turntable_front_hires.png:0.93", False, 22.5), "y45": ("turntable_45_hires.png", False, 45.0), "y67": ("turntable_67_hires.png", False, 67.5),
+    "y90": ("turntable_90_hires.png", False, 90.0), "y112": ("turntable_112_hires.png", False, 112.5),
+    "y135": ("turntable_135_hires_left.png", True, 135.0), "y157": ("turntable_157_hires_left.png", True, 157.5), "back": ("turntable_180_hires.png", False, 180.0),
+}
+TOP_FR, BOTTOM_FR, FADE_FR = 0.284, 0.66, 0.05   # chest top, lower edge (below the hands) and the melt-out, as fractions of the figure's height
+
+
+def rigid_view(data: dict, view: str, name: str, flip: bool, yaw: float) -> None:
+    parts = data["views"][view]["parts"]
+    scale_x = 1.0
+    if ":" in name:
+        name, sx = name.split(":")
+        scale_x = float(sx)
+    img = Image.open(SRC.parent / name).convert("RGBA")
+    if scale_x != 1.0:
+        img = img.resize((round(img.width * scale_x), img.height), Image.LANCZOS)
+    if flip:
+        img = img.transpose(Image.FLIP_LEFT_RIGHT)
+    pic = cut_background(img)
+    alpha = np.asarray(pic.getchannel("A")) > 40
+    ys, xs = np.nonzero(alpha)
+    ref_top, ref_h = int(ys.min()), int(ys.max() + 1 - ys.min())
+    top = parts["head"]["box"][1] + parts["head"]["offset"][1]
+    bottom = max(parts[n]["box"][3] + parts[n]["offset"][1] for n in ("boot_near", "boot_far"))
+    k = (bottom - top) / ref_h
+    tb = parts["torso"]["box"]
+    tcx = (tb[0] + tb[2]) / 2 + parts["torso"]["offset"][0]
+    # the picture's middle line: the middle of the trousers at hip height
+    row = alpha[int(ref_top + ref_h * 0.60)]
+    cx = float(np.nonzero(row)[0].mean())
+    y0, y1 = int(ref_top + ref_h * TOP_FR), int(ref_top + ref_h * BOTTOM_FR)
+    arr = np.asarray(pic).copy()
+    yy = np.mgrid[0:arr.shape[0], 0:arr.shape[1]][0]
+    a = np.where(alpha, 255, 0).astype(float)
+    a[:y0] = 0
+    a[y1:] = 0
+    hm = np.asarray(Image.fromarray((hair_mask(arr[..., :3]) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 127
+    a[hm & (yy < y0 + int(ref_h * 0.14))] = 0   # hair on the shoulders belongs to the head piece
+    a *= np.clip((y1 - yy) / (ref_h * FADE_FR), 0.0, 1.0)
+    arr[..., 3] = a.astype(np.uint8)
+    timg = Image.fromarray(arr)
+    bb = timg.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    crop = timg.crop(bb)
+    small = crop.resize((max(1, round(crop.width * k * STORE)), max(1, round(crop.height * k * STORE))), Image.LANCZOS)
+    small.save(OUT / f"rig_{view}_torso.png", optimize=True)
+    fx, fy = tcx + (bb[0] - cx) * k, top + (bb[1] - ref_top) * k
+    old_pivot = parts["torso"]["pivot"]
+    parts["torso"] = {"box": [round(fx, 1), round(fy, 1), round(fx + crop.width * k, 1), round(fy + crop.height * k, 1)], "offset": [0, 0], "pivot": old_pivot}
+    # where the near hand is: the lowest skin of the near side in the lower part of the piece
+    near_left = yaw > 95.0
+    rgb = arr[..., :3]
+    skin = skin_mask(rgb) & alpha
+    skin[:int(ref_top + ref_h * 0.50)] = False
+    skin[int(ref_top + ref_h * 0.625):] = False   # below this the skin is the cuff and the shins, not the hands
+    skin[:, :] &= True
+    sys_, sxs = np.nonzero(skin)
+    if len(sxs) < 20:
+        raise SystemExit("no hands found in %s" % view)
+    mid = cx
+    side_pick = sxs < mid if near_left else sxs >= mid
+    if side_pick.sum() < 20:
+        side_pick = np.ones_like(sxs, bool)
+    hx_, hy_ = sxs[side_pick], sys_[side_pick]
+    low = hy_ >= hy_.max() - 30
+    hand_px = (float(hx_[low].mean()), float(hy_.max()) - 22.0)
+    hand = [tcx + (hand_px[0] - cx) * k, top + (hand_px[1] - ref_top) * k]
+    stub = Image.new("RGBA", (2, 2), (0, 0, 0, 0))
+    for n in ("arm_near_up", "arm_near_fore", "arm_far_up", "arm_far_fore"):
+        stub.save(OUT / f"rig_{view}_{n}.png")
+        parts[n] = {"box": [round(hand[0] - 2, 1), round(hand[1] - 2, 1), round(hand[0] + 3, 1), round(hand[1] + 3, 1)], "offset": [0, 0], "pivot": [round(hand[0], 1), round(hand[1], 1)]}
+    can = parts["can"]
+    cw = can["box"][2] - can["box"][0]
+    ch = can["box"][3] - can["box"][1]
+    hx = (can["pivot"][0] - (can["box"][0] + can["offset"][0])) / cw
+    hy = (can["pivot"][1] - (can["box"][1] + can["offset"][1])) / ch
+    can["pivot"] = [round(hand[0], 1), round(hand[1], 1)]
+    can["offset"] = [round(hand[0] - hx * cw - can["box"][0], 1), round(hand[1] - hy * ch - can["box"][1], 1)]
+    data["views"][view]["rigid"] = True
+
+
+def hair_mask(rgb: np.ndarray) -> np.ndarray:
+    r, g, b = rgb[..., 0].astype(int), rgb[..., 1].astype(int), rgb[..., 2].astype(int)
+    return (r > 170) & (g > 60) & (g < 165) & (b < 120) & (r - g > 55)
+
+
 def skin_mask(rgb: np.ndarray) -> np.ndarray:
     r, g, b = rgb[..., 0].astype(int), rgb[..., 1].astype(int), rgb[..., 2].astype(int)
     return (r > 200) & (g > 130) & (g < 242) & (b > 85) & (b < 215) & (r - b > 28) & (r >= g) & (g - b > 10)
@@ -74,6 +162,7 @@ def main() -> None:
     t[..., 3] = np.where(side_skin, 0, t[..., 3])
     t[:TORSO_Y[0]] = 0
     t[TORSO_Y[1]:] = 0
+    t[..., 3] = np.where(hair_mask(rgb) & (yy < TORSO_Y[0] + 110), 0, t[..., 3])   # hair on the shoulders belongs to the head piece
     fade = np.clip((TORSO_Y[1] - yy) / 60.0, 0.0, 1.0)   # the lower edge melts into the trouser pieces under it
     t[..., 3] = (t[..., 3] * fade).astype(np.uint8)
     timg = Image.fromarray(t)
@@ -127,8 +216,10 @@ def main() -> None:
     hand = to_frame(ends["near"][3], ends["near"][2] - 18)
     can["pivot"] = [round(hand[0], 1), round(hand[1], 1)]
     can["offset"] = [round(hand[0] - hx * cw - can["box"][0], 1), round(hand[1] - hy * ch - can["box"][1], 1)]
+    for view, (name, flip, yaw) in OTHER_VIEWS.items():
+        rigid_view(data, view, name, flip, yaw)
     DATA.write_text(json.dumps(data, indent=1))
-    print("front set rebuilt from the picture, k=%.3f" % k)
+    print("front set rebuilt from the picture, k=%.3f; rigid upper bodies:" % k, list(OTHER_VIEWS))
 
 
 if __name__ == "__main__":

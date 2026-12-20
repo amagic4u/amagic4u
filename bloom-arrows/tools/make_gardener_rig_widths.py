@@ -161,7 +161,7 @@ def main() -> None:
     print("y22", {g: round(f, 2) for g, f in all_f["y22"].items()})
     for v, f in all_f.items():
         factors = dict(f)
-        if v == "front":   # chest, sleeves and arms come straight from the picture (make_gardener_rig_front_picture.py)
+        if v == "front" or views[v].get("rigid"):   # chest, sleeves and arms come straight from the picture (make_gardener_rig_front_picture.py)
             factors["upper"] = 1.0
             factors["arms"] = 1.0
         parts = views[v]["parts"]

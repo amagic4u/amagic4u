@@ -211,9 +211,14 @@ static func _draw_frontal(ci: CanvasItem, base: Transform2D, phase: float, view:
 		nod = 0.02 * sin(time * 1.3) + float(still.get("droop", 0.0)) * 0.0
 		wave = float(still.get("wave", 0.0))
 	var far_dir := 1.0 if view == "front" else -1.0   # the far arm hangs on the viewer's left in the front view, right in the back view
-	if view == "back":   # the front set's arms are cut from the picture and already hang out; the back set's hang straight
+	var rigid := bool(_data["views"][view].get("rigid", false))   # the arms are part of the painted torso: they do not swing
+	if view == "back" and not rigid:   # the front set's arms are cut from the picture and already hang out; the back set's hang straight
 		arm_far += far_dir * FRONT_SPLAY
 		arm_near -= far_dir * FRONT_SPLAY
+	if rigid:
+		arm_far = 0.0
+		arm_near = 0.0
+		wave = 0.0
 	if wave > 0.0:
 		arm_far = lerpf(arm_far, far_dir * 2.45, wave)
 	_tint = Color.WHITE
@@ -290,6 +295,9 @@ static func draw(ci: CanvasItem, base: Transform2D, phase: float, reach := 0.0, 
 		if wv > 0.0:
 			a["arm_far"] = lerpf(0.04, -2.5, wv)
 			a["elbow_far"] = lerpf(-0.15, -0.25 + 0.4 * sin(time * 10.0), wv)
+	if oblique and bool(_data["views"][view].get("rigid", false)):   # arms are painted into the torso picture
+		for k in ["arm_near", "arm_far", "elbow_near", "elbow_far"]:
+			a[k] = 0.0
 	# the lowest foot always stands on the ground: the body sinks by how far both feet are in the air
 	var rise := minf(_foot_rise(parts, a, "near", float(g["ground"]), u), _foot_rise(parts, a, "far", float(g["ground"]), u))
 	base = base * Transform2D(0.0, Vector2.ONE, 0.0, Vector2(0.0, clampf(rise, 0.0, 60.0) * u))

@@ -1,5 +1,5 @@
 extends SceneTree
-## godot -s tools/shot_views.gd -- <out.png> [phase] [scale] [steps e.g. 0,2,4,6,8] [still 1|0]
+## godot -s tools/shot_views.gd -- <out.png> [phase] [scale] [steps e.g. 0,2,4,6,8] [still 1|0] [background colour e.g. FF00FF]
 ## The gardener in the chosen facing steps (22.5 degrees each), standing (still 1) or walking at one phase (visual review).
 
 class Sheet:
@@ -8,8 +8,9 @@ class Sheet:
 	var sc := 1.45
 	var steps: Array = []
 	var still := true
+	var bg := Color("789F64")
 	func _draw() -> void:
-		draw_rect(Rect2(0, 0, 2400, 1000), Color("789F64"))
+		draw_rect(Rect2(0, 0, 2400, 1000), bg)
 		var n := steps.size()
 		for k in n:
 			var pk := GardenerRig.set_for(22.5 * float(steps[k]))
@@ -29,6 +30,8 @@ func _init() -> void:
 	for t in list.split(","):
 		s.steps.append(int(t))
 	s.still = String(args[4]) != "0" if args.size() > 4 else true
+	if args.size() > 5:
+		s.bg = Color(String(args[5]))
 	root.add_child(s)
 	root.size = Vector2i(2400, 1000)
 	await create_timer(0.5).timeout

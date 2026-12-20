@@ -7,6 +7,7 @@ extends RefCounted
 ## (the same 232 units as the painted poses); the origin is the soles, centred on the torso.
 
 const BODY_H := 232.0
+const FRONT_SPLAY := 0.17   # radians the arms hang out from the sides in the front and back sets (the full-body picture has them about 10 degrees out)
 const FRONTAL_ORDER := ["hair_back", "boot_far", "shin_far", "thigh_far", "boot_near", "shin_near", "thigh_near", "torso", "arm_far_fore", "arm_far_up", "can", "arm_near_fore", "arm_near_up", "head"]
 const DRAW_ORDER := ["arm_far_fore", "arm_far_up", "shin_far", "boot_far", "thigh_far", "shin_near", "boot_near", "thigh_near", "torso", "hair_back", "head", "hat_ribbon", "can", "arm_near_fore", "arm_near_up"]
 const LEG_SWING := 0.5     # radians each leg turns forward and back
@@ -209,6 +210,8 @@ static func _draw_frontal(ci: CanvasItem, base: Transform2D, phase: float, view:
 		nod = 0.02 * sin(time * 1.3) + float(still.get("droop", 0.0)) * 0.0
 		wave = float(still.get("wave", 0.0))
 	var far_dir := 1.0 if view == "front" else -1.0   # the far arm hangs on the viewer's left in the front view, right in the back view
+	arm_far += far_dir * FRONT_SPLAY    # the arms hang a little away from the body, as in the standing picture
+	arm_near -= far_dir * FRONT_SPLAY
 	if wave > 0.0:
 		arm_far = lerpf(arm_far, far_dir * 2.45, wave)
 	_tint = Color.WHITE

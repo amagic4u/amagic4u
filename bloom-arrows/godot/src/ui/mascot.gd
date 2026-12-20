@@ -35,6 +35,7 @@ const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER
 const DEFAULT_STRIDE_PX := 70.0
 const STRIDE_SLIP := 0.6
 const TRIP_TURN := 0.3
+const VIEW_TURN_LEN := 0.3   # front <-> side: she turns through the 22.5 degree pictures of the turntable
 const TRIP_POUR := 2.8
 const TRIP_END := 0.15
 const WALK_SPEED := 260.0        # px/s while walking to the flowers
@@ -422,7 +423,7 @@ func _step_idle(delta: float) -> void:
 	if _view_turn < 0.0:
 		if want_view != _view:
 			_view_hold += delta
-			if _view_hold >= (0.0 if EffectsPref.reduced else 0.25):
+			if _view_hold >= 0.0:
 				_view_hold = 0.0
 				if EffectsPref.reduced:
 					_view = want_view
@@ -433,8 +434,8 @@ func _step_idle(delta: float) -> void:
 		else:
 			_view_hold = 0.0
 	else:
-		_view_turn += delta / 0.32
-		if _view_turn >= 0.5 and _view != _view_to:
+		_view_turn += delta / VIEW_TURN_LEN
+		if _view_turn >= 1.0 and _view != _view_to:
 			_view = _view_to
 		if _view_turn >= 1.0:
 			_view_turn = -1.0
@@ -477,6 +478,17 @@ func _draw() -> void:
 	if _idle != Idle.WATER and GardenerRig.available() and pose_name in ["idle", "happy", "cheer", "oops", "worried", "sad", "wave"]:
 		stand_mods = {"wave": 1.0 if pose_name in ["wave", "cheer"] else 0.0, "droop": 0.2 if pose_name == "sad" else (0.1 if pose_name in ["worried", "oops"] else 0.0)}
 	var rig_now := (pose_name == "rig_walk" or not stand_mods.is_empty()) and GardenerRig.available()
+	if rig_now and _view_turn >= 0.0 and Turntable.available() and _view != _view_to:
+		# turning between standing (front) and walking (side): the turntable pictures, one 22.5 degree step after another
+		var toward := 90.0 if _view_to == "side" else 0.0
+		var from_a := 0.0 if _view_to == "side" else 90.0
+		var ang := lerpf(from_a, toward, clampf(_view_turn, 0.0, 1.0))
+		if _turn_vis < 0.0:   # facing left: the mirror side of the turntable
+			ang = 360.0 - ang
+		var tsc: Vector2 = im["scale"] * ws
+		Turntable.draw(self, Transform2D(float(im["rot"]), tsc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws)), ang)
+		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
+		return
 	if rig_now:
 		var rsc: Vector2 = im["scale"] * ws
 		if _view == "side":

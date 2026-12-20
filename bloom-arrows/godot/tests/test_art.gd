@@ -335,3 +335,24 @@ func test_front_and_back_sets_are_installed_and_picked_by_direction() -> void:
 	eq(GardenerRig.view_for(Vector2(mid["dir"])), "back", "walking straight up the path shows her back")
 	var home := Mascot.water_trip(Mascot.trip_len(Vector2(0.0, -300.0), PackedVector2Array([Vector2.ZERO, Vector2(0.0, -300.0)])) - Mascot.TRIP_END - 0.3, Vector2(0.0, -300.0), true, 50.0, PackedVector2Array([Vector2.ZERO, Vector2(0.0, -300.0)]), 400.0)
 	eq(GardenerRig.view_for(Vector2(home["dir"])), "front", "coming home shows her front")
+
+
+func test_turntable_has_nine_pictures_and_mirrors_the_other_seven_directions() -> void:
+	check(Turntable.available(), "the nine turntable pictures are installed")
+	var seen := {}
+	for step in Turntable.STEPS:
+		var pk := Turntable.pick(Turntable.STEP_DEG * step)
+		check(int(pk["index"]) >= 0 and int(pk["index"]) < Turntable.VIEWS, "direction %d maps to an installed picture" % step)
+		seen[int(pk["index"])] = true
+		if step > 8:   # the far side is the mirror of the near side
+			var near := Turntable.pick(360.0 - Turntable.STEP_DEG * step)
+			eq(int(pk["index"]), int(near["index"]), "direction %d reuses the picture of %d" % [step, Turntable.STEPS - step])
+			check(bool(pk["mirror"]) and not bool(near["mirror"]), "and only the far side is mirrored")
+	eq(seen.size(), 9, "all nine pictures are used")
+	eq(Turntable.pick(0.0)["index"], 0, "0 degrees = front")
+	eq(Turntable.pick(90.0)["index"], 4, "90 degrees = side")
+	eq(Turntable.pick(180.0)["index"], 8, "180 degrees = back")
+	eq(Turntable.pick(270.0)["mirror"], true, "270 degrees = the side picture, mirrored")
+	eq(Turntable.pick(-90.0)["index"], 4, "negative angles wrap round")
+	eq(Turntable.pick(10.0)["index"], 0, "angles snap to the nearest step")
+	eq(Turntable.pick(12.0)["index"], 1, "...and 12 degrees is closer to 22.5 than to 0")

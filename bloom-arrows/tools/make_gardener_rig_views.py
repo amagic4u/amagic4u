@@ -19,6 +19,7 @@ SRC = ROOT / "art" / "source" / "gardener_v2"
 OUT = ROOT / "godot" / "assets" / "art"
 DATA = ROOT / "godot" / "data" / "rig.json"
 STORE = 0.4
+LEG_SQUASH = 0.9   # thigh and shin a little shorter: these sheets drew longer legs than the in-between sheets, and the legs must not change length when she turns
 FRONT_HEADS_SPLIT = 432   # the two front heads touch on the sheet: cut between them here
 HANDLE_X = {"front": 0.37, "back": 0.58}   # where the can's carrying handle sits across the picture
 VIEWS = {"front": "near_right", "back": "near_left"}
@@ -75,6 +76,8 @@ def process(view: str) -> dict:
         crop = keyed.crop(b)
         bb = crop.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
         crop = crop.crop(bb)
+        if name.startswith(("thigh_", "shin_")):
+            crop = crop.resize((crop.width, round(crop.height * LEG_SQUASH)), Image.LANCZOS)
         box = [b[0] + bb[0], b[1] + bb[1], b[0] + bb[0] + crop.width, b[1] + bb[1] + crop.height]
         small = crop.resize((max(1, round(crop.width * STORE)), max(1, round(crop.height * STORE))), Image.LANCZOS)
         small.save(OUT / f"rig_{view}_{name}.png", optimize=True)

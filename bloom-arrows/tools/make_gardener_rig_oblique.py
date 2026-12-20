@@ -20,7 +20,7 @@ SRC = ROOT / "art" / "source" / "gardener_v2"
 OUT = ROOT / "godot" / "assets" / "art"
 DATA = ROOT / "godot" / "data" / "rig.json"
 STORE = 0.4
-LEG_STRETCH = 1.42   # thigh and shin drawn longer, as in the side, front and back sets, so the legs do not change length when she turns
+LEG_STRETCH = 1.3   # thigh and shin drawn longer, as in the side, front and back sets, so the legs do not change length when she turns
 BODY_H = 232.0
 YAWS = {"y22": 22.5, "y45": 45.0, "y67": 67.5, "y90": 90.0, "y112": 112.5, "y135": 135.0, "y157": 157.5}
 
@@ -48,7 +48,9 @@ def classify(boxes, near_left: bool):
 
 
 def process(view: str, yaw: float, side_parts: dict) -> dict:
-    near_left = yaw < 90.0 + 0.1 and yaw < 100.0   # facing the viewer's right and toward the viewer: the near side is the viewer's left
+    # the "near" arm is the one that carries the can, her left arm: the viewer's right while she faces us (like the front set),
+    # the viewer's left once she faces away (like the back set), so the can does not hop across her body as she turns
+    near_left = yaw > 95.0
     sheet = Image.open(SRC / f"rig_sheet_{view}.png")
     keyed = cut_background(sheet)
     alpha = np.asarray(keyed.getchannel("A")) > 40

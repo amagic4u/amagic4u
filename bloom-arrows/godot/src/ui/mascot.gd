@@ -414,13 +414,9 @@ func _step_idle(delta: float) -> void:
 	else:
 		_turn_x = move_toward(_turn_x, -1.0 if _flip else 1.0, TURN_SPEED * delta)
 	_turn_vis = move_toward(_turn_vis, _turn_x, delta * (100.0 if EffectsPref.reduced else 7.0))
-	var want_view := "front"
-	if _idle == Idle.WATER and GardenerRig.available():
-		var imv := idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)
-		# the direction she is heading over the next moments (not the tiny bends of the route): smooth, so she does not keep turning
-		var here: Vector2 = water_trip(_idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
-		var ahead: Vector2 = water_trip(_idle_t + 0.45, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
-		want_view = "side" if float(imv.get("pour", 0.0)) > 0.0 else GardenerRig.view_for(ahead - here, _view_to)
+	# walking (and pouring) always uses the side set: switching picture sets while she moves looks like a flipping sheet of paper;
+	# the front set is for standing, greeting and waving only
+	var want_view := "side" if (_idle == Idle.WATER and GardenerRig.available()) else "front"
 	if not GardenerRig.available_view(want_view):
 		want_view = "side"
 	if _view_turn < 0.0:

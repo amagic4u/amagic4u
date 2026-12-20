@@ -44,10 +44,16 @@ static func available() -> bool:
 
 ## Draws the picture for `angle_deg` with the soles at the origin of `base` (the same place the jointed body stands),
 ## as tall as the jointed body (GardenerRig.BODY_H units).
+## The standing picture of a view: gs_<view> (same style as the walking frames) when it ships, the older turn_<view> otherwise.
+static func stand_tex(view: int) -> Texture2D:
+	var t := ArtLib.tex("gs_%d" % view) if ArtLib.has("gs_%d" % view) else null
+	return t if t != null else ArtLib.tex("turn_%d" % view)
+
+
 ## `phase` >= 0 picks a walking frame when that direction has them; otherwise the standing picture.
 static func draw(ci: CanvasItem, base: Transform2D, angle_deg: float, alpha := 1.0, phase := -1.0) -> void:
 	var pk := pick(angle_deg)
-	var tex := ArtLib.tex("turn_%d" % int(pk["index"]))
+	var tex := stand_tex(int(pk["index"]))
 	if phase >= 0.0:
 		var cnt := walk_count(int(pk["index"]))
 		if cnt > 0:

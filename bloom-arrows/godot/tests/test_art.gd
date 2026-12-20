@@ -411,3 +411,11 @@ func test_every_direction_has_a_four_frame_walking_cycle_on_the_standing_canvas_
 		for f in 4:
 			var t := ArtLib.tex("gw_%d_%d" % [v, f])
 			check(t != null and t.get_height() == stand.get_height(), "view %d frame %d is as tall as the standing picture (same draw scale)" % [v, f])
+
+
+func test_standing_pictures_match_the_walking_style_and_canvas_height() -> void:
+	for v in Turntable.VIEWS:
+		check(ArtLib.has("gs_%d" % v), "view %d has a standing picture in the walking style" % v)
+		var st := Turntable.stand_tex(v)
+		eq(st.get_height(), ArtLib.tex("turn_%d" % v).get_height(), "view %d: standing picture is on the same canvas height (same draw scale)" % v)
+		check(Turntable.stand_tex(v) == ArtLib.tex("gs_%d" % v), "view %d draws the new standing picture" % v)

@@ -69,3 +69,23 @@ static func draw(ci: CanvasItem, base: Transform2D, angle_deg: float, alpha := 1
 		xf = xf * Transform2D(0.0, Vector2(-1.0, 1.0), 0.0, Vector2.ZERO)
 	ci.draw_set_transform_matrix(xf)
 	ci.draw_texture_rect(tex, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false, Color(1, 1, 1, alpha))
+
+
+## Mood pictures (gm_<name>: wave, cheer, oops, worried, sad, blink): front-facing, same draw scale as the standing front picture
+## and aligned on the hat's rose, so the hat flower does not move when the picture changes.
+const MOODS := ["wave", "cheer", "oops", "worried", "sad", "blink"]
+
+
+static func has_mood(name: String) -> bool:
+	return name in MOODS and ArtLib.has("gm_" + name) and ArtLib.has("gs_0")
+
+
+static func draw_mood(ci: CanvasItem, base: Transform2D, name: String, alpha := 1.0) -> void:
+	var tex := ArtLib.tex("gm_" + name)
+	var ref := ArtLib.tex("gs_0")
+	if tex == null or ref == null:
+		return
+	var k := GardenerRig.BODY_H / float(ref.get_height() - 8)
+	var sz := Vector2(tex.get_width(), tex.get_height()) * k
+	ci.draw_set_transform_matrix(base)
+	ci.draw_texture_rect(tex, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false, Color(1, 1, 1, alpha))

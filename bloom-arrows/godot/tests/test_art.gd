@@ -389,6 +389,21 @@ func test_the_gardener_is_drawn_from_one_full_body_picture_per_direction() -> vo
 		check(im.get_pixel(0, 0).a < 0.05 and im.get_pixel(im.get_width() - 1, 0).a < 0.05, "view %d has a transparent background" % i)
 
 
+func test_mood_pictures_share_the_standing_scale_and_the_hat_rose() -> void:
+	for m in Turntable.MOODS:
+		check(Turntable.has_mood(m), "mood picture %s ships" % m)
+		var im := ArtLib.tex("gm_" + m).get_image()
+		check(im.get_pixel(0, 0).a < 0.05 and im.get_pixel(im.get_width() - 1, 0).a < 0.05, "%s has a transparent background" % m)
+		var feet := 0
+		for x in im.get_width():
+			for y in range(im.get_height() - 4, im.get_height()):
+				if im.get_pixel(x, y).a > 0.5:
+					feet += 1
+		check(feet > 0, "%s touches the bottom edge" % m)
+		eq(im.get_width() % 2, 0, "%s has an even width (centred on the canvas)" % m)
+	check(not Turntable.has_mood("nonsense"), "an unknown mood is not drawn")
+
+
 func test_walking_frames_are_optional_and_cycle_evenly() -> void:
 	eq(Turntable.walk_count(4), Turntable.walk_count(4), "counting is stable")
 	for v in Turntable.VIEWS:

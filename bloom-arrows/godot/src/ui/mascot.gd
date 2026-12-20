@@ -476,6 +476,19 @@ func _draw() -> void:
 	# neutral standing, walking and pouring use ONE painted full-body picture per direction (never recombined parts);
 	# the jointed body stays only for the arm-raising moods (wave, cheer, sad)
 	var arms_down := stand_mods.is_empty() or (float(stand_mods.get("wave", 0.0)) == 0.0 and float(stand_mods.get("droop", 0.0)) == 0.0)
+	# painted mood pictures (front view only): wave, cheer, oops, worried, sad, and a blink while standing still
+	var yaw_front := absf(wrapf(_yaw, -180.0, 180.0)) < 25.0
+	var mood_pic := ""
+	if USE_FULL_BODY and yaw_front and _idle != Idle.WATER and float(im.get("pour", 0.0)) <= 0.0 and Vector2(im.get("dir", Vector2.ZERO)).length() <= 0.01:
+		if pose_name in ["wave", "cheer", "oops", "worried", "sad"]:
+			mood_pic = pose_name
+		elif not EffectsPref.reduced and fposmod(_t, 4.3) < 0.12:
+			mood_pic = "blink"
+	if mood_pic != "" and Turntable.has_mood(mood_pic):
+		var msc: Vector2 = im["scale"] * ws
+		Turntable.draw_mood(self, Transform2D(float(im["rot"]), msc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws)), mood_pic)
+		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
+		return
 	if USE_FULL_BODY and rig_now and arms_down and Turntable.available():
 		var fstep := float(im.get("step", 0.0))
 		var moving: bool = Vector2(im.get("dir", Vector2.ZERO)).length() > 0.01 and float(im.get("pour", 0.0)) <= 0.0

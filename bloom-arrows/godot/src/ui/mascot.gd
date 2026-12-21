@@ -35,9 +35,7 @@ const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER
 const DEFAULT_STRIDE_PX := 70.0
 const STRIDE_SLIP := 0.6
 const TRIP_TURN := 0.3
-const YAW_SPEED := 300.0   # the fastest she turns, degrees per second
-const YAW_EASE := 7.0      # a turn slows down as it nears the new direction
-const YAW_MIN := 70.0      # ... but never slower than this, so it always finishes
+const YAW_SPEED := 150.0   # she turns at ONE steady speed, degrees per second (no whip at the start, no slowing at the end)
 const TRIP_POUR := 2.8
 const TRIP_END := 0.15
 const WALK_SPEED := 260.0        # px/s while walking to the flowers
@@ -430,9 +428,8 @@ func _step_idle(delta: float) -> void:
 		else:
 			want_yaw = _yaw
 	var dyaw := wrapf(want_yaw - _yaw, -180.0, 180.0)
-	if not EffectsPref.reduced:   # eases out: quick at first, slowing as she squares up (never a snap), but always finishing
-		var eased := absf(dyaw) * (1.0 - exp(-YAW_EASE * delta))
-		dyaw = signf(dyaw) * clampf(eased, minf(absf(dyaw), YAW_MIN * delta), YAW_SPEED * delta)
+	if not EffectsPref.reduced:   # constant angular speed: the same pace through every picture of the turn
+		dyaw = signf(dyaw) * minf(absf(dyaw), YAW_SPEED * delta)
 	_yaw = fposmod(_yaw + dyaw, 360.0)
 	_sync_follow()
 	for d in _drops:

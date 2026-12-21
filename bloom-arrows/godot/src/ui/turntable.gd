@@ -76,7 +76,9 @@ static func draw(ci: CanvasItem, base: Transform2D, angle_deg: float, alpha := 1
 				tex = ft
 	if tex == null:
 		return
-	var k := GardenerRig.BODY_H / float(tex.get_height() - 8)   # the picture has 8 px of margin above the hat
+	# ONE scale for every picture (the front standing canvas): tools/normalise_sizes.py sized each view so she looks equally big from every side
+	var ref_tex := ArtLib.tex("gs_0")
+	var k := GardenerRig.BODY_H / float((ref_tex.get_height() if ref_tex != null else tex.get_height()) - 8)   # the picture has 8 px of margin above the hat
 	var sz := Vector2(tex.get_width(), tex.get_height()) * k
 	var xf := base
 	if bool(pk["mirror"]):

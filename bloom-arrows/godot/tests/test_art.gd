@@ -344,7 +344,7 @@ func test_turntable_has_nine_pictures_and_mirrors_the_other_seven_directions() -
 		var pk := Turntable.pick(Turntable.STEP_DEG * step)
 		check(int(pk["index"]) >= 0 and int(pk["index"]) <= Turntable.LEFT_VIEW, "direction %d maps to an installed picture" % step)
 		seen[int(pk["index"])] = true
-		if step > 8 and step != 12:   # the far side is the mirror of the near side (12 = exactly left has its own painting)
+		if step > 8 and (step < 10 or step > 14):   # the far side is the mirror of the near side (10 ... 14 = leftward use the painted left view)
 			var near := Turntable.pick(360.0 - Turntable.STEP_DEG * step)
 			eq(int(pk["index"]), int(near["index"]), "direction %d reuses the picture of %d" % [step, Turntable.STEPS - step])
 			check(bool(pk["mirror"]) and not bool(near["mirror"]), "and only the far side is mirrored")
@@ -354,7 +354,8 @@ func test_turntable_has_nine_pictures_and_mirrors_the_other_seven_directions() -
 	eq(Turntable.pick(180.0)["index"], 8, "180 degrees = back")
 	eq(Turntable.pick(270.0)["index"], Turntable.LEFT_VIEW, "270 degrees = its own painted left view")
 	eq(Turntable.pick(270.0)["mirror"], false, "...which is not a mirror")
-	eq(Turntable.pick(292.5)["mirror"], true, "292.5 degrees is still a mirror of 67.5")
+	eq(Turntable.pick(292.5)["index"], Turntable.LEFT_VIEW, "292.5 degrees also uses the painted left view (the can stays in the same hand)")
+	eq(Turntable.pick(337.5)["mirror"], true, "337.5 degrees (nearly front) is still a mirror")
 	eq(Turntable.pick(-90.0)["index"], Turntable.LEFT_VIEW, "negative angles wrap round (-90 = 270 = left)")
 	eq(Turntable.pick(-270.0)["index"], 4, "...and -270 = 90 = right")
 	eq(Turntable.pick(10.0)["index"], 0, "angles snap to the nearest step")

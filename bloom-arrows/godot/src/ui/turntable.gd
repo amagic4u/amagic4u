@@ -13,7 +13,9 @@ const LEFT_VIEW := 9   # gs_9 / gw_9_*: the girl facing the viewer's left, paint
 ## Which picture and whether to mirror it, for an angle in degrees (any value; wraps around).
 static func pick(angle_deg: float) -> Dictionary:
 	var step := int(roundf(fposmod(angle_deg, 360.0) / STEP_DEG)) % STEPS
-	if step == STEPS * 3 / 4 and ArtLib.has("gs_%d" % LEFT_VIEW):   # exactly left: its own painting (hat flower on the far side), not a mirror
+	# every leftward direction (225 ... 315 degrees) shows the painted left view: a mirrored right-hand picture would put the
+	# watering can in the other hand and flip the hat decoration whenever she turns while walking
+	if step >= STEPS * 5 / 8 and step <= STEPS * 7 / 8 and ArtLib.has("gs_%d" % LEFT_VIEW):
 		return {"index": LEFT_VIEW, "mirror": false}
 	if step > VIEWS - 1:
 		return {"index": STEPS - step, "mirror": true}

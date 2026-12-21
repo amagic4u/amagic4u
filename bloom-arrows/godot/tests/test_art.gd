@@ -407,6 +407,15 @@ func test_mood_pictures_share_the_standing_scale_and_the_hat_rose() -> void:
 	check(not Turntable.has_mood("nonsense"), "an unknown mood is not drawn")
 
 
+func test_pouring_pictures_share_the_standing_scale_and_the_spout_is_on_the_right() -> void:
+	check(Turntable.has_pour(), "gp_prepare and gp_water exist")
+	var a := ArtLib.tex("gp_prepare")
+	var b := ArtLib.tex("gp_water")
+	check(a != null and b != null and absf(a.get_height() - b.get_height()) < 16, "both pouring pictures have about the same height")
+	check(absf(a.get_height() - ArtLib.tex("gs_0").get_height()) < 40, "same scale as the standing picture")
+	check(Turntable.SPOUT_WATER.x > 0.5 and Turntable.SPOUT_PREPARE.x > 0.5, "the spout is on the viewer's right")
+
+
 func test_the_painted_left_view_has_the_same_canvas_height_and_four_walking_frames() -> void:
 	eq(Turntable.walk_count(Turntable.LEFT_VIEW), 4, "the left view has 4 walking frames")
 	var h := ArtLib.tex("gs_0").get_height()

@@ -100,6 +100,25 @@ def main() -> int:
         canvas.alpha_composite(crop, (round(Wm / 2.0 + dx - rc[0]), 0))
         canvas.save(ART / (dst + ".png"), optimize=True)
         print(dst, crop.size, "canvas", canvas.size, "rose", tuple(round(v) for v in rc))
+
+    # --- pouring pictures (facing the viewer's right; the game mirrors them for the left): feet on the set's pivot, bottom on the edge
+    for src, dst in [("actions/prepare_water", "gp_prepare"), ("actions/water", "gp_water")]:
+        im = recolour(Image.open(SRC / (src + ".png")).convert("RGBA"))
+        bb = bbox(im)
+        crop = im.crop(bb)
+        crop = crop.resize((max(1, round(crop.width * k)), max(1, round(crop.height * k))), Image.LANCZOS)
+        piv = round((256 - bb[0]) * k)    # the set's foot pivot x (256) inside the crop
+        half = max(piv, crop.width - piv, gs0.width // 2) + PAD
+        Wp = 2 * half
+        canvas = Image.new("RGBA", (Wp, crop.height), (0, 0, 0, 0))
+        canvas.alpha_composite(crop, (Wp // 2 - piv, 0))
+        canvas.save(ART / (dst + ".png"), optimize=True)
+        a = np.asarray(canvas).astype(int)
+        silver = (a[..., 3] > 40) & ((a[..., :3].max(2) - a[..., :3].min(2)) < 40) & (a[..., :3].max(2) > 120)
+        silver[: int(canvas.height * 0.38)] = False
+        ys, xs = np.nonzero(silver)
+        tip = xs.argmax()
+        print(dst, canvas.size, "spout tip at x=%d y=%d (fractions %.3f %.3f of the picture)" % (xs[tip], ys[tip], (xs[tip]) / canvas.width, ys[tip] / canvas.height))
     return 0
 
 

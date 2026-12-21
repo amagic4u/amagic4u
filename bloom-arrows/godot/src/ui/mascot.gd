@@ -489,6 +489,21 @@ func _draw() -> void:
 		Turntable.draw_mood(self, Transform2D(float(im["rot"]), msc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws)), mood_pic)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return
+	# arrived at the flowers: she stands still and pours from the painted pouring pictures, water running from the spout
+	if USE_FULL_BODY and _idle == Idle.WATER and float(im.get("pour", 0.0)) > 0.05 and Turntable.has_pour():
+		var pr := float(im["pour"])
+		var pbase := Transform2D(float(im["rot"]), im["scale"] * ws, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
+		var spout := Turntable.draw_pour(self, pbase, pr, pour_left)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		if not EffectsPref.reduced and pr > 0.55:   # a few round drops falling away from the spout (pure function of time)
+			var fwd := -1.0 if pour_left else 1.0
+			var dsc: float = (im["scale"] * ws).x
+			for dk in 8:
+				var dt := fposmod(_t * 1.5 + float(dk) / 8.0, 1.0)
+				var dp := spout + Vector2(fwd * (4.0 + 18.0 * dt), -2.0 + 80.0 * dt * dt) * dsc
+				draw_circle(dp, 2.4 * (1.0 - 0.4 * dt), Color(0.56, 0.85, 0.95, clampf((pr - 0.55) * 3.0, 0.0, 1.0) * (1.0 - dt * dt)))
+		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
+		return
 	if USE_FULL_BODY and rig_now and arms_down and Turntable.available():
 		var fstep := float(im.get("step", 0.0))
 		var moving: bool = Vector2(im.get("dir", Vector2.ZERO)).length() > 0.01 and float(im.get("pour", 0.0)) <= 0.0

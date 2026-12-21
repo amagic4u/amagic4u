@@ -92,3 +92,35 @@ static func draw_mood(ci: CanvasItem, base: Transform2D, name: String, alpha := 
 	var sz := Vector2(tex.get_width(), tex.get_height()) * k
 	ci.draw_set_transform_matrix(base)
 	ci.draw_texture_rect(tex, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false, Color(1, 1, 1, alpha))
+
+
+## Pouring pictures (gp_prepare: can raised, gp_water: spout tipped), painted facing the viewer's right, feet on the picture's centre line,
+## same draw scale as the standing front picture. Mirrored for the left (the hat decoration flips there).
+## Spout tip as a fraction of each picture (measured by tools/import_sprite_set.py).
+const SPOUT_PREPARE := Vector2(0.856, 0.573)
+const SPOUT_WATER := Vector2(0.817, 0.602)
+
+
+static func has_pour() -> bool:
+	return ArtLib.has("gp_prepare") and ArtLib.has("gp_water") and ArtLib.has("gs_0")
+
+
+## Draws the pouring picture for pour 0 ... 1 and returns the spout position in the caller's coordinates (base applied).
+static func draw_pour(ci: CanvasItem, base: Transform2D, pour: float, left: bool) -> Vector2:
+	var ref := ArtLib.tex("gs_0")
+	var tp := ArtLib.tex("gp_prepare")
+	var tw := ArtLib.tex("gp_water")
+	if ref == null or tp == null or tw == null:
+		return Vector2.ZERO
+	var k := GardenerRig.BODY_H / float(ref.get_height() - 8)
+	var flip := Transform2D(Vector2(-1.0 if left else 1.0, 0.0), Vector2(0.0, 1.0), Vector2.ZERO)
+	var m := base * flip
+	ci.draw_set_transform_matrix(m)
+	var mix := smoothstep(0.35, 0.65, pour)
+	var szp := Vector2(tp.get_width(), tp.get_height()) * k
+	var szw := Vector2(tw.get_width(), tw.get_height()) * k
+	ci.draw_texture_rect(tp, Rect2(Vector2(-szp.x * 0.5, -szp.y), szp), false, Color(1, 1, 1, 1.0 - mix))
+	ci.draw_texture_rect(tw, Rect2(Vector2(-szw.x * 0.5, -szw.y), szw), false, Color(1, 1, 1, mix))
+	var sp := Vector2((SPOUT_PREPARE.x - 0.5) * szp.x, (SPOUT_PREPARE.y - 1.0) * szp.y).lerp(
+			Vector2((SPOUT_WATER.x - 0.5) * szw.x, (SPOUT_WATER.y - 1.0) * szw.y), mix)
+	return m * sp

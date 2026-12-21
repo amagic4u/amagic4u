@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Keeps the painted watering can from jumping about. The can sits in a different place in every painted frame
-(it swings with the arm, and the standing pictures were drawn by another run). Run LAST, ONCE, after make_walk_frames.py / import_sprite_set.py:  python3 tools/stabilise_can.py
+(it swings with the arm, and the standing pictures were drawn by another run). Run LAST, ONCE per regenerated view, after make_walk_frames.py / import_sprite_set.py:  python3 tools/stabilise_can.py [view ...]
 
 For every view:
   1. the can (grey, unsaturated pixels) is located in each walking frame; each frame is moved sideways by -WEIGHT times how far
@@ -42,7 +42,8 @@ def shifted(img: Image.Image, dx: int, width: int) -> Image.Image:
 
 
 def main() -> int:
-    for v in range(10):
+    only = [int(a) for a in sys.argv[1:]]   # optional: only these views (after regenerating just one view)
+    for v in (only or range(10)):
         paths = [ART / ("gw_%d_%d.png" % (v, i)) for i in range(8) if (ART / ("gw_%d_%d.png" % (v, i))).exists()]
         if len(paths) < 2:
             continue

@@ -129,8 +129,8 @@ static func has_pour() -> bool:
 
 ## Optional pictures painted facing the viewer's LEFT (gp_prepare_l, gp_water_l; tools/import_pour_left.py): the hat flower stays on her right side
 ## and the can in her left hand. Without them the right-facing pictures are mirrored (which moves the flower to the wrong side of the hat).
-const SPOUT_PREPARE_L := Vector2(0.144, 0.573)
-const SPOUT_WATER_L := Vector2(0.183, 0.602)
+const SPOUT_PREPARE_L := Vector2(0.129, 0.526)
+const SPOUT_WATER_L := Vector2(0.158, 0.597)
 
 
 static func has_pour_left() -> bool:

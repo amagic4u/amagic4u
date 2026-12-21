@@ -424,7 +424,7 @@ func _step_idle(delta: float) -> void:
 		var ahead: Vector2 = water_trip(_idle_t + 0.45, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
 		var dv := ahead - here
 		if float(imv.get("pour", 0.0)) > 0.0:
-			want_yaw = 270.0 if _flip else 90.0
+			want_yaw = 270.0 if _flip else 0.0   # pouring to the right: stay frontal (the right side picture carries the can in the other hand)
 		elif dv.length() > 0.5:
 			want_yaw = rad_to_deg(atan2(dv.x, dv.y))
 		else:

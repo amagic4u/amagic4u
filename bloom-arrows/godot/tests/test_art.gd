@@ -342,18 +342,21 @@ func test_turntable_has_nine_pictures_and_mirrors_the_other_seven_directions() -
 	var seen := {}
 	for step in Turntable.STEPS:
 		var pk := Turntable.pick(Turntable.STEP_DEG * step)
-		check(int(pk["index"]) >= 0 and int(pk["index"]) < Turntable.VIEWS, "direction %d maps to an installed picture" % step)
+		check(int(pk["index"]) >= 0 and int(pk["index"]) <= Turntable.LEFT_VIEW, "direction %d maps to an installed picture" % step)
 		seen[int(pk["index"])] = true
-		if step > 8:   # the far side is the mirror of the near side
+		if step > 8 and step != 12:   # the far side is the mirror of the near side (12 = exactly left has its own painting)
 			var near := Turntable.pick(360.0 - Turntable.STEP_DEG * step)
 			eq(int(pk["index"]), int(near["index"]), "direction %d reuses the picture of %d" % [step, Turntable.STEPS - step])
 			check(bool(pk["mirror"]) and not bool(near["mirror"]), "and only the far side is mirrored")
-	eq(seen.size(), 9, "all nine pictures are used")
+	eq(seen.size(), 10, "all nine pictures and the painted left view are used")
 	eq(Turntable.pick(0.0)["index"], 0, "0 degrees = front")
 	eq(Turntable.pick(90.0)["index"], 4, "90 degrees = side")
 	eq(Turntable.pick(180.0)["index"], 8, "180 degrees = back")
-	eq(Turntable.pick(270.0)["mirror"], true, "270 degrees = the side picture, mirrored")
-	eq(Turntable.pick(-90.0)["index"], 4, "negative angles wrap round")
+	eq(Turntable.pick(270.0)["index"], Turntable.LEFT_VIEW, "270 degrees = its own painted left view")
+	eq(Turntable.pick(270.0)["mirror"], false, "...which is not a mirror")
+	eq(Turntable.pick(292.5)["mirror"], true, "292.5 degrees is still a mirror of 67.5")
+	eq(Turntable.pick(-90.0)["index"], Turntable.LEFT_VIEW, "negative angles wrap round (-90 = 270 = left)")
+	eq(Turntable.pick(-270.0)["index"], 4, "...and -270 = 90 = right")
 	eq(Turntable.pick(10.0)["index"], 0, "angles snap to the nearest step")
 	eq(Turntable.pick(12.0)["index"], 1, "...and 12 degrees is closer to 22.5 than to 0")
 
@@ -402,6 +405,15 @@ func test_mood_pictures_share_the_standing_scale_and_the_hat_rose() -> void:
 		check(feet > 0, "%s touches the bottom edge" % m)
 		eq(im.get_width() % 2, 0, "%s has an even width (centred on the canvas)" % m)
 	check(not Turntable.has_mood("nonsense"), "an unknown mood is not drawn")
+
+
+func test_the_painted_left_view_has_the_same_canvas_height_and_four_walking_frames() -> void:
+	eq(Turntable.walk_count(Turntable.LEFT_VIEW), 4, "the left view has 4 walking frames")
+	var h := ArtLib.tex("gs_0").get_height()
+	check(Turntable.stand_tex(Turntable.LEFT_VIEW) == ArtLib.tex("gs_%d" % Turntable.LEFT_VIEW), "the left view stands on its own picture")
+	eq(Turntable.stand_tex(Turntable.LEFT_VIEW).get_height(), h, "left standing picture has the standing canvas height")
+	for n in 4:
+		eq(ArtLib.tex("gw_%d_%d" % [Turntable.LEFT_VIEW, n]).get_height(), h, "left walking frame %d has the standing canvas height" % n)
 
 
 func test_walking_frames_are_optional_and_cycle_evenly() -> void:

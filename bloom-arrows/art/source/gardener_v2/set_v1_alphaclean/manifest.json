@@ -1,0 +1,981 @@
+{
+  "version": "1.0",
+  "character": "Gardener",
+  "master": "master/master_front.png",
+  "canvas_px": [
+    512,
+    512
+  ],
+  "pivot_px_top_left": [
+    256,
+    490
+  ],
+  "pivot_normalized_top_left": [
+    0.5,
+    0.95703125
+  ],
+  "nominal_visible_height_px": 450,
+  "frame_count": 30,
+  "directions": [
+    "front",
+    "right",
+    "back",
+    "left"
+  ],
+  "notes": [
+    "Sprites newly generated from a single master reference.",
+    "No mirrored directions.",
+    "No painting/geometry correction; exports use crop, uniform image scale and transparent padding.",
+    "Native source sheets are stored separately.",
+    "Walk speed 6 fps is a preview suggestion, not a tested in-game requirement."
+  ],
+  "animations": {
+    "idle": {
+      "atlas": "atlases/idle.png",
+      "columns": 4,
+      "rows": 1,
+      "frame_size_px": [
+        512,
+        512
+      ],
+      "frames": [
+        "frames/idle/front.png",
+        "frames/idle/right.png",
+        "frames/idle/back.png",
+        "frames/idle/left.png"
+      ],
+      "fps_suggestion": null,
+      "loop": false
+    },
+    "walk_front": {
+      "atlas": "atlases/walk_front.png",
+      "columns": 4,
+      "rows": 1,
+      "frame_size_px": [
+        512,
+        512
+      ],
+      "frames": [
+        "frames/walk/front/01.png",
+        "frames/walk/front/02.png",
+        "frames/walk/front/03.png",
+        "frames/walk/front/04.png"
+      ],
+      "fps_suggestion": 6,
+      "loop": true
+    },
+    "walk_right": {
+      "atlas": "atlases/walk_right.png",
+      "columns": 4,
+      "rows": 1,
+      "frame_size_px": [
+        512,
+        512
+      ],
+      "frames": [
+        "frames/walk/right/01.png",
+        "frames/walk/right/02.png",
+        "frames/walk/right/03.png",
+        "frames/walk/right/04.png"
+      ],
+      "fps_suggestion": 6,
+      "loop": true
+    },
+    "walk_back": {
+      "atlas": "atlases/walk_back.png",
+      "columns": 4,
+      "rows": 1,
+      "frame_size_px": [
+        512,
+        512
+      ],
+      "frames": [
+        "frames/walk/back/01.png",
+        "frames/walk/back/02.png",
+        "frames/walk/back/03.png",
+        "frames/walk/back/04.png"
+      ],
+      "fps_suggestion": 6,
+      "loop": true
+    },
+    "walk_left": {
+      "atlas": "atlases/walk_left.png",
+      "columns": 4,
+      "rows": 1,
+      "frame_size_px": [
+        512,
+        512
+      ],
+      "frames": [
+        "frames/walk/left/01.png",
+        "frames/walk/left/02.png",
+        "frames/walk/left/03.png",
+        "frames/walk/left/04.png"
+      ],
+      "fps_suggestion": 6,
+      "loop": true
+    },
+    "expressions": {
+      "atlas": "atlases/expressions.png",
+      "columns": 3,
+      "rows": 2,
+      "frame_size_px": [
+        512,
+        512
+      ],
+      "frames": [
+        "frames/expressions/neutral.png",
+        "frames/expressions/happy.png",
+        "frames/expressions/cheer.png",
+        "frames/expressions/surprised.png",
+        "frames/expressions/worried.png",
+        "frames/expressions/sad.png"
+      ],
+      "fps_suggestion": null,
+      "loop": false
+    },
+    "actions": {
+      "atlas": "atlases/actions.png",
+      "columns": 4,
+      "rows": 1,
+      "frame_size_px": [
+        512,
+        512
+      ],
+      "frames": [
+        "frames/actions/idle_3q.png",
+        "frames/actions/prepare_water.png",
+        "frames/actions/water.png",
+        "frames/actions/celebrate.png"
+      ],
+      "fps_suggestion": null,
+      "loop": false
+    }
+  },
+  "frames": [
+    {
+      "file": "frames/idle/front.png",
+      "animation": "idle",
+      "source": "master/master_front.png",
+      "source_index": 0,
+      "source_crop_rect_px": [
+        134,
+        50,
+        782,
+        1407
+      ],
+      "export_scale": 0.3225806,
+      "placement_px": [
+        124,
+        38
+      ],
+      "foreground_bbox_px": [
+        126,
+        40,
+        374,
+        489
+      ],
+      "atlas_cell": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "frames/idle/right.png",
+      "animation": "idle",
+      "source": "sources/turnaround_front_right_back.png",
+      "source_index": 1,
+      "source_crop_rect_px": [
+        638,
+        0,
+        357,
+        707
+      ],
+      "export_scale": 0.648415,
+      "placement_px": [
+        125,
+        35
+      ],
+      "foreground_bbox_px": [
+        129,
+        38,
+        352,
+        488
+      ],
+      "atlas_cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "file": "frames/idle/back.png",
+      "animation": "idle",
+      "source": "sources/turnaround_front_right_back.png",
+      "source_index": 2,
+      "source_crop_rect_px": [
+        1156,
+        8,
+        365,
+        699
+      ],
+      "export_scale": 0.648415,
+      "placement_px": [
+        130,
+        41
+      ],
+      "foreground_bbox_px": [
+        134,
+        45,
+        363,
+        490
+      ],
+      "atlas_cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "file": "frames/idle/left.png",
+      "animation": "idle",
+      "source": "sources/left_idle_walk.png",
+      "source_index": 0,
+      "source_crop_rect_px": [
+        76,
+        13,
+        344,
+        687
+      ],
+      "export_scale": 0.6726457,
+      "placement_px": [
+        158,
+        32
+      ],
+      "foreground_bbox_px": [
+        162,
+        36,
+        385,
+        489
+      ],
+      "atlas_cell": [
+        3,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/front/01.png",
+      "animation": "walk_front",
+      "source": "sources/walk_front.png",
+      "source_index": 0,
+      "source_crop_rect_px": [
+        18,
+        7,
+        462,
+        793
+      ],
+      "export_scale": 0.5776637,
+      "placement_px": [
+        123,
+        35
+      ],
+      "foreground_bbox_px": [
+        127,
+        39,
+        386,
+        489
+      ],
+      "atlas_cell": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/front/02.png",
+      "animation": "walk_front",
+      "source": "sources/walk_front.png",
+      "source_index": 1,
+      "source_crop_rect_px": [
+        499,
+        7,
+        461,
+        789
+      ],
+      "export_scale": 0.5776637,
+      "placement_px": [
+        127,
+        38
+      ],
+      "foreground_bbox_px": [
+        130,
+        42,
+        389,
+        489
+      ],
+      "atlas_cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/front/03.png",
+      "animation": "walk_front",
+      "source": "sources/walk_front.png",
+      "source_index": 2,
+      "source_crop_rect_px": [
+        980,
+        7,
+        461,
+        793
+      ],
+      "export_scale": 0.5776637,
+      "placement_px": [
+        121,
+        35
+      ],
+      "foreground_bbox_px": [
+        124,
+        39,
+        384,
+        489
+      ],
+      "atlas_cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/front/04.png",
+      "animation": "walk_front",
+      "source": "sources/walk_front.png",
+      "source_index": 3,
+      "source_crop_rect_px": [
+        1460,
+        7,
+        460,
+        788
+      ],
+      "export_scale": 0.5776637,
+      "placement_px": [
+        125,
+        38
+      ],
+      "foreground_bbox_px": [
+        128,
+        42,
+        388,
+        490
+      ],
+      "atlas_cell": [
+        3,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/right/01.png",
+      "animation": "walk_right",
+      "source": "sources/walk_right.png",
+      "source_index": 0,
+      "source_crop_rect_px": [
+        119,
+        0,
+        389,
+        705
+      ],
+      "export_scale": 0.6493506,
+      "placement_px": [
+        132,
+        36
+      ],
+      "foreground_bbox_px": [
+        136,
+        39,
+        381,
+        490
+      ],
+      "atlas_cell": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/right/02.png",
+      "animation": "walk_right",
+      "source": "sources/walk_right.png",
+      "source_index": 1,
+      "source_crop_rect_px": [
+        631,
+        0,
+        358,
+        704
+      ],
+      "export_scale": 0.6493506,
+      "placement_px": [
+        146,
+        37
+      ],
+      "foreground_bbox_px": [
+        150,
+        40,
+        374,
+        489
+      ],
+      "atlas_cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/right/03.png",
+      "animation": "walk_right",
+      "source": "sources/walk_right.png",
+      "source_index": 2,
+      "source_crop_rect_px": [
+        1146,
+        0,
+        381,
+        703
+      ],
+      "export_scale": 0.6493506,
+      "placement_px": [
+        137,
+        37
+      ],
+      "foreground_bbox_px": [
+        141,
+        40,
+        380,
+        489
+      ],
+      "atlas_cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/right/04.png",
+      "animation": "walk_right",
+      "source": "sources/walk_right.png",
+      "source_index": 3,
+      "source_crop_rect_px": [
+        1659,
+        0,
+        368,
+        704
+      ],
+      "export_scale": 0.6493506,
+      "placement_px": [
+        130,
+        37
+      ],
+      "foreground_bbox_px": [
+        134,
+        40,
+        365,
+        490
+      ],
+      "atlas_cell": [
+        3,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/back/01.png",
+      "animation": "walk_back",
+      "source": "sources/walk_back.png",
+      "source_index": 0,
+      "source_crop_rect_px": [
+        94,
+        9,
+        375,
+        700
+      ],
+      "export_scale": 0.6550218,
+      "placement_px": [
+        121,
+        35
+      ],
+      "foreground_bbox_px": [
+        125,
+        39,
+        363,
+        490
+      ],
+      "atlas_cell": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/back/02.png",
+      "animation": "walk_back",
+      "source": "sources/walk_back.png",
+      "source_index": 1,
+      "source_crop_rect_px": [
+        625,
+        9,
+        370,
+        699
+      ],
+      "export_scale": 0.6550218,
+      "placement_px": [
+        124,
+        36
+      ],
+      "foreground_bbox_px": [
+        128,
+        40,
+        362,
+        489
+      ],
+      "atlas_cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/back/03.png",
+      "animation": "walk_back",
+      "source": "sources/walk_back.png",
+      "source_index": 2,
+      "source_crop_rect_px": [
+        1152,
+        9,
+        370,
+        699
+      ],
+      "export_scale": 0.6550218,
+      "placement_px": [
+        133,
+        36
+      ],
+      "foreground_bbox_px": [
+        137,
+        40,
+        371,
+        489
+      ],
+      "atlas_cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/back/04.png",
+      "animation": "walk_back",
+      "source": "sources/walk_back.png",
+      "source_index": 3,
+      "source_crop_rect_px": [
+        1681,
+        9,
+        367,
+        697
+      ],
+      "export_scale": 0.6550218,
+      "placement_px": [
+        128,
+        37
+      ],
+      "foreground_bbox_px": [
+        132,
+        41,
+        364,
+        489
+      ],
+      "atlas_cell": [
+        3,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/left/01.png",
+      "animation": "walk_left",
+      "source": "sources/left_idle_walk.png",
+      "source_index": 1,
+      "source_crop_rect_px": [
+        448,
+        15,
+        384,
+        681
+      ],
+      "export_scale": 0.6726457,
+      "placement_px": [
+        134,
+        36
+      ],
+      "foreground_bbox_px": [
+        138,
+        40,
+        388,
+        490
+      ],
+      "atlas_cell": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/left/02.png",
+      "animation": "walk_left",
+      "source": "sources/left_idle_walk.png",
+      "source_index": 2,
+      "source_crop_rect_px": [
+        903,
+        17,
+        339,
+        683
+      ],
+      "export_scale": 0.6726457,
+      "placement_px": [
+        143,
+        35
+      ],
+      "foreground_bbox_px": [
+        147,
+        39,
+        367,
+        490
+      ],
+      "atlas_cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/left/03.png",
+      "animation": "walk_left",
+      "source": "sources/left_idle_walk.png",
+      "source_index": 3,
+      "source_crop_rect_px": [
+        1294,
+        21,
+        362,
+        669
+      ],
+      "export_scale": 0.6726457,
+      "placement_px": [
+        135,
+        44
+      ],
+      "foreground_bbox_px": [
+        139,
+        48,
+        374,
+        489
+      ],
+      "atlas_cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "file": "frames/walk/left/04.png",
+      "animation": "walk_left",
+      "source": "sources/left_idle_walk.png",
+      "source_index": 4,
+      "source_crop_rect_px": [
+        1752,
+        25,
+        343,
+        674
+      ],
+      "export_scale": 0.6726457,
+      "placement_px": [
+        150,
+        41
+      ],
+      "foreground_bbox_px": [
+        154,
+        45,
+        377,
+        490
+      ],
+      "atlas_cell": [
+        3,
+        0
+      ]
+    },
+    {
+      "file": "frames/expressions/neutral.png",
+      "animation": "expressions",
+      "source": "sources/expressions.png",
+      "source_index": 0,
+      "source_crop_rect_px": [
+        157,
+        2,
+        286,
+        488
+      ],
+      "export_scale": 0.9453782,
+      "placement_px": [
+        115,
+        34
+      ],
+      "foreground_bbox_px": [
+        120,
+        39,
+        379,
+        489
+      ],
+      "atlas_cell": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "frames/expressions/happy.png",
+      "animation": "expressions",
+      "source": "sources/expressions.png",
+      "source_index": 1,
+      "source_crop_rect_px": [
+        619,
+        2,
+        286,
+        488
+      ],
+      "export_scale": 0.9453782,
+      "placement_px": [
+        115,
+        34
+      ],
+      "foreground_bbox_px": [
+        121,
+        40,
+        380,
+        489
+      ],
+      "atlas_cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "file": "frames/expressions/cheer.png",
+      "animation": "expressions",
+      "source": "sources/expressions.png",
+      "source_index": 2,
+      "source_crop_rect_px": [
+        1082,
+        2,
+        286,
+        488
+      ],
+      "export_scale": 0.9453782,
+      "placement_px": [
+        116,
+        34
+      ],
+      "foreground_bbox_px": [
+        122,
+        40,
+        380,
+        489
+      ],
+      "atlas_cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "file": "frames/expressions/surprised.png",
+      "animation": "expressions",
+      "source": "sources/expressions.png",
+      "source_index": 3,
+      "source_crop_rect_px": [
+        157,
+        511,
+        286,
+        488
+      ],
+      "export_scale": 0.9453782,
+      "placement_px": [
+        115,
+        34
+      ],
+      "foreground_bbox_px": [
+        121,
+        39,
+        379,
+        489
+      ],
+      "atlas_cell": [
+        0,
+        1
+      ]
+    },
+    {
+      "file": "frames/expressions/worried.png",
+      "animation": "expressions",
+      "source": "sources/expressions.png",
+      "source_index": 4,
+      "source_crop_rect_px": [
+        620,
+        511,
+        286,
+        488
+      ],
+      "export_scale": 0.9453782,
+      "placement_px": [
+        115,
+        34
+      ],
+      "foreground_bbox_px": [
+        120,
+        39,
+        379,
+        489
+      ],
+      "atlas_cell": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "frames/expressions/sad.png",
+      "animation": "expressions",
+      "source": "sources/expressions.png",
+      "source_index": 5,
+      "source_crop_rect_px": [
+        1084,
+        512,
+        285,
+        487
+      ],
+      "export_scale": 0.9453782,
+      "placement_px": [
+        117,
+        35
+      ],
+      "foreground_bbox_px": [
+        123,
+        41,
+        380,
+        489
+      ],
+      "atlas_cell": [
+        2,
+        1
+      ]
+    },
+    {
+      "file": "frames/actions/idle_3q.png",
+      "animation": "actions",
+      "source": "sources/actions.png",
+      "source_index": 0,
+      "source_crop_rect_px": [
+        90,
+        5,
+        418,
+        711
+      ],
+      "export_scale": 0.6437768,
+      "placement_px": [
+        123,
+        36
+      ],
+      "foreground_bbox_px": [
+        127,
+        40,
+        388,
+        490
+      ],
+      "atlas_cell": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "frames/actions/prepare_water.png",
+      "animation": "actions",
+      "source": "sources/actions.png",
+      "source_index": 1,
+      "source_crop_rect_px": [
+        624,
+        4,
+        408,
+        711
+      ],
+      "export_scale": 0.6437768,
+      "placement_px": [
+        136,
+        36
+      ],
+      "foreground_bbox_px": [
+        140,
+        40,
+        395,
+        490
+      ],
+      "atlas_cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "file": "frames/actions/water.png",
+      "animation": "actions",
+      "source": "sources/actions.png",
+      "source_index": 2,
+      "source_crop_rect_px": [
+        1155,
+        10,
+        397,
+        705
+      ],
+      "export_scale": 0.6437768,
+      "placement_px": [
+        143,
+        40
+      ],
+      "foreground_bbox_px": [
+        147,
+        44,
+        395,
+        490
+      ],
+      "atlas_cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "file": "frames/actions/celebrate.png",
+      "animation": "actions",
+      "source": "sources/actions.png",
+      "source_index": 3,
+      "source_crop_rect_px": [
+        1694,
+        3,
+        419,
+        712
+      ],
+      "export_scale": 0.6437768,
+      "placement_px": [
+        137,
+        35
+      ],
+      "foreground_bbox_px": [
+        141,
+        39,
+        403,
+        489
+      ],
+      "atlas_cell": [
+        3,
+        0
+      ]
+    }
+  ],
+  "alpha_cleanup": {
+    "revision": "AlphaClean",
+    "original_version": "1.0",
+    "method": "ImageMagick alpha-only asset normalization; core alpha >=128 (8-bit); preserve native RGB and original alpha within 5px Euclidean distance; set other alpha to 0. No generative redraw, resampling or art-content correction.",
+    "verified_rgba_assets": 45,
+    "original_pngs_preserved_in_prior_archive": true,
+    "exterior_alpha_max_after": 0,
+    "cleared_exterior_pixels_total": 599485,
+    "verification_report": "ALPHA_QA_REPORT.csv",
+    "preview_note": "Preview RGB/GIF files are intentionally composited on a visible background and do not serve as transparent runtime sprites.",
+    "additional_rule": "Raw source PNG outermost edges: remaining alpha 1–2 cleared to 0. All other pixels within the retained 5px fringe were preserved.",
+    "raw_source_perimeter_cleaned_pixels": 9,
+    "outermost_image_border_alpha_max_after": 0
+  }
+}

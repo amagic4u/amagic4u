@@ -33,7 +33,7 @@ static func pick(angle_deg: float) -> Dictionary:
 
 ## How far she moves per walking cycle (two steps), as a fraction of her height, per picture: measured from how far apart the painted boots are
 ## at the contact frames (boot length taken off). The stride phase is scaled with it so the planted foot stays on the ground instead of gliding.
-const CYCLE_H := {0: 0.60, 1: 0.60, 2: 0.50, 3: 0.52, 4: 0.78, 5: 0.54, 6: 0.48, 7: 0.45, 8: 0.60, 9: 0.70, 10: 0.45, 11: 0.64, 12: 0.50, 13: 0.48, 14: 0.45}
+const CYCLE_H := {0: 0.60, 1: 0.60, 2: 0.58, 3: 0.74, 4: 0.76, 5: 0.50, 6: 0.46, 7: 0.45, 8: 0.60, 9: 0.73, 10: 0.45, 11: 0.69, 12: 0.45, 13: 0.46, 14: 0.45}
 
 
 static func cycle_h(view: int) -> float:

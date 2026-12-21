@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Keeps the painted watering can from jumping about. The can sits in a different place in every painted frame
-(it swings with the arm, and the standing pictures were drawn by another run). Run LAST, after make_walk_frames.py and
-make_stand_pictures.py:  python3 tools/stabilise_can.py
+(it swings with the arm, and the standing pictures were drawn by another run). Run LAST, ONCE, after make_walk_frames.py / import_sprite_set.py:  python3 tools/stabilise_can.py
 
 For every view:
   1. the can (grey, unsaturated pixels) is located in each walking frame; each frame is moved sideways by -WEIGHT times how far
@@ -20,6 +19,7 @@ ART = ROOT / "godot" / "assets" / "art"
 WEIGHT = 0.5        # share of the can's offset that moves the body instead
 SWAP_AT = 30        # standing can farther than this (px) from the walking mean sideways: use the passing frame
 MARGIN = 40         # extra canvas on each side
+MAX_SHIFT = 25      # a frame never moves more than this (px): the head and hat flower must not jump either
 
 
 def can_x(img: Image.Image):
@@ -28,7 +28,7 @@ def can_x(img: Image.Image):
     mx, mn = rgb.max(axis=2), rgb.min(axis=2)
     low = np.zeros_like(al)
     low[int(img.height * 0.38):] = True   # below the head: the hat's white daisy is not the can
-    m = al & low & ((mx - mn) < 28) & (mx > 120) & (mx < 245)
+    m = al & low & ((mx - mn) < 40) & (mx > 120)   # silver, incl. its bright highlights
     ys, xs = np.nonzero(m)
     if len(xs) < 200:
         return None
@@ -42,7 +42,7 @@ def shifted(img: Image.Image, dx: int, width: int) -> Image.Image:
 
 
 def main() -> int:
-    for v in range(9):
+    for v in range(10):
         paths = [ART / ("gw_%d_%d.png" % (v, i)) for i in range(8) if (ART / ("gw_%d_%d.png" % (v, i))).exists()]
         if len(paths) < 2:
             continue
@@ -56,24 +56,22 @@ def main() -> int:
         width += width % 2
         new = []
         for f, x in zip(frames, xs):
-            dx = round(-WEIGHT * (x - mean))
+            dx = max(-MAX_SHIFT, min(MAX_SHIFT, round(-WEIGHT * (x - mean))))
             new.append(shifted(f, dx, width))
         spread_before = max(xs) - min(xs)
         after = [can_x(n) for n in new]
         spread_after = max(after) - min(after)
         for p, n in zip(paths, new):
             n.save(p, optimize=True)
-        gs_path = ART / ("gs_%d.png" % v)
-        note = ""
-        if gs_path.exists():
-            st = Image.open(gs_path).convert("RGBA")
-            sx = can_x(st)
-            if sx is None or abs(sx - mean) > SWAP_AT:
-                new[1].save(gs_path, optimize=True)   # the passing pose: feet together, same hand and can as the walk
-                note = ", standing = passing frame (hand differed)"
-            else:
-                shifted(st, round(-WEIGHT * (sx - mean)), width).save(gs_path, optimize=True)
-                note = ", standing moved %d px" % round(-WEIGHT * (sx - mean))
+        # standing = the passing frame of the same cycle (feet together): same hat flower and same hand and can as the walk, no switch when she starts to move
+        new[1].save(ART / ("gs_%d.png" % v), optimize=True)
+        note = ", standing = passing frame"
+        if v == 0:   # 22.5 degrees: the front picture, 7 percent narrower
+            front = new[1]
+            narrow = front.resize((round(front.width * 0.93), front.height), Image.LANCZOS)
+            one = Image.new("RGBA", front.size, (0, 0, 0, 0))
+            one.alpha_composite(narrow, ((front.width - narrow.width) // 2, 0))
+            one.save(ART / "gs_1.png", optimize=True)
         print("view %d: can swing %d -> %d px%s" % (v, spread_before, spread_after, note))
     return 0
 

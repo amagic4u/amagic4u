@@ -473,3 +473,9 @@ func test_every_picture_has_a_stride_length_for_its_walking_cycle() -> void:
 	for v in 15:
 		var c := Turntable.cycle_h(v)
 		check(c >= 0.4 and c <= 0.85, "view %d: a cycle covers %.2f of her height" % [v, c])
+
+
+func test_left_pouring_pictures_are_optional_and_the_spout_is_on_the_left() -> void:
+	check(Turntable.SPOUT_WATER_L.x < 0.5 and Turntable.SPOUT_PREPARE_L.x < 0.5, "the left-facing spout is on the viewer's left")
+	if Turntable.has_pour_left():
+		check(absf(ArtLib.tex("gp_prepare_l").get_height() - ArtLib.tex("gp_prepare").get_height()) < 40, "left pour is on the same scale as the right pour")

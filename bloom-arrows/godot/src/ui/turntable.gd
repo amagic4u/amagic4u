@@ -127,15 +127,26 @@ static func has_pour() -> bool:
 	return ArtLib.has("gp_prepare") and ArtLib.has("gp_water") and ArtLib.has("gs_0")
 
 
+## Optional pictures painted facing the viewer's LEFT (gp_prepare_l, gp_water_l; tools/import_pour_left.py): the hat flower stays on her right side
+## and the can in her left hand. Without them the right-facing pictures are mirrored (which moves the flower to the wrong side of the hat).
+const SPOUT_PREPARE_L := Vector2(0.144, 0.573)
+const SPOUT_WATER_L := Vector2(0.183, 0.602)
+
+
+static func has_pour_left() -> bool:
+	return ArtLib.has("gp_prepare_l") and ArtLib.has("gp_water_l") and ArtLib.has("gs_0")
+
+
 ## Draws the pouring picture for pour 0 ... 1 and returns the spout position in the caller's coordinates (base applied).
 static func draw_pour(ci: CanvasItem, base: Transform2D, pour: float, left: bool) -> Vector2:
 	var ref := ArtLib.tex("gs_0")
-	var tp := ArtLib.tex("gp_prepare")
-	var tw := ArtLib.tex("gp_water")
+	var painted_left := left and has_pour_left()
+	var tp := ArtLib.tex("gp_prepare_l" if painted_left else "gp_prepare")
+	var tw := ArtLib.tex("gp_water_l" if painted_left else "gp_water")
 	if ref == null or tp == null or tw == null:
 		return Vector2.ZERO
 	var k := GardenerRig.BODY_H / float(ref.get_height() - 8)
-	var flip := Transform2D(Vector2(-1.0 if left else 1.0, 0.0), Vector2(0.0, 1.0), Vector2.ZERO)
+	var flip := Transform2D(Vector2(-1.0 if (left and not painted_left) else 1.0, 0.0), Vector2(0.0, 1.0), Vector2.ZERO)
 	var m := base * flip
 	ci.draw_set_transform_matrix(m)
 	var mix := smoothstep(0.35, 0.65, pour)
@@ -143,6 +154,7 @@ static func draw_pour(ci: CanvasItem, base: Transform2D, pour: float, left: bool
 	var szw := Vector2(tw.get_width(), tw.get_height()) * k
 	ci.draw_texture_rect(tp, Rect2(Vector2(-szp.x * 0.5, -szp.y), szp), false, Color(1, 1, 1, 1.0 - mix))
 	ci.draw_texture_rect(tw, Rect2(Vector2(-szw.x * 0.5, -szw.y), szw), false, Color(1, 1, 1, mix))
-	var sp := Vector2((SPOUT_PREPARE.x - 0.5) * szp.x, (SPOUT_PREPARE.y - 1.0) * szp.y).lerp(
-			Vector2((SPOUT_WATER.x - 0.5) * szw.x, (SPOUT_WATER.y - 1.0) * szw.y), mix)
+	var fp := SPOUT_PREPARE_L if painted_left else SPOUT_PREPARE
+	var fw := SPOUT_WATER_L if painted_left else SPOUT_WATER
+	var sp := Vector2((fp.x - 0.5) * szp.x, (fp.y - 1.0) * szp.y).lerp(Vector2((fw.x - 0.5) * szw.x, (fw.y - 1.0) * szw.y), mix)
 	return m * sp

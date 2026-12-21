@@ -337,23 +337,26 @@ func test_front_and_back_sets_are_installed_and_picked_by_direction() -> void:
 	eq(GardenerRig.view_for(Vector2(home["dir"])), "front", "coming home shows her front")
 
 
-func test_turntable_has_ten_painted_pictures_and_mirrors_nothing() -> void:
+func test_turntable_has_fifteen_painted_pictures_and_mirrors_nothing() -> void:
 	check(Turntable.available(), "the nine turntable pictures are installed")
 	var seen := {}
 	for step in Turntable.STEPS:
 		var pk := Turntable.pick(Turntable.STEP_DEG * step)
-		check(int(pk["index"]) >= 0 and int(pk["index"]) <= Turntable.LEFT_VIEW, "direction %d maps to an installed picture" % step)
+		check(int(pk["index"]) >= 0 and int(pk["index"]) <= 14, "direction %d maps to an installed picture" % step)
 		seen[int(pk["index"])] = true
 		check(not bool(pk["mirror"]), "direction %d is not mirrored" % step)
-	eq(seen.size(), 10, "all nine pictures and the painted left view are used")
+	eq(seen.size(), 15, "all nine pictures, the painted left view and the five left diagonals are used")
 	eq(Turntable.pick(0.0)["index"], 0, "0 degrees = front")
 	eq(Turntable.pick(90.0)["index"], 4, "90 degrees = side")
 	eq(Turntable.pick(180.0)["index"], 8, "180 degrees = back")
 	eq(Turntable.pick(270.0)["index"], Turntable.LEFT_VIEW, "270 degrees = its own painted left view")
 	eq(Turntable.pick(270.0)["mirror"], false, "...which is not a mirror")
-	eq(Turntable.pick(292.5)["index"], Turntable.LEFT_VIEW, "292.5 degrees also uses the painted left view (the can stays in the same hand)")
+	eq(Turntable.pick(315.0)["index"], 10, "315 degrees = painted 45 degrees to the left")
+	eq(Turntable.pick(292.5)["index"], 11, "292.5 degrees = painted 67.5 degrees to the left (the can stays in the same hand)")
+	eq(Turntable.pick(247.5)["index"], 12, "247.5 degrees = painted left, turned slightly away")
+	eq(Turntable.pick(225.0)["index"], 13, "225 degrees = painted 135 degrees to the left")
+	eq(Turntable.pick(202.5)["index"], 14, "202.5 degrees = painted 157.5 degrees to the left")
 	eq(Turntable.pick(337.5)["index"], 0, "337.5 degrees uses the plain front picture (no mirror: the can stays in the same hand)")
-	eq(Turntable.pick(202.5)["index"], 8, "202.5 degrees uses the plain back picture")
 	eq(Turntable.pick(-90.0)["index"], Turntable.LEFT_VIEW, "negative angles wrap round (-90 = 270 = left)")
 	eq(Turntable.pick(-270.0)["index"], 4, "...and -270 = 90 = right")
 	eq(Turntable.pick(10.0)["index"], 0, "angles snap to the nearest step")
@@ -422,6 +425,16 @@ func test_the_painted_left_view_has_the_same_canvas_height_and_four_walking_fram
 	eq(Turntable.stand_tex(Turntable.LEFT_VIEW).get_height(), h, "left standing picture has the standing canvas height")
 	for n in 4:
 		eq(ArtLib.tex("gw_%d_%d" % [Turntable.LEFT_VIEW, n]).get_height(), h, "left walking frame %d has the standing canvas height" % n)
+
+
+func test_the_five_painted_left_diagonals_have_the_standing_canvas_height_and_four_walking_frames() -> void:
+	var h := ArtLib.tex("gs_0").get_height()
+	for v in range(10, 15):
+		eq(Turntable.walk_count(v), 4, "view %d has 4 walking frames" % v)
+		check(Turntable.stand_tex(v) == ArtLib.tex("gs_%d" % v), "view %d stands on its own picture" % v)
+		eq(Turntable.stand_tex(v).get_height(), h, "view %d standing picture has the standing canvas height" % v)
+		for n in 4:
+			eq(ArtLib.tex("gw_%d_%d" % [v, n]).get_height(), h, "view %d walking frame %d has the standing canvas height" % [v, n])
 
 
 func test_walking_frames_are_optional_and_cycle_evenly() -> void:

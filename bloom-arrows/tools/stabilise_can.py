@@ -43,7 +43,7 @@ def shifted(img: Image.Image, dx: int, width: int) -> Image.Image:
 
 def main() -> int:
     only = [int(a) for a in sys.argv[1:]]   # optional: only these views (after regenerating just one view)
-    for v in (only or range(10)):
+    for v in (only or range(15)):
         paths = [ART / ("gw_%d_%d.png" % (v, i)) for i in range(8) if (ART / ("gw_%d_%d.png" % (v, i))).exists()]
         if len(paths) < 2:
             continue

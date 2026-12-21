@@ -8,13 +8,18 @@ const STEPS := 16
 const VIEWS := 9
 const STEP_DEG := 360.0 / STEPS
 const LEFT_VIEW := 9   # gs_9 / gw_9_*: the girl facing the viewer's left, painted (tools/import_sprite_set.py)
+## Painted left diagonals (tools/make_walk_frames.py views 10-14): step of 22.5 degrees -> picture. 315 = 45 to the left of front, 292.5 = 67.5,
+## then 247.5, 225 and 202.5 turn from the left side toward the back. Each keeps the can in her left hand, so nothing is mirrored.
+const LEFT_DIAGONALS := {14: 10, 13: 11, 11: 12, 10: 13, 9: 14}
 
 
 ## Which picture and whether to mirror it, for an angle in degrees (any value; wraps around).
 static func pick(angle_deg: float) -> Dictionary:
 	var step := int(roundf(fposmod(angle_deg, 360.0) / STEP_DEG)) % STEPS
-	# every leftward direction (225 ... 315 degrees) shows the painted left view: a mirrored right-hand picture would put the
-	# watering can in the other hand and flip the hat decoration whenever she turns while walking
+	# leftward directions show painted left pictures: a mirrored right-hand picture would put the watering can in the other hand
+	# and flip the hat decoration whenever she turns while walking
+	if LEFT_DIAGONALS.has(step) and ArtLib.has("gs_%d" % int(LEFT_DIAGONALS[step])):
+		return {"index": int(LEFT_DIAGONALS[step]), "mirror": false}
 	if step >= STEPS * 5 / 8 and step <= STEPS * 7 / 8 and ArtLib.has("gs_%d" % LEFT_VIEW):
 		return {"index": LEFT_VIEW, "mirror": false}
 	if step == STEPS * 9 / 16:   # 202.5 degrees: the plain back view (a mirrored 157.5 picture would carry the can in the other hand)

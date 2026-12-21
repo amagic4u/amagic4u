@@ -2,10 +2,11 @@
 """Cuts a walking-cycle sheet (N poses of the gardener side by side on a plain white background, one direction) into
 godot/assets/art/gw_<view>_<n>.png, on the same canvas and scale as turn_<view>.png (see make_turntable.py).
 
-  python3 tools/make_walk_frames.py <view 0-8> <sheet.png> [frames=4] [--mirror]
+  python3 tools/make_walk_frames.py <view 0-14> <sheet.png> [frames=4] [--mirror] [--ref=<turn_N>]
 
 view: 0 front, 2 = 45, 3 = 67.5, 4 = 90 (faces the viewer's right), 5 = 112.5, 6 = 135, 7 = 157.5, 8 = back.
-  (the other seven of 16 directions are mirrors at run time). --mirror: the sheet shows the girl facing LEFT.
+  (the other seven of 16 directions are mirrors at run time). Views 10-14 are the painted LEFT diagonals (10 = 45, 11 = 67.5, 12 = 112.5,
+13 = 135, 14 = 157.5 degrees to the viewer's left): they have no turn_<view>, so give the matching right-hand picture with --ref=turn_2 / turn_3 / turn_5 / turn_6 / turn_7. --mirror: the sheet shows the girl facing LEFT.
   View 0 also writes view 1 (22.5 degrees): the front frames, 7 percent narrower, like turn_1.
 The poses are found by the empty columns between them; if that does not give exactly `frames` pieces the sheet is cut in equal parts.
 All frames share ONE scale (the standing picture's height is matched to the tallest frame), the torso stays on the
@@ -53,6 +54,7 @@ def torso_centre(alpha: np.ndarray) -> float:
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     mirror = "--mirror" in sys.argv
+    ref_name = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--ref=")), "turn_%s" % (args[0] if args else "0"))
     if len(args) < 2:
         print(__doc__)
         return 1
@@ -69,7 +71,7 @@ def main() -> int:
     segs = segments(alpha, n)
     if mirror:
         segs = list(reversed(segs))   # the flipped sheet reads right to left: keep the cycle order as drawn
-    ref = Image.open(ART / ("turn_%d.png" % view)).convert("RGBA")
+    ref = Image.open(ART / (ref_name + ".png")).convert("RGBA")
     ref_a = np.asarray(ref.getchannel("A"))
     ry = np.nonzero((ref_a > 24).any(axis=1))[0]
     ref_h = int(ry.max() - ry.min() + 1)

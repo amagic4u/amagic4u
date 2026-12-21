@@ -17,6 +17,10 @@ static func pick(angle_deg: float) -> Dictionary:
 	# watering can in the other hand and flip the hat decoration whenever she turns while walking
 	if step >= STEPS * 5 / 8 and step <= STEPS * 7 / 8 and ArtLib.has("gs_%d" % LEFT_VIEW):
 		return {"index": LEFT_VIEW, "mirror": false}
+	if step == STEPS * 9 / 16:   # 202.5 degrees: the plain back view (a mirrored 157.5 picture would carry the can in the other hand)
+		return {"index": 8, "mirror": false}
+	if step == STEPS - 1:   # 337.5 degrees: the plain front view, for the same reason
+		return {"index": 0, "mirror": false}
 	if step > VIEWS - 1:
 		return {"index": STEPS - step, "mirror": true}
 	return {"index": step, "mirror": false}

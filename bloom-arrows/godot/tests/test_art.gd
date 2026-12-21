@@ -337,17 +337,14 @@ func test_front_and_back_sets_are_installed_and_picked_by_direction() -> void:
 	eq(GardenerRig.view_for(Vector2(home["dir"])), "front", "coming home shows her front")
 
 
-func test_turntable_has_nine_pictures_and_mirrors_the_other_seven_directions() -> void:
+func test_turntable_has_ten_painted_pictures_and_mirrors_nothing() -> void:
 	check(Turntable.available(), "the nine turntable pictures are installed")
 	var seen := {}
 	for step in Turntable.STEPS:
 		var pk := Turntable.pick(Turntable.STEP_DEG * step)
 		check(int(pk["index"]) >= 0 and int(pk["index"]) <= Turntable.LEFT_VIEW, "direction %d maps to an installed picture" % step)
 		seen[int(pk["index"])] = true
-		if step > 8 and (step < 10 or step > 14):   # the far side is the mirror of the near side (10 ... 14 = leftward use the painted left view)
-			var near := Turntable.pick(360.0 - Turntable.STEP_DEG * step)
-			eq(int(pk["index"]), int(near["index"]), "direction %d reuses the picture of %d" % [step, Turntable.STEPS - step])
-			check(bool(pk["mirror"]) and not bool(near["mirror"]), "and only the far side is mirrored")
+		check(not bool(pk["mirror"]), "direction %d is not mirrored" % step)
 	eq(seen.size(), 10, "all nine pictures and the painted left view are used")
 	eq(Turntable.pick(0.0)["index"], 0, "0 degrees = front")
 	eq(Turntable.pick(90.0)["index"], 4, "90 degrees = side")
@@ -355,7 +352,8 @@ func test_turntable_has_nine_pictures_and_mirrors_the_other_seven_directions() -
 	eq(Turntable.pick(270.0)["index"], Turntable.LEFT_VIEW, "270 degrees = its own painted left view")
 	eq(Turntable.pick(270.0)["mirror"], false, "...which is not a mirror")
 	eq(Turntable.pick(292.5)["index"], Turntable.LEFT_VIEW, "292.5 degrees also uses the painted left view (the can stays in the same hand)")
-	eq(Turntable.pick(337.5)["mirror"], true, "337.5 degrees (nearly front) is still a mirror")
+	eq(Turntable.pick(337.5)["index"], 0, "337.5 degrees uses the plain front picture (no mirror: the can stays in the same hand)")
+	eq(Turntable.pick(202.5)["index"], 8, "202.5 degrees uses the plain back picture")
 	eq(Turntable.pick(-90.0)["index"], Turntable.LEFT_VIEW, "negative angles wrap round (-90 = 270 = left)")
 	eq(Turntable.pick(-270.0)["index"], 4, "...and -270 = 90 = right")
 	eq(Turntable.pick(10.0)["index"], 0, "angles snap to the nearest step")

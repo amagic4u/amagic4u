@@ -27,6 +27,7 @@ var _idle_wait := 5.0       # seconds until the next one
 var _idle_last := Idle.NONE
 var _squash := 0.0          # landing squash after a jump
 var _was_hop := 0.0
+var _dir_s := Vector2(0, 1)  # her walking direction, smoothed: a path of many small bends makes her sway, not whip
 var _pace := 1.0            # 0.08 ... 1: she slows down while her body is still turning toward the way she walks (no sliding round corners)
 var _leaving := false       # the pour is over and she is turning toward the way home
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
@@ -431,7 +432,10 @@ func _step_idle(delta: float) -> void:
 		elif float(imv.get("pour", 0.0)) > 0.0:
 			want_yaw = 270.0 if _flip else 0.0   # pouring to the right: stay frontal (the right side picture carries the can in the other hand)
 		elif dv.length() > 0.5:
-			want_yaw = rad_to_deg(atan2(dv.x, dv.y))
+			var ahead2: Vector2 = water_trip(_idle_t + 0.9, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
+			var raw := (ahead2 - here).normalized()
+			_dir_s = _dir_s.lerp(raw, 1.0 - exp(-delta / 0.35)).normalized() if _dir_s.dot(raw) > -0.98 else raw
+			want_yaw = rad_to_deg(atan2(_dir_s.x, _dir_s.y))
 		else:
 			want_yaw = _yaw
 	var dyaw := wrapf(want_yaw - _yaw, -180.0, 180.0)

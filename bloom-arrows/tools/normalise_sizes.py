@@ -3,8 +3,7 @@
 canvas, but the hat (and so the head) is 20 percent smaller in the back views than in the front ones, and one view's walking frames shrank 5 percent
 inside the cycle. Run LAST, after make_walk_frames.py, stabilise_can.py and the colour match:  python3 tools/normalise_sizes.py
 
-Each picture of views 2-14 (gs_<v>, gw_<v>_<n>) is scaled about its soles so that height x hat width equals the front walking frames' (idempotent: a second
-run changes nothing). The scale is limited to [LOW, HIGH]. The canvas grows or shrinks with the picture; the game draws every picture at ONE
+Each picture of views 2-14 (gs_<v>, gw_<v>_<n>) is scaled about its soles so that height x hat width equals the front walking frames' (idempotent). The figure's height is kept within [LOW, HIGH] of its cut size (RAW_H). The canvas grows or shrinks with the picture; the game draws every picture at ONE
 scale (the front standing canvas), see Turntable.draw. Views 0 and 1 and the mood and pouring pictures are the reference and stay as they are."""
 from pathlib import Path
 import numpy as np
@@ -12,6 +11,8 @@ from PIL import Image
 
 ART = Path(__file__).resolve().parent.parent / "godot" / "assets" / "art"
 LOW, HIGH = 0.94, 1.08
+# figure height (hat top to soles) of each view's cut sheet BEFORE any scaling: the limit is taken from these, so running the tool again never compounds
+RAW_H = {2: 632, 3: 632, 4: 628, 5: 617, 6: 619, 7: 612, 8: 619, 9: 642, 10: 629, 11: 631, 12: 618, 13: 620, 14: 610}
 
 
 def measure(img: Image.Image):
@@ -35,7 +36,9 @@ def main() -> None:
         for n in names:
             img = Image.open(ART / (n + ".png")).convert("RGBA")
             h, d = measure(img)
-            s = max(LOW, min(HIGH, (target / (h * d)) ** 0.5))
+            raw = RAW_H.get(v, h)
+            h_new = max(raw * LOW, min(raw * HIGH, h * (target / (h * d)) ** 0.5))
+            s = h_new / h
             if abs(s - 1.0) < 0.004:
                 out.append((n, None, s))
                 continue

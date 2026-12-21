@@ -61,7 +61,7 @@ def main() -> int:
     if not 2 <= n <= MAX_FRAMES:
         print("frames must be 2 ... %d" % MAX_FRAMES)
         return 1
-    sheet = Image.open(args[1]).convert("RGB")
+    sheet = Image.open(args[1]).convert("RGBA")   # keep a real alpha channel if the sheet has one
     if mirror:
         sheet = sheet.transpose(Image.FLIP_LEFT_RIGHT)
     rgba = clean_feet(cut_background(sheet.convert("RGBA")))

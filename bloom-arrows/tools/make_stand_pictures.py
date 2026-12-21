@@ -30,7 +30,7 @@ def main() -> int:
         print(__doc__)
         return 1
     views = [int(v) for v in args[1].split(",")]
-    sheet = Image.open(args[0]).convert("RGB")
+    sheet = Image.open(args[0]).convert("RGBA")   # keep a real alpha channel if the sheet has one
     if mirror:
         sheet = sheet.transpose(Image.FLIP_LEFT_RIGHT)
     rgba = clean_feet(cut_background(sheet.convert("RGBA")))

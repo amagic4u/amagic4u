@@ -8,6 +8,7 @@ import os
 import sys
 from collections import deque
 
+import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,7 +19,15 @@ PAD = 8
 
 
 def cut_background(im: Image.Image) -> Image.Image:
-    """White background connected to the borders becomes transparent (the cream blouse is not white, so it stays)."""
+    """White background connected to the borders becomes transparent (the cream blouse is not white, so it stays).
+    A picture that already has a real transparent background keeps its own alpha (faint halo alpha under 24 is cleared)."""
+    if im.mode == "RGBA":
+        al = np.asarray(im.getchannel("A"))
+        if (al < 10).mean() > 0.3 and al[0, 0] < 10 and al[-1, -1] < 10:
+            arr = np.array(im)
+            arr[..., 3] = np.where(arr[..., 3] < 24, 0, arr[..., 3])
+            arr[arr[..., 3] == 0, :3] = 255
+            return Image.fromarray(arr, "RGBA")
     rgb = im.convert("RGB")
     w, h = rgb.size
     px = rgb.load()

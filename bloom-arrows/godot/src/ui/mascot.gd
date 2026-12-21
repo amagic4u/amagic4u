@@ -523,7 +523,10 @@ func _draw() -> void:
 		var lean := float(im["rot"])
 		var fsc: Vector2 = im["scale"] * ws * Vector2(1.0 + 0.012 * stride, 1.0 - 0.018 * stride)
 		var org := Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"]) - 5.0 * stride) * ws)
-		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw, 1.0, fposmod(fstep, TAU) / TAU if moving else -1.0)
+		# the painted boots plant and lift once per cycle: advance the cycle by distance walked / the picture's own stride length (no gliding)
+		var cyc := Turntable.cycle_h(int(Turntable.pick(_yaw)["index"])) * GardenerRig.BODY_H * absf(scale.x)
+		var fph := fstep * (TAU * _stride_px() / maxf(cyc, 1.0))
+		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw, 1.0, fposmod(fph, TAU) / TAU if moving else -1.0)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return
 	if rig_now:

@@ -467,3 +467,9 @@ func test_standing_pictures_match_the_walking_style_and_canvas_height() -> void:
 		var st := Turntable.stand_tex(v)
 		check(absf(st.get_height() / float(ArtLib.tex("gs_0").get_height()) - 1.0) < 0.15, "view %d: standing picture is on about the same canvas height (one draw scale)" % v)
 		check(Turntable.stand_tex(v) == ArtLib.tex("gs_%d" % v), "view %d draws the new standing picture" % v)
+
+
+func test_every_picture_has_a_stride_length_for_its_walking_cycle() -> void:
+	for v in 15:
+		var c := Turntable.cycle_h(v)
+		check(c >= 0.4 and c <= 0.85, "view %d: a cycle covers %.2f of her height" % [v, c])

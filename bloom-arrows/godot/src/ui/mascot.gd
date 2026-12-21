@@ -30,6 +30,9 @@ var _was_hop := 0.0
 var _dir_s := Vector2(0, 1)  # her walking direction, smoothed: a path of many small bends makes her sway, not whip
 var _pace := 1.0            # 0.08 ... 1: she slows down while her body is still turning toward the way she walks (no sliding round corners)
 var _yaw_w := 0.0           # current turning speed, degrees per second (eased)
+var _turn_hold := false     # she is turning on the spot: feet planted (the standing picture), no slow-motion walking
+var _planted := true        # the last drawn frame was the standing picture: the next step starts from it
+var _ph_off := 0.0          # shifts the walking phase so every walk starts on the contact frame the standing picture shows
 var _leaving := false       # the pour is over and she is turning toward the way home
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
 const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 5.5, Idle.SKIP: 1.1}
@@ -452,7 +455,14 @@ func _step_idle(delta: float) -> void:
 		dyaw = signf(dyaw) * minf(absf(dyaw), absf(_yaw_w) * delta) if signf(_yaw_w) == signf(dyaw) else 0.0
 	_yaw = fposmod(_yaw + dyaw, 360.0)
 	var turn_left := absf(wrapf(want_yaw - _yaw, -180.0, 180.0))
-	_pace = 1.0 if (EffectsPref.reduced or _idle != Idle.WATER) else clampf(1.0 - (turn_left - 12.0) / 70.0, 0.08, 1.0)
+	var pace_goal := 1.0 if (EffectsPref.reduced or _idle != Idle.WATER) else clampf(1.0 - (turn_left - 12.0) / 70.0, 0.08, 1.0)
+	if EffectsPref.reduced or _idle != Idle.WATER:
+		_turn_hold = false
+	else:   # hysteresis: a big turn is made standing (feet planted), then she walks off
+		_turn_hold = (pace_goal < 0.7) if _turn_hold else (pace_goal < 0.45)
+		if _turn_hold:
+			pace_goal = 0.06
+	_pace = pace_goal if (EffectsPref.reduced or _idle != Idle.WATER) else move_toward(_pace, pace_goal, delta * 4.0)
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -525,7 +535,7 @@ func _draw() -> void:
 		return
 	if USE_FULL_BODY and rig_now and arms_down and Turntable.available():
 		var fstep := float(im.get("step", 0.0))
-		var moving: bool = Vector2(im.get("dir", Vector2.ZERO)).length() > 0.01 and float(im.get("pour", 0.0)) <= 0.0
+		var moving: bool = Vector2(im.get("dir", Vector2.ZERO)).length() > 0.01 and float(im.get("pour", 0.0)) <= 0.0 and not _turn_hold
 		var framed := moving and Turntable.walk_count(int(Turntable.pick(_yaw)["index"])) > 0   # painted walking frames carry the limbs: little code motion
 		var stride := (absf(sin(fstep)) * (0.3 if framed else 1.0)) if moving else 0.0
 		var sway := (0.035 * sin(fstep) * (0.3 if framed else 1.0)) if moving else 0.0
@@ -535,7 +545,16 @@ func _draw() -> void:
 		# the painted boots plant and lift once per cycle: advance the cycle by distance walked / the picture's own stride length (no gliding)
 		var cyc := Turntable.cycle_h(int(Turntable.pick(_yaw)["index"])) * GardenerRig.BODY_H * absf(scale.x)
 		var fph := fstep * (TAU * _stride_px() / maxf(cyc, 1.0))
-		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw, 1.0, fposmod(fph, TAU) / TAU if moving else -1.0)
+		var phase_v := -1.0
+		if moving:
+			var ph := fposmod(fph, TAU) / TAU
+			if _planted:   # a walk always starts on the contact frame the standing picture shows (no jump of the feet)
+				_ph_off = fposmod(0.5 - ph, 1.0)
+				_planted = false
+			phase_v = fposmod(ph + _ph_off, 1.0)
+		else:
+			_planted = true
+		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw, 1.0, phase_v)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return
 	if rig_now:

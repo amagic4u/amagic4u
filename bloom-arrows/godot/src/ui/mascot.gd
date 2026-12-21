@@ -27,6 +27,7 @@ var _idle_wait := 5.0       # seconds until the next one
 var _idle_last := Idle.NONE
 var _squash := 0.0          # landing squash after a jump
 var _was_hop := 0.0
+var _pace := 1.0            # 0.08 ... 1: she slows down while her body is still turning toward the way she walks (no sliding round corners)
 var _leaving := false       # the pour is over and she is turning toward the way home
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
 const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 5.5, Idle.SKIP: 1.1}
@@ -383,7 +384,7 @@ func _step_idle(delta: float) -> void:
 			_idle_t = 0.0
 			_idle_wait = rng.randf_range(6.0, 12.0)
 	else:
-		_idle_t += delta
+		_idle_t += delta * (_pace if _idle == Idle.WATER else 1.0)
 		var length: float = trip_len(_trip_to, _trip_route, _trip_back) if _idle == Idle.WATER else float(IDLE_LEN[_idle])
 		if _idle_t >= length:
 			_idle = Idle.NONE
@@ -437,6 +438,8 @@ func _step_idle(delta: float) -> void:
 	if not EffectsPref.reduced:   # constant angular speed: the same pace through every picture of the turn
 		dyaw = signf(dyaw) * minf(absf(dyaw), YAW_SPEED * delta)
 	_yaw = fposmod(_yaw + dyaw, 360.0)
+	var turn_left := absf(wrapf(want_yaw - _yaw, -180.0, 180.0))
+	_pace = 1.0 if (EffectsPref.reduced or _idle != Idle.WATER) else clampf(1.0 - (turn_left - 12.0) / 70.0, 0.08, 1.0)
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta

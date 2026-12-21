@@ -29,6 +29,7 @@ var _squash := 0.0          # landing squash after a jump
 var _was_hop := 0.0
 var _dir_s := Vector2(0, 1)  # her walking direction, smoothed: a path of many small bends makes her sway, not whip
 var _pace := 1.0            # 0.08 ... 1: she slows down while her body is still turning toward the way she walks (no sliding round corners)
+var _yaw_w := 0.0           # current turning speed, degrees per second (eased)
 var _leaving := false       # the pour is over and she is turning toward the way home
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
 const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 5.5, Idle.SKIP: 1.1}
@@ -39,6 +40,7 @@ const DEFAULT_STRIDE_PX := 70.0
 const STRIDE_SLIP := 0.6
 const TRIP_TURN := 0.3
 const LEAVE_LOOKAHEAD := 1.0   # seconds before she walks home that she starts turning toward the way home
+const YAW_ACCEL := 520.0   # degrees per second squared: the turn eases in and eases out (no jerk at either end)
 const YAW_SPEED := 150.0   # she turns at ONE steady speed, degrees per second (no whip at the start, no slowing at the end)
 const TRIP_POUR := 2.8
 const TRIP_END := 0.15
@@ -429,7 +431,9 @@ func _step_idle(delta: float) -> void:
 		_leaving = float(imv.get("pour", 0.0)) > 0.0 and (far_ahead - here).length() > 0.5
 		if _leaving:   # the pour is ending: she puts the can down and turns toward the way home BEFORE she starts walking
 			want_yaw = rad_to_deg(atan2(far_ahead.x - here.x, far_ahead.y - here.y))
+			_dir_s = Vector2(sin(deg_to_rad(_yaw)), cos(deg_to_rad(_yaw)))   # the walk that follows starts from how she really faces, not from an old heading
 		elif float(imv.get("pour", 0.0)) > 0.0:
+			_dir_s = Vector2(sin(deg_to_rad(_yaw)), cos(deg_to_rad(_yaw)))
 			want_yaw = 270.0 if _flip else 0.0   # pouring to the right: stay frontal (the right side picture carries the can in the other hand)
 		elif dv.length() > 0.5:
 			var ahead2: Vector2 = water_trip(_idle_t + 0.9, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
@@ -439,8 +443,13 @@ func _step_idle(delta: float) -> void:
 		else:
 			want_yaw = _yaw
 	var dyaw := wrapf(want_yaw - _yaw, -180.0, 180.0)
-	if not EffectsPref.reduced:   # constant angular speed: the same pace through every picture of the turn
-		dyaw = signf(dyaw) * minf(absf(dyaw), YAW_SPEED * delta)
+	if EffectsPref.reduced:
+		_yaw_w = 0.0
+	else:   # eased angular speed (see YAW_ACCEL)
+		# eased: speed ramps up with YAW_ACCEL, and is capped so she can stop exactly on the target angle
+		var w_goal := signf(dyaw) * minf(YAW_SPEED, sqrt(2.0 * YAW_ACCEL * absf(dyaw)) + 6.0)
+		_yaw_w = move_toward(_yaw_w, w_goal, YAW_ACCEL * delta)
+		dyaw = signf(dyaw) * minf(absf(dyaw), absf(_yaw_w) * delta) if signf(_yaw_w) == signf(dyaw) else 0.0
 	_yaw = fposmod(_yaw + dyaw, 360.0)
 	var turn_left := absf(wrapf(want_yaw - _yaw, -180.0, 180.0))
 	_pace = 1.0 if (EffectsPref.reduced or _idle != Idle.WATER) else clampf(1.0 - (turn_left - 12.0) / 70.0, 0.08, 1.0)

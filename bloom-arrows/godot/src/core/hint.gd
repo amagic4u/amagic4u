@@ -2,7 +2,7 @@ class_name Hint
 extends RefCounted
 ## Finds one valid path to show as a hint. Pure function of the board: owns no state, never changes the board.
 ## Preference: a path that completes the bonus mission shape (when asked), otherwise the path over the most
-## marked cells ("나비 길" boards) or the one that lights most ("달빛 정원"), then the longest path found.
+## marked cells ("나비 길" boards) the one that lights most ("달빛 정원") or waters best ("씨앗 지키기"), then the longest path found.
 
 const MAX_DEPTH := 8       # longer paths are not worth showing and make the search explode
 const NODE_BUDGET := 20000 # hard cap so a hint can never stall a low-end phone
@@ -10,7 +10,7 @@ const NODE_BUDGET := 20000 # hard cap so a hint can never stall a low-end phone
 var _board: Board
 var _want_shape: int
 var _marks: Dictionary = {}
-var _best_value := 0.0
+var _best_value := -INF
 var _best: Array[Vector2i] = []
 var _shape_hit: Array[Vector2i] = []
 var _nodes := 0
@@ -43,6 +43,8 @@ func _extend(path: Array[Vector2i]) -> void:
 		var value := float(path.size())
 		if not _board.dark.is_empty():
 			value += Moonlight.value(_board, _marks, path) * 10.0
+		elif not _board.seeds.is_empty():
+			value += SeedCare.value(_board, path) * 10.0
 		elif not _marks.is_empty():
 			for p in path:
 				value += 100 if _marks.has(p) else 0

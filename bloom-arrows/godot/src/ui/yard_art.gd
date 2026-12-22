@@ -10,6 +10,7 @@ const SIZES := {
 	"string_lights": Vector2(170, 90), "snowman": Vector2(90, 160), "campfire": Vector2(100, 110), "maple": Vector2(190, 250), "xmas_tree": Vector2(140, 230),
 	"butterfly_house": Vector2(80, 150), "butterfly_lamp": Vector2(80, 145), "flower_arch": Vector2(165, 165),
 	"moon_rabbit": Vector2(92, 104), "primrose_bed": Vector2(125, 80), "moon_swing": Vector2(165, 160),
+	"sprout_cart": Vector2(140, 90), "sunflower_pot": Vector2(105, 155), "glass_house": Vector2(155, 145),
 }
 const FLOWER_SIZE := Vector2(100, 120)
 ## Painted turntable of a flower: views at 0, 45, 90, 135, 180 degrees (art name "yflower_<level>_<view>"); the other
@@ -520,6 +521,12 @@ static func _overlay(ci: CanvasItem, id: String, t: float, lit: bool, rot_deg: f
 				for i in heads.size():
 					_glow(ci, Yard3D.local_point(rot_deg, heads[i]), 15.0 + 2.0 * sin(t * 1.8 + float(i) * 1.3), Color(1.0, 0.88, 0.4, 0.1))
 				_ellipse(ci, Vector2(0, -4), 66.0, 18.0, Color(1.0, 0.9, 0.5, 0.16))
+		"glass_house":
+			if lit:
+				_glow(ci, Yard3D.local_point(rot_deg, Vector3(0, 0.6, 0)), 74.0 + sin(t * 1.4) * 3.0, Color(1.0, 0.88, 0.55, 0.2))
+				_ellipse(ci, Vector2(0, -2), 76.0, 18.0, Color(1.0, 0.9, 0.55, 0.18))
+		"sunflower_pot":
+			_visitors(ci, Vector2(0, -112), Vector2(48, 24), t, 1)
 		"moon_swing":
 			if lit:
 				_glow(ci, Yard3D.local_point(rot_deg, Vector3(0, 0.45, 0)), 66.0 + sin(t * 1.6) * 4.0, Color(1.0, 0.9, 0.55, 0.16))

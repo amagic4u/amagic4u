@@ -139,7 +139,7 @@ func test_exclusive_pieces_are_not_sold_or_thrown_away() -> void:
 	var m := _meta(100)
 	m.profile.coins = 99999
 	var gifts := 0
-	for i in SecretGarden.LADDER * 2:
+	for i in SecretGarden.LADDER * SecretGarden.KINDS.size():
 		var id := SecretGarden.gift_item(i % SecretGarden.LADDER + 1, i / SecretGarden.LADDER)
 		if id == "":
 			continue
@@ -148,7 +148,7 @@ func test_exclusive_pieces_are_not_sold_or_thrown_away() -> void:
 		m.yard()["items"].append(id)
 		check(m.yard_place(id) >= 0, "%s can be placed" % id)
 		check(not m.yard_discard(id), "%s cannot be lost for good" % id)
-	eq(gifts, 6)
+	eq(gifts, 9)
 	var n_secret := 0
 	for it in Yard.ITEMS:
 		n_secret += 1 if Yard.is_secret(str(it["id"])) else 0
@@ -258,7 +258,7 @@ func test_yard_cards_say_where_a_secret_piece_comes_from() -> void:
 		var y := YardScreen.new()
 		TestCase.tree.root.add_child(y)
 		y.start(m, audio)
-		for i in SecretGarden.LADDER * 2:
+		for i in SecretGarden.LADDER * SecretGarden.KINDS.size():
 			var n := i % SecretGarden.LADDER + 1
 			var gift := SecretGarden.gift_item(n, i / SecretGarden.LADDER)
 			if gift == "":
@@ -390,3 +390,112 @@ func test_game_screen_plays_a_moon_board() -> void:
 	for line in PopupAudit.run(gs, gs._overlay):
 		check(false, line)
 	gs.free()
+
+
+# --- the third secret puzzle: "씨앗 지키기" ---------------------------------------------------------------------------------
+const SEED := SecretGarden.Kind.SEED
+
+
+func test_seed_boards_open_at_60_on_a_ladder_of_their_own() -> void:
+	var m := _meta(59)
+	check(m.secret_status(MOON)["open"] and not m.secret_status(SEED)["open"])
+	eq(int(m.secret_status(SEED)["need"]), 60)
+	m = _meta(60)
+	check(m.secret_status(SEED)["open"], "open even when the others were never played")
+	eq(m.secret_stage(SEED), SeedLevels.stage_id(1))
+	var r := m.on_secret_result(m.secret_stage(SEED), true)
+	eq(str(r["yard_gift"]["id"]), SecretGarden.gift_item(1, SEED))
+	eq([m.secret_status()["number"], m.secret_status(MOON)["number"], m.secret_status(SEED)["number"]], [1, 1, 2])
+	var m2 := MetaService.new(SAVE, func() -> float: return _now)
+	m2.load_or_new()
+	eq(int(m2.secret_status(SEED)["number"]), 2, "saved")
+
+
+func test_a_save_from_before_the_seeds_keeps_the_other_boards() -> void:
+	var s := SecretGarden.sanitize({"best": 65, "cleared": 3, "seen": 3, "moon": {"cleared": 2, "day": "", "seen": 3}})
+	eq([SecretGarden.number(s), SecretGarden.number(s, MOON), SecretGarden.number(s, SEED)], [4, 3, 1])
+	eq(SecretGarden.sanitize({"best": 65, "seed": 7}), SecretGarden.sanitize({"best": 65}))
+
+
+## A board must be reachable without its own gift or any later one, or the ladder would wait for itself.
+func test_every_board_can_be_reached_without_its_own_gift() -> void:
+	for kind in SecretGarden.KINDS:
+		for n in range(1, SecretGarden.LADDER + 1):
+			var need := SecretGarden.need(n, kind)
+			var m := _meta(0)
+			m.profile.garden.best_level = GardenState.MAX_LEVEL
+			for l in range(2, GardenState.MAX_LEVEL + 1):
+				m.profile.garden.variants_seen[str(l)] = true
+			for it in Yard.ITEMS:
+				var from := SecretGarden.source_of(str(it["id"]))
+				if from.y == 0 or SecretGarden.need(from.y, from.x) < need:
+					m.profile.yard["items"].append(it["id"])
+			var rows := GardenProgress.rows(m.profile.garden, m.profile.yard)
+			var best := GardenProgress.percent(m.profile.garden, m.profile.yard) + int(rows[3]["weight"])   # full coziness on top
+			check(best >= need, "%s %d needs %d, %d can be reached" % [SecretGarden.name_of(kind), n, need, best])
+
+
+func test_game_screen_plays_a_seed_board() -> void:
+	var m := _meta(60)
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	var gs := GameScreen.new()
+	gs.challenge = true
+	gs.secret = true
+	TestCase.tree.root.add_child(gs)
+	gs.start(LevelLoader.load_stage(m.secret_stage(SEED))["level"], audio, m)
+	eq(gs._stage_label.text, Loc.t("씨앗 지키기 %d") % 1)
+	check(gs._overlay != null and gs._paused, "the first board explains the rule")
+	gs._resume()
+	eq(gs.view.seed_layer.growth, gs.session.board.seeds, "the view shows the seeds of the board")
+	for i in 60:
+		gs._bomb_uses = 0
+		gs._drop_bomb()
+	for c in gs.session.board.seeds:
+		check(gs.session.board.get_tile(c).type != Tile.Type.BOMB, "a bought bomb never lands under a seed")
+	var b := gs.session.board
+	var c0: Vector2i = b.seeds.keys()[0]
+	b.seeds[c0] = 2
+	gs.view.seed_layer.growth[c0] = 2
+	var line: Array[Vector2i] = []
+	for i in 3:
+		line.append(Vector2i(clampi(c0.x - 1, 0, b.width - 3) + i, c0.y))
+		b.set_tile(line[i], Tile.arrow(0))
+	gs._path = line
+	gs._commit()
+	eq(int(b.seeds[c0]), 0, "trampled")
+	eq(gs.view.seed_layer.growth, b.seeds, "the view follows")
+	check(gs._toast.text == Loc.t("씨앗을 밟았어요. 처음부터 다시 자라요"), "the player is told why")
+	eq(gs.mascot.mood, Mascot.Mood.OOPS, "no praise for stepping on a seed")
+	gs._end(true)
+	eq(m.profile.highest_cleared, 0)
+	eq(int(m.secret_status(SEED)["number"]), 2)
+	gs._show_result(true)
+	gs._finish_result_text()
+	for l in PopupAudit.run(gs, gs._overlay):
+		check(false, l)
+	gs.free()
+
+
+func test_panel_shows_three_puzzles() -> void:
+	for lang in ["ko", "en"]:
+		for percent in [45, 100]:
+			var m := _meta(percent)
+			Loc.set_pref(lang)
+			var audio := GameAudio.new()
+			TestCase.tree.root.add_child(audio)
+			var g := GardenScreen.new()
+			TestCase.tree.root.add_child(g)
+			g.start(m, audio)
+			g._show_secret()
+			(g._secret.find_child("Tab2", true, false) as Button).pressed.emit()
+			eq(g._secret.kind, SEED)
+			for l in PopupAudit.run(g, g._secret):
+				check(false, "%s %d: %s" % [lang, percent, l])
+			var last := -1.0
+			for k in SecretGarden.KINDS:
+				var tab := g._secret.find_child("Tab%d" % k, true, false) as Button
+				check(tab.position.x > last and tab.position.x + tab.size.x <= PopupStyle.INNER_X + PopupStyle.INNER_W + 1.0, "tab %d has its own place inside the card" % k)
+				last = tab.position.x + tab.size.x
+			eq((g._secret.find_child("SecretGo", true, false) as Button).disabled, percent < 60)
+			g.free()

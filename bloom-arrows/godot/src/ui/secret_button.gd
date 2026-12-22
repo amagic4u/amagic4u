@@ -1,6 +1,6 @@
 class_name SecretButton
 extends Button
-## The garden's completion pill: a butterfly or the moon (the puzzle to play next), "정원 완성도 22%" and a thin bar with a tick where the next secret puzzle opens.
+## The garden's completion pill: the sign of the puzzle to play next, "정원 완성도 22%" and a thin bar with a tick where the next secret puzzle opens.
 
 var _st: Dictionary = {"percent": 0, "need": 20, "open": false, "kind": 0}
 
@@ -45,6 +45,11 @@ static func icon(ci: CanvasItem, at: Vector2, r: float, kind: int, alpha: float 
 			MoonArt.flower(ci, at, r * 0.92, 1.0, alpha)
 		else:
 			MoonArt.crescent(ci, at + Vector2(r * 0.12, 0), r * 0.82, alpha)
+	elif kind == SecretGarden.Kind.SEED:
+		if done:
+			SeedArt.flower(ci, at, r * 0.98, alpha)
+		else:
+			SeedArt.plant(ci, at - Vector2(0, r * 0.2), r * 1.2, 1.0, alpha)
 	else:
 		ButterflyArt.draw(ci, at, r, 1.0, alpha, 2 if done else 0)
 

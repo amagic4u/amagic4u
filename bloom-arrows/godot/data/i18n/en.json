@@ -568,5 +568,16 @@
 	"이은 칸과 바로 옆 칸이 밝아져요.\n어두운 칸은 아직 이을 수 없어요.\n잠든 달맞이꽃 쪽으로 빛을 넓히세요.\n꽃이 모두 피면 클리어예요.": "Linked tiles light up the tiles beside them.\nDark tiles cannot be linked yet.\nSpread the light to the sleeping flowers.\nWake every flower to clear.",
 	"빛을 넓혀 달맞이꽃을 모두 깨워요": "Spread the light, wake every flower",
 	"내일 새 달빛 정원이 열려요": "A new moonlit garden opens tomorrow",
-	"밝은 칸부터 이어요": "Start from a lit tile"
+	"밝은 칸부터 이어요": "Start from a lit tile",
+	"씨앗 지키기": "Seed Keeper",
+	"씨앗 지키기 %d": "Seed Keeper %d",
+	"씨앗 지키기 %d 시작": "Play Seeds %d",
+	"새싹 수레": "Sprout Cart",
+	"해바라기 화분": "Sunflower Pot",
+	"유리 온실": "Glasshouse",
+	"씨앗 바로 옆 칸을 이으면 자라요.\n여러 칸으로 감싸면 더 빨리 자라요.\n씨앗 칸을 이으면 처음부터 다시 자라요.\n씨앗이 모두 꽃이 되면 클리어예요.": "Link the tiles beside a seed to grow it.\nMore tiles around it grow it faster.\nLink the seed itself and it starts over.\nGrow every seed into a flower to clear.",
+	"씨앗을 밟지 말고 옆 칸을 이어요": "Link beside the seeds, never on them",
+	"내일 새 씨앗 지키기가 열려요": "A new seed puzzle opens tomorrow",
+	"씨앗을 밟았어요. 처음부터 다시 자라요": "You stepped on a seed. It starts over",
+	"앗, 씨앗!": "Oh, the seed!"
 }

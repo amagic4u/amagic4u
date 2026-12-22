@@ -19,7 +19,7 @@ static func flower(ci: CanvasItem, at: Vector2, r: float, open: float = 1.0, alp
 		var full := r
 		r *= 1.0 - open   # the bud gives way as the open flower grows over it: both stay solid, nothing shines through
 		for sx in [-1.0, 1.0]:   # two leaves
-			_oval(ci, at + Vector2(0.5 * sx, 0.6) * r, Vector2(0.44, 0.19) * r, -0.5 * sx, LEAF, LEAF_EDGE, r * 0.08, alpha)
+			oval(ci, at + Vector2(0.5 * sx, 0.6) * r, Vector2(0.44, 0.19) * r, -0.5 * sx, LEAF, LEAF_EDGE, r * 0.08, alpha)
 		_bud(ci, at, r * 1.0, r * 0.09, EDGE, alpha)
 		_bud(ci, at, r, 0.0, PETAL, alpha)
 		for sx in [-1.0, 1.0]:   # the folds
@@ -28,7 +28,7 @@ static func flower(ci: CanvasItem, at: Vector2, r: float, open: float = 1.0, alp
 				var k := float(i) / 6.0
 				line.append(at + Vector2(sx * 0.3 * sin(k * PI * 0.62), -0.86 + 1.3 * k) * r)
 			ci.draw_polyline(line, Color(EDGE, 0.75 * alpha), maxf(1.0, r * 0.07), true)
-		_oval(ci, at + Vector2(-0.33, 0.06) * r, Vector2(0.09, 0.26) * r, 0.25, PETAL_LIGHT, Color.TRANSPARENT, 0.0, alpha)
+		oval(ci, at + Vector2(-0.33, 0.06) * r, Vector2(0.09, 0.26) * r, 0.25, PETAL_LIGHT, Color.TRANSPARENT, 0.0, alpha)
 		r = full
 	if open <= 0.03:
 		return
@@ -38,10 +38,10 @@ static func flower(ci: CanvasItem, at: Vector2, r: float, open: float = 1.0, alp
 		for i in 4:
 			var dir := Vector2.UP.rotated(TAU * float(i) / 4.0 + 0.4 * (1.0 - open))
 			var rad := Vector2(0.5, 0.46) * r * k
-			_oval(ci, at + dir * r * 0.46 * k, rad + Vector2.ONE * (r * 0.08 if pass_i == 0 else 0.0), dir.angle() + PI * 0.5, EDGE if pass_i == 0 else PETAL, Color.TRANSPARENT, 0.0, a)
+			oval(ci, at + dir * r * 0.46 * k, rad + Vector2.ONE * (r * 0.08 if pass_i == 0 else 0.0), dir.angle() + PI * 0.5, EDGE if pass_i == 0 else PETAL, Color.TRANSPARENT, 0.0, a)
 	for i in 4:
 		var d2 := Vector2.UP.rotated(TAU * float(i) / 4.0 + 0.4 * (1.0 - open))
-		_oval(ci, at + d2 * r * 0.52 * k, Vector2(0.26, 0.24) * r * k, d2.angle() + PI * 0.5, PETAL_LIGHT, Color.TRANSPARENT, 0.0, a * 0.9)
+		oval(ci, at + d2 * r * 0.52 * k, Vector2(0.26, 0.24) * r * k, d2.angle() + PI * 0.5, PETAL_LIGHT, Color.TRANSPARENT, 0.0, a * 0.9)
 	ci.draw_circle(at, r * 0.2 * k, Color(Color("C9D86A"), a))
 	for i in 5:
 		ci.draw_circle(at + Vector2.UP.rotated(TAU * float(i) / 5.0) * r * 0.15 * k, r * 0.06 * k, Color(EDGE, a))
@@ -83,7 +83,8 @@ static func night_cell(ci: CanvasItem, r: Rect2, seed_id: int, tw: float, alpha:
 		ci.draw_circle(p, r.size.x * (0.022 if i == 0 else 0.015), Color(0.9, 0.93, 1.0, a))
 
 
-static func _oval(ci: CanvasItem, c: Vector2, rad: Vector2, rot: float, col: Color, edge: Color, edge_w: float, alpha: float) -> void:
+## Filled oval with an optional rim, turned by `rot`.
+static func oval(ci: CanvasItem, c: Vector2, rad: Vector2, rot: float, col: Color, edge: Color, edge_w: float, alpha: float) -> void:
 	if rad.x < 0.6 or rad.y < 0.6:
 		return
 	for pass_i in (2 if edge_w > 0.0 else 1):

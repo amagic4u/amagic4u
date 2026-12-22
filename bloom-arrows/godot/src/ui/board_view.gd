@@ -17,6 +17,7 @@ var hint_path: Array[Vector2i] = []   # path shown by the hint item
 var marks: Dictionary = {}   # cells still to visit ("나비 길"); the session owns the dictionary
 var mark_layer: ButterflyMarks
 var night: NightLayer        # "달빛 정원": covers the cells that have no light yet
+var seed_layer: SeedLayer    # "씨앗 지키기": the seeds and how far they have grown
 var reduced := false         # reduced effects: no pulsing candidates
 var _next: Dictionary = {}   # Vector2i -> true: cells the current drag may step to next
 var _clock := 0.0
@@ -154,6 +155,12 @@ func show_night(dark: Dictionary, buds: Dictionary) -> void:
 	add_child(night)
 
 
+func show_seeds(seeds: Dictionary) -> void:
+	seed_layer = SeedLayer.new()
+	seed_layer.setup(self, seeds)
+	add_child(seed_layer)
+
+
 func panel_size() -> Vector2:
 	return Vector2(board.width * cell + pad * 2.0, board.height * cell_h + pad * 2.0)
 
@@ -185,6 +192,8 @@ func set_hint_path(p: Array[Vector2i]) -> void:
 
 func set_path(p: Array[Vector2i]) -> void:
 	path = p
+	if seed_layer != null:   # its badges show what this path will do
+		seed_layer.queue_redraw()
 	_next.clear()
 	if not path.is_empty() and board != null:
 		var last: Vector2i = path[path.size() - 1]

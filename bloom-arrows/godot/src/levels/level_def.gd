@@ -15,7 +15,7 @@ var meta: Dictionary = {}
 var mission_shape: int = Shapes.Kind.NONE   # optional bonus goal (see Shapes)
 var mission_count: int = 0
 var time_limit: int = 0   # seconds, 0 = no time limit
-var marks: Array[Vector2i] = []   # cells to visit (VISIT) or to light (LIGHT)
+var marks: Array[Vector2i] = []   # cells to visit (VISIT), to light (LIGHT) or seeds (GROW)
 var lit: Array[Vector2i] = []     # LIGHT: cells that have light from the start; all others are dark
 var star_moves: int = 0   # moves left needed for the third star (0 = half of the moves); calibrated by tools/calibrate_stars.gd
 
@@ -32,6 +32,9 @@ func build_board() -> Board:
 		b.set_tile(Vector2i(d["x"], d["y"]), t)
 		if not lit.is_empty() and t.type != Tile.Type.EMPTY and not lit.has(Vector2i(d["x"], d["y"])):
 			b.dark[Vector2i(d["x"], d["y"])] = true
+	if objective.type == PuzzleSession.ObjectiveType.GROW:
+		for c in marks:
+			b.seeds[c] = 0
 	return b
 
 
@@ -40,7 +43,8 @@ func new_session(rng: RandomNumberGenerator) -> PuzzleSession:
 	var s := PuzzleSession.new(build_board(), o, moves, spawn, rng)
 	s.mission_shape = mission_shape
 	s.mission_target = mission_count
-	for c in marks:
-		s.marks[c] = true
+	if objective.type != PuzzleSession.ObjectiveType.GROW:   # seeds live on the board, with their growth
+		for c in marks:
+			s.marks[c] = true
 	s.set_time_limit(time_limit)
 	return s

@@ -2,7 +2,7 @@ class_name PuzzleSession
 extends RefCounted
 ## Pure game-rule session: board + objective + moves + combo. The scene layer only renders it.
 
-enum ObjectiveType { COLLECT_COLOR, SCORE, VISIT, LIGHT }   # VISIT: a path must pass every marked cell; LIGHT: every marked cell must be lit (Board.dark)
+enum ObjectiveType { COLLECT_COLOR, SCORE, VISIT, LIGHT, GROW }   # VISIT: a path must pass every marked cell; LIGHT: every marked cell must be lit (Board.dark); GROW: every seed must bloom (Board.seeds)
 enum State { IN_PROGRESS, CLEARED, FAILED }
 
 const SCORE_PER_TILE := 10
@@ -37,8 +37,10 @@ class MoveResult:
 	var soft_refreshed: bool = false
 	var state: int = State.IN_PROGRESS
 	var removed_cells: Array[Vector2i] = []
-	var visited: Array[Vector2i] = []   # marked cells this path passed (VISIT) or lit (LIGHT)
+	var visited: Array[Vector2i] = []   # marked cells this path passed (VISIT) or lit (LIGHT), seeds that bloomed (GROW)
 	var lit: Array[Vector2i] = []       # dark cells this path lit (LIGHT)
+	var watered: Dictionary = {}        # seed cell -> its growth after this path (GROW)
+	var trampled: Array[Vector2i] = []  # seeds that lost their growth (GROW)
 	var mission_done: bool = false   # a bonus shape was completed by this move
 	var mission_reward_cell := Vector2i(-1, -1)
 	var mission_reward_type: int = Tile.Type.EMPTY
@@ -135,6 +137,20 @@ func try_apply_path(path: Array) -> MoveResult:
 			_settle_color(p)
 		collected_now = result.visited.size()
 
+	elif objective.type == ObjectiveType.GROW:
+		result.trampled = SeedCare.trampled(board, path)
+		for p in result.trampled:
+			board.seeds[p] = 0
+		var drops := SeedCare.drops(board, path)
+		for p: Vector2i in drops:
+			var g := mini(SeedCare.GROWN, int(board.seeds[p]) + int(drops[p]))
+			result.watered[p] = g
+			board.seeds[p] = g
+			if g >= SeedCare.GROWN:
+				board.seeds.erase(p)
+				result.visited.append(p)
+		collected_now = result.visited.size()
+
 	var mult := combo.register_success(path.size())
 	var gained := int(round(fx.removed.size() * SCORE_PER_TILE * mult))
 	gained += bonus
@@ -174,6 +190,10 @@ func _refill(p: Vector2i) -> Tile:
 			if marks.has(p + d) and board.get_tile(p + d).type == Tile.Type.ARROW and _rng.randf() < MARK_HELP:
 				return Tile.arrow(board.get_tile(p + d).color_id)
 	var t := _spawn.spawn(_rng)
+	if board.seeds.has(p) and t.type != Tile.Type.ARROW:   # nothing worth stepping on lies under a seed
+		t = Tile.arrow(_rng.randi_range(0, _spawn.color_count - 1))
+	elif objective.type == ObjectiveType.GROW and t.type == Tile.Type.ARROW and not board.seeds.has(p) and _rng.randf() < SEED_HELP:
+		t.color_id = _seedside_color(p, t.color_id)
 	if objective.type == ObjectiveType.LIGHT and t.type == Tile.Type.ARROW and _rng.randf() < LIGHT_HELP:
 		t.color_id = _lit_neighbour_color(p, t.color_id)
 	return t
@@ -195,6 +215,17 @@ func _lit_neighbour_color(p: Vector2i, fallback: int) -> int:
 	for d in PathRules.DIRS4:
 		var q := p + d
 		if board.in_bounds(q) and not board.is_dark(q) and board.get_tile(q).type == Tile.Type.ARROW:
+			cols.append(board.get_tile(q).color_id)
+	return cols[_rng.randi_range(0, cols.size() - 1)] if not cols.is_empty() else fallback
+
+
+const SEED_HELP := 0.5   # "씨앗 지키기": share of new tiles that take the colour of a neighbour lying right beside a seed [추정]
+
+
+func _seedside_color(p: Vector2i, fallback: int) -> int:
+	var cols: Array[int] = []
+	for q in SeedCare.beside_seeds(board, p):
+		if board.get_tile(q).type == Tile.Type.ARROW:
 			cols.append(board.get_tile(q).color_id)
 	return cols[_rng.randi_range(0, cols.size() - 1)] if not cols.is_empty() else fallback
 

@@ -79,7 +79,7 @@ var _hints_used := 0
 var _hint_token := 0   # invalidates the auto-hide timer of an older hint
 var challenge := false   # weekly challenge board: own record and rewards, no stage progress (set before start())
 var daily := false   # with challenge: today's board instead of the weekly one
-var secret := false   # with challenge: a secret board ("나비 길", "달빛 정원") opened by the garden
+var secret := false   # with challenge: a secret board ("나비 길", "달빛 정원", "씨앗 지키기") opened by the garden
 var _backdrop: Backdrop
 var challenge_best := false   # the finished challenge attempt beat the week's best score
 
@@ -109,6 +109,9 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 		view.show_night(session.board.dark, session.marks)
 		view.night.goal = _vine.position + Vector2(VineBar.MEDAL_R, _vine.size.y * 0.5)
 		_backdrop.modulate = Color(0.5, 0.56, 0.86)   # evening
+	elif session.objective.type == PuzzleSession.ObjectiveType.GROW:
+		view.show_seeds(session.board.seeds)
+		view.seed_layer.goal = _vine.position + Vector2(VineBar.MEDAL_R, _vine.size.y * 0.5)
 	else:
 		view.show_marks(session.marks)
 	if view.mark_layer != null:
@@ -167,7 +170,7 @@ func counting() -> bool:
 
 ## First puzzle: a looping finger demo. Later puzzles: a one-time card when a new mechanic appears.
 func _start_tutorial() -> void:
-	var secret_tip := "moonlight" if session.objective.type == PuzzleSession.ObjectiveType.LIGHT else "butterfly"
+	var secret_tip: String = ["butterfly", "moonlight", "seeds"][SecretGarden.kind_of_stage(level.stage_id)]
 	if meta != null and secret and not meta.has_seen(secret_tip):
 		_show_tip(secret_tip)
 	if meta == null or challenge:
@@ -320,7 +323,7 @@ func _build_ui() -> void:
 
 	var stage_text := (Loc.t("오늘의 보드") if daily else Loc.t("이번 주 챌린지")) if challenge else Loc.t("스테이지 %d") % level.stage_id
 	if secret:
-		stage_text = Loc.t("달빛 정원 %d") % MoonlightLevels.number(level.stage_id) if MoonlightLevels.is_stage(level.stage_id) else Loc.t("나비 길 %d") % ButterflyLevels.number(level.stage_id)
+		stage_text = SecretGarden.title_of(level.stage_id)
 	var plaque_w := clampf(UIKit.bold_font().get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 56.0, 190.0, hud["stage"].size.x)
 	var plaque := Panel.new()   # small wooden plaque, same wood as the popup title boards
 	plaque.position = hud["stage"].position
@@ -387,8 +390,8 @@ func _build_ui() -> void:
 	_vine.reduced = meta != null and meta.profile.reduced_effects
 	if session.objective.type == PuzzleSession.ObjectiveType.COLLECT_COLOR:
 		_vine.icon_tile = Tile.arrow(session.objective.target_color)
-	_vine.butterfly = session.objective.type == PuzzleSession.ObjectiveType.VISIT
-	_vine.moonflower = session.objective.type == PuzzleSession.ObjectiveType.LIGHT
+	if session.objective.type in LevelLoader.MARKED:
+		_vine.secret_kind = SecretGarden.kind_of_stage(level.stage_id)
 	add_child(_vine)
 	_score_label = _hud_label(Loc.t("점수 0"), 28, Color("9A5A22"), hud["score"])
 	_score_label.add_theme_color_override("font_outline_color", Color("FFF8E6"))
@@ -541,7 +544,7 @@ func _refresh_hud() -> void:
 	var ratio := clampf(float(cur) / maxf(1.0, o.target_count), 0.0, 1.0)
 	if collect:
 		_vine.caption = "%d / %d" % [shown, o.target_count]
-		_vine.flower_color = ButterflyArt.WINGS[0] if _vine.butterfly else (MoonArt.PETAL if _vine.moonflower else Palette.tile_color(o.target_color))
+		_vine.flower_color = [ButterflyArt.WINGS[0], MoonArt.PETAL, SeedArt.PETAL][_vine.secret_kind] if _vine.secret_kind >= 0 else Palette.tile_color(o.target_color)
 	else:
 		_vine.caption = "%d / %d" % [shown, o.target_count]
 	if collect and session.score != _shown_score:
@@ -749,6 +752,14 @@ func _commit() -> void:
 		view.night.light(r.lit, r.visited, path)
 		if not r.visited.is_empty():
 			audio.play("star")
+	elif view.seed_layer != null:
+		view.seed_layer.apply(r.watered, r.visited, r.trampled, path)
+		if not r.trampled.is_empty():
+			audio.play("warn")
+			audio.haptic(25)
+			_show_toast(Loc.t("씨앗을 밟았어요. 처음부터 다시 자라요"), Palette.PAPER, 34)
+		elif not r.visited.is_empty():
+			audio.play("star")
 	elif not r.visited.is_empty():
 		view.mark_layer.fly_away(r.visited)
 		for c in r.visited:
@@ -797,6 +808,8 @@ func _commit() -> void:
 			audio.play("pop")
 			fx.float_text(end_pos - Vector2(0, 40), "+%d" % r.score_gained, _score_color(show), Fx.TIER_TEXT[show])
 			mascot.react(Mascot.Mood.HAPPY, Loc.t("좋아요!"), 1.0)
+	if not r.trampled.is_empty():   # said last: no praise for stepping on a seed
+		mascot.react(Mascot.Mood.OOPS, Loc.t("앗, 씨앗!"), 1.6)
 	if r.combo >= 2:
 		audio.play_combo(r.combo - 2)
 	if r.combo >= 3:
@@ -888,7 +901,7 @@ func _drop_bomb() -> void:
 		for x in session.board.width:
 			var c := Vector2i(x, y)
 			var t := session.board.get_tile(c)
-			if t.type == Tile.Type.ARROW and t.obstacle == Tile.Obstacle.NONE and not _path.has(c) and not session.board.is_dark(c):
+			if t.type == Tile.Type.ARROW and t.obstacle == Tile.Obstacle.NONE and not _path.has(c) and not session.board.is_dark(c) and not session.board.seeds.has(c):
 				cells.append(c)
 	if cells.is_empty():
 		return

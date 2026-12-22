@@ -22,6 +22,7 @@ const DIMS := {
 	"fountain": Vector2(1.7, 1.7), "pond": Vector2(2.0, 1.0), "stones": Vector2(0.96, 0.4),
 	"butterfly_house": Vector2(0.8, 1.55), "butterfly_lamp": Vector2(0.8, 1.5), "flower_arch": Vector2(1.7, 1.75),
 	"moon_rabbit": Vector2(0.95, 1.15), "primrose_bed": Vector2(1.3, 0.8), "moon_swing": Vector2(1.7, 1.7),
+	"sprout_cart": Vector2(1.45, 0.95), "sunflower_pot": Vector2(1.1, 1.6), "glass_house": Vector2(1.7, 1.85),
 }
 
 ## Flowers share one frame; level 1 is small, level 10 big (see flower_h / flower_r).
@@ -414,6 +415,12 @@ static func build(id: String, phase: int = 0) -> Node3D:
 			_primrose_bed(root)
 		"moon_swing":
 			_moon_swing(root)
+		"sprout_cart":
+			_sprout_cart(root)
+		"sunflower_pot":
+			_sunflower_pot(root)
+		"glass_house":
+			_glass_house(root)
 		_:
 			if Yard.is_flower(id):
 				_flower(root, Yard.level_of(id))
@@ -800,6 +807,116 @@ static func _moon_swing(r: Node3D) -> void:
 	for x in [-0.45, -0.2, 0.05, 0.3, 0.52]:
 		_ball(r, 0.075, Vector3(x, 1.59, 0.02), Color("5E9B45"), Vector3(1.4, 0.7, 1.0))
 		_ball(r, 0.042, Vector3(x + 0.05, 1.63, 0.05), Color("FFD84A"), Vector3(1.0, 0.7, 1.0))
+
+
+## A small wooden cart with rows of seedlings on it.
+static func _sprout_cart(r: Node3D) -> void:
+	_box(r, Vector3(0.9, 0.07, 0.56), Vector3(0, 0.33, 0), C_WOOD_D)
+	for sz in [-1.0, 1.0]:
+		_box(r, Vector3(0.96, 0.2, 0.05), Vector3(0, 0.44, 0.28 * sz), C_WOOD)
+		_box(r, Vector3(0.98, 0.04, 0.065), Vector3(0, 0.55, 0.28 * sz), C_WOOD_L)
+	for sx in [-1.0, 1.0]:
+		_box(r, Vector3(0.05, 0.2, 0.56), Vector3(0.46 * sx, 0.44, 0), C_WOOD)
+		_box(r, Vector3(0.065, 0.04, 0.58), Vector3(0.46 * sx, 0.55, 0), C_WOOD_L)
+	_box(r, Vector3(0.87, 0.14, 0.5), Vector3(0, 0.44, 0), Color("5A3A1E"))
+	for sz in [-1.0, 1.0]:   # wheels
+		var c := Vector3(-0.2, 0.22, 0.35 * sz)
+		_cyl(r, 0.22, 0.22, 0.05, c, C_WOOD_D, 22, Vector3(90, 0, 0))
+		_cyl(r, 0.165, 0.165, 0.056, c, C_WOOD_L, 22, Vector3(90, 0, 0))
+		for k in 3:
+			_box(r, Vector3(0.34, 0.035, 0.062), c, C_WOOD_D, Vector3(0, 0, 60.0 * k + 15.0))
+		_cyl(r, 0.05, 0.05, 0.085, c, Color("FFD35A"), 12, Vector3(90, 0, 0))
+		_box(r, Vector3(0.045, 0.34, 0.045), Vector3(0.36, 0.17, 0.2 * sz), C_WOOD_D)   # rest at the front
+		_cyl(r, 0.022, 0.022, 0.42, Vector3(0.63, 0.44, 0.2 * sz), C_WOOD, 8, Vector3(0, 0, -70))
+	_cyl(r, 0.026, 0.026, 0.46, Vector3(0.82, 0.5, 0), C_WOOD_L, 10, Vector3(90, 0, 0))
+	for i in 12:
+		var x := -0.33 + 0.22 * float(i % 4)
+		var z := -0.16 + 0.16 * float(i / 4)
+		var h := 0.13 + 0.05 * float((i * 7) % 3)
+		_cyl(r, 0.014, 0.018, h, Vector3(x, 0.51 + h * 0.5, z), Color("5E9B45"), 6)
+		for s in [-1.0, 1.0]:
+			_ball(r, 0.062, Vector3(x + 0.052 * s, 0.52 + h, z), Color("8CCB5A") if i % 2 == 0 else Color("6DB553"), Vector3(1.0, 0.4, 0.62))
+		if i % 5 == 2:
+			_ball(r, 0.045, Vector3(x, 0.56 + h, z), Color("FF9FB4"), Vector3(1, 1.15, 1))
+
+
+## Three sunflowers in a blue pot.
+static func _sunflower_pot(r: Node3D) -> void:
+	_cyl(r, 0.3, 0.22, 0.36, Vector3(0, 0.18, 0), Color("4F8FC4"), 24)
+	_cyl(r, 0.33, 0.33, 0.07, Vector3(0, 0.37, 0), Color("6BAAD9"), 24)
+	_cyl(r, 0.278, 0.262, 0.05, Vector3(0, 0.17, 0), Color("FBF3DF"), 24)
+	_cyl(r, 0.28, 0.28, 0.02, Vector3(0, 0.405, 0), Color("5A3A1E"), 24)
+	for f in [[Vector3(0.02, 1.3, -0.05), 0.2, 0.0], [Vector3(-0.27, 0.98, 0.06), 0.165, 16.0], [Vector3(0.28, 0.86, 0.08), 0.155, -16.0]]:
+		var top: Vector3 = f[0]
+		var root := Vector3(top.x * 0.3, 0.4, 0)
+		var d := top - root
+		_cyl(r, 0.02, 0.026, d.length(), (top + root) * 0.5, Color("4A8A3A"), 8, Vector3(0, 0, -rad_to_deg(atan2(d.x, d.y))))
+		for k in 2:
+			var p := root + d * (0.35 + 0.25 * k)
+			_ball(r, 0.12, p + Vector3(0.11 * (1.0 if k == 0 else -1.0), 0.02, 0.02), Color("5E9B45") if k == 0 else Color("6DB553"), Vector3(1.1, 0.35, 0.65))
+		_sunflower_head(r, top, float(f[1]), float(f[2]))
+	for k in 5:
+		var a := TAU * float(k) / 5.0 + 0.5
+		_ball(r, 0.09, Vector3(cos(a) * 0.2, 0.44, sin(a) * 0.2), Color("5E9B45"), Vector3(1.2, 0.6, 1.0))
+
+
+## One head: a double ring of petals round a dark heart, tipped up towards the camera and turned by `side` degrees.
+static func _sunflower_head(r: Node3D, at: Vector3, rad: float, side: float) -> void:
+	var h := Node3D.new()
+	h.position = at
+	h.rotation_degrees = Vector3(62, side, 0)   # local up = where the flower looks
+	r.add_child(h)
+	for k in 24:
+		var a := TAU * float(k) / 24.0
+		var far := rad * (0.86 if k % 2 == 0 else 0.78)
+		var petal := _ball(h, rad * 0.3, Vector3(cos(a) * far, -0.012 * float(k % 2), sin(a) * far), Color("FFD02E") if k % 2 == 0 else Color("F7AE1B"), Vector3(1.25, 0.22, 0.5))
+		petal.rotation = Vector3(0, -a, 0)
+	_ball(h, rad * 0.62, Vector3(0, 0.0, 0), Color("6A3E1C"), Vector3(1, 0.4, 1))
+	_ball(h, rad * 0.4, Vector3(0, 0.022, 0), Color("8A5628"), Vector3(1, 0.45, 1))
+	_ball(h, rad * 0.55, Vector3(0, -0.03, 0), Color("4A8A3A"), Vector3(1, 0.4, 1))
+
+
+## A small glasshouse on a brick base, flowers inside; it is lit at night (Yard.LIGHT_AT).
+static func _glass_house(r: Node3D) -> void:
+	var frame := Color("FBF7EA")
+	_box(r, Vector3(1.3, 0.2, 0.9), Vector3(0, 0.1, 0), Color("C98A66"))
+	_box(r, Vector3(1.34, 0.05, 0.94), Vector3(0, 0.215, 0), Color("E9DCC2"))
+	_box(r, Vector3(1.1, 0.06, 0.7), Vector3(0, 0.25, 0), Color("5A3A1E"))
+	var heads := [Color("F07FB0"), Color("FFD35A"), Color("8E6BE8"), Color("FF8A5C"), Color("FBF3DF")]
+	for i in 10:
+		var p := Vector3(-0.42 + 0.21 * float(i % 5), 0.42 + 0.07 * float((i * 3) % 4), -0.17 + 0.32 * float(i / 5))
+		_ball(r, 0.12, Vector3(p.x, 0.33, p.z), Color("5E9B45"), Vector3(1.0, 0.9, 1.0))
+		_cyl(r, 0.012, 0.012, 0.2, p - Vector3(0, 0.08, 0), Color("4A8A3A"), 6)
+		_ball(r, 0.075, p + Vector3(0, 0.03, 0), heads[(i * 2) % 5], Vector3(1, 0.8, 1))
+	for sx in [-1.0, 1.0]:   # posts and rails
+		for z in [-0.42, 0.42]:
+			_box(r, Vector3(0.05, 0.62, 0.05), Vector3(0.62 * sx, 0.54, z), frame)
+			_box(r, Vector3(0.035, 0.6, 0.035), Vector3(0.21 * sx, 0.54, z), frame)
+		_box(r, Vector3(0.05, 0.05, 0.86), Vector3(0.62 * sx, 0.85, 0), frame)
+		_box(r, Vector3(0.035, 0.6, 0.035), Vector3(0.62 * sx, 0.54, 0), frame)
+		_glass(r, Vector3(0.012, 0.6, 0.82), Vector3(0.625 * sx, 0.55, 0))
+	for sz in [-1.0, 1.0]:
+		_box(r, Vector3(1.29, 0.05, 0.05), Vector3(0, 0.85, 0.42 * sz), frame)
+		_glass(r, Vector3(1.2, 0.6, 0.012), Vector3(0, 0.55, 0.42 * sz))
+		_glass(r, Vector3(1.24, 0.012, 0.56), Vector3(0, 1.03, 0.225 * sz), Vector3(40.0 * sz, 0, 0))   # roof
+		for x in [-0.62, -0.21, 0.21, 0.62]:
+			_box(r, Vector3(0.04, 0.035, 0.6), Vector3(x, 1.035, 0.225 * sz), frame, Vector3(40.0 * sz, 0, 0))
+	_cyl(r, 0.035, 0.035, 1.34, Vector3(0, 1.225, 0), Color("6DB553"), 10, Vector3(0, 0, 90))
+	for sx in [-1.0, 1.0]:
+		_ball(r, 0.055, Vector3(0.68 * sx, 1.225, 0), Color("FFD35A"))
+	for k in 6:   # flowers round the base
+		var q := Vector3(-0.55 + 0.22 * float(k), 0.06, 0.5)
+		_ball(r, 0.075, q, Color("5E9B45"), Vector3(1.2, 0.8, 0.9))
+		_ball(r, 0.042, q + Vector3(0, 0.06, 0.02), heads[k % 5], Vector3(1, 0.7, 1))
+
+
+static func _glass(r: Node3D, size: Vector3, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> void:
+	var m := _box(r, size, pos, Color(0.72, 0.9, 0.98, 0.26), rot).material_override as StandardMaterial3D
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.15
+	m.emission_enabled = true   # panes stay bright on the see-through picture
+	m.emission = Color(0.72, 0.9, 0.98)
+	m.emission_energy_multiplier = 0.55
 
 
 static func _campfire(r: Node3D) -> void:   # flames are drawn live over it (YardArt._campfire_flames)

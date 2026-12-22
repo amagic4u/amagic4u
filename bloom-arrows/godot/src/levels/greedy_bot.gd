@@ -16,7 +16,7 @@ static func choose_path(session: PuzzleSession, rng: RandomNumberGenerator, budg
 		var tmp := starts[i]
 		starts[i] = starts[j]
 		starts[j] = tmp
-	var st := {"best": [], "best_score": -1.0, "nodes": 0, "budget": budget}
+	var st := {"best": [], "best_score": -INF, "nodes": 0, "budget": budget}
 	for s in starts:
 		if st["nodes"] >= budget:
 			break
@@ -66,13 +66,15 @@ static func _score(session: PuzzleSession, path: Array) -> float:
 					s += 1.5 if session.marks.has(p + d) else 0.0
 	elif session.objective.type == PuzzleSession.ObjectiveType.LIGHT:
 		s += Moonlight.value(session.board, session.marks, path)
+	elif session.objective.type == PuzzleSession.ObjectiveType.GROW:
+		s += SeedCare.value(session.board, path)
 	return s
 
 
 ## Plays one full game. Returns true if the objective was reached.
 static func play(session: PuzzleSession, rng: RandomNumberGenerator) -> bool:
 	while session.state == PuzzleSession.State.IN_PROGRESS:
-		var path := choose_path(session, rng, 600 if not session.marks.is_empty() else 150)
+		var path := choose_path(session, rng, 600 if not session.marks.is_empty() or not session.board.seeds.is_empty() else 150)
 		if path.is_empty():
 			return false
 		session.try_apply_path(path)

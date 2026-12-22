@@ -6,9 +6,10 @@ extends Control
 signal closed
 signal play_requested
 
-const CARD_H := 990.0
+const CARD_H := 1008.0
 const ROW_H := 50.0
-const TAB := Vector2(248, 66)
+const TAB := Vector2(166, 84)
+const TAB_GAP := 8.0
 
 var kind := 0
 var _meta: MetaService
@@ -54,7 +55,7 @@ func show_kind(p_kind: int) -> void:
 		var tab := _Tab.new()
 		tab.name = "Tab%d" % k
 		tab.setup(k, k == kind, bool(_meta.secret_status(k)["open"]))
-		tab.position = Vector2(PopupStyle.center_x(TAB.x * 2.0 + 12.0) + (TAB.x + 12.0) * k, y)
+		tab.position = Vector2(PopupStyle.center_x((TAB.x + TAB_GAP) * SecretGarden.KINDS.size() - TAB_GAP) + (TAB.x + TAB_GAP) * k, y)
 		var to: int = k
 		tab.pressed.connect(func():
 			if to != kind:
@@ -80,16 +81,15 @@ func show_kind(p_kind: int) -> void:
 	y += 14.0
 	_reward(st["reward"], y)
 	y += 150.0
-	var moon := kind == SecretGarden.Kind.MOON
 	var note := Loc.t("정원 완성도 %d%%에 열려요") % int(st["need"])
 	if st["open"]:
-		note = Loc.t("빛을 넓혀 달맞이꽃을 모두 깨워요") if moon else Loc.t("나비가 앉은 칸을 모두 지나가요")
+		note = [Loc.t("나비가 앉은 칸을 모두 지나가요"), Loc.t("빛을 넓혀 달맞이꽃을 모두 깨워요"), Loc.t("씨앗을 밟지 말고 옆 칸을 이어요")][kind]
 	elif st["tomorrow"]:
-		note = Loc.t("내일 새 달빛 정원이 열려요") if moon else Loc.t("내일 새 나비 길이 열려요")
+		note = [Loc.t("내일 새 나비 길이 열려요"), Loc.t("내일 새 달빛 정원이 열려요"), Loc.t("내일 새 씨앗 지키기가 열려요")][kind]
 	var nl := PopupStyle.line(_body, note, y, 28, Palette.INK)
 	nl.size.y = 40
 	y += 48.0
-	var go_text := Loc.t("달빛 정원 %d 시작") if moon else Loc.t("나비 길 %d 시작")
+	var go_text: String = [Loc.t("나비 길 %d 시작"), Loc.t("달빛 정원 %d 시작"), Loc.t("씨앗 지키기 %d 시작")][kind]
 	var go := UIKit.button(go_text % int(st["number"]), Vector2(440, 92), Palette.ACCENT, Palette.INK, 34)
 	go.name = "SecretGo"
 	go.position = Vector2(PopupStyle.center_x(440.0), y)
@@ -154,13 +154,14 @@ class _Track extends Control:
 	func _draw() -> void:
 		var needs: Array = SecretGarden.NEEDS[kind]
 		SecretButton.bar(self, Rect2(12, 52, size.x - 24.0, 20), int(st["percent"]), needs)
+		var tight := size.x * float(needs[1] - needs[0]) / 100.0 < 45.0   # opening points close together: smaller signs, plain numbers
 		var n := int(st["number"])
 		for i in needs.size():
 			var x := 12.0 + (size.x - 24.0) * float(needs[i]) / 100.0
 			var done := i + 1 < n
 			var now := i + 1 == n and bool(st["open"])
-			SecretButton.icon(self, Vector2(x, 26), 24.0 if now else 19.0, kind, 1.0 if done or now else 0.35, done)
-			draw_string(UIKit.font(), Vector2(x - 34.0, 96), "%d%%" % needs[i], HORIZONTAL_ALIGNMENT_CENTER, 68, 20, Palette.INK)
+			SecretButton.icon(self, Vector2(x, 26), (18.0 if tight else 24.0) if now else (14.0 if tight else 19.0), kind, 1.0 if done or now else 0.35, done)
+			draw_string(UIKit.font(), Vector2(x - 34.0, 96), ("%d" if tight else "%d%%") % needs[i], HORIZONTAL_ALIGNMENT_CENTER, 68, 20, Palette.INK)
 
 
 class _Bar extends Control:
@@ -182,7 +183,7 @@ class _Pic extends Control:
 		YardArt.draw(self, id, Vector2(size.x * 0.5, size.y - 4.0), 0.0, true, minf(size.y / sz.y, size.x / sz.x) * 0.94)
 
 
-## Tab of one puzzle: its sign and name; the chosen one is lit, a closed one is faint.
+## Tab of one puzzle: its sign over its name; the chosen one is lit, a closed one is faint.
 class _Tab extends Button:
 	var _kind := 0
 	var _open := false
@@ -198,8 +199,7 @@ class _Tab extends Button:
 			add_theme_stylebox_override(st, UIKit.box(Color("FFE9A8") if on else Color("F1E4C6"), 24, Color("A86F3E") if on else Color("CDB48A"), 5 if on else 3))
 
 	func _draw() -> void:
-		SecretButton.icon(self, Vector2(38, size.y * 0.5), 21.0, _kind, 1.0 if _open else 0.5)
+		SecretButton.icon(self, Vector2(size.x * 0.5, 28), 21.0, _kind, 1.0 if _open else 0.5)
 		var text := SecretGarden.name_of(_kind)
-		var w := size.x - 68.0 - 14.0
-		var px := UIKit.fit_font(text, 28, int(w), 18)
-		draw_string(UIKit.font(), Vector2(68, size.y * 0.5 + px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, w, px, Palette.INK)
+		var px := UIKit.fit_font(text, 24, int(size.x - 16.0), 16)
+		draw_string(UIKit.font(), Vector2(8, 73), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16.0, px, Palette.INK)

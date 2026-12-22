@@ -6,6 +6,8 @@ var height: int
 var _cells: Array = []
 var dark: Dictionary = {}   # Vector2i -> true: cells without light ("달빛 정원"); they cannot be linked and nothing reaches them
 
+var seeds: Dictionary = {}  # Vector2i -> growth 0 .. SeedCare.GROWN - 1: seeds to water from the side ("씨앗 지키기")
+
 
 func _init(p_width: int, p_height: int) -> void:
 	assert(p_width > 0 and p_height > 0, "Board size must be > 0")

@@ -36,6 +36,7 @@ var _ph_off := 0.0          # shifts the walking phase so every walk starts on t
 var _pic := {}              # the painted picture set drawn last frame (view index): when it changes the old one fades out
 var _pic_prev := {}
 var _pic_fade := 0.0
+const PIC_DISSOLVE := false   # the painted views are 22.5 degrees apart now: a straight cut looks natural, the dissolve showed two poses at once (ghosting)
 const PIC_FADE := 0.14      # seconds the replaced picture takes to fade out (a swap of the painted view is a dissolve, not a flip)
 var _leaving := false       # the pour is over and she is turning toward the way home
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
@@ -468,7 +469,7 @@ func _step_idle(delta: float) -> void:
 		pace_goal = 0.06 if _turn_hold else clampf(1.0 - (turn_left - 15.0) / 110.0, 0.4, 1.0)
 	_pace = pace_goal if (EffectsPref.reduced or _idle != Idle.WATER) else move_toward(_pace, pace_goal, delta * 4.0)
 	var pk_now := Turntable.pick(_yaw)
-	if not _pic.is_empty() and int(pk_now["index"]) != int(_pic["index"]) and not EffectsPref.reduced:
+	if PIC_DISSOLVE and not _pic.is_empty() and int(pk_now["index"]) != int(_pic["index"]) and not EffectsPref.reduced:
 		_pic_prev = _pic
 		_pic_fade = 1.0
 	_pic = pk_now

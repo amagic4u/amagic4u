@@ -490,9 +490,9 @@ func test_every_painted_view_including_both_22_degree_ones_walks_in_four_frames(
 		check(c >= 0.4 and c <= 0.85, "view %d stride per cycle is plausible" % v)
 
 
-## The side and diagonal views walk in eight frames (two steps of four), every other view in four.
+## The front, side and diagonal views walk in eight frames (two steps of four), every other view in four.
 func _frames(view: int) -> int:
-	return 8 if view in [2, 4, 6, 9, 10, 13] else 4
+	return 8 if view in [0, 2, 4, 6, 9, 10, 13] else 4
 
 
 func test_standing_picture_is_the_contact_frame_so_a_walk_starts_without_a_jump() -> void:

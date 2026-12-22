@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "godot" / "assets" / "art"
 SRC = ROOT / "art" / "source" / "gardener_v2" / "fixed"
 PAD = 8
+# Sheets whose cells are not in walking order: which drawn cell goes to each walking frame (a cell may be used twice).
+# front 62675: right forward, left passing, left reaching, left forward, left forward, right reaching (only one drawn), same, right forward
+CELL_ORDER = {"v4_00_front_62675.png": [4, 1, 6, 0, 7, 2, 2, 3]}
 
 
 def keep_mask(alpha: np.ndarray) -> np.ndarray:
@@ -109,6 +112,7 @@ def main() -> int:
         width += width % 2
         for old in ART.glob("gw_%d_*.png" % v):
             old.unlink()
+        scaled = [scaled[c] for c in CELL_ORDER.get(path.name, range(len(scaled)))]
         frames = []
         for i, (im, cx) in enumerate(scaled):
             full = Image.new("RGBA", (width, ref.height), (0, 0, 0, 0))

@@ -48,7 +48,8 @@ def main() -> None:
         new = [shifted(f, m, width) for f, m in zip(frames, moves)]
         for p, n in zip(paths, new):
             n.save(p, optimize=True)
-        new[1].save(ART / ("gs_%d.png" % v), optimize=True)
+        if v != 0:   # gs_0 is the reference standing picture
+            new[1].save(ART / ("gs_%d.png" % v), optimize=True)
         print("view %2d: head moved %s px (spread %d -> %d)" % (v, moves, max(xs) - min(xs), max(hat_x(n) for n in new) - min(hat_x(n) for n in new)))
 
 

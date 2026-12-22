@@ -33,6 +33,10 @@ var _yaw_w := 0.0           # current turning speed, degrees per second (eased)
 var _turn_hold := false     # she is turning on the spot: feet planted (the standing picture), no slow-motion walking
 var _planted := true        # the last drawn frame was the standing picture: the next step starts from it
 var _ph_off := 0.0          # shifts the walking phase so every walk starts on the contact frame the standing picture shows
+var _pic := {}              # the painted picture set drawn last frame (view index): when it changes the old one fades out
+var _pic_prev := {}
+var _pic_fade := 0.0
+const PIC_FADE := 0.14      # seconds the replaced picture takes to fade out (a swap of the painted view is a dissolve, not a flip)
 var _leaving := false       # the pour is over and she is turning toward the way home
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
 const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 5.5, Idle.SKIP: 1.1}
@@ -463,6 +467,12 @@ func _step_idle(delta: float) -> void:
 		_turn_hold = (turn_left > 60.0) if _turn_hold else (turn_left > 105.0)
 		pace_goal = 0.06 if _turn_hold else clampf(1.0 - (turn_left - 15.0) / 110.0, 0.4, 1.0)
 	_pace = pace_goal if (EffectsPref.reduced or _idle != Idle.WATER) else move_toward(_pace, pace_goal, delta * 4.0)
+	var pk_now := Turntable.pick(_yaw)
+	if not _pic.is_empty() and int(pk_now["index"]) != int(_pic["index"]) and not EffectsPref.reduced:
+		_pic_prev = _pic
+		_pic_fade = 1.0
+	_pic = pk_now
+	_pic_fade = maxf(0.0, _pic_fade - delta / PIC_FADE)
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -554,7 +564,7 @@ func _draw() -> void:
 			phase_v = fposmod(ph + _ph_off, 1.0)
 		else:
 			_planted = true
-		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw, 1.0, phase_v)
+		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw, 1.0, phase_v, _pic_prev, _pic_fade)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return
 	if rig_now:

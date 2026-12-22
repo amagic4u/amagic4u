@@ -74,8 +74,14 @@ static func stand_tex(view: int) -> Texture2D:
 
 
 ## `phase` >= 0 picks a walking frame when that direction has them; otherwise the standing picture.
-static func draw(ci: CanvasItem, base: Transform2D, angle_deg: float, alpha := 1.0, phase := -1.0) -> void:
+static func draw(ci: CanvasItem, base: Transform2D, angle_deg: float, alpha := 1.0, phase := -1.0, prev := {}, prev_alpha := 0.0) -> void:
 	var pk := pick(angle_deg)
+	draw_pk(ci, base, pk, alpha, phase)
+	if not prev.is_empty() and prev_alpha > 0.01 and int(prev["index"]) != int(pk["index"]):
+		draw_pk(ci, base, prev, alpha * prev_alpha, phase)   # the picture that has just been replaced fades out over the new one (no hard flip)
+
+
+static func draw_pk(ci: CanvasItem, base: Transform2D, pk: Dictionary, alpha := 1.0, phase := -1.0) -> void:
 	var tex := stand_tex(int(pk["index"]))
 	if phase >= 0.0:
 		var cnt := walk_count(int(pk["index"]))

@@ -4,6 +4,7 @@ extends Control
 
 signal closed
 signal yard_requested
+signal secret_requested
 
 const COLS := 3
 const BED := 176.0   # leaves a free strip above the buttons for the mascot bubble
@@ -39,6 +40,9 @@ var _gx := 40.0  # grid left edge
 var _backdrop: Node
 var _header: GardenHeader
 var _shop: CosmeticShop
+var _secret: SecretPanel
+var _secret_btn: SecretButton
+var _secret_dot: Control
 var _ambient: Node2D
 var bed_tint := Color.WHITE   # cosmetic: tint of the painted planters
 var _fx: Fx
@@ -147,6 +151,13 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	_boost_face.size = _boost_btn.size
 	_boost_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boost_btn.add_child(_boost_face)
+	_secret_btn = SecretButton.new()   # garden completion; opens the secret puzzle panel
+	_secret_btn.name = "SecretButton"
+	_secret_btn.position = Vector2(226, BTN_TOP + _by + 6.0)
+	_secret_btn.setup(Vector2(_merge_btn.position.x - 12.0 - 226.0, 76))
+	_secret_btn.pressed.connect(_show_secret)
+	add_child(_secret_btn)
+	_secret_dot = NotifyDot.attach(_secret_btn)
 	mascot = Mascot.new()
 	mascot.position = Vector2(120, 1181 + _by)   # feet stay put while she grows to the in-game size
 	mascot.scale = Vector2(1.45, 1.45)   # same size as in the puzzle screen
@@ -173,6 +184,9 @@ func on_boost_done() -> void:
 
 
 func handle_back() -> bool:
+	if _secret != null:
+		_secret.closed.emit()
+		return true
 	if _shop != null:
 		_shop.closed.emit()
 		return true
@@ -199,6 +213,8 @@ func slot_rect(i: int) -> Rect2:
 
 
 func _input(event: InputEvent) -> void:
+	if _shop != null or _book != null or _secret != null:   # a popup is open: its taps never reach the beds behind it
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		for i in GardenState.SLOTS:
 			if slot_rect(i).has_point(event.position - position):
@@ -433,6 +449,21 @@ func _show_shop() -> void:
 	add_child(_shop)
 
 
+func _show_secret() -> void:
+	if _secret != null:
+		return
+	_secret = SecretPanel.new()
+	_secret.setup(meta, _lay)
+	_secret.play_requested.connect(func(): secret_requested.emit())
+	_secret.closed.connect(func():
+		_secret.queue_free()
+		_secret = null
+		_refresh())
+	add_child(_secret)
+	meta.secret_seen()
+	audio.play("button")
+
+
 ## Applies the equipped cosmetics: backdrop, title plank, planter tint (the ambient effect reads its own setting).
 func apply_cosmetics() -> void:
 	var bg_name := meta.equipped_value(Cosmetics.BG)
@@ -473,6 +504,8 @@ func growing_slot() -> int:
 func _hint_for_state() -> void:
 	if meta.profile.seeds > 0 and meta.profile.garden.flower_count() == 0:
 		mascot.react(Mascot.Mood.HAPPY, Loc.t("빈 화단을 눌러 씨앗을 심어요!"), 5.0)
+	elif meta.secret_news():
+		mascot.react(Mascot.Mood.CHEER, Loc.t("비밀 퍼즐이 열렸어요!"), 5.0)
 	else:
 		mascot.react(Mascot.Mood.IDLE, "", 0.1)
 
@@ -484,6 +517,8 @@ func _refresh() -> void:
 	var can_merge := (not _selected.is_empty() and _selected.size() == _selected_need()) or not meta.profile.garden.find_merge(meta.now()).is_empty()
 	_merge_btn.disabled = not can_merge
 	_refresh_boost()
+	_secret_btn.show_status(meta.secret_status())
+	_secret_dot.visible = meta.secret_news()
 	_book_dot.visible = BookRewards.claimable(meta.profile.garden, meta.profile.book_claimed) >= 0
 	_grid.queue_redraw()
 

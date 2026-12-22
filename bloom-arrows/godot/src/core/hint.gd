@@ -1,23 +1,27 @@
 class_name Hint
 extends RefCounted
 ## Finds one valid path to show as a hint. Pure function of the board: owns no state, never changes the board.
-## Preference: a path that completes the bonus mission shape (when asked), otherwise the longest path found.
+## Preference: a path that completes the bonus mission shape (when asked), otherwise the path over the most
+## marked cells ("나비 길" boards), then the longest path found.
 
 const MAX_DEPTH := 8       # longer paths are not worth showing and make the search explode
 const NODE_BUDGET := 20000 # hard cap so a hint can never stall a low-end phone
 
 var _board: Board
 var _want_shape: int
+var _marks: Dictionary = {}
+var _best_value := 0
 var _best: Array[Vector2i] = []
 var _shape_hit: Array[Vector2i] = []
 var _nodes := 0
 
 
 ## Returns [] when no valid path (>= 3 cells) exists. mission_shape: Shapes.Kind.NONE to ignore the mission.
-static func find(board: Board, mission_shape: int = Shapes.Kind.NONE) -> Array[Vector2i]:
+static func find(board: Board, mission_shape: int = Shapes.Kind.NONE, marks: Dictionary = {}) -> Array[Vector2i]:
 	var h := Hint.new()
 	h._board = board
 	h._want_shape = mission_shape
+	h._marks = marks
 	for y in board.height:
 		for x in board.width:
 			if not h._shape_hit.is_empty():
@@ -36,7 +40,12 @@ func _extend(path: Array[Vector2i]) -> void:
 		if _want_shape != Shapes.Kind.NONE and Shapes.contains(path, _want_shape):
 			_shape_hit = path.duplicate()
 			return
-		if path.size() > _best.size():
+		var value := path.size()
+		if not _marks.is_empty():
+			for p in path:
+				value += 100 if _marks.has(p) else 0
+		if value > _best_value:
+			_best_value = value
 			_best = path.duplicate()
 	if path.size() >= MAX_DEPTH:
 		return

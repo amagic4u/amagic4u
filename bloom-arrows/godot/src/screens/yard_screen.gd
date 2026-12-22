@@ -375,7 +375,7 @@ func _entries() -> Array:
 		var best := meta.profile.garden.best_level
 		for it in Yard.ITEMS:
 			var iid := str(it["id"])
-			if Yard.sellable(iid, bg) or Yard.owns_item(meta.yard(), iid, best):
+			if Yard.sellable(iid, bg) or Yard.is_secret(iid) or Yard.owns_item(meta.yard(), iid, best):
 				out.append(iid)
 	else:
 		for lv in range(1, meta.profile.garden.best_level + 1):
@@ -433,7 +433,7 @@ func _card(id: String, pos: Vector2) -> Control:
 	var nm := UIKit.label(name_text, 26, Palette.INK)
 	nm.position = Vector2(4, 78)
 	nm.size = Vector2(CARD_W - 8, 30)
-	UIKit.fit(nm, 20)
+	UIKit.fit(nm, 18)
 	card.add_child(nm)
 	var best := meta.profile.garden.best_level
 	var owned := Yard.owns_item(meta.yard(), id, best)
@@ -453,6 +453,13 @@ func _card(id: String, pos: Vector2) -> Control:
 		var pid := id
 		btn.pressed.connect(func(): _place(pid))
 		btn.name = "Place_" + id
+	elif Yard.is_secret(id):   # not for sale: the card says where it comes from
+		btn = UIKit.button(Loc.t("비밀 퍼즐"), Vector2(CARD_W - 16, 56), Palette.PAPER, Palette.INK, 26)
+		var board := SecretGarden.board_of(id)
+		btn.pressed.connect(func():
+			if not _tray_swiped:
+				_toast(Loc.t("정원의 나비 길 %d을 풀면 받아요") % board))
+		btn.name = "Secret_" + id
 	else:
 		var price := int(Yard.item(id)["price"])
 		btn = UIKit.coin_button("", price, Vector2(CARD_W - 16, 56), Palette.PAPER, 26, meta.can_afford(price))
@@ -630,7 +637,7 @@ func _update_tools() -> void:
 		return
 	var id := str(layout()[_selected]["id"])
 	var tools: Array[Button] = [_remove_btn]
-	if not Yard.is_flower(id):
+	if not Yard.is_flower(id) and not Yard.is_secret(id):
 		tools.append(_discard_btn)
 	if Yard.is_rotatable(id):
 		tools.append_array([_rot_back_btn, _rot_btn])

@@ -239,6 +239,7 @@ func _show_garden_now() -> void:
 		func() -> Dictionary: return ads.status(AdPolicy.Placement.GARDEN_BOOST))
 	g.closed.connect(func(): _show_home())
 	g.yard_requested.connect(_show_yard)
+	g.secret_requested.connect(func(): _start_secret())
 
 
 func _show_yard() -> void:
@@ -280,7 +281,13 @@ func _start_daily() -> void:
 		_start_game_now(meta.daily_stage(), true, true))
 
 
-func _start_game_now(stage_id: int, challenge := false, daily := false) -> void:
+## The secret "나비 길" board the garden has opened.
+func _start_secret() -> void:
+	await _with_loading(Loc.t("스테이지를 불러오는 중"), func():
+		_start_game_now(meta.secret_stage(), true, false, true))
+
+
+func _start_game_now(stage_id: int, challenge := false, daily := false, secret := false) -> void:
 	stage_id = maxi(stage_id, 1)   # past LAST_STAGE the stages are generated (EndlessLevels)
 	var res := LevelLoader.load_stage(stage_id)
 	if not res["ok"]:
@@ -292,6 +299,7 @@ func _start_game_now(stage_id: int, challenge := false, daily := false) -> void:
 	gs.ads = ads
 	gs.challenge = challenge
 	gs.daily = daily
+	gs.secret = secret
 	if not challenge and not daily:
 		gs.booster_moves = meta.take_booster()
 		gs.assist_moves = meta.take_assist(stage_id)
@@ -300,6 +308,11 @@ func _start_game_now(stage_id: int, challenge := false, daily := false) -> void:
 	gs.finished.connect(func(cleared: bool, sid: int, _score: int, _collected: int):
 		if cleared and not challenge and sid == LAST_STAGE and not meta.has_seen("ending"):
 			_show_ending(func(): _start_game(stage_id + 1))
+		elif secret:
+			if cleared:
+				_show_garden()   # back to the garden: its completion has just grown
+			else:
+				_start_secret()
 		elif daily:
 			_start_daily()
 		elif challenge:

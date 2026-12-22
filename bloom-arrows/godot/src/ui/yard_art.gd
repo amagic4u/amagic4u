@@ -8,6 +8,7 @@ const SIZES := {
 	"lantern": Vector2(64, 140), "mailbox": Vector2(70, 120), "scarecrow": Vector2(130, 190), "pond": Vector2(200, 100),
 	"tree": Vector2(190, 250), "fountain": Vector2(170, 170), "windmill": Vector2(190, 260),
 	"string_lights": Vector2(170, 90), "snowman": Vector2(90, 160), "campfire": Vector2(100, 110), "maple": Vector2(190, 250), "xmas_tree": Vector2(140, 230),
+	"butterfly_house": Vector2(80, 150), "butterfly_lamp": Vector2(80, 145), "flower_arch": Vector2(165, 165),
 }
 const FLOWER_SIZE := Vector2(100, 120)
 ## Painted turntable of a flower: views at 0, 45, 90, 135, 180 degrees (art name "yflower_<level>_<view>"); the other
@@ -508,6 +509,16 @@ static func _overlay(ci: CanvasItem, id: String, t: float, lit: bool, rot_deg: f
 				var fl := sin(t * 3.0) * 2.0 + sin(t * 7.3) * 1.2
 				_glow(ci, p, 62.0 + fl, Color(1.0, 0.82, 0.4, 0.34))
 				_ellipse(ci, Vector2(0, -2), 46.0, 12.0, Color(1.0, 0.85, 0.4, 0.2))
+		"butterfly_house":
+			_visitors(ci, Vector2(0, -92), Vector2(46, 26), t, 2)
+		"flower_arch":
+			_visitors(ci, Vector2(0, -112), Vector2(66, 26), t, 2)
+		"butterfly_lamp":
+			if lit:
+				var lp := Yard3D.local_point(rot_deg, Vector3(0.14, 1.0, 0))
+				_glow(ci, lp, 58.0 + sin(t * 2.2) * 3.0, Color(0.85, 0.68, 1.0, 0.36))
+				_ellipse(ci, Vector2(0, -2), 44.0, 11.0, Color(0.85, 0.7, 1.0, 0.2))
+			_visitors(ci, Vector2(6, -104), Vector2(38, 20), t, 1)
 		"xmas_tree", "string_lights":
 			var bulbs: Array = Yard3D.bulbs(id)
 			for i in bulbs.size():
@@ -537,6 +548,15 @@ static func _overlay(ci: CanvasItem, id: String, t: float, lit: bool, rot_deg: f
 					var ph3 := fmod(t * 0.85 + float(d) * 0.25 + float(j) * 0.11, 1.0)
 					var pos := top + Vector2(sin(a3) * ph3 * 54.0, -40.0 * sin(ph3 * PI) * (1.0 - absf(a3) * 0.3) + ph3 * 40.0)
 					ci.draw_circle(pos, 3.2 - ph3, Color(0.85, 0.95, 1.0, 0.9 - ph3 * 0.4))
+
+
+## Live butterflies that circle a secret garden piece on slow, uneven loops.
+static func _visitors(ci: CanvasItem, c: Vector2, reach: Vector2, t: float, n: int) -> void:
+	for i in n:
+		var a := t * (0.55 + 0.13 * float(i)) + float(i) * 2.6
+		var p := c + Vector2(cos(a) * reach.x, sin(a * 1.7 + float(i)) * reach.y)
+		var way := -sin(a) * reach.x
+		ButterflyArt.draw(ci, p, 11.0, ButterflyArt.flap_at(t, float(i) * 2.0, true), 1.0, i, clampf(way / reach.x, -1.0, 1.0) * 0.7)
 
 
 static func _ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color) -> void:

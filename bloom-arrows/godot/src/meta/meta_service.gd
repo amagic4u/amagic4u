@@ -347,6 +347,61 @@ func claim_daily_board() -> Dictionary:
 	return r
 
 
+# --- Garden completion and secret puzzles ("나비 길") ------------------------------------------------------------------
+## The highest garden completion reached (0-100). It never drops, so an opened puzzle stays open.
+func garden_percent() -> int:
+	profile.secret["best"] = maxi(int(profile.secret["best"]), GardenProgress.percent(profile.garden, profile.yard))
+	return int(profile.secret["best"])
+
+
+## {percent, number, need, open, tomorrow (cleared for today), reward {coins, seeds, gift}} of the current secret board.
+func secret_status() -> Dictionary:
+	var pc := garden_percent()
+	var n := SecretGarden.number(profile.secret)
+	var open := SecretGarden.is_open(profile.secret, today())
+	return {"percent": pc, "number": n, "need": SecretGarden.need(n), "open": open, "tomorrow": not open and pc >= SecretGarden.need(n), "reward": SecretGarden.reward(n)}
+
+
+func secret_stage() -> int:
+	return ButterflyLevels.stage_id(SecretGarden.number(profile.secret))
+
+
+## An open board the player has not looked at yet (shows the dot once, no nagging afterwards).
+func secret_news() -> bool:
+	var s := secret_status()
+	return bool(s["open"]) and int(profile.secret["seen"]) < int(s["number"])
+
+
+func secret_seen() -> void:
+	if secret_news():
+		profile.secret["seen"] = SecretGarden.number(profile.secret)
+		save()
+
+
+## Result of one secret board. Stage progress is never touched. Returns the reward of a first clear ({} otherwise):
+## {coins, seeds, percent: [before, after], yard_gift?: {id, coins, owned}}, ready for the result card and grant_double().
+func on_secret_result(stage_id: int, cleared: bool, extra: Dictionary = {}) -> Dictionary:
+	profile.stats["longest_path"] = maxi(int(profile.stats["longest_path"]), int(extra.get("longest_path", 0)))
+	profile.stats["max_combo"] = maxi(int(profile.stats["max_combo"]), int(extra.get("max_combo", 0)))
+	var out := {}
+	var before := garden_percent()
+	if cleared and stage_id == secret_stage():
+		var r := SecretGarden.clear(profile.secret, today())
+		if not r.is_empty():
+			profile.coins += int(r["coins"])
+			profile.seeds += int(r["seeds"])
+			out = {"coins": int(r["coins"]), "seeds": int(r["seeds"])}
+			var gift := str(r["gift"])
+			if gift != "":
+				if not (profile.yard["items"] as Array).has(gift):
+					profile.yard["items"].append(gift)
+				out["yard_gift"] = {"id": gift, "coins": 0, "owned": false}
+			out["percent"] = [before, garden_percent()]
+	unlock_badges()
+	save()
+	return out
+
+
 func claim_weekly(index: int) -> Dictionary:
 	WeeklyGoals.ensure_week(profile.weekly, today())
 	var r := WeeklyGoals.claim(profile.weekly, index)

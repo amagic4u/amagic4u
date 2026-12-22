@@ -20,6 +20,7 @@ const DIMS := {
 	"tree": Vector2(1.9, 2.5), "maple": Vector2(1.9, 2.5), "bush": Vector2(1.2, 0.84),
 	"lantern": Vector2(0.64, 1.4), "campfire": Vector2(1.0, 1.1), "string_lights": Vector2(1.7, 0.9),
 	"fountain": Vector2(1.7, 1.7), "pond": Vector2(2.0, 1.0), "stones": Vector2(0.96, 0.4),
+	"butterfly_house": Vector2(0.8, 1.55), "butterfly_lamp": Vector2(0.8, 1.5), "flower_arch": Vector2(1.7, 1.75),
 }
 
 ## Flowers share one frame; level 1 is small, level 10 big (see flower_h / flower_r).
@@ -400,6 +401,12 @@ static func build(id: String, phase: int = 0) -> Node3D:
 			_pond(root)
 		"stones":
 			_stones(root)
+		"butterfly_house":
+			_butterfly_house(root)
+		"butterfly_lamp":
+			_butterfly_lamp(root)
+		"flower_arch":
+			_flower_arch(root)
 		_:
 			if Yard.is_flower(id):
 				_flower(root, Yard.level_of(id))
@@ -628,6 +635,94 @@ static func _lantern(r: Node3D) -> void:
 	_cyl(r, 0.0, 0.25, 0.17, Vector3(0, 1.2, 0), iron, 4, Vector3(0, 45, 0))
 	_ball(r, 0.035, Vector3(0, 1.3, 0), iron)
 	_cyl(r, 0.01, 0.01, 0.3, Vector3(0.17, 0.95, 0), iron, 6, Vector3(0, 0, 90))            # side hook, so a turn shows
+
+
+## A little house on a post with the tall slots butterflies slip through; live ones circle it (YardArt._overlay).
+static func _butterfly_house(r: Node3D) -> void:
+	var wall := Color("8FC7E8")
+	var trim := Color("FBF3DF")
+	_cyl(r, 0.24, 0.3, 0.06, Vector3(0, 0.03, 0), Color("6FA04F"), 16)
+	_cyl(r, 0.05, 0.06, 0.62, Vector3(0, 0.34, 0), C_WOOD_D, 12)
+	_box(r, Vector3(0.5, 0.05, 0.42), Vector3(0, 0.66, 0), C_WOOD)
+	_box(r, Vector3(0.42, 0.52, 0.34), Vector3(0, 0.94, 0), wall)
+	for sz in [-1.0, 1.0]:
+		for x in [-0.11, 0.0, 0.11]:
+			_box(r, Vector3(0.045, 0.24, 0.02), Vector3(x, 0.96, 0.172 * sz), Color("2F4A66"))
+		_box(r, Vector3(0.36, 0.03, 0.03), Vector3(0, 0.8, 0.175 * sz), trim)
+		_ball(r, 0.05, Vector3(0, 1.16, 0.172 * sz), Color("F07FB0"), Vector3(1, 1, 0.4))
+		_ball(r, 0.022, Vector3(0, 1.16, 0.196 * sz), Color("FFD35A"))
+	_cyl(r, 0.2, 0.2, 0.33, Vector3(0, 1.17, 0), wall, 3, Vector3(90, 0, 0))   # gable
+	for sx in [-1.0, 1.0]:
+		_box(r, Vector3(0.44, 0.05, 0.5), Vector3(0.16 * sx, 1.27, 0), Color("8E6BE8"), Vector3(0, 0, -42.0 * sx))
+		_box(r, Vector3(0.44, 0.03, 0.52), Vector3(0.145 * sx, 1.25, 0), trim, Vector3(0, 0, -42.0 * sx))
+	_cyl(r, 0.035, 0.035, 0.54, Vector3(0, 1.42, 0), Color("6C4FC0"), 10, Vector3(90, 0, 0))
+	for k in 6:   # flowers round the foot of the post
+		var a := TAU * float(k) / 6.0 + 0.3
+		var at := Vector3(cos(a) * 0.21, 0.1, sin(a) * 0.21)
+		_ball(r, 0.065, at, Color("5E9B45"), Vector3(1, 0.8, 1))
+		_ball(r, 0.045, at + Vector3(0, 0.055, 0), [Color("F07FB0"), Color("FFD35A"), Color("FBF3DF")][k % 3], Vector3(1, 0.7, 1))
+
+
+## A crook with a hanging butterfly whose wings are lit glass: it glows at night (Yard.LIGHT_AT).
+static func _butterfly_lamp(r: Node3D) -> void:
+	var iron := Color("4A3524")
+	_cyl(r, 0.12, 0.18, 0.08, Vector3(-0.2, 0.04, 0), iron, 16)
+	_cyl(r, 0.032, 0.042, 1.18, Vector3(-0.2, 0.64, 0), iron, 12)
+	var prev := Vector3(-0.2, 1.2, 0)
+	for i in range(1, 11):   # the crook
+		var a := PI - PI * float(i) / 10.0
+		var cur := Vector3(-0.02 + cos(a) * 0.18, 1.22 + sin(a) * 0.2, 0)
+		var seg := cur - prev
+		_cyl(r, 0.026, 0.026, seg.length() + 0.02, (prev + cur) * 0.5, iron, 8, Vector3(0, 0, rad_to_deg(atan2(seg.y, seg.x)) - 90.0))
+		prev = cur
+	_cyl(r, 0.008, 0.008, 0.1, Vector3(0.16, 1.18, 0), iron, 6)
+	var c := Vector3(0.14, 0.98, 0)
+	for sx in [-1.0, 1.0]:   # the wings fold back a little, so the piece never vanishes when it is seen from the side
+		var wing := Node3D.new()
+		wing.position = c
+		wing.rotation_degrees = Vector3(0, 32.0 * sx, 0)
+		r.add_child(wing)
+		_ball(wing, 0.2, Vector3(0.17 * sx, 0.07, 0), Color("5B3FB0"), Vector3(1.0, 0.82, 0.2))
+		_ball(wing, 0.135, Vector3(0.13 * sx, -0.16, 0), Color("5B3FB0"), Vector3(1.0, 0.9, 0.25))
+		_emit(_ball(wing, 0.165, Vector3(0.17 * sx, 0.07, 0), Color("9A6BF0"), Vector3(1.0, 0.8, 0.32)), 0.45)
+		_emit(_ball(wing, 0.1, Vector3(0.13 * sx, -0.16, 0), Color("F07FB0"), Vector3(1.0, 0.9, 0.42)), 0.45)
+		_emit(_ball(wing, 0.07, Vector3(0.2 * sx, 0.09, 0), Color("FFE08A"), Vector3(1.0, 0.9, 0.85)), 0.5)
+	_ball(r, 0.05, c + Vector3(0, -0.02, 0), iron, Vector3(0.9, 3.4, 0.9))
+	_ball(r, 0.045, c + Vector3(0, 0.17, 0), iron)
+	for k in 5:
+		var b := TAU * float(k) / 5.0
+		_ball(r, 0.06, Vector3(-0.2 + cos(b) * 0.17, 0.07, sin(b) * 0.17), Color("5E9B45"), Vector3(1, 0.8, 1))
+
+
+## A rose arch to walk under: two posts, a round top, leaves and flowers all the way along.
+static func _flower_arch(r: Node3D) -> void:
+	var wood := Color("FBF3DF")
+	var pts: Array = []
+	for i in 6:
+		pts.append(Vector3(-0.62, 0.18 * float(i), 0))
+	for i in 13:
+		var a := PI - PI * float(i) / 12.0
+		pts.append(Vector3(cos(a) * 0.62, 0.95 + sin(a) * 0.58, 0))
+	for i in 6:
+		pts.append(Vector3(0.62, 0.9 - 0.18 * float(i), 0))
+	for sz in [-0.14, 0.14]:
+		for i in range(1, pts.size()):
+			var seg: Vector3 = pts[i] - pts[i - 1]
+			_cyl(r, 0.032, 0.032, seg.length() + 0.03, (pts[i] + pts[i - 1]) * 0.5 + Vector3(0, 0, sz), wood, 8, Vector3(0, 0, rad_to_deg(atan2(seg.y, seg.x)) - 90.0))
+	for i in range(1, pts.size() - 1, 2):   # rungs between the two frames
+		_cyl(r, 0.018, 0.018, 0.28, pts[i], wood, 6, Vector3(90, 0, 0))
+	var cols := [Color("F07FB0"), Color("FBF3DF"), Color("F5A93B"), Color("E0559A")]
+	for i in range(1, pts.size() - 1):
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var out: Vector3 = (pts[i] - Vector3(0, 0.95, 0)).normalized() if pts[i].y > 0.95 else Vector3(signf(pts[i].x), 0, 0)
+		_ball(r, 0.115, pts[i] + out * 0.03, Color("5E9B45") if i % 2 == 0 else Color("4A8A3A"), Vector3(1.0, 0.9, 1.35))
+		for sz in [-1.0, 1.0]:
+			var f: Vector3 = pts[i] + out * 0.05 + Vector3(0, 0.03 * side, 0.15 * sz)
+			var col: Color = cols[(i + (1 if sz > 0.0 else 0)) % cols.size()]
+			for k in 5:
+				var a2 := TAU * float(k) / 5.0
+				_ball(r, 0.036, f + Vector3(cos(a2) * 0.042, sin(a2) * 0.042, 0), col, Vector3(1, 1, 0.6))
+			_ball(r, 0.026, f + Vector3(0, 0, 0.018 * sz), Color("FFD35A"))
 
 
 static func _campfire(r: Node3D) -> void:   # flames are drawn live over it (YardArt._campfire_flames)

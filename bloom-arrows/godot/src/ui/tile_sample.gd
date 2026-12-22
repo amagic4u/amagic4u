@@ -27,6 +27,8 @@ func _draw() -> void:
 			clock(self, c, step * 0.34)
 		else:
 			TileArt.draw_tile(self, c, step * 0.82, Tips.make_tile(specs[i]), {})
+			if bool(specs[i].get("bf", false)):   # a butterfly rests on this one
+				ButterflyArt.draw(self, c + Vector2(step * 0.2, -step * 0.22), step * 0.27)
 
 
 ## Clock icon (cream face, orange rim, two hands): the timed-stage mark on the start button and in the how-to pages.

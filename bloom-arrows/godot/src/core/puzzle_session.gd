@@ -2,7 +2,7 @@ class_name PuzzleSession
 extends RefCounted
 ## Pure game-rule session: board + objective + moves + combo. The scene layer only renders it.
 
-enum ObjectiveType { COLLECT_COLOR, SCORE }
+enum ObjectiveType { COLLECT_COLOR, SCORE, VISIT }   # VISIT: a path must pass every marked cell
 enum State { IN_PROGRESS, CLEARED, FAILED }
 
 const SCORE_PER_TILE := 10
@@ -37,6 +37,7 @@ class MoveResult:
 	var soft_refreshed: bool = false
 	var state: int = State.IN_PROGRESS
 	var removed_cells: Array[Vector2i] = []
+	var visited: Array[Vector2i] = []   # marked cells this path passed (VISIT)
 	var mission_done: bool = false   # a bonus shape was completed by this move
 	var mission_reward_cell := Vector2i(-1, -1)
 	var mission_reward_type: int = Tile.Type.EMPTY
@@ -56,6 +57,7 @@ var combo := Combo.new()
 var mission_shape: int = Shapes.Kind.NONE   # optional bonus goal: never needed to clear
 var mission_target: int = 0
 var mission_count: int = 0
+var marks: Dictionary = {}   # Vector2i -> true: cells still to visit (VISIT objective)
 
 var _spawn: SpawnConfig
 var _rng: RandomNumberGenerator
@@ -103,7 +105,7 @@ func try_apply_path(path: Array) -> MoveResult:
 		var t := board.get_tile(p)
 		t.color_id = (t.color_id + 1) % _spawn.color_count
 	for p: Vector2i in fx.removed:
-		board.set_tile(p, _spawn.spawn(_rng))  # in-place refill, never obstacles/portals
+		board.set_tile(p, _refill(p))  # in-place refill, never obstacles/portals
 
 	var bonus := 0
 	if mission_shape != Shapes.Kind.NONE and mission_count < mission_target and Shapes.contains(path, mission_shape):
@@ -116,6 +118,12 @@ func try_apply_path(path: Array) -> MoveResult:
 			result.mission_reward_cell = last
 			result.mission_reward_type = Shapes.reward_tile_type(mission_shape)
 			board.set_tile(last, Tile.of(result.mission_reward_type))
+
+	if objective.type == ObjectiveType.VISIT:
+		for p: Vector2i in path:
+			if marks.erase(p):
+				result.visited.append(p)
+		collected_now = result.visited.size()
 
 	var mult := combo.register_success(path.size())
 	var gained := int(round(fx.removed.size() * SCORE_PER_TILE * mult))
@@ -131,7 +139,7 @@ func try_apply_path(path: Array) -> MoveResult:
 	result.tier = Combo.tier_for(path.size())
 	result.ice_cracked = fx.ice_cracked.size()
 
-	var met := collected >= objective.target_count if objective.type == ObjectiveType.COLLECT_COLOR else score >= objective.target_count
+	var met := collected >= objective.target_count if objective.type != ObjectiveType.SCORE else score >= objective.target_count
 	if met:
 		state = State.CLEARED
 	elif moves_left <= 0:
@@ -143,6 +151,19 @@ func try_apply_path(path: Array) -> MoveResult:
 			state = State.FAILED  # deadlock after the single refresh
 	result.state = state
 	return _emit(result)
+
+
+const MARK_HELP := 0.5   # share of the new tiles beside a cell to visit that take its colour [추정]
+
+
+## A new tile for cell `p`. Beside a cell that still has to be visited it often takes that cell's colour, so clearing the
+## tiles around the last butterfly is a plan and not a matter of luck.
+func _refill(p: Vector2i) -> Tile:
+	if not marks.is_empty():
+		for d in PathRules.DIRS4:
+			if marks.has(p + d) and board.get_tile(p + d).type == Tile.Type.ARROW and _rng.randf() < MARK_HELP:
+				return Tile.arrow(board.get_tile(p + d).color_id)
+	return _spawn.spawn(_rng)
 
 
 ## Starts the clock of a time-limited level (call once after construction).

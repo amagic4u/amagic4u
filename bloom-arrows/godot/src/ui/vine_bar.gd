@@ -33,6 +33,10 @@ var icon_tile: Tile = null:   # the item to collect; null draws a gold star coin
 	set(v):
 		icon_tile = v
 		queue_redraw()
+var butterfly := false:   # goal = butterflies to meet ("나비 길")
+	set(v):
+		butterfly = v
+		queue_redraw()
 var reduced := false:
 	set(v):
 		reduced = v
@@ -224,7 +228,9 @@ func _draw() -> void:
 	draw_circle(mc, MEDAL_R + 3.0, WOOD_DK)
 	draw_circle(mc, MEDAL_R, GOLD)
 	draw_circle(mc, MEDAL_R - 3.5, CREAM)
-	if icon_tile != null:
+	if butterfly:
+		ButterflyArt.draw(self, mc, MEDAL_R - 5.0)
+	elif icon_tile != null:
 		TileArt.draw_tile(self, mc, (MEDAL_R - 3.0) * 2.0, icon_tile, {})
 	else:
 		var poly := star_poly(mc, MEDAL_R - 8.0)

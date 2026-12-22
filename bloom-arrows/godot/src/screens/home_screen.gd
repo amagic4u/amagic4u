@@ -227,6 +227,8 @@ func _greeting() -> String:
 		return Loc.t("씨앗이 생겼어요! 정원으로 가요")
 	if meta.profile.highest_cleared == 0:
 		return Loc.t("처음이에요? 같이 시작해요!")
+	if meta.secret_news():
+		return Loc.t("정원에 비밀 퍼즐이 열렸어요!")
 	return Loc.t("오늘도 꽃을 피워 볼까요?")
 
 
@@ -258,7 +260,7 @@ func _refresh() -> void:
 	_badges["missions"].visible = claimable or WeeklyGoals.any_claimable(meta.profile.weekly) or Streak.claimable(meta.profile.streak, meta.today()) > 0
 	_challenge_dot.visible = WeeklyChallenge.any_claimable(meta.challenge_state()) or DailyBoard.claimable(meta.daily_state())
 	_badges["attendance"].visible = Attendance.can_claim(meta.profile.attendance, meta.today())
-	_badges["garden"].visible = meta.should_prompt_garden() or not meta.profile.garden.find_merge(meta.now()).is_empty()
+	_badges["garden"].visible = meta.should_prompt_garden() or not meta.profile.garden.find_merge(meta.now()).is_empty() or meta.secret_news()
 	for key in _badges:   # a locked button gives no "reward waiting" dot
 		if not HomeUnlocks.is_open(key, meta.profile.highest_cleared):
 			_badges[key].visible = false

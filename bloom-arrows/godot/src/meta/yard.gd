@@ -47,6 +47,10 @@ const ITEMS := [
 	{"id": "campfire", "name": "모닥불", "price": 300, "max": 2, "cozy": 5},
 	{"id": "maple", "name": "단풍나무", "price": 600, "max": 3, "cozy": 6},
 	{"id": "xmas_tree", "name": "크리스마스 트리", "price": 700, "max": 2, "cozy": 8},
+	# only from the secret puzzles (SecretGarden.GIFTS): price 0 = not for sale
+	{"id": "butterfly_house", "name": "나비집", "price": 0, "max": 2, "cozy": 8},
+	{"id": "butterfly_lamp", "name": "나비 등불", "price": 0, "max": 2, "cozy": 10},
+	{"id": "flower_arch", "name": "꽃 아치", "price": 0, "max": 1, "cozy": 14},
 ]
 
 ## Seasonal pieces may only be bought and placed on the matching backgrounds (owned ones stay in storage elsewhere).
@@ -67,12 +71,17 @@ static func allowed_on(id: String, bg_id: String) -> bool:
 	return not ONLY_ON.has(id) or (ONLY_ON[id] as Array).has(bg_id)
 
 
+## A decoration only a secret puzzle gives.
+static func is_secret(id: String) -> bool:
+	return SecretGarden.board_of(id) > 0
+
+
 static func sellable(id: String, bg_id: String) -> bool:
-	return allowed_on(id, bg_id)
+	return allowed_on(id, bg_id) and not is_secret(id)
 
 
 ## Pieces that give off light at night (full view): id -> height of the glow above the base, in picture pixels.
-const LIGHT_AT := {"lantern": 86.0, "campfire": 26.0, "string_lights": 52.0, "xmas_tree": 110.0}
+const LIGHT_AT := {"lantern": 86.0, "campfire": 26.0, "string_lights": 52.0, "xmas_tree": 110.0, "butterfly_lamp": 104.0}
 
 ## Coziness milestones: id = needed score; one-time rewards.
 const MILESTONES := [
@@ -311,6 +320,7 @@ const FOOT := {
 	"stones": 0.04, "string_lights": 0.05, "lantern": 0.05, "mailbox": 0.05, "snowman": 0.06,
 	"bench": 0.10, "fence": 0.10, "bush": 0.08, "scarecrow": 0.07, "campfire": 0.06,
 	"pond": 0.13, "fountain": 0.13, "windmill": 0.13, "tree": 0.12, "maple": 0.12, "xmas_tree": 0.11,
+	"butterfly_house": 0.06, "butterfly_lamp": 0.06, "flower_arch": 0.12,
 }
 
 
@@ -371,9 +381,9 @@ static func remove(st: Dictionary, plot_id: String, index: int) -> bool:
 
 
 ## Throws a bought piece away for good: it leaves the owned list and every plot's layout (no refund). Flowers are free, so
-## they cannot be discarded.
+## they cannot be discarded; neither can a piece from a secret puzzle, which could never be had again.
 static func discard(st: Dictionary, id: String) -> bool:
-	if is_flower(id) or not (st["items"] as Array).has(id):
+	if is_flower(id) or is_secret(id) or not (st["items"] as Array).has(id):
 		return false
 	(st["items"] as Array).erase(id)
 	for pid in (st["layouts"] as Dictionary).keys():

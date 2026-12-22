@@ -79,6 +79,7 @@ var _hints_used := 0
 var _hint_token := 0   # invalidates the auto-hide timer of an older hint
 var challenge := false   # weekly challenge board: own record and rewards, no stage progress (set before start())
 var daily := false   # with challenge: today's board instead of the weekly one
+var secret := false   # with challenge: a secret "나비 길" board opened by the garden
 var challenge_best := false   # the finished challenge attempt beat the week's best score
 
 
@@ -103,6 +104,9 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	fx = Fx.new()
 	fx.reduced = meta != null and meta.profile.reduced_effects
 	view.reduced = fx.reduced
+	view.show_marks(session.marks)
+	if view.mark_layer != null:
+		view.mark_layer.goal = _vine.position + Vector2(VineBar.MEDAL_R, _vine.size.y * 0.5)
 	add_child(fx)
 	_flash = ColorRect.new()
 	_flash.color = Color(1, 1, 1, 0)
@@ -147,6 +151,7 @@ func _start_countdown() -> void:
 		if _count == c:
 			_count = null
 		c.queue_free())
+	c.visible = not _paused
 	add_child(c)
 
 
@@ -156,6 +161,8 @@ func counting() -> bool:
 
 ## First puzzle: a looping finger demo. Later puzzles: a one-time card when a new mechanic appears.
 func _start_tutorial() -> void:
+	if meta != null and secret and not meta.has_seen("butterfly"):
+		_show_tip("butterfly")
 	if meta == null or challenge:
 		return
 	meta.funnel_start(level.stage_id)
@@ -304,6 +311,8 @@ func _build_ui() -> void:
 		add_child(cchip)
 
 	var stage_text := (Loc.t("오늘의 보드") if daily else Loc.t("이번 주 챌린지")) if challenge else Loc.t("스테이지 %d") % level.stage_id
+	if secret:
+		stage_text = Loc.t("나비 길 %d") % ButterflyLevels.number(level.stage_id)
 	var plaque_w := clampf(UIKit.bold_font().get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 56.0, 190.0, hud["stage"].size.x)
 	var plaque := Panel.new()   # small wooden plaque, same wood as the popup title boards
 	plaque.position = hud["stage"].position
@@ -370,6 +379,7 @@ func _build_ui() -> void:
 	_vine.reduced = meta != null and meta.profile.reduced_effects
 	if session.objective.type == PuzzleSession.ObjectiveType.COLLECT_COLOR:
 		_vine.icon_tile = Tile.arrow(session.objective.target_color)
+	_vine.butterfly = session.objective.type == PuzzleSession.ObjectiveType.VISIT
 	add_child(_vine)
 	_score_label = _hud_label(Loc.t("점수 0"), 28, Color("9A5A22"), hud["score"])
 	_score_label.add_theme_color_override("font_outline_color", Color("FFF8E6"))
@@ -460,6 +470,8 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if _count != null:
+		_count.visible = not _paused and not _ended   # it waits out of sight while a card or menu is open
 	if _count != null and not _paused and not _ended:
 		_count.advance(minf(delta, 0.1))   # the slow first frame of a screen does not eat the 3
 	if _time_bar != null and _count == null and not _paused and not _ended and session.state == PuzzleSession.State.IN_PROGRESS:
@@ -514,13 +526,13 @@ func _refresh_hud() -> void:
 			audio.haptic(20)
 	_last_moves = session.moves_left
 	var o := session.objective
-	var collect := o.type == PuzzleSession.ObjectiveType.COLLECT_COLOR
+	var collect := o.type != PuzzleSession.ObjectiveType.SCORE   # something is counted: tiles of a colour or butterflies
 	var cur := session.collected if collect else session.score
 	var shown := mini(cur, o.target_count)
 	var ratio := clampf(float(cur) / maxf(1.0, o.target_count), 0.0, 1.0)
 	if collect:
 		_vine.caption = "%d / %d" % [shown, o.target_count]
-		_vine.flower_color = Palette.tile_color(o.target_color)
+		_vine.flower_color = Palette.tile_color(o.target_color) if not _vine.butterfly else ButterflyArt.WINGS[0]
 	else:
 		_vine.caption = "%d / %d" % [shown, o.target_count]
 	if collect and session.score != _shown_score:
@@ -722,6 +734,11 @@ func _commit() -> void:
 		mascot.react(Mascot.Mood.OOPS, Loc.t("앗, 안 이어져요"), 1.4)
 		return
 	Trace.mark("commit applied")
+	if not r.visited.is_empty():
+		view.mark_layer.fly_away(r.visited)
+		for c in r.visited:
+			fx.ring(view.cell_center(c), ButterflyArt.WINGS[ButterflyMarks.kind_of(c)], 18, 90, 0.45)
+		audio.play("star")
 	_longest_path = maxi(_longest_path, path.size())
 	_max_combo = maxi(_max_combo, r.combo)
 	var show := Fx.score_tier(r.score_gained)   # the points decide how big the show is (path length and combo are already in them)
@@ -889,7 +906,7 @@ func _on_hint() -> void:
 		_show_hint_shop()
 		return
 	var pending := session.mission_shape if session.mission_count < session.mission_target else Shapes.Kind.NONE
-	var path := Hint.find(session.board, pending)
+	var path := Hint.find(session.board, pending, session.marks)
 	if path.is_empty():
 		mascot.react(Mascot.Mood.WORRIED, Loc.t("이을 수 있는 길이 안 보여요"), 2.0)
 		return
@@ -1099,7 +1116,9 @@ func _end(cleared: bool) -> void:
 	_mplate.scale = Vector2.ONE
 	if meta != null and challenge:
 		var ex := {"longest_path": _longest_path, "max_combo": _max_combo}
-		if daily:
+		if secret:
+			_reward = meta.on_secret_result(level.stage_id, cleared, ex)
+		elif daily:
 			challenge_best = meta.on_daily_result(cleared, session.score, _star_count() if cleared else 0, ex)
 		else:
 			challenge_best = meta.on_challenge_result(cleared, session.score, _star_count() if cleared else 0, ex)
@@ -1177,7 +1196,7 @@ func _show_result(cleared: bool) -> void:
 	var has_garden := garden_cue != ""
 	var coin_price := -1
 	if not cleared and (session.moves_left <= 0 or session.timed_out) and meta != null:
-		coin_price = meta.revive_price(_coin_revives, level.stage_id)
+		coin_price = meta.revive_price(_coin_revives, level.stage_id if not secret else 25)   # a generated id says nothing about how far the player is
 	var btn_rows := 1 + (1 if ad_kind != -1 else 0) + (1 if coin_price > 0 else 0) + (1 if has_garden else 0)
 	const BTN_H := 92.0
 	const SMALL_H := 84.0
@@ -1195,6 +1214,9 @@ func _show_result(cleared: bool) -> void:
 		h += LINE_H
 	var yard_gift: Dictionary = _reward.get("yard_gift", {}) if has_reward else {}
 	if not yard_gift.is_empty():
+		h += LINE_H
+	var grown: Array = _reward.get("percent", []) if has_reward else []
+	if not grown.is_empty():
 		h += LINE_H
 	h += Metrics.GAP_L + btn_rows * (BTN_H + Metrics.GAP_S) + SMALL_H + BOTTOM_PAD
 	# a window onto the player's yard (tap: open it), only when the card still fits the screen with it
@@ -1233,6 +1255,10 @@ func _show_result(cleared: bool) -> void:
 				else Loc.t("뜰 선물: %s  코인 +%d") % [Loc.t(str(Yard.item(str(yard_gift["id"]))["name"])), int(yard_gift["coins"])], y, 28, Palette.WARN)
 			yl.size.y = LINE_H
 			y += LINE_H
+	if not grown.is_empty():
+		var gl := PopupStyle.line(ov, Loc.t("정원 완성도 %d%%") % int(grown[1]) + ("  (+%d%%)" % (int(grown[1]) - int(grown[0])) if int(grown[1]) > int(grown[0]) else ""), y, 30, Palette.INK)
+		gl.size.y = LINE_H
+		y += LINE_H
 	if has_strip:
 		y += Metrics.GAP_XS
 		var strip := YardStrip.new().setup(Yard.layout(meta.yard(), meta.yard_plot()), meta.yard_cozy())
@@ -1298,7 +1324,8 @@ func _show_result(cleared: bool) -> void:
 		y += BTN_H + Metrics.GAP_S
 		if garden_cue == "first":
 			primary_used = true
-	var main_btn := UIKit.button(Loc.t("다음 스테이지") if cleared and not challenge else Loc.t("다시 도전"), Vector2(480, BTN_H), Palette.ACCENT if not primary_used else Palette.PAPER)
+	var main_text := Loc.t("다음 스테이지") if cleared and not challenge else (Loc.t("정원으로") if cleared and secret else Loc.t("다시 도전"))
+	var main_btn := UIKit.button(main_text, Vector2(480, BTN_H), Palette.ACCENT if not primary_used else Palette.PAPER)
 	main_btn.position = Vector2(120, y)
 	main_btn.pressed.connect(func(): finished.emit(cleared, level.stage_id, session.score, session.collected))
 	ov.add_child(main_btn)

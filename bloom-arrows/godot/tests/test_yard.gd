@@ -20,7 +20,7 @@ func test_catalogue_is_sane() -> void:
 	for it in Yard.ITEMS:
 		check(not ids.has(it["id"]), "unique item id %s" % it["id"])
 		ids[it["id"]] = true
-		check(int(it["price"]) > 0 and int(it["max"]) >= 1 and int(it["cozy"]) >= 1, "%s has positive numbers" % it["id"])
+		check((int(it["price"]) > 0) != Yard.is_secret(str(it["id"])) and int(it["max"]) >= 1 and int(it["cozy"]) >= 1, "%s has positive numbers" % it["id"])
 	check(Yard.is_plot("bg_default") and Yard.is_plot("bg_gold") and not Yard.is_plot("bench"), "plot keys are garden backgrounds")
 	check(Yard.known("flower_3") and not Yard.known("flower_x") and not Yard.known("nothing"), "known ids")
 

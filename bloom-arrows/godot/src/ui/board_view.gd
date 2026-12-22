@@ -14,6 +14,8 @@ var cell_h := 104.0   # cell height: slightly taller than the width (CELL_H_RATI
 var pad := 14.0
 var hint_cells: Array[Vector2i] = []
 var hint_path: Array[Vector2i] = []   # path shown by the hint item
+var marks: Dictionary = {}   # cells still to visit ("나비 길"); the session owns the dictionary
+var mark_layer: ButterflyMarks
 var reduced := false         # reduced effects: no pulsing candidates
 var _next: Dictionary = {}   # Vector2i -> true: cells the current drag may step to next
 var _clock := 0.0
@@ -131,6 +133,15 @@ func setup(p_board: Board, p_origin: Vector2, available_width: float) -> void:
 	_back.queue_redraw()
 	_bake.clear()
 	queue_redraw()
+
+
+## Shows butterflies on the cells of `p_marks` (kept in step with the session: it is the same dictionary).
+func show_marks(p_marks: Dictionary) -> void:
+	marks = p_marks
+	if mark_layer == null and not marks.is_empty():
+		mark_layer = ButterflyMarks.new()
+		mark_layer.view = self
+		add_child(mark_layer)
 
 
 func panel_size() -> Vector2:

@@ -261,6 +261,43 @@ func _init() -> void:
 				node._show_attendance()
 			elif what == "gift":
 				node._show_gift(MetaService.DAILY_BOX)
+		"secret":   # SHOT_PC = garden completion, SHOT_NUM = boards already cleared
+			meta.profile.garden.best_level = 6
+			meta.yard()["items"].append_array(["bench", "bush", "pond", "tree"])
+			meta.profile.secret["best"] = int(OS.get_environment("SHOT_PC")) if OS.get_environment("SHOT_PC") != "" else 22
+			meta.profile.secret["cleared"] = int(OS.get_environment("SHOT_NUM"))
+			node = GardenScreen.new()
+			root.add_child(node)
+			node.start(meta, audio)
+			if OS.get_environment("SHOT_CLOSED") == "":
+				node._show_secret()
+		"secret_game":   # SHOT_MODE: tip / play / fly / result, SHOT_NUM = boards already cleared
+			var mode := OS.get_environment("SHOT_MODE")
+			meta.profile.garden.best_level = 7
+			meta.profile.secret["cleared"] = int(OS.get_environment("SHOT_NUM"))
+			meta.profile.secret["best"] = 100 if OS.get_environment("SHOT_NUM") != "" else 0
+			if mode != "tip":
+				meta.profile.seen_tips["butterfly"] = true
+			var sg := GameScreen.new()
+			sg.ads = ads
+			sg.challenge = true
+			sg.secret = true
+			root.add_child(sg)
+			sg.start(LevelLoader.load_stage(meta.secret_stage())["level"], audio, meta)
+			if mode == "result":
+				await create_timer(4.0).timeout
+				sg._end(true)
+				await create_timer(3.5).timeout
+			elif mode == "play" or mode == "fly":
+				await create_timer(4.0).timeout   # the 3-2-1 is over
+				var hp := Hint.find(sg.session.board, Shapes.Kind.NONE, sg.session.marks)
+				if mode == "fly":
+					sg._path = hp
+					sg._commit()
+					await create_timer(0.45).timeout
+				else:
+					sg.view.set_path(hp)
+			node = sg
 		"garden", "garden_full", "book", "showcase", "garden_wait", "garden_cap", "garden_ready", "garden_buff", "shop", "garden_deco":
 			node = GardenScreen.new()
 			root.add_child(node)
@@ -289,7 +326,7 @@ func _init() -> void:
 		"yard", "yard_plots", "yard_mile", "yard_orders", "yard_flowers", "yard_view":
 			meta.profile.garden.best_level = 6
 			meta.profile.coins = 1500
-			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill", "mailbox", "scarecrow", "string_lights", "snowman", "campfire", "maple", "xmas_tree", "fountain", "stones"]:
+			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill", "mailbox", "scarecrow", "string_lights", "snowman", "campfire", "maple", "xmas_tree", "fountain", "stones", "butterfly_house", "butterfly_lamp", "flower_arch"]:
 				meta.yard()["items"].append(id)
 			if OS.get_environment("SHOT_BG") != "":
 				meta.profile.coins += 3000
@@ -307,6 +344,8 @@ func _init() -> void:
 					spots.append([Yard.flower_id(lv), 0.12 + 0.19 * float((lv - 1) % 5), 0.62 if lv <= 5 else 0.9])
 			if OS.get_environment("SHOT_BACK") == "1":   # the tall pieces at the very back of the lawn (their tops reach into the sky)
 				spots = [["tree", 0.25, 0.18], ["maple", 0.6, 0.18], ["windmill", 0.88, 0.18], ["scarecrow", 0.08, 0.18]]
+			if OS.get_environment("SHOT_SECRET") == "1":   # the three secret garden pieces
+				spots = [["butterfly_house", 0.2, 0.6], ["flower_arch", 0.5, 0.55], ["butterfly_lamp", 0.8, 0.6], ["butterfly_house", 0.35, 0.85], ["butterfly_lamp", 0.65, 0.85]]
 			for sp in spots:
 				var idx: int = Yard.place(meta.yard(), meta.yard_plot(), sp[0], 10)
 				if idx >= 0:

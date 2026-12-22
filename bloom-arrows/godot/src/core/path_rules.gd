@@ -2,7 +2,7 @@ class_name PathRules
 extends RefCounted
 ## Pure rules: path validation and effect resolution. No scene/engine state.
 
-enum Result { VALID, EMPTY, TOO_SHORT, OUT_OF_BOUNDS, EMPTY_TILE, REVISIT, NOT_CONNECTED, COLOR_MISMATCH, THORN_BLOCKED }
+enum Result { VALID, EMPTY, TOO_SHORT, OUT_OF_BOUNDS, EMPTY_TILE, REVISIT, NOT_CONNECTED, COLOR_MISMATCH, THORN_BLOCKED, DARK }
 
 const MIN_PATH_LENGTH := 3
 const DIRS4: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
@@ -72,6 +72,8 @@ static func validate_path(board: Board, path: Array, require_min_length: bool = 
 		var p: Vector2i = path[i]
 		if not board.in_bounds(p):
 			return Result.OUT_OF_BOUNDS
+		if board.is_dark(p):
+			return Result.DARK
 		var t := board.get_tile(p)
 		if t.type == Tile.Type.EMPTY:
 			return Result.EMPTY_TILE
@@ -98,7 +100,7 @@ static func _removable(t: Tile) -> bool:
 
 static func _mark(board: Board, p: Vector2i, res: EffectResult, ice_seen: Dictionary) -> void:
 	var t := board.get_tile(p)
-	if not _removable(t):
+	if not _removable(t) or board.is_dark(p):
 		return
 	if t.obstacle == Tile.Obstacle.ICE and t.durability > 0:
 		if not ice_seen.has(p):

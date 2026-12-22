@@ -239,7 +239,7 @@ func _show_garden_now() -> void:
 		func() -> Dictionary: return ads.status(AdPolicy.Placement.GARDEN_BOOST))
 	g.closed.connect(func(): _show_home())
 	g.yard_requested.connect(_show_yard)
-	g.secret_requested.connect(func(): _start_secret())
+	g.secret_requested.connect(_start_secret)
 
 
 func _show_yard() -> void:
@@ -281,10 +281,10 @@ func _start_daily() -> void:
 		_start_game_now(meta.daily_stage(), true, true))
 
 
-## The secret "나비 길" board the garden has opened.
-func _start_secret() -> void:
+## The secret board of this kind (SecretGarden.Kind) the garden has opened.
+func _start_secret(kind: int) -> void:
 	await _with_loading(Loc.t("스테이지를 불러오는 중"), func():
-		_start_game_now(meta.secret_stage(), true, false, true))
+		_start_game_now(meta.secret_stage(kind), true, false, true))
 
 
 func _start_game_now(stage_id: int, challenge := false, daily := false, secret := false) -> void:
@@ -312,7 +312,7 @@ func _start_game_now(stage_id: int, challenge := false, daily := false, secret :
 			if cleared:
 				_show_garden()   # back to the garden: its completion has just grown
 			else:
-				_start_secret()
+				_start_secret(SecretGarden.kind_of_stage(sid))
 		elif daily:
 			_start_daily()
 		elif challenge:

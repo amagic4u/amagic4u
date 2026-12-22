@@ -37,6 +37,10 @@ var butterfly := false:   # goal = butterflies to meet ("나비 길")
 	set(v):
 		butterfly = v
 		queue_redraw()
+var moonflower := false:   # goal = moonflowers to wake ("달빛 정원")
+	set(v):
+		moonflower = v
+		queue_redraw()
 var reduced := false:
 	set(v):
 		reduced = v
@@ -230,6 +234,8 @@ func _draw() -> void:
 	draw_circle(mc, MEDAL_R - 3.5, CREAM)
 	if butterfly:
 		ButterflyArt.draw(self, mc, MEDAL_R - 5.0)
+	elif moonflower:
+		MoonArt.flower(self, mc, MEDAL_R - 6.0)
 	elif icon_tile != null:
 		TileArt.draw_tile(self, mc, (MEDAL_R - 3.0) * 2.0, icon_tile, {})
 	else:

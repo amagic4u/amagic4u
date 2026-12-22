@@ -1,8 +1,8 @@
 class_name SecretButton
 extends Button
-## The garden's completion pill: a butterfly, "정원 완성도 22%" and a thin bar with a tick where the next secret puzzle opens.
+## The garden's completion pill: a butterfly or the moon (the puzzle to play next), "정원 완성도 22%" and a thin bar with a tick where the next secret puzzle opens.
 
-var _st: Dictionary = {"percent": 0, "need": 20, "open": false}
+var _st: Dictionary = {"percent": 0, "need": 20, "open": false, "kind": 0}
 
 
 func setup(sz: Vector2) -> void:
@@ -29,13 +29,24 @@ func show_status(st: Dictionary) -> void:
 
 func _draw() -> void:
 	var open: bool = _st["open"]
-	ButterflyArt.draw(self, Vector2(44, size.y * 0.5), 24.0, 1.0, 1.0 if open else 0.55)
+	icon(self, Vector2(44, size.y * 0.5), 24.0, int(_st["kind"]), 1.0 if open else 0.55)
 	var x0 := 80.0
 	var w := size.x - x0 - 34.0
 	var text := Loc.t("비밀 퍼즐 열림!") if open else Loc.t("정원 완성도 %d%%") % int(_st["percent"])
 	var px := UIKit.fit_font(text, 28, int(w), 20)
 	draw_string(UIKit.font(), Vector2(x0, 39), text, HORIZONTAL_ALIGNMENT_LEFT, w, px, Palette.INK)
 	bar(self, Rect2(x0, 48, w, 13), int(_st["percent"]), [int(_st["need"])])
+
+
+## The sign of a secret puzzle kind.
+static func icon(ci: CanvasItem, at: Vector2, r: float, kind: int, alpha: float = 1.0, done: bool = false) -> void:
+	if kind == SecretGarden.Kind.MOON:
+		if done:
+			MoonArt.flower(ci, at, r * 0.92, 1.0, alpha)
+		else:
+			MoonArt.crescent(ci, at + Vector2(r * 0.12, 0), r * 0.82, alpha)
+	else:
+		ButterflyArt.draw(ci, at, r, 1.0, alpha, 2 if done else 0)
 
 
 ## Completion bar with ticks at the percentages in `at`.

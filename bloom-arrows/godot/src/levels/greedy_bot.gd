@@ -64,13 +64,15 @@ static func _score(session: PuzzleSession, path: Array) -> float:
 			else:   # like a person: when a butterfly cannot be reached yet, change the tiles around it
 				for d in PathRules.DIRS4:
 					s += 1.5 if session.marks.has(p + d) else 0.0
+	elif session.objective.type == PuzzleSession.ObjectiveType.LIGHT:
+		s += Moonlight.value(session.board, session.marks, path)
 	return s
 
 
 ## Plays one full game. Returns true if the objective was reached.
 static func play(session: PuzzleSession, rng: RandomNumberGenerator) -> bool:
 	while session.state == PuzzleSession.State.IN_PROGRESS:
-		var path := choose_path(session, rng, 600 if session.objective.type == PuzzleSession.ObjectiveType.VISIT else 150)
+		var path := choose_path(session, rng, 600 if not session.marks.is_empty() else 150)
 		if path.is_empty():
 			return false
 		session.try_apply_path(path)

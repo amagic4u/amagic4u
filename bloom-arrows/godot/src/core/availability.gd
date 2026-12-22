@@ -38,7 +38,7 @@ static func check_and_soft_refresh(board: Board, rng: RandomNumberGenerator) -> 
 		for x in board.width:
 			var p := Vector2i(x, y)
 			var t := board.get_tile(p)
-			if t.type == Tile.Type.ARROW and t.obstacle == Tile.Obstacle.NONE:
+			if t.type == Tile.Type.ARROW and t.obstacle == Tile.Obstacle.NONE and not board.is_dark(p):
 				cells.append(p)
 				tiles.append(t)
 	for i in range(tiles.size() - 1, 0, -1):
@@ -48,4 +48,20 @@ static func check_and_soft_refresh(board: Board, rng: RandomNumberGenerator) -> 
 		tiles[j] = tmp
 	for i in cells.size():
 		board.set_tile(cells[i], tiles[i])
+	if not board.dark.is_empty() and not has_any_valid_path(board):   # a small lit patch can lack three of a kind however it is mixed
+		_grant_move(board, cells)
 	return Outcome.REFRESHED_WITH_MOVE if has_any_valid_path(board) else Outcome.REFRESHED_NO_MOVE
+
+
+## Gives three connected lit cells the same colour, so the light can always grow.
+static func _grant_move(board: Board, cells: Array[Vector2i]) -> void:
+	for a in cells:
+		for d in PathRules.DIRS4:
+			for e in PathRules.DIRS4:
+				var b := a + d
+				var c := b + e
+				if c != a and cells.has(b) and cells.has(c):
+					var col := board.get_tile(a).color_id
+					board.set_tile(b, Tile.arrow(col))
+					board.set_tile(c, Tile.arrow(col))
+					return

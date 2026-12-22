@@ -9,6 +9,7 @@ const SIZES := {
 	"tree": Vector2(190, 250), "fountain": Vector2(170, 170), "windmill": Vector2(190, 260),
 	"string_lights": Vector2(170, 90), "snowman": Vector2(90, 160), "campfire": Vector2(100, 110), "maple": Vector2(190, 250), "xmas_tree": Vector2(140, 230),
 	"butterfly_house": Vector2(80, 150), "butterfly_lamp": Vector2(80, 145), "flower_arch": Vector2(165, 165),
+	"moon_rabbit": Vector2(92, 104), "primrose_bed": Vector2(125, 80), "moon_swing": Vector2(165, 160),
 }
 const FLOWER_SIZE := Vector2(100, 120)
 ## Painted turntable of a flower: views at 0, 45, 90, 135, 180 degrees (art name "yflower_<level>_<view>"); the other
@@ -513,6 +514,19 @@ static func _overlay(ci: CanvasItem, id: String, t: float, lit: bool, rot_deg: f
 			_visitors(ci, Vector2(0, -92), Vector2(46, 26), t, 2)
 		"flower_arch":
 			_visitors(ci, Vector2(0, -112), Vector2(66, 26), t, 2)
+		"primrose_bed":
+			if lit:
+				var heads: Array = Yard3D.primroses()
+				for i in heads.size():
+					_glow(ci, Yard3D.local_point(rot_deg, heads[i]), 15.0 + 2.0 * sin(t * 1.8 + float(i) * 1.3), Color(1.0, 0.88, 0.4, 0.1))
+				_ellipse(ci, Vector2(0, -4), 66.0, 18.0, Color(1.0, 0.9, 0.5, 0.16))
+		"moon_swing":
+			if lit:
+				_glow(ci, Yard3D.local_point(rot_deg, Vector3(0, 0.45, 0)), 66.0 + sin(t * 1.6) * 4.0, Color(1.0, 0.9, 0.55, 0.16))
+				_ellipse(ci, Vector2(0, -2), 58.0, 14.0, Color(1.0, 0.9, 0.55, 0.2))
+			for i in 3:   # slow star dust under the moon
+				var ph := fmod(t * 0.28 + float(i) * 0.33, 1.0)
+				ci.draw_circle(Vector2(-26.0 + 26.0 * float(i) + sin(t + float(i) * 2.0) * 5.0, -34.0 + ph * 28.0), 2.2 * (1.0 - ph * 0.5), Color(1.0, 0.93, 0.6, 0.85 * sin(ph * PI)))
 		"butterfly_lamp":
 			if lit:
 				var lp := Yard3D.local_point(rot_deg, Vector3(0.14, 1.0, 0))

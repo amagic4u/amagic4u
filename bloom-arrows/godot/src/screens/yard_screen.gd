@@ -455,10 +455,10 @@ func _card(id: String, pos: Vector2) -> Control:
 		btn.name = "Place_" + id
 	elif Yard.is_secret(id):   # not for sale: the card says where it comes from
 		btn = UIKit.button(Loc.t("비밀 퍼즐"), Vector2(CARD_W - 16, 56), Palette.PAPER, Palette.INK, 26)
-		var board := SecretGarden.board_of(id)
+		var from := SecretGarden.source_of(id)
 		btn.pressed.connect(func():
 			if not _tray_swiped:
-				_toast(Loc.t("정원의 나비 길 %d을 풀면 받아요") % board))
+				_toast(Loc.t("정원의 %s %d에서 받아요") % [SecretGarden.name_of(from.x), from.y]))
 		btn.name = "Secret_" + id
 	else:
 		var price := int(Yard.item(id)["price"])

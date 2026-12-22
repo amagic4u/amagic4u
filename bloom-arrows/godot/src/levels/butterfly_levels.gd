@@ -1,7 +1,7 @@
 class_name ButterflyLevels
 extends RefCounted
 ## Boards of the secret puzzle "나비 길": butterflies rest on some cells and every one must be passed by a path. Endless and
-## deterministic: board n is the same on every device. Numbers are calibrated with GreedyBot (tools/calibrate_butterfly.gd), [추정].
+## deterministic: board n is the same on every device. Numbers are calibrated with GreedyBot (tools/calibrate_secret.gd), [추정].
 
 const BASE := 30000          # stage ids 30001-39999 (weekly boards 10000+, daily boards 40000+)
 const LAST := 9999

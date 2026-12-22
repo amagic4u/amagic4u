@@ -2,7 +2,7 @@ class_name PuzzleSession
 extends RefCounted
 ## Pure game-rule session: board + objective + moves + combo. The scene layer only renders it.
 
-enum ObjectiveType { COLLECT_COLOR, SCORE, VISIT }   # VISIT: a path must pass every marked cell
+enum ObjectiveType { COLLECT_COLOR, SCORE, VISIT, LIGHT }   # VISIT: a path must pass every marked cell; LIGHT: every marked cell must be lit (Board.dark)
 enum State { IN_PROGRESS, CLEARED, FAILED }
 
 const SCORE_PER_TILE := 10
@@ -37,7 +37,8 @@ class MoveResult:
 	var soft_refreshed: bool = false
 	var state: int = State.IN_PROGRESS
 	var removed_cells: Array[Vector2i] = []
-	var visited: Array[Vector2i] = []   # marked cells this path passed (VISIT)
+	var visited: Array[Vector2i] = []   # marked cells this path passed (VISIT) or lit (LIGHT)
+	var lit: Array[Vector2i] = []       # dark cells this path lit (LIGHT)
 	var mission_done: bool = false   # a bonus shape was completed by this move
 	var mission_reward_cell := Vector2i(-1, -1)
 	var mission_reward_type: int = Tile.Type.EMPTY
@@ -57,7 +58,7 @@ var combo := Combo.new()
 var mission_shape: int = Shapes.Kind.NONE   # optional bonus goal: never needed to clear
 var mission_target: int = 0
 var mission_count: int = 0
-var marks: Dictionary = {}   # Vector2i -> true: cells still to visit (VISIT objective)
+var marks: Dictionary = {}   # Vector2i -> true: cells still to visit (VISIT) or to light (LIGHT)
 
 var _spawn: SpawnConfig
 var _rng: RandomNumberGenerator
@@ -124,6 +125,15 @@ func try_apply_path(path: Array) -> MoveResult:
 			if marks.erase(p):
 				result.visited.append(p)
 		collected_now = result.visited.size()
+	elif objective.type == ObjectiveType.LIGHT:
+		result.lit = Moonlight.lit_by(board, path)
+		for p in result.lit:
+			board.dark.erase(p)
+			if marks.erase(p):
+				result.visited.append(p)
+		for p in result.lit:
+			_settle_color(p)
+		collected_now = result.visited.size()
 
 	var mult := combo.register_success(path.size())
 	var gained := int(round(fx.removed.size() * SCORE_PER_TILE * mult))
@@ -159,11 +169,34 @@ const MARK_HELP := 0.5   # share of the new tiles beside a cell to visit that ta
 ## A new tile for cell `p`. Beside a cell that still has to be visited it often takes that cell's colour, so clearing the
 ## tiles around the last butterfly is a plan and not a matter of luck.
 func _refill(p: Vector2i) -> Tile:
-	if not marks.is_empty():
+	if objective.type == ObjectiveType.VISIT and not marks.is_empty():
 		for d in PathRules.DIRS4:
 			if marks.has(p + d) and board.get_tile(p + d).type == Tile.Type.ARROW and _rng.randf() < MARK_HELP:
 				return Tile.arrow(board.get_tile(p + d).color_id)
-	return _spawn.spawn(_rng)
+	var t := _spawn.spawn(_rng)
+	if objective.type == ObjectiveType.LIGHT and t.type == Tile.Type.ARROW and _rng.randf() < LIGHT_HELP:
+		t.color_id = _lit_neighbour_color(p, t.color_id)
+	return t
+
+
+const LIGHT_HELP := 0.5   # "달빛 정원": share of new tiles and of newly lit cells that take a lit neighbour's colour [추정]
+
+
+## A cell that has just been lit: its colour was hidden until now, so it may settle to fit the tiles around it. This keeps
+## the edge of the light passable, and most moves make it grow.
+func _settle_color(p: Vector2i) -> void:
+	var t := board.get_tile(p)
+	if t.type == Tile.Type.ARROW and _rng.randf() < LIGHT_HELP:
+		t.color_id = _lit_neighbour_color(p, t.color_id)
+
+
+func _lit_neighbour_color(p: Vector2i, fallback: int) -> int:
+	var cols: Array[int] = []
+	for d in PathRules.DIRS4:
+		var q := p + d
+		if board.in_bounds(q) and not board.is_dark(q) and board.get_tile(q).type == Tile.Type.ARROW:
+			cols.append(board.get_tile(q).color_id)
+	return cols[_rng.randi_range(0, cols.size() - 1)] if not cols.is_empty() else fallback
 
 
 ## Starts the clock of a time-limited level (call once after construction).

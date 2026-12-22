@@ -79,7 +79,8 @@ var _hints_used := 0
 var _hint_token := 0   # invalidates the auto-hide timer of an older hint
 var challenge := false   # weekly challenge board: own record and rewards, no stage progress (set before start())
 var daily := false   # with challenge: today's board instead of the weekly one
-var secret := false   # with challenge: a secret "나비 길" board opened by the garden
+var secret := false   # with challenge: a secret board ("나비 길", "달빛 정원") opened by the garden
+var _backdrop: Backdrop
 var challenge_best := false   # the finished challenge attempt beat the week's best score
 
 
@@ -104,7 +105,12 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	fx = Fx.new()
 	fx.reduced = meta != null and meta.profile.reduced_effects
 	view.reduced = fx.reduced
-	view.show_marks(session.marks)
+	if session.objective.type == PuzzleSession.ObjectiveType.LIGHT:
+		view.show_night(session.board.dark, session.marks)
+		view.night.goal = _vine.position + Vector2(VineBar.MEDAL_R, _vine.size.y * 0.5)
+		_backdrop.modulate = Color(0.5, 0.56, 0.86)   # evening
+	else:
+		view.show_marks(session.marks)
 	if view.mark_layer != null:
 		view.mark_layer.goal = _vine.position + Vector2(VineBar.MEDAL_R, _vine.size.y * 0.5)
 	add_child(fx)
@@ -161,8 +167,9 @@ func counting() -> bool:
 
 ## First puzzle: a looping finger demo. Later puzzles: a one-time card when a new mechanic appears.
 func _start_tutorial() -> void:
-	if meta != null and secret and not meta.has_seen("butterfly"):
-		_show_tip("butterfly")
+	var secret_tip := "moonlight" if session.objective.type == PuzzleSession.ObjectiveType.LIGHT else "butterfly"
+	if meta != null and secret and not meta.has_seen(secret_tip):
+		_show_tip(secret_tip)
 	if meta == null or challenge:
 		return
 	meta.funnel_start(level.stage_id)
@@ -282,7 +289,8 @@ func _hud_label(text: String, px: int, col: Color, r: Rect2, align := HORIZONTAL
 
 
 func _build_ui() -> void:
-	add_child(Backdrop.new())
+	_backdrop = Backdrop.new()
+	add_child(_backdrop)
 	if Chapters.is_fixed(level.stage_id) and not challenge:
 		var ctint := ColorRect.new()   # each chapter has its own faint colour wash
 		ctint.color = Chapters.tint(Chapters.of(level.stage_id))
@@ -312,7 +320,7 @@ func _build_ui() -> void:
 
 	var stage_text := (Loc.t("오늘의 보드") if daily else Loc.t("이번 주 챌린지")) if challenge else Loc.t("스테이지 %d") % level.stage_id
 	if secret:
-		stage_text = Loc.t("나비 길 %d") % ButterflyLevels.number(level.stage_id)
+		stage_text = Loc.t("달빛 정원 %d") % MoonlightLevels.number(level.stage_id) if MoonlightLevels.is_stage(level.stage_id) else Loc.t("나비 길 %d") % ButterflyLevels.number(level.stage_id)
 	var plaque_w := clampf(UIKit.bold_font().get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 56.0, 190.0, hud["stage"].size.x)
 	var plaque := Panel.new()   # small wooden plaque, same wood as the popup title boards
 	plaque.position = hud["stage"].position
@@ -380,6 +388,7 @@ func _build_ui() -> void:
 	if session.objective.type == PuzzleSession.ObjectiveType.COLLECT_COLOR:
 		_vine.icon_tile = Tile.arrow(session.objective.target_color)
 	_vine.butterfly = session.objective.type == PuzzleSession.ObjectiveType.VISIT
+	_vine.moonflower = session.objective.type == PuzzleSession.ObjectiveType.LIGHT
 	add_child(_vine)
 	_score_label = _hud_label(Loc.t("점수 0"), 28, Color("9A5A22"), hud["score"])
 	_score_label.add_theme_color_override("font_outline_color", Color("FFF8E6"))
@@ -532,7 +541,7 @@ func _refresh_hud() -> void:
 	var ratio := clampf(float(cur) / maxf(1.0, o.target_count), 0.0, 1.0)
 	if collect:
 		_vine.caption = "%d / %d" % [shown, o.target_count]
-		_vine.flower_color = Palette.tile_color(o.target_color) if not _vine.butterfly else ButterflyArt.WINGS[0]
+		_vine.flower_color = ButterflyArt.WINGS[0] if _vine.butterfly else (MoonArt.PETAL if _vine.moonflower else Palette.tile_color(o.target_color))
 	else:
 		_vine.caption = "%d / %d" % [shown, o.target_count]
 	if collect and session.score != _shown_score:
@@ -649,7 +658,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			var c := view.point_to_cell(event.position - position)
-			if c.x >= 0 and session.board.get_tile(c).type != Tile.Type.EMPTY:
+			if c.x >= 0 and session.board.is_dark(c):   # no sound of its colour, only the reason
+				_show_toast(_reason_text(PathRules.Result.DARK), Palette.WARN, 36)
+			elif c.x >= 0 and session.board.get_tile(c).type != Tile.Type.EMPTY:
 				Trace.mark("press cell %d,%d" % [c.x, c.y])
 				_dragging = true
 				_path = [c]
@@ -734,7 +745,11 @@ func _commit() -> void:
 		mascot.react(Mascot.Mood.OOPS, Loc.t("앗, 안 이어져요"), 1.4)
 		return
 	Trace.mark("commit applied")
-	if not r.visited.is_empty():
+	if not r.lit.is_empty():
+		view.night.light(r.lit, r.visited, path)
+		if not r.visited.is_empty():
+			audio.play("star")
+	elif not r.visited.is_empty():
 		view.mark_layer.fly_away(r.visited)
 		for c in r.visited:
 			fx.ring(view.cell_center(c), ButterflyArt.WINGS[ButterflyMarks.kind_of(c)], 18, 90, 0.45)
@@ -873,7 +888,7 @@ func _drop_bomb() -> void:
 		for x in session.board.width:
 			var c := Vector2i(x, y)
 			var t := session.board.get_tile(c)
-			if t.type == Tile.Type.ARROW and t.obstacle == Tile.Obstacle.NONE and not _path.has(c):
+			if t.type == Tile.Type.ARROW and t.obstacle == Tile.Obstacle.NONE and not _path.has(c) and not session.board.is_dark(c):
 				cells.append(c)
 	if cells.is_empty():
 		return
@@ -1066,6 +1081,8 @@ static func _reason_text(v: int) -> String:
 			return Loc.t("가시는 지나갈 수 없어요")
 		PathRules.Result.NOT_CONNECTED:
 			return Loc.t("이어진 칸만 연결돼요")
+		PathRules.Result.DARK:
+			return Loc.t("밝은 칸부터 이어요")
 		_:
 			return Loc.t("다시 해 보세요")
 
@@ -1131,6 +1148,9 @@ func _end(cleared: bool) -> void:
 			_rec_score = session.score
 			_rec_bloom = bloom_paths
 		meta.funnel_end(level.stage_id, cleared)
+	if cleared and view.night != null:   # the last flower is awake: the light runs over the whole garden
+		view.night.light_all()
+		create_tween().tween_property(_backdrop, "modulate", Color.WHITE, 0.0 if fx.reduced else 1.2)
 	audio.play("win" if cleared else "lose")
 	if cleared and Boss.is_boss(level.stage_id) and not challenge:
 		audio.play("full_bloom")

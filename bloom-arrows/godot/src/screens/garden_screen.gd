@@ -4,7 +4,7 @@ extends Control
 
 signal closed
 signal yard_requested
-signal secret_requested
+signal secret_requested(kind: int)
 
 const COLS := 3
 const BED := 176.0   # leaves a free strip above the buttons for the mascot bubble
@@ -453,14 +453,13 @@ func _show_secret() -> void:
 	if _secret != null:
 		return
 	_secret = SecretPanel.new()
-	_secret.setup(meta, _lay)
-	_secret.play_requested.connect(func(): secret_requested.emit())
+	_secret.setup(meta, _lay, meta.secret_pick())
+	_secret.play_requested.connect(func(): secret_requested.emit(_secret.kind))
 	_secret.closed.connect(func():
 		_secret.queue_free()
 		_secret = null
 		_refresh())
 	add_child(_secret)
-	meta.secret_seen()
 	audio.play("button")
 
 
@@ -517,7 +516,7 @@ func _refresh() -> void:
 	var can_merge := (not _selected.is_empty() and _selected.size() == _selected_need()) or not meta.profile.garden.find_merge(meta.now()).is_empty()
 	_merge_btn.disabled = not can_merge
 	_refresh_boost()
-	_secret_btn.show_status(meta.secret_status())
+	_secret_btn.show_status(meta.secret_summary())
 	_secret_dot.visible = meta.secret_news()
 	_book_dot.visible = BookRewards.claimable(meta.profile.garden, meta.profile.book_claimed) >= 0
 	_grid.queue_redraw()

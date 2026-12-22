@@ -58,13 +58,13 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 	p.seeds = maxi(0, int(d.get("seeds", 0)))
 	p.highest_cleared = clampi(int(d.get("highest_cleared", 0)), 0, 100000)
 	p.last_seen_unix = maxf(0.0, float(d.get("last_seen", 0.0)))
-	p.sound_on = bool(d.get("sound_on", true))
-	p.music_on = bool(d.get("music_on", true))
-	p.vibration_on = bool(d.get("vibration_on", true))
+	p.sound_on = _flag(d.get("sound_on"), true)
+	p.music_on = _flag(d.get("music_on"), true)
+	p.vibration_on = _flag(d.get("vibration_on"), true)
 	p.sfx_volume = clampf(float(d.get("sfx_volume", 0.8)), 0.0, 1.0)
 	p.music_volume = clampf(float(d.get("music_volume", 1.0)), 0.0, 1.0)
 	p.vibration_level = clampi(int(d.get("vibration_level", 2)), 1, 3)
-	p.reduced_effects = bool(d.get("reduced_effects", false))
+	p.reduced_effects = _flag(d.get("reduced_effects"), false)
 	p.tile_depth = clampi(int(d.get("tile_depth", 1)), 0, 2)
 	p.tile_style = clampi(int(d.get("tile_style", 1)), 0, 1)
 	p.language = str(d.get("language", "auto")) if Loc.prefs().has(str(d.get("language", "auto"))) else "auto"
@@ -77,8 +77,8 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 	var ads: Variant = d.get("ads_state")
 	if typeof(ads) == TYPE_DICTIONARY and typeof(ads.get("counts")) == TYPE_DICTIONARY and typeof(ads.get("last_watched")) == TYPE_DICTIONARY:
 		p.ads_state = {"day_key": str(ads.get("day_key", "")), "counts": ads["counts"], "last_watched": ads["last_watched"]}
-	p.ads_removed = bool(d.get("ads_removed", false))
-	p.first_flower_planted = bool(d.get("first_flower", false))
+	p.ads_removed = _flag(d.get("ads_removed"), false)
+	p.first_flower_planted = _flag(d.get("first_flower"), false)
 	var tips: Variant = d.get("seen_tips")
 	if typeof(tips) == TYPE_DICTIONARY:
 		for k in tips:
@@ -124,3 +124,8 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 		for k in p.stats:
 			p.stats[k] = maxi(0, int(st.get(k, 0)))
 	return p
+
+
+## A true/false setting; anything that is not a boolean or a number (damaged save) falls back.
+static func _flag(v: Variant, fallback: bool) -> bool:
+	return bool(v) if typeof(v) in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT] else fallback

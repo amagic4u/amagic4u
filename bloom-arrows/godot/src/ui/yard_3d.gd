@@ -21,6 +21,7 @@ const DIMS := {
 	"lantern": Vector2(0.64, 1.4), "campfire": Vector2(1.0, 1.1), "string_lights": Vector2(1.7, 0.9),
 	"fountain": Vector2(1.7, 1.7), "pond": Vector2(2.0, 1.0), "stones": Vector2(0.96, 0.4),
 	"butterfly_house": Vector2(0.8, 1.55), "butterfly_lamp": Vector2(0.8, 1.5), "flower_arch": Vector2(1.7, 1.75),
+	"moon_rabbit": Vector2(0.95, 1.15), "primrose_bed": Vector2(1.3, 0.8), "moon_swing": Vector2(1.7, 1.7),
 }
 
 ## Flowers share one frame; level 1 is small, level 10 big (see flower_h / flower_r).
@@ -407,6 +408,12 @@ static func build(id: String, phase: int = 0) -> Node3D:
 			_butterfly_lamp(root)
 		"flower_arch":
 			_flower_arch(root)
+		"moon_rabbit":
+			_moon_rabbit(root)
+		"primrose_bed":
+			_primrose_bed(root)
+		"moon_swing":
+			_moon_swing(root)
 		_:
 			if Yard.is_flower(id):
 				_flower(root, Yard.level_of(id))
@@ -723,6 +730,76 @@ static func _flower_arch(r: Node3D) -> void:
 				var a2 := TAU * float(k) / 5.0
 				_ball(r, 0.036, f + Vector3(cos(a2) * 0.042, sin(a2) * 0.042, 0), col, Vector3(1, 1, 0.6))
 			_ball(r, 0.026, f + Vector3(0, 0, 0.018 * sz), Color("FFD35A"))
+
+
+## The rabbit of the moon with its mortar and pestle, in pale stone on a grassy base.
+static func _moon_rabbit(r: Node3D) -> void:
+	var fur := Color("F4F0E6")
+	var pink := Color("F2AFC0")
+	_cyl(r, 0.37, 0.4, 0.07, Vector3(0, 0.035, 0), Color("6FA04F"), 24)
+	_ball(r, 0.21, Vector3(-0.14, 0.27, 0), fur, Vector3(1.0, 1.12, 0.95))               # body
+	_ball(r, 0.17, Vector3(-0.1, 0.58, 0), fur, Vector3(1.0, 0.95, 0.95))                 # head
+	for sz in [-1.0, 1.0]:
+		_cyl(r, 0.042, 0.05, 0.27, Vector3(-0.15, 0.83, 0.075 * sz), fur, 12, Vector3(8.0 * sz, 0, 8))
+		_ball(r, 0.043, Vector3(-0.168, 0.965, 0.094 * sz), fur)
+		_ball(r, 0.03, Vector3(-0.108, 0.84, 0.077 * sz), pink, Vector3(0.6, 3.6, 0.9))   # inside of the ear
+		_ball(r, 0.024, Vector3(0.035, 0.61, 0.075 * sz), Color("3A2A1A"))
+		_ball(r, 0.03, Vector3(0.025, 0.55, 0.105 * sz), pink, Vector3(0.6, 0.6, 0.8))
+		_ball(r, 0.075, Vector3(-0.02, 0.1, 0.13 * sz), fur, Vector3(1.4, 0.75, 0.9))      # feet
+		_cyl(r, 0.036, 0.042, 0.3, Vector3(0.06, 0.42, 0.08 * sz), fur, 10, Vector3(0, 0, -68))
+	_ball(r, 0.02, Vector3(0.066, 0.57, 0), pink)
+	_ball(r, 0.075, Vector3(-0.35, 0.2, 0), Color.WHITE)                                   # tail
+	_cyl(r, 0.13, 0.09, 0.2, Vector3(0.24, 0.17, 0), C_WOOD, 18)                          # mortar
+	_cyl(r, 0.14, 0.13, 0.04, Vector3(0.24, 0.28, 0), C_WOOD_L, 18)
+	_cyl(r, 0.1, 0.1, 0.02, Vector3(0.24, 0.302, 0), Color("FFF6DA"), 18)
+	_cyl(r, 0.024, 0.024, 0.4, Vector3(0.21, 0.5, 0), C_WOOD_D, 10, Vector3(0, 0, 8))    # pestle
+	_cyl(r, 0.05, 0.05, 0.13, Vector3(0.235, 0.36, 0), C_WOOD_L, 12, Vector3(0, 0, 8))
+
+
+## A round stone bed full of evening primroses; they glow at night (Yard.LIGHT_AT).
+static func _primrose_bed(r: Node3D) -> void:
+	for k in 14:
+		var a := TAU * float(k) / 14.0
+		_ball(r, 0.12, Vector3(cos(a) * 0.5, 0.07, sin(a) * 0.42), Color("C4BDAF").lerp(Color("8C8474"), float((k * 5) % 4) * 0.2), Vector3(1.0, 0.72, 0.85))
+	_cyl(r, 0.46, 0.48, 0.14, Vector3(0, 0.08, 0), Color("5A3A1E"), 24)
+	var spots := primroses()
+	for i in spots.size():
+		var p: Vector3 = spots[i]
+		_cyl(r, 0.014, 0.018, p.y - 0.1, Vector3(p.x, 0.1 + (p.y - 0.1) * 0.5, p.z), Color("4A8A3A"), 6)
+		for sx in [-1.0, 1.0]:
+			_ball(r, 0.07, Vector3(p.x + 0.055 * sx, 0.17 + 0.05 * float(i % 3), p.z), Color("5E9B45") if i % 2 == 0 else Color("4A8A3A"), Vector3(1.3, 0.45, 0.8))
+		for k in 4:
+			var b := TAU * float(k) / 4.0 + 0.4 * float(i)
+			_emit(_ball(r, 0.068, p + Vector3(cos(b) * 0.062, 0.012, sin(b) * 0.062), Color("FFD84A"), Vector3(1.0, 0.45, 1.0)), 0.25)
+		_ball(r, 0.03, p + Vector3(0, 0.03, 0), Color("B9C95A"))
+
+
+## Flower heads of the bed (world units), read by the model and by the night glow.
+static func primroses() -> Array:
+	return [Vector3(0, 0.6, -0.08), Vector3(-0.2, 0.52, -0.14), Vector3(0.21, 0.5, -0.12), Vector3(-0.31, 0.4, 0.05), Vector3(0.32, 0.38, 0.07), Vector3(-0.12, 0.42, 0.14), Vector3(0.13, 0.4, 0.17), Vector3(0.0, 0.32, 0.27)]
+
+
+## A crescent to sit in, hanging from a wooden frame; it glows at night (Yard.LIGHT_AT).
+static func _moon_swing(r: Node3D) -> void:
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_cyl(r, 0.035, 0.045, 1.62, Vector3(0.7 * sx, 0.77, 0.17 * sz), C_WOOD, 10, Vector3(-12.0 * sz, 0, 0))
+		_cyl(r, 0.022, 0.022, 0.36, Vector3(0.7 * sx, 0.45, 0), C_WOOD_D, 8, Vector3(90, 0, 0))
+		_ball(r, 0.055, Vector3(0.78 * sx, 1.54, 0), Color("8E6BE8"))
+	_cyl(r, 0.045, 0.045, 1.56, Vector3(0, 1.54, 0), C_WOOD_D, 12, Vector3(0, 0, 90))
+	var c := Vector3(0, 0.78, 0)
+	for i in 61:   # the crescent lies on its back: thick in the middle, thin at both tips
+		var a := lerpf(PI * 1.06, PI * 1.94, float(i) / 60.0)
+		var fat := sin(PI * float(i) / 60.0)
+		_emit(_ball(r, 0.045 + 0.095 * fat, c + Vector3(cos(a) * 0.44, sin(a) * 0.44, 0), Color("FFDF85"), Vector3(1.0, 1.0, 0.85)), 0.3)
+	_ball(r, 0.17, c + Vector3(0, -0.29, 0), Color("8E6BE8"), Vector3(1.25, 0.4, 0.95))   # cushion
+	for sx in [-1.0, 1.0]:
+		var tip := c + Vector3(0.435 * sx, -0.06, 0)
+		_cyl(r, 0.01, 0.01, 1.54 - tip.y, Vector3(tip.x, (1.54 + tip.y) * 0.5, 0), Color("E9DFC8"), 6)
+		_ball(r, 0.05, tip + Vector3(0, 0.42, 0), Color("FFD84A"), Vector3(1.0, 1.0, 0.5))   # small star beads
+	for x in [-0.45, -0.2, 0.05, 0.3, 0.52]:
+		_ball(r, 0.075, Vector3(x, 1.59, 0.02), Color("5E9B45"), Vector3(1.4, 0.7, 1.0))
+		_ball(r, 0.042, Vector3(x + 0.05, 1.63, 0.05), Color("FFD84A"), Vector3(1.0, 0.7, 1.0))
 
 
 static func _campfire(r: Node3D) -> void:   # flames are drawn live over it (YardArt._campfire_flames)

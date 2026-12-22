@@ -16,6 +16,7 @@ var hint_cells: Array[Vector2i] = []
 var hint_path: Array[Vector2i] = []   # path shown by the hint item
 var marks: Dictionary = {}   # cells still to visit ("나비 길"); the session owns the dictionary
 var mark_layer: ButterflyMarks
+var night: NightLayer        # "달빛 정원": covers the cells that have no light yet
 var reduced := false         # reduced effects: no pulsing candidates
 var _next: Dictionary = {}   # Vector2i -> true: cells the current drag may step to next
 var _clock := 0.0
@@ -142,6 +143,15 @@ func show_marks(p_marks: Dictionary) -> void:
 		mark_layer = ButterflyMarks.new()
 		mark_layer.view = self
 		add_child(mark_layer)
+
+
+## Covers the cells of `dark` with night; flowers sleep on the cells of `buds`.
+func show_night(dark: Dictionary, buds: Dictionary) -> void:
+	night = NightLayer.new()
+	night.view = self
+	night.dark = dark.duplicate()
+	night.buds = buds.duplicate()
+	add_child(night)
 
 
 func panel_size() -> Vector2:

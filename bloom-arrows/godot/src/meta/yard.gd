@@ -51,6 +51,9 @@ const ITEMS := [
 	{"id": "butterfly_house", "name": "나비집", "price": 0, "max": 2, "cozy": 8},
 	{"id": "butterfly_lamp", "name": "나비 등불", "price": 0, "max": 2, "cozy": 10},
 	{"id": "flower_arch", "name": "꽃 아치", "price": 0, "max": 1, "cozy": 14},
+	{"id": "moon_rabbit", "name": "달토끼", "price": 0, "max": 2, "cozy": 8},
+	{"id": "primrose_bed", "name": "달맞이꽃 화단", "price": 0, "max": 2, "cozy": 10},
+	{"id": "moon_swing", "name": "초승달 그네", "price": 0, "max": 1, "cozy": 14},
 ]
 
 ## Seasonal pieces may only be bought and placed on the matching backgrounds (owned ones stay in storage elsewhere).
@@ -73,7 +76,7 @@ static func allowed_on(id: String, bg_id: String) -> bool:
 
 ## A decoration only a secret puzzle gives.
 static func is_secret(id: String) -> bool:
-	return SecretGarden.board_of(id) > 0
+	return SecretGarden.source_of(id).y > 0
 
 
 static func sellable(id: String, bg_id: String) -> bool:
@@ -81,7 +84,7 @@ static func sellable(id: String, bg_id: String) -> bool:
 
 
 ## Pieces that give off light at night (full view): id -> height of the glow above the base, in picture pixels.
-const LIGHT_AT := {"lantern": 86.0, "campfire": 26.0, "string_lights": 52.0, "xmas_tree": 110.0, "butterfly_lamp": 104.0}
+const LIGHT_AT := {"lantern": 86.0, "campfire": 26.0, "string_lights": 52.0, "xmas_tree": 110.0, "butterfly_lamp": 104.0, "primrose_bed": 34.0, "moon_swing": 80.0}
 
 ## Coziness milestones: id = needed score; one-time rewards.
 const MILESTONES := [
@@ -321,6 +324,7 @@ const FOOT := {
 	"bench": 0.10, "fence": 0.10, "bush": 0.08, "scarecrow": 0.07, "campfire": 0.06,
 	"pond": 0.13, "fountain": 0.13, "windmill": 0.13, "tree": 0.12, "maple": 0.12, "xmas_tree": 0.11,
 	"butterfly_house": 0.06, "butterfly_lamp": 0.06, "flower_arch": 0.12,
+	"moon_rabbit": 0.07, "primrose_bed": 0.1, "moon_swing": 0.12,
 }
 
 

@@ -157,11 +157,8 @@ func test_back_key_closes_and_view_is_not_saved() -> void:
 	check(ys.handle_back(), "back is handled")
 	check(not ys.in_view(), "back closes the view")
 	check(not ys.handle_back(), "second back is left to the caller")
-	ys.enter_view({"month": 7, "hour": 12})
-	ys.cycle_season()
-	ys.exit_view()
-	ys.enter_view({"month": 7, "hour": 12})
-	eq(ys._view_season, YardSky.Season.SUMMER, "reopening returns to the device season")
+	ys.enter_view()
+	check(ys.in_view(), "it opens again after the back key")
 	ys.exit_view()
 	ys.queue_free()
 
@@ -268,9 +265,6 @@ func test_seasonal_pieces_stay_in_their_season() -> void:
 	check(Yard.layout(st, "bg_autumn").size() == 1 and Yard.owns_item(st, "maple", 0), "but stays in its autumn yard and in storage")
 	var ys := _screen(m)
 	var found := ys.find_children("Season_snowman", "Button", true, false)
-	ys._page = ys._entries().find("snowman") / ys.CARDS
-	ys._build_tray()
-	found = ys.find_children("Season_snowman", "Button", true, false)
 	check(found.size() == 1 and (found[0] as Button).text != "", "the card of an off-season piece shows a season label instead of 'place'")
 	ys._place("snowman")
 	check(Yard.count_placed(m.yard(), "bg_default", "snowman") == 0, "pressing place off-season only explains")

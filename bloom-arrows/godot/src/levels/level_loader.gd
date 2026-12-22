@@ -8,7 +8,7 @@ const TYPE_NAMES := {"arrow": Tile.Type.ARROW, "bomb": Tile.Type.BOMB, "rainbow"
 const DIR_NAMES := {"up": Tile.Dir.UP, "right": Tile.Dir.RIGHT, "down": Tile.Dir.DOWN, "left": Tile.Dir.LEFT}
 const OBSTACLE_NAMES := {"none": Tile.Obstacle.NONE, "ice": Tile.Obstacle.ICE, "thorn": Tile.Obstacle.THORN}
 const OBJECTIVE_NAMES := {"collect_color": PuzzleSession.ObjectiveType.COLLECT_COLOR, "score": PuzzleSession.ObjectiveType.SCORE,
-	"visit": PuzzleSession.ObjectiveType.VISIT}
+	"visit": PuzzleSession.ObjectiveType.VISIT, "light": PuzzleSession.ObjectiveType.LIGHT}
 const MAX_SIZE := 12
 const MAX_COLORS := 6
 
@@ -16,6 +16,8 @@ const MAX_COLORS := 6
 static func load_stage(stage_id: int) -> Dictionary:
 	if ButterflyLevels.is_stage(stage_id):
 		return ButterflyLevels.make(ButterflyLevels.number(stage_id))
+	if MoonlightLevels.is_stage(stage_id):
+		return MoonlightLevels.make(MoonlightLevels.number(stage_id))
 	if EndlessLevels.is_endless(stage_id):
 		return EndlessLevels.make(stage_id)
 	return load_file("res://data/levels/level_%03d.json" % stage_id)
@@ -63,7 +65,7 @@ static func parse(data: Variant) -> Dictionary:
 	lv.objective.type = _enum(OBJECTIVE_NAMES, ob.get("type"), PuzzleSession.ObjectiveType.COLLECT_COLOR, "objective.type", warnings)
 	lv.objective.target_color = clampi(_int(ob.get("color"), 0), 0, lv.colors - 1)
 	lv.objective.target_count = _int(ob.get("count"), 0)
-	if lv.objective.target_count <= 0 and lv.objective.type != PuzzleSession.ObjectiveType.VISIT:
+	if lv.objective.target_count <= 0 and not lv.objective.type in [PuzzleSession.ObjectiveType.VISIT, PuzzleSession.ObjectiveType.LIGHT]:
 		warnings.append("objective.count <= 0, defaulted to 10")
 		lv.objective.target_count = 10
 
@@ -116,26 +118,32 @@ static func parse(data: Variant) -> Dictionary:
 			"obstacle": obstacle, "durability": durability, "portal_pair": _int(e.get("portal_pair"), 0)})
 
 	_fix_portals(lv, warnings)
-	if lv.objective.type == PuzzleSession.ObjectiveType.VISIT:
-		_read_marks(lv, d.get("marks"), warnings)
+	if lv.objective.type == PuzzleSession.ObjectiveType.LIGHT:
+		lv.lit = _read_cells(lv, d.get("lit"), [], warnings)
+		if lv.lit.is_empty():
+			return _fail("a light level needs a lit cell to start from")
+	if lv.objective.type in [PuzzleSession.ObjectiveType.VISIT, PuzzleSession.ObjectiveType.LIGHT]:
+		lv.marks = _read_cells(lv, d.get("marks"), lv.lit, warnings)
 		if lv.marks.is_empty():
-			return _fail("a visit level needs at least one reachable mark")
+			return _fail("this level needs at least one reachable mark")
 		lv.objective.target_count = lv.marks.size()
 	return {"ok": true, "level": lv, "warnings": warnings, "error": ""}
 
 
-## Cells to visit: only those a path can enter (a normal or special tile without a thorn), each once.
-static func _read_marks(lv: LevelDef, raw: Variant, warnings: Array[String]) -> void:
+## A list of [x, y] cells: only those a path can enter (a normal or special tile without a thorn), each once, none of `skip`.
+static func _read_cells(lv: LevelDef, raw: Variant, skip: Array[Vector2i], warnings: Array[String]) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
 	var ok := {}
 	for t in lv.tiles:
 		if t["type"] != Tile.Type.EMPTY and t["obstacle"] != Tile.Obstacle.THORN:
 			ok[Vector2i(t["x"], t["y"])] = true
 	for e in (raw if typeof(raw) == TYPE_ARRAY else []):
 		var c := Vector2i(_int(e[0], -1), _int(e[1], -1)) if typeof(e) == TYPE_ARRAY and e.size() == 2 else Vector2i(-1, -1)
-		if ok.has(c) and not lv.marks.has(c):
-			lv.marks.append(c)
+		if ok.has(c) and not out.has(c) and not skip.has(c):
+			out.append(c)
 		else:
-			warnings.append("mark %s skipped" % str(e))
+			warnings.append("cell %s skipped" % str(e))
+	return out
 
 
 ## A portal pair must have exactly two members; otherwise those portals are removed.

@@ -4,6 +4,7 @@ extends RefCounted
 var width: int
 var height: int
 var _cells: Array = []
+var dark: Dictionary = {}   # Vector2i -> true: cells without light ("달빛 정원"); they cannot be linked and nothing reaches them
 
 
 func _init(p_width: int, p_height: int) -> void:
@@ -17,6 +18,10 @@ func _init(p_width: int, p_height: int) -> void:
 
 func in_bounds(p: Vector2i) -> bool:
 	return p.x >= 0 and p.y >= 0 and p.x < width and p.y < height
+
+
+func is_dark(p: Vector2i) -> bool:
+	return dark.has(p)
 
 
 func get_tile(p: Vector2i) -> Tile:

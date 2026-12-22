@@ -15,7 +15,8 @@ var meta: Dictionary = {}
 var mission_shape: int = Shapes.Kind.NONE   # optional bonus goal (see Shapes)
 var mission_count: int = 0
 var time_limit: int = 0   # seconds, 0 = no time limit
-var marks: Array[Vector2i] = []   # cells to visit (VISIT objective)
+var marks: Array[Vector2i] = []   # cells to visit (VISIT) or to light (LIGHT)
+var lit: Array[Vector2i] = []     # LIGHT: cells that have light from the start; all others are dark
 var star_moves: int = 0   # moves left needed for the third star (0 = half of the moves); calibrated by tools/calibrate_stars.gd
 
 
@@ -29,6 +30,8 @@ func build_board() -> Board:
 		t.durability = d["durability"]
 		t.portal_pair = d["portal_pair"]
 		b.set_tile(Vector2i(d["x"], d["y"]), t)
+		if not lit.is_empty() and t.type != Tile.Type.EMPTY and not lit.has(Vector2i(d["x"], d["y"])):
+			b.dark[Vector2i(d["x"], d["y"])] = true
 	return b
 
 

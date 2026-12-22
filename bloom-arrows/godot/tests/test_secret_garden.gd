@@ -64,9 +64,11 @@ func test_first_board_opens_at_20_and_never_closes_again() -> void:
 
 func test_needs_rise_and_stay_reachable() -> void:
 	var before := 0
-	for n in range(1, SecretGarden.NEEDS.size() + 1):
-		check(SecretGarden.need(n) > before)
-		before = SecretGarden.need(n)
+	for kind in SecretGarden.KINDS:
+		before = 0
+		for n in range(1, SecretGarden.LADDER + 1):
+			check(SecretGarden.need(n, kind) > before)
+			before = SecretGarden.need(n, kind)
 	check(before <= 100 - GardenProgress.SECRET_WEIGHT, "the last one opens without its own reward")
 
 
@@ -103,7 +105,7 @@ func test_failed_or_locked_board_pays_nothing() -> void:
 
 func test_after_the_ladder_one_new_board_a_day() -> void:
 	var m := _meta(100)
-	for i in SecretGarden.NEEDS.size():
+	for i in SecretGarden.LADDER:
 		check(not m.on_secret_result(m.secret_stage(), true).is_empty(), "ladder board %d" % (i + 1))
 	check(m.secret_status()["open"], "the first daily one follows at once")
 	check(not m.on_secret_result(m.secret_stage(), true).is_empty())
@@ -137,8 +139,8 @@ func test_exclusive_pieces_are_not_sold_or_thrown_away() -> void:
 	var m := _meta(100)
 	m.profile.coins = 99999
 	var gifts := 0
-	for n in range(1, SecretGarden.NEEDS.size() + 1):
-		var id := SecretGarden.gift_item(n)
+	for i in SecretGarden.LADDER * 2:
+		var id := SecretGarden.gift_item(i % SecretGarden.LADDER + 1, i / SecretGarden.LADDER)
 		if id == "":
 			continue
 		gifts += 1
@@ -146,7 +148,7 @@ func test_exclusive_pieces_are_not_sold_or_thrown_away() -> void:
 		m.yard()["items"].append(id)
 		check(m.yard_place(id) >= 0, "%s can be placed" % id)
 		check(not m.yard_discard(id), "%s cannot be lost for good" % id)
-	eq(gifts, 3)
+	eq(gifts, 6)
 	var n_secret := 0
 	for it in Yard.ITEMS:
 		n_secret += 1 if Yard.is_secret(str(it["id"])) else 0
@@ -210,7 +212,7 @@ func test_garden_shows_completion_and_opens_the_panel() -> void:
 			check(b.position.x + b.size.x <= g._merge_btn.position.x, "clear of the merge button")
 			eq(g._secret_dot.visible, percent >= 20)
 			var asked := [false]
-			g.secret_requested.connect(func(): asked[0] = true)
+			g.secret_requested.connect(func(_kind: int): asked[0] = true)
 			b.pressed.emit()
 			check(g._secret != null, "the panel opens")
 			for line in PopupAudit.run(g, g._secret):
@@ -256,12 +258,135 @@ func test_yard_cards_say_where_a_secret_piece_comes_from() -> void:
 		var y := YardScreen.new()
 		TestCase.tree.root.add_child(y)
 		y.start(m, audio)
-		for n in SecretGarden.GIFTS:
-			var b := y.find_child("Secret_" + str(SecretGarden.GIFTS[n]), true, false) as Button
-			check(b != null, "%s has a card" % SecretGarden.GIFTS[n])
+		for i in SecretGarden.LADDER * 2:
+			var n := i % SecretGarden.LADDER + 1
+			var gift := SecretGarden.gift_item(n, i / SecretGarden.LADDER)
+			if gift == "":
+				continue
+			var b := y.find_child("Secret_" + gift, true, false) as Button
+			check(b != null, "%s has a card" % gift)
 			if b != null:
 				b.pressed.emit()
-				check(y._toast_label.text.contains(str(n)), "the card names board %d" % n)
+				check(y._toast_label.text.contains(str(n)) and y._toast_label.text.contains(SecretGarden.name_of(i / SecretGarden.LADDER)), "the card names the puzzle and board %d" % n)
 		for line in PopupAudit.run(y, y._tray_clip):   # a sideways list: only the text width rule applies here
 			check(not line.contains("wider than its box"), "%s: %s" % [lang, line])
 		y.free()
+
+
+# --- the second secret puzzle: "달빛 정원" ---------------------------------------------------------------------------------
+const MOON := SecretGarden.Kind.MOON
+
+
+func test_moon_boards_open_at_40_on_a_ladder_of_their_own() -> void:
+	var m := _meta(39)
+	check(m.secret_status()["open"] and not m.secret_status(MOON)["open"])
+	eq(int(m.secret_status(MOON)["need"]), 40)
+	m = _meta(40)
+	check(m.secret_status(MOON)["open"], "open even when no butterfly board was played")
+	eq(m.secret_stage(MOON), MoonlightLevels.stage_id(1))
+	var coins := m.profile.coins
+	var r := m.on_secret_result(m.secret_stage(MOON), true)
+	eq(m.profile.coins, coins + int(r["coins"]))
+	eq(str(r["yard_gift"]["id"]), SecretGarden.gift_item(1, MOON))
+	check(m.on_secret_result(MoonlightLevels.stage_id(1), true).is_empty(), "pays once")
+	eq(int(m.secret_status(MOON)["number"]), 2)
+	eq(int(m.secret_status()["number"]), 1, "the butterfly ladder did not move")
+	var m2 := MetaService.new(SAVE, func() -> float: return _now)
+	m2.load_or_new()
+	eq(int(m2.secret_status(MOON)["number"]), 2, "saved")
+
+
+func test_a_save_from_before_the_moon_keeps_its_butterfly_boards() -> void:
+	var s := SecretGarden.sanitize({"best": 55, "cleared": 3, "day": "", "seen": 3})
+	eq(SecretGarden.number(s), 4)
+	eq(SecretGarden.number(s, MOON), 1)
+	check(SecretGarden.is_open(s, "2027-01-15", MOON))
+	eq(SecretGarden.sanitize({"best": 55, "moon": "junk"}), SecretGarden.sanitize({"best": 55}))
+
+
+func test_daily_boards_of_both_kinds_do_not_block_each_other() -> void:
+	var m := _meta(100)
+	m.profile.secret["cleared"] = SecretGarden.LADDER
+	m.profile.secret["moon"]["cleared"] = SecretGarden.LADDER
+	check(not m.on_secret_result(m.secret_stage(), true).is_empty())
+	check(m.secret_status()["tomorrow"] and m.secret_status(MOON)["open"])
+
+
+func test_news_dot_is_kept_per_puzzle() -> void:
+	var m := _meta(40)
+	m.secret_seen()
+	check(m.secret_news(), "the moon board is still unseen")
+	check(not m.secret_news(SecretGarden.Kind.BUTTERFLY) and m.secret_news(MOON))
+	m.secret_seen(MOON)
+	check(not m.secret_news())
+
+
+func test_panel_switches_between_the_puzzles() -> void:
+	for lang in ["ko", "en"]:
+		for percent in [22, 45, 100]:
+			var m := _meta(percent)
+			m.profile.secret["cleared"] = 2   # butterfly board 3 needs 50
+			Loc.set_pref(lang)
+			var audio := GameAudio.new()
+			TestCase.tree.root.add_child(audio)
+			var g := GardenScreen.new()
+			TestCase.tree.root.add_child(g)
+			g.start(m, audio)
+			g._show_secret()
+			eq(g._secret.kind, SecretGarden.Kind.BUTTERFLY if percent == 100 else MOON, "%d: opens on the puzzle to play, or the one that opens next" % percent)
+			var asked := [-1]
+			g.secret_requested.connect(func(k: int): asked[0] = k)
+			(g._secret.find_child("Tab1", true, false) as Button).pressed.emit()
+			eq(g._secret.kind, MOON)
+			for line in PopupAudit.run(g, g._secret):
+				check(false, "%s %d: %s" % [lang, percent, line])
+			var go := g._secret.find_child("SecretGo", true, false) as Button
+			eq(go.disabled, percent < 40)
+			if percent >= 40:
+				go.pressed.emit()
+				eq(asked[0], MOON)
+			g.free()
+
+
+func test_game_screen_plays_a_moon_board() -> void:
+	var m := _meta(40)
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	var gs := GameScreen.new()
+	gs.challenge = true
+	gs.secret = true
+	TestCase.tree.root.add_child(gs)
+	gs.start(LevelLoader.load_stage(m.secret_stage(MOON))["level"], audio, m)
+	eq(gs._stage_label.text, Loc.t("달빛 정원 %d") % 1)
+	check(gs._overlay != null and gs._paused, "the first board explains the rule")
+	gs._resume()
+	check(gs.view.night != null and gs.view.night.dark == gs.session.board.dark, "the view starts as dark as the board")
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = gs.position + gs.view.cell_center(gs.session.board.dark.keys()[0])
+	gs._input(press)
+	check(not gs._dragging and gs._path.is_empty(), "a path cannot start in the dark")
+	for i in 60:
+		gs._bomb_uses = 0
+		gs._drop_bomb()
+	for y in gs.session.board.height:
+		for x in gs.session.board.width:
+			var c := Vector2i(x, y)
+			check(not (gs.session.board.is_dark(c) and gs.session.board.get_tile(c).type == Tile.Type.BOMB), "a bought bomb never lands in the dark")
+	var before := gs.session.board.dark.size()
+	var path: Array[Vector2i] = []
+	for c in Hint.find(gs.session.board, Shapes.Kind.NONE, gs.session.marks):
+		path.append(c)
+	gs._path = path
+	gs._commit()
+	check(gs.session.board.dark.size() < before, "the light grew")
+	eq(gs.view.night.dark, gs.session.board.dark, "the view follows")
+	gs._end(true)
+	eq(m.profile.highest_cleared, 0)
+	eq(int(m.secret_status(MOON)["number"]), 2)
+	gs._show_result(true)
+	gs._finish_result_text()
+	for line in PopupAudit.run(gs, gs._overlay):
+		check(false, line)
+	gs.free()

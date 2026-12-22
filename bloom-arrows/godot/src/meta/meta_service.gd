@@ -347,34 +347,61 @@ func claim_daily_board() -> Dictionary:
 	return r
 
 
-# --- Garden completion and secret puzzles ("나비 길") ------------------------------------------------------------------
+# --- Garden completion and secret puzzles ("나비 길", "달빛 정원") ------------------------------------------------------------------
 ## The highest garden completion reached (0-100). It never drops, so an opened puzzle stays open.
 func garden_percent() -> int:
 	profile.secret["best"] = maxi(int(profile.secret["best"]), GardenProgress.percent(profile.garden, profile.yard))
 	return int(profile.secret["best"])
 
 
-## {percent, number, need, open, tomorrow (cleared for today), reward {coins, seeds, gift}} of the current secret board.
-func secret_status() -> Dictionary:
+## {percent, number, need, open, tomorrow (cleared for today), reward {coins, seeds, gift}} of the current board of a kind.
+func secret_status(kind: int = SecretGarden.Kind.BUTTERFLY) -> Dictionary:
 	var pc := garden_percent()
-	var n := SecretGarden.number(profile.secret)
-	var open := SecretGarden.is_open(profile.secret, today())
-	return {"percent": pc, "number": n, "need": SecretGarden.need(n), "open": open, "tomorrow": not open and pc >= SecretGarden.need(n), "reward": SecretGarden.reward(n)}
+	var n := SecretGarden.number(profile.secret, kind)
+	var need := SecretGarden.need(n, kind)
+	var open := SecretGarden.is_open(profile.secret, today(), kind)
+	return {"percent": pc, "number": n, "need": need, "open": open, "tomorrow": not open and pc >= need, "reward": SecretGarden.reward(n, kind)}
 
 
-func secret_stage() -> int:
-	return ButterflyLevels.stage_id(SecretGarden.number(profile.secret))
+## What the garden button shows: {percent, open (any puzzle), kind (the one to play, or the next to open), need (its percentage)}.
+func secret_summary() -> Dictionary:
+	var kind := secret_pick()
+	var st := secret_status(kind)
+	return {"percent": st["percent"], "open": st["open"], "kind": kind, "need": st["need"]}
 
 
-## An open board the player has not looked at yet (shows the dot once, no nagging afterwards).
-func secret_news() -> bool:
-	var s := secret_status()
-	return bool(s["open"]) and int(profile.secret["seen"]) < int(s["number"])
+## The puzzle to show first: a new one, then any open one, then the one that opens next.
+func secret_pick() -> int:
+	var next := SecretGarden.Kind.BUTTERFLY
+	var next_need := 101
+	var open := -1
+	for kind in SecretGarden.KINDS:
+		var st := secret_status(kind)
+		if secret_news(kind):
+			return kind
+		if st["open"] and open < 0:
+			open = kind
+		if not st["open"] and not st["tomorrow"] and int(st["need"]) < next_need:
+			next = kind
+			next_need = int(st["need"])
+	return open if open >= 0 else next
 
 
-func secret_seen() -> void:
-	if secret_news():
-		profile.secret["seen"] = SecretGarden.number(profile.secret)
+func secret_stage(kind: int = SecretGarden.Kind.BUTTERFLY) -> int:
+	return SecretGarden.stage_id(SecretGarden.number(profile.secret, kind), kind)
+
+
+## An open board the player has not looked at yet (shows the dot once, no nagging afterwards). -1 = of any kind.
+func secret_news(kind: int = -1) -> bool:
+	if kind < 0:
+		return SecretGarden.KINDS.any(func(k: int) -> bool: return secret_news(k))
+	var s := secret_status(kind)
+	return bool(s["open"]) and int(SecretGarden.track(profile.secret, kind)["seen"]) < int(s["number"])
+
+
+func secret_seen(kind: int = SecretGarden.Kind.BUTTERFLY) -> void:
+	if secret_news(kind):
+		SecretGarden.track(profile.secret, kind)["seen"] = SecretGarden.number(profile.secret, kind)
 		save()
 
 
@@ -385,8 +412,9 @@ func on_secret_result(stage_id: int, cleared: bool, extra: Dictionary = {}) -> D
 	profile.stats["max_combo"] = maxi(int(profile.stats["max_combo"]), int(extra.get("max_combo", 0)))
 	var out := {}
 	var before := garden_percent()
-	if cleared and stage_id == secret_stage():
-		var r := SecretGarden.clear(profile.secret, today())
+	var kind := SecretGarden.kind_of_stage(stage_id)
+	if cleared and stage_id == secret_stage(kind):
+		var r := SecretGarden.clear(profile.secret, today(), kind)
 		if not r.is_empty():
 			profile.coins += int(r["coins"])
 			profile.seeds += int(r["seeds"])

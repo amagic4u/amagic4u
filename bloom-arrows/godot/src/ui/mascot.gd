@@ -32,6 +32,7 @@ var _pace := 1.0            # 0.08 ... 1: she slows down while her body is still
 var _yaw_w := 0.0           # current turning speed, degrees per second (eased)
 var _turn_hold := false     # she is turning on the spot: feet planted (the standing picture), no slow-motion walking
 var _planted := true        # the last drawn frame was the standing picture: the next step starts from it
+var _walk_dir := 0.0        # the 8-direction heading she walks in (Turntable.walk_heading)
 var _ph_off := 0.0          # shifts the walking phase so every walk starts on the first passing frame (feet under the body)
 var _pic := {}              # the painted picture set drawn last frame (view index): when it changes the old one fades out
 var _pic_prev := {}
@@ -438,7 +439,8 @@ func _step_idle(delta: float) -> void:
 		var far_ahead: Vector2 = water_trip(_idle_t + LEAVE_LOOKAHEAD, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
 		_leaving = float(imv.get("pour", 0.0)) > 0.0 and (far_ahead - here).length() > 0.5
 		if _leaving:   # the pour is ending: she puts the can down and turns toward the way home BEFORE she starts walking
-			want_yaw = rad_to_deg(atan2(far_ahead.x - here.x, far_ahead.y - here.y))
+			_walk_dir = Turntable.walk_heading(rad_to_deg(atan2(far_ahead.x - here.x, far_ahead.y - here.y)), _walk_dir)
+			want_yaw = _walk_dir
 			_dir_s = Vector2(sin(deg_to_rad(_yaw)), cos(deg_to_rad(_yaw)))   # the walk that follows starts from how she really faces, not from an old heading
 		elif float(imv.get("pour", 0.0)) > 0.0:
 			_dir_s = Vector2(sin(deg_to_rad(_yaw)), cos(deg_to_rad(_yaw)))
@@ -447,7 +449,8 @@ func _step_idle(delta: float) -> void:
 			var ahead2: Vector2 = water_trip(_idle_t + 0.9, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
 			var raw := (ahead2 - here).normalized()
 			_dir_s = _dir_s.lerp(raw, 1.0 - exp(-delta / 0.35)).normalized() if _dir_s.dot(raw) > -0.98 else raw
-			want_yaw = rad_to_deg(atan2(_dir_s.x, _dir_s.y))
+			_walk_dir = Turntable.walk_heading(rad_to_deg(atan2(_dir_s.x, _dir_s.y)), _walk_dir)
+			want_yaw = _walk_dir
 		else:
 			want_yaw = _yaw
 	var dyaw := wrapf(want_yaw - _yaw, -180.0, 180.0)

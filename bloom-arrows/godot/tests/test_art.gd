@@ -520,3 +520,32 @@ func test_turning_on_the_spot_uses_only_the_passing_frames_never_the_wide_contac
 			var f := Turntable.frame_for(v, _frames(v), Turntable.pivot_phase(v, float(k) / Turntable.PIVOT_HZ + 0.01))
 			var ok: bool = (f == 1 or f == 2) if _frames(v) == 8 else (f == 1 or f == 3)
 			check(ok, "view %d step %d shows a passing frame" % [v, k])
+
+
+## First row (from the top) of a picture that holds a solid pixel: where the hat starts.
+func _hat_top(name: String) -> int:
+	var img := ArtLib.tex(name).get_image()
+	if img.is_compressed():
+		img.decompress()
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x, y).a > 0.5:
+				return y
+	return -1
+
+
+func test_the_head_does_not_jump_between_walking_frames_or_directions() -> void:
+	var ref := _hat_top("gs_0")
+	for v in 16:
+		for n in _frames(v):
+			var top := _hat_top("gw_%d_%d" % [v, n])
+			check(absi(top - ref) <= 4, "view %d frame %d: hat top %d is near the standing hat top %d" % [v, n, top, ref])
+
+
+func test_walking_faces_only_the_eight_main_directions_without_flicker() -> void:
+	eq(Turntable.walk_heading(100.0, 0.0), 90.0, "a new heading goes to the nearest of the eight directions")
+	eq(Turntable.walk_heading(115.0, 90.0), 90.0, "a little past the half way point keeps the old direction")
+	eq(Turntable.walk_heading(125.0, 90.0), 135.0, "clearly past it turns")
+	eq(Turntable.walk_heading(-50.0, 0.0), 315.0, "negative angles wrap")
+	for i in 8:
+		check(Turntable.walk_count(int(Turntable.pick(i * 45.0)["index"])) >= 4, "direction %d has walking frames" % i)

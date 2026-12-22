@@ -32,6 +32,17 @@ static func pick(angle_deg: float) -> Dictionary:
 	return {"index": step, "mirror": false}
 
 
+## The way she faces while walking: one of the 8 directions 45 degrees apart (the views painted with eight walking frames; mixing in the 22.5 degree
+## ones mid-walk made the motion jerk). `prev` is kept until the path turns clearly past the half way point, so it never flickers.
+const WALK_HEADING_KEEP := 30.0
+
+
+static func walk_heading(raw_deg: float, prev_deg: float) -> float:
+	if absf(wrapf(raw_deg - prev_deg, -180.0, 180.0)) <= WALK_HEADING_KEEP:
+		return fposmod(prev_deg, 360.0)
+	return fposmod(snappedf(raw_deg, 45.0), 360.0)
+
+
 ## How far she moves per walking cycle (two steps), as a fraction of her height, per picture: how far the painted boots really travel along her walking direction on the
 ## screen between the contact frames, measured from the pictures (side views 0.65, diagonals 0.4 - 0.5). Toward and away from the viewer the boots move only a little on
 ## the picture (foreshortening); those views are floored at 0.40 so the feet do not flap, which leaves a little slide there [추정]. The stride phase is scaled with it.
@@ -151,7 +162,9 @@ static func draw_pk(ci: CanvasItem, base: Transform2D, pk: Dictionary, alpha := 
 	if bool(pk["mirror"]):
 		xf = xf * Transform2D(0.0, Vector2(-1.0, 1.0), 0.0, Vector2.ZERO)
 	ci.draw_set_transform_matrix(xf)
-	ci.draw_texture_rect(tex, Rect2(Vector2(-sz.x * 0.5, -sz.y), sz), false, Color(1, 1, 1, alpha))
+	# walking pictures carry see-through rows under the ground line (tools/steady_heads.py): the ground stays at the front picture's bottom edge
+	var ground: float = float(ref_tex.get_height()) * k if ref_tex != null else sz.y
+	ci.draw_texture_rect(tex, Rect2(Vector2(-sz.x * 0.5, -ground), sz), false, Color(1, 1, 1, alpha))
 
 
 ## Mood pictures (gm_<name>: wave, cheer, oops, worried, sad, blink): front-facing, same draw scale as the standing front picture

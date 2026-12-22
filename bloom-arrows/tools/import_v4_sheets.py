@@ -3,7 +3,7 @@
 and gs_<view>.png (views 1-15; view 0 only gets its walking frames, gs_0 stays the reference). Run from anywhere:  python3 tools/import_v4_sheets.py [view ...]
 Per sheet: the see-through fringe (low alpha, yellow/red colour bleed) is removed, stray specks are dropped, edge colours are taken from the solid
 pixels next to them, every frame is cut by its equal cell, ONE scale per view brings the mean figure height to gs_0's figure height, the torso sits on the
-canvas middle line and the lowest sole on the bottom edge. Canvas height = gs_0 height. Afterwards run match_colours.py, align_heads.py, equalise_height.py, fill_holes.py."""
+canvas middle line and the lowest sole on the bottom edge. Canvas height = gs_0 height. Afterwards run match_colours.py, align_heads.py, equalise_height.py, fill_holes.py, steady_heads.py."""
 import sys
 from collections import deque
 from pathlib import Path

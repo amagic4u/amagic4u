@@ -85,6 +85,16 @@ static func frame_start(view: int, n: int) -> float:
 	return t
 
 
+const PIVOT_HZ := 5.0   # little steps per second while she turns on the spot
+
+
+## Phase shown while she is not walking in a turned view (turning, or about to set off): the two passing frames in turn, feet under
+## the body. The standing pictures of the turned views are the wide contact pose, so she slid round with her legs apart.
+static func pivot_phase(view: int, t: float) -> float:
+	var n := 1 if int(floorf(t * PIVOT_HZ)) % 2 == 0 else 3
+	return frame_start(view, n) + 0.001
+
+
 ## The walking frame to show for a picture at `phase` (0..1 around one cycle): the two contact frames, or the whole cycle.
 static func frame_for(view: int, count: int, phase: float) -> int:
 	if two_pose(view) and count >= 3:

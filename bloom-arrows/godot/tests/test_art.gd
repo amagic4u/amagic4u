@@ -515,3 +515,10 @@ func test_measured_frame_timing_of_the_right_side_view_covers_one_cycle_and_star
 	eq(Turntable.frame_for(4, 4, 0.0), 0, "starts with frame 0")
 	eq(Turntable.frame_for(4, 4, 0.9), 3, "the short last frame")
 	eq(Turntable.frame_for(4, 4, 0.86), 2, "frame 2 is still held here")
+
+
+func test_turning_on_the_spot_uses_only_the_passing_frames_never_the_wide_contact_pose() -> void:
+	for v in range(1, 16):
+		for k in 8:
+			var f := Turntable.frame_for(v, 4, Turntable.pivot_phase(v, float(k) / Turntable.PIVOT_HZ + 0.01))
+			check(f == 1 or f == 3, "view %d step %d shows a passing frame" % [v, k])

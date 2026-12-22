@@ -32,7 +32,7 @@ var _pace := 1.0            # 0.08 ... 1: she slows down while her body is still
 var _yaw_w := 0.0           # current turning speed, degrees per second (eased)
 var _turn_hold := false     # she is turning on the spot: feet planted (the standing picture), no slow-motion walking
 var _planted := true        # the last drawn frame was the standing picture: the next step starts from it
-var _ph_off := 0.0          # shifts the walking phase so every walk starts on the contact frame the standing picture shows
+var _ph_off := 0.0          # shifts the walking phase so every walk starts on the first passing frame (feet under the body)
 var _pic := {}              # the painted picture set drawn last frame (view index): when it changes the old one fades out
 var _pic_prev := {}
 var _pic_fade := 0.0
@@ -555,12 +555,15 @@ func _draw() -> void:
 		var phase_v := -1.0
 		if moving:
 			var ph := fposmod(fph, TAU) / TAU
-			if _planted:   # a walk always starts on the contact frame the standing picture shows (no jump of the feet)
-				_ph_off = fposmod(Turntable.frame_start(int(Turntable.pick(_yaw)["index"]), 2) + 0.001 - ph, 1.0)
+			if _planted:   # a walk always starts on a passing frame, feet under the body, like the little steps before it
+				_ph_off = fposmod(Turntable.frame_start(int(Turntable.pick(_yaw)["index"]), 1) + 0.001 - ph, 1.0)
 				_planted = false
 			phase_v = fposmod(ph + _ph_off, 1.0)
 		else:
 			_planted = true
+			var sv := int(Turntable.pick(_yaw)["index"])
+			if sv != 0 and Turntable.walk_count(sv) >= 4:   # turned but not walking: small steps on the spot, never the wide contact pose
+				phase_v = Turntable.pivot_phase(sv, _t)
 		# two-contact-pose walk (Turntable.two_pose): the body dips at every contact and rises between, leaning to the stepping side
 		var two := moving and Turntable.two_pose(int(Turntable.pick(_yaw)["index"])) and Turntable.walk_count(int(Turntable.pick(_yaw)["index"])) >= 3
 		var stride := absf(sin(TAU * phase_v)) if two else ((absf(sin(fstep)) * (0.0 if framed else 1.0)) if moving else 0.0)   # painted frames of the back view carry their own bounce

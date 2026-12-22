@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cuts the 16 painted walking sheets (art/source/gardener_v2/fixed/v4_<view>_*.png, 4 frames in a row, real alpha) into godot/assets/art/gw_<view>_<n>.png
+"""Cuts the 16 painted walking sheets (art/source/gardener_v2/fixed/v4_<view>_*.png, 4 frames in a row, or 8 frames in 2 rows of 4; real alpha) into godot/assets/art/gw_<view>_<n>.png
 and gs_<view>.png (views 1-15; view 0 only gets its walking frames, gs_0 stays the reference). Run from anywhere:  python3 tools/import_v4_sheets.py [view ...]
 Per sheet: the see-through fringe (low alpha, yellow/red colour bleed) is removed, stray specks are dropped, edge colours are taken from the solid
 pixels next to them, every frame is cut by its equal cell, ONE scale per view brings the mean figure height to gs_0's figure height, the torso sits on the
@@ -89,10 +89,11 @@ def main() -> int:
     for v in views:
         path = sorted(SRC.glob("v4_%02d_*.png" % v))[0]
         sheet = clean(Image.open(path))
-        w = sheet.width // 4
+        rows = 2 if sheet.width < 2 * sheet.height else 1   # 2 x 4 cells for an 8-frame walk
+        w, h = sheet.width // 4, sheet.height // rows
         crops = []
-        for i in range(4):
-            piece = sheet.crop((i * w, 0, (i + 1) * w, sheet.height))
+        for i in range(4 * rows):
+            piece = sheet.crop((i % 4 * w, i // 4 * h, (i % 4 + 1) * w, (i // 4 + 1) * h))
             bb = piece.getchannel("A").point(lambda x: 255 if x > 24 else 0).getbbox()
             crops.append(piece.crop(bb))
         k = target / float(np.mean([c.height for c in crops]))
@@ -112,7 +113,7 @@ def main() -> int:
             full.save(ART / ("gw_%d_%d.png" % (v, i)), optimize=True)
             frames.append(full)
         if v != 0:
-            frames[2].save(ART / ("gs_%d.png" % v), optimize=True)
+            frames[2 if rows == 1 else 0].save(ART / ("gs_%d.png" % v), optimize=True)   # standing = a contact frame
         print("view %2d %s: scale %.3f canvas %dx%d" % (v, path.name, k, width, ref.height))
     return 0
 

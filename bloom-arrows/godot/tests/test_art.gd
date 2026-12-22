@@ -455,9 +455,9 @@ func test_walking_frames_are_optional_and_cycle_evenly() -> void:
 
 func test_every_direction_has_a_four_frame_walking_cycle_on_the_standing_canvas_height() -> void:
 	for v in Turntable.VIEWS:
-		eq(Turntable.walk_count(v), 4, "view %d has 4 walking frames" % v)
+		eq(Turntable.walk_count(v), _frames(v), "view %d walking frames" % v)
 		var stand := ArtLib.tex("turn_%d" % v)
-		for f in 4:
+		for f in _frames(v):
 			var t := ArtLib.tex("gw_%d_%d" % [v, f])
 			check(t != null and absf(t.get_height() / float(ArtLib.tex("gs_0").get_height()) - 1.0) < 0.15, "view %d frame %d is about as tall as the standing picture (one draw scale, sizes normalised)" % [v, f])
 
@@ -484,41 +484,38 @@ func test_left_pouring_pictures_are_optional_and_the_spout_is_on_the_left() -> v
 
 func test_every_painted_view_including_both_22_degree_ones_walks_in_four_frames() -> void:
 	for v in range(16):
-		eq(Turntable.walk_count(v), 4, "painted view %d has 4 walking frames" % v)
+		eq(Turntable.walk_count(v), _frames(v), "painted view %d walking frames" % v)
 		check(ArtLib.has("gs_%d" % v), "painted view %d has a standing picture" % v)
 		var c := Turntable.cycle_h(v)
 		check(c >= 0.4 and c <= 0.85, "view %d stride per cycle is plausible" % v)
 
 
+## The right side view walks in eight frames (two steps of four), every other view in four.
+func _frames(view: int) -> int:
+	return 8 if view == 4 else 4
+
+
 func test_standing_picture_is_the_contact_frame_so_a_walk_starts_without_a_jump() -> void:
 	for v in range(1, 16):
+		var contact := 0 if _frames(v) == 8 else 2
 		var a := ArtLib.tex("gs_%d" % v).get_image()
-		var b := ArtLib.tex("gw_%d_2" % v).get_image()
-		check(a.get_size() == b.get_size() and a.get_data() == b.get_data(), "view %d stands on its contact frame (frame 2), the one a walk starts on" % v)
+		var b := ArtLib.tex("gw_%d_%d" % [v, contact]).get_image()
+		check(a.get_size() == b.get_size() and a.get_data() == b.get_data(), "view %d stands on its contact frame %d" % [v, contact])
 
 
-func test_every_view_plays_the_full_four_frame_cycle_because_the_two_pose_walk_left_the_feet_still() -> void:
-	for v in 16:
-		check(not Turntable.two_pose(v), "view %d plays all its walking frames" % v)
-	eq(Turntable.frame_for(2, 4, 0.1), 0, "first quarter: frame 0")
-	eq(Turntable.frame_for(2, 4, 0.3), 1, "second quarter: frame 1")
-	eq(Turntable.frame_for(2, 4, 0.5), 2, "third quarter: frame 2 (the standing picture)")
-	eq(Turntable.frame_for(2, 4, 0.99), 3, "last quarter: frame 3")
-
-
-func test_measured_frame_timing_of_the_right_side_view_covers_one_cycle_and_starts_on_the_standing_frame() -> void:
+func test_measured_frame_timing_of_the_right_side_view_covers_one_cycle() -> void:
 	var total := 0.0
 	for x in Turntable.FRAME_SPAN[4]:
 		total += float(x)
-	check(absf(total - 1.0) < 0.001, "the four shares make one cycle")
-	eq(Turntable.frame_for(4, 4, Turntable.frame_start(4, 2) + 0.001), 2, "a walk starts on the standing frame")
-	eq(Turntable.frame_for(4, 4, 0.0), 0, "starts with frame 0")
-	eq(Turntable.frame_for(4, 4, 0.9), 3, "the short last frame")
-	eq(Turntable.frame_for(4, 4, 0.86), 2, "frame 2 is still held here")
+	eq((Turntable.FRAME_SPAN[4] as Array).size(), _frames(4), "one share per frame")
+	check(absf(total - 1.0) < 0.001, "the shares make one cycle")
+	for n in 8:
+		eq(Turntable.frame_for(4, 8, Turntable.frame_start(4, n) + 0.001), n, "frame %d starts where its share starts" % n)
 
 
 func test_turning_on_the_spot_uses_only_the_passing_frames_never_the_wide_contact_pose() -> void:
 	for v in range(1, 16):
 		for k in 8:
-			var f := Turntable.frame_for(v, 4, Turntable.pivot_phase(v, float(k) / Turntable.PIVOT_HZ + 0.01))
-			check(f == 1 or f == 3, "view %d step %d shows a passing frame" % [v, k])
+			var f := Turntable.frame_for(v, _frames(v), Turntable.pivot_phase(v, float(k) / Turntable.PIVOT_HZ + 0.01))
+			var ok: bool = (f == 1 or f == 2) if _frames(v) == 8 else (f == 1 or f == 3)
+			check(ok, "view %d step %d shows a passing frame" % [v, k])

@@ -28,7 +28,7 @@ def main() -> None:
     target = ref[dung(ref)][:, :3].mean(axis=0)
     views = [int(x) for x in sys.argv[1:]] or list(range(16))
     for v in views:
-        names = ["gw_%d_%d" % (v, i) for i in range(4)] + (["gs_%d" % v] if v != 0 else [])
+        names = ["gw_%d_%d" % (v, i) for i in range(sum(1 for _ in ART.glob("gw_%d_*.png" % v)))] + (["gs_%d" % v] if v != 0 else [])
         ims = [load(n) for n in names]
         pool = np.concatenate([i[i[..., 3] > 200][:, :3] for i in ims])
         srcq = [np.quantile(pool[:, c], qs) for c in range(3)]

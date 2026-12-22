@@ -94,8 +94,8 @@ static func water_offset_right(screen_y: float, w: float, h: float, from_x: floa
 
 
 ## How many half-widths from the path's centre she may stand to water: the kerb and the beds right beside the stones.
-const EDGE_REACH := 1.7       # the kerb: where the stones end and the beds begin
-const BED_REACH := 1.7        # she stays on the stones and the kerb: never into the beds beside the path
+const EDGE_REACH := 1.25      # the kerb: where the stones end and the beds begin (measured on the stones, not the beds: on the beds her soles hung in the air over the flowers)
+const BED_REACH := 1.25       # she stays on the stones and the kerb: never into the beds beside the path
 const CLIMB_STEP := 45.0       # waypoints along the path every this many px of climb
 
 ## Depth of the painting, measured on bg_full.png (756x1344): the stepping stones on the path, as stone width in picture

@@ -18,7 +18,7 @@ def height(img: Image.Image) -> int:
 
 def main() -> None:
     ref = float(np.mean([height(Image.open(ART / ("gw_0_%d.png" % i))) for i in range(4)]))
-    for v in range(1, 15):
+    for v in range(1, 16):
         walk = [ART / ("gw_%d_%d.png" % (v, i)) for i in range(4)]
         if not all(p.exists() for p in walk):
             continue

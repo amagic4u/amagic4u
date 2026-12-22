@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gives every walking/standing picture the colours of the FRONT standing picture gs_0 (the reference), so she does not change colour when she stops or turns.
 Each view's pictures are quantile-matched per channel to gs_0, then the dungaree (olive) pixels get a gain so their mean equals gs_0's. Idempotent enough to re-run.
-  python3 tools/match_colours.py [views...]     (default 0-14; view 0 and 1 only change the walking frames gw_<v>_<n> and gs_1)
+  python3 tools/match_colours.py [views...]     (default 0-15; view 0 and 1 only change the walking frames gw_<v>_<n> and gs_1)
 Run from godot/ right after a new sheet is cut (make_walk_frames.py) and BEFORE normalise_sizes.py / equalise_height.py."""
 import sys
 from pathlib import Path
@@ -26,7 +26,7 @@ def main() -> None:
     qs = np.linspace(0, 1, 257)
     refq = [np.quantile(ro[:, c], qs) for c in range(3)]
     target = ref[dung(ref)][:, :3].mean(axis=0)
-    views = [int(x) for x in sys.argv[1:]] or list(range(15))
+    views = [int(x) for x in sys.argv[1:]] or list(range(16))
     for v in views:
         names = ["gw_%d_%d" % (v, i) for i in range(4)] + (["gs_%d" % v] if v != 0 else [])
         ims = [load(n) for n in names]

@@ -30,7 +30,7 @@ def shifted(img: Image.Image, dx: int, width: int) -> Image.Image:
 
 
 def main() -> None:
-    views = [int(a) for a in sys.argv[1:]] or list(range(2, 15))
+    views = [int(a) for a in sys.argv[1:]] or list(range(1, 16))
     for v in views:
         paths = [ART / ("gw_%d_%d.png" % (v, i)) for i in range(4)]
         if not all(p.exists() for p in paths):

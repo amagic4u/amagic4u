@@ -7,6 +7,7 @@ extends RefCounted
 const STEPS := 16
 const VIEWS := 9
 const STEP_DEG := 360.0 / STEPS
+const LEFT_22 := 15   # gs_15 / gw_15_*: 22.5 degrees to the viewer's left (view 1 is the painted 22.5 to the right)
 const LEFT_VIEW := 9   # gs_9 / gw_9_*: the girl facing the viewer's left, painted (tools/import_sprite_set.py)
 ## Painted left diagonals (tools/make_walk_frames.py views 10-14): step of 22.5 degrees -> picture. 315 = 45 to the left of front, 292.5 = 67.5,
 ## then 247.5, 225 and 202.5 turn from the left side toward the back. Each keeps the can in her left hand, so nothing is mirrored.
@@ -24,8 +25,8 @@ static func pick(angle_deg: float) -> Dictionary:
 		return {"index": LEFT_VIEW, "mirror": false}
 	if step == STEPS * 9 / 16:   # 202.5 degrees: the plain back view (a mirrored 157.5 picture would carry the can in the other hand)
 		return {"index": 8, "mirror": false}
-	if step == STEPS - 1:   # 337.5 degrees: the plain front view, for the same reason
-		return {"index": 0, "mirror": false}
+	if step == STEPS - 1:   # 337.5 degrees: its own painted 22.5-degrees-to-the-left picture (gs_15); the plain front view without it
+		return {"index": LEFT_22 if ArtLib.has("gs_%d" % LEFT_22) else 0, "mirror": false}
 	if step > VIEWS - 1:
 		return {"index": STEPS - step, "mirror": true}
 	return {"index": step, "mirror": false}
@@ -33,7 +34,7 @@ static func pick(angle_deg: float) -> Dictionary:
 
 ## How far she moves per walking cycle (two steps), as a fraction of her height, per picture: measured from how far apart the painted boots are
 ## at the contact frames (boot length taken off). The stride phase is scaled with it so the planted foot stays on the ground instead of gliding.
-const CYCLE_H := {0: 0.60, 1: 0.60, 2: 0.58, 3: 0.74, 4: 0.76, 5: 0.50, 6: 0.46, 7: 0.45, 8: 0.60, 9: 0.73, 10: 0.45, 11: 0.69, 12: 0.45, 13: 0.46, 14: 0.45}
+const CYCLE_H := {0: 0.60, 1: 0.58, 2: 0.55, 3: 0.63, 4: 0.75, 5: 0.50, 6: 0.45, 7: 0.41, 8: 0.55, 9: 0.73, 10: 0.40, 11: 0.57, 12: 0.43, 13: 0.40, 14: 0.45, 15: 0.58}
 
 
 static func cycle_h(view: int) -> float:

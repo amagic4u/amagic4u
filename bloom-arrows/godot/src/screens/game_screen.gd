@@ -57,6 +57,8 @@ var _reward: Dictionary = {}
 var fx: Fx
 var _flash: ColorRect
 var _shake := 0.0
+var _zoom := 0.0
+var _count: Countdown   # 3-2-1 before play (and before a stage clock runs on); null when none is on
 var _start_moves := 1
 var assist_moves := 0    # free moves after repeated failures (also counted inside booster_moves)
 var booster_moves := 0   # extra moves from the start booster; they never count toward the stars
@@ -121,6 +123,35 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	_refresh_hud()
 	audio.play_music("garden")
 	_start_tutorial()
+	if _demo == null:   # the very first puzzle opens with the finger demo instead
+		_start_countdown()
+
+
+## 3-2-1 over the board. The stage clock waits; a press on the screen starts at once.
+func _start_countdown() -> void:
+	if _count != null:
+		_count.queue_free()
+	_count = Countdown.new()
+	_count.name = "Countdown"
+	_count.reduced = fx.reduced
+	_count.size = Vector2(300, 300)
+	_count.position = view.cell_center(Vector2i.ZERO).lerp(view.cell_center(Vector2i(session.board.width - 1, session.board.height - 1)), 0.5) - _count.size * 0.5
+	_count.z_index = 11
+	var c := _count
+	c.beat.connect(func(n: int):
+		audio.play("bloom" if n == 0 else "tick")
+		audio.haptic(30 if n == 0 else 12)
+		if n == 0:
+			fx.ring(c.position + c.size * 0.5, Color("FFD36B"), 60, 210, 0.45))
+	c.finished.connect(func():
+		if _count == c:
+			_count = null
+		c.queue_free())
+	add_child(c)
+
+
+func counting() -> bool:
+	return _count != null
 
 
 ## First puzzle: a looping finger demo. Later puzzles: a one-time card when a new mechanic appears.
@@ -429,7 +460,9 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if _time_bar != null and not _paused and not _ended and session.state == PuzzleSession.State.IN_PROGRESS:
+	if _count != null and not _paused and not _ended:
+		_count.advance(minf(delta, 0.1))   # the slow first frame of a screen does not eat the 3
+	if _time_bar != null and _count == null and not _paused and not _ended and session.state == PuzzleSession.State.IN_PROGRESS:
 		var expired := session.tick(delta)
 		_time_bar.set_time(session.time_left)
 		var whole := ceili(session.time_left)
@@ -443,13 +476,17 @@ func _process(delta: float) -> void:
 			view.set_path(_path)
 			mascot.react(Mascot.Mood.OOPS, Loc.t("시간이 다 됐어요"), 3.0)
 			_end(false)
-	if _shake > 0.0:
+	if _shake > 0.0 or _zoom > 0.0:
 		_shake = maxf(0.0, _shake - 70.0 * delta)
+		_zoom = maxf(0.0, _zoom - 0.12 * delta)
 		var o := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
-		view.position = o
+		var mid := view.cell_center(Vector2i(session.board.width / 2, session.board.height / 2))
+		view.scale = Vector2.ONE * (1.0 + _zoom)
+		view.position = o - mid * _zoom   # zooms about the middle of the board
 		fx.position = o * 0.5
-	elif view != null and view.position != Vector2.ZERO:
+	elif view != null and (view.position != Vector2.ZERO or view.scale != Vector2.ONE):
 		view.position = Vector2.ZERO
+		view.scale = Vector2.ONE
 		fx.position = Vector2.ZERO
 
 
@@ -591,6 +628,8 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed:
 			Trace.mark("press ignored paused=%s ended=%s view=%s" % [_paused, _ended, view != null])
 		return
+	if _count != null and event is InputEventMouseButton and event.pressed:
+		_count.skip()   # ready early: this very press already draws
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and _dragging:
 		_dragging = false   # a release was lost (touch cancelled by a screen change): start clean
 		_path = []
@@ -685,24 +724,26 @@ func _commit() -> void:
 	Trace.mark("commit applied")
 	_longest_path = maxi(_longest_path, path.size())
 	_max_combo = maxi(_max_combo, r.combo)
+	var show := Fx.score_tier(r.score_gained)   # the points decide how big the show is (path length and combo are already in them)
+	var hold: float = 0.0 if fx.reduced else Fx.TIER_HOLD[show]
 	var delays: Array[float] = Cascade.delays(snap.size(), fx.reduced)
+	for i in delays.size():
+		delays[i] += hold
 	view.play_removal(snap, delays)
-	var power := Fx.intensity(path.size(), r.combo)
-	var per_tile := (3 if r.tier == Combo.Tier.NONE else (5 if r.tier == Combo.Tier.BLOOM else 7)) + int(round(power * 4.0))
-	var sparkle: bool = r.tier != Combo.Tier.NONE
+	var per_tile := Fx.petals_per_tile(snap.size(), show)
 	for i in snap.size():
 		var g: Dictionary = snap[i]
 		var at := view.cell_center(g["cell"])
 		var col := Palette.tile_color(g["tile"].color_id)
 		_after(delays[i], func():
-			fx.burst(at, col, per_tile)
-			if sparkle and i % 2 == 0:
+			fx.burst(at, col, per_tile, 260.0 + 40.0 * show)
+			if show >= 1 and i % 2 == 0:
 				fx.burst(at, Color("FFE9A8"), 1, 180.0, 3)
 			if i < 8:
 				audio.play_removal_tone(i, g["tile"].color_id))
 	var end_pos := view.cell_center(path[-1])
-	var gold := r.combo >= 3
-	fx.ring(end_pos, Color("FFD36B") if gold else Palette.PAPER, 30, 150, 0.45)
+	var gold := r.combo >= 3 or show >= 2
+	_score_show(show, hold, end_pos, Palette.tile_color(maxi(path_color, 0)), gold)
 	Trace.mark("commit fx queued")
 	_special_effects(has_bomb, has_rainbow, ice_cracked, portals, snap, path_color, rakes)
 	if r.tier != Combo.Tier.NONE:
@@ -711,27 +752,19 @@ func _commit() -> void:
 		Combo.Tier.FULL_BLOOM:
 			audio.play("full_bloom")
 			audio.play("whoosh")
-			audio.haptic(60)
-			_shake = 14.0
 			_flash_screen(0.5)
-			fx.confetti(float(_lay["w"]), 50)
-			_show_toast(Loc.t("풀 블룸! +%d") % r.score_gained, Palette.PAPER, 64)
+			fx.confetti(float(_lay["w"]), 36)
+			_show_toast(Loc.t("풀 블룸! +%d") % r.score_gained, _score_color(show), maxi(64, Fx.TIER_TEXT[show]))
 			mascot.react(Mascot.Mood.CHEER, Loc.t("대단해요!"), 1.8)
 		Combo.Tier.BLOOM:
 			audio.play("bloom")
-			audio.haptic(35)
-			_shake = 7.0
 			_flash_screen(0.25)
-			_show_toast(Loc.t("블룸! +%d") % r.score_gained, Palette.PAPER, 56)
+			_show_toast(Loc.t("블룸! +%d") % r.score_gained, _score_color(show), maxi(56, Fx.TIER_TEXT[show]))
 			mascot.react(Mascot.Mood.CHEER, Loc.t("꽃이 피었어요!"), 1.6)
 		_:
 			audio.play("pop")
-			audio.haptic(18)
-			fx.float_text(end_pos - Vector2(0, 40), "+%d" % r.score_gained, Palette.PAPER, 44)
+			fx.float_text(end_pos - Vector2(0, 40), "+%d" % r.score_gained, _score_color(show), Fx.TIER_TEXT[show])
 			mascot.react(Mascot.Mood.HAPPY, Loc.t("좋아요!"), 1.0)
-	_shake = maxf(_shake, power * 12.0)
-	if power > 0.5:
-		audio.haptic(int(18.0 + power * 50.0))
 	if r.combo >= 2:
 		audio.play_combo(r.combo - 2)
 	if r.combo >= 3:
@@ -747,6 +780,31 @@ func _commit() -> void:
 		mascot.react(Mascot.Mood.WORRIED, Loc.t("이동이 얼마 안 남았어요"), 2.0)
 	if r.state != PuzzleSession.State.IN_PROGRESS:
 		_end(r.state == PuzzleSession.State.CLEARED)
+
+
+static func _score_color(show: int) -> Color:
+	return [Palette.PAPER, Color("FFF0B8"), Color("FFD86B"), Color("FFC234")][show]
+
+
+## The part of a move's show that grows with its points: ring, big flower, shake, a short lean-in, lights that carry the points to the score.
+func _score_show(show: int, hold: float, at: Vector2, col: Color, gold: bool) -> void:
+	audio.haptic(Fx.TIER_HAPTIC[show])
+	var ring_col := Color("FFD36B") if gold else Palette.PAPER
+	_after(hold, func():
+		fx.ring(at, ring_col, 30, 150.0 + 40.0 * show, 0.45)
+		if show >= 2:
+			fx.bloom(at, col, 120.0 + 90.0 * (show - 2))
+			fx.ring(at, col, 20, 110.0 + 60.0 * show, 0.6)
+			audio.play("whoosh")
+		if show >= 3:
+			_flash_screen(0.35, Color("FFE9A8"))
+		_shake = maxf(_shake, Fx.TIER_SHAKE[show])
+		if not fx.reduced:
+			_zoom = maxf(_zoom, Fx.TIER_ZOOM[show])
+		var goal := _score_label.global_position - global_position + _score_label.size * _score_label.scale * 0.5
+		fx.fly(at, goal, Color("FFD86B"), Fx.TIER_ORBS[show], func():
+			if is_instance_valid(_score_label):
+				_punch(_score_label, 1.1 + 0.08 * show)))
 
 
 ## Runs `fn` after `delay` seconds (immediately when 0). Skipped if the screen ended or was freed meanwhile.
@@ -1319,6 +1377,8 @@ func _revive() -> void:
 	audio.play_music("garden")
 	audio.play("bloom")
 	_refresh_hud()
+	if _time_bar != null:
+		_start_countdown()
 	mascot.react(Mascot.Mood.CHEER, Loc.t("이동 +%d! 힘내요") % REVIVE_MOVES if session.time_limit <= 0.0 else Loc.t("시간 +%d초! 힘내요") % int(TimeLimit.REVIVE_SECONDS), 2.5)
 
 
@@ -1366,6 +1426,8 @@ func _resume() -> void:
 	if _overlay != null:
 		_overlay.queue_free()
 		_overlay = null
+	if _time_bar != null and _count == null and not _ended and session != null and session.state == PuzzleSession.State.IN_PROGRESS:
+		_start_countdown()   # the clock never runs on while the player is still finding their place
 
 
 ## Android back button: pause, or resume when already paused. Returns true when handled.

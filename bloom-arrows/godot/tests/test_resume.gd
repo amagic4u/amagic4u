@@ -42,3 +42,45 @@ func test_ended_game_is_left_alone() -> void:
 	gs.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	check(not gs._paused, "no pause menu over the result screen")
 	gs.free()
+
+
+func _timed() -> GameScreen:
+	var gs := GameScreen.new()
+	TestCase.tree.root.add_child(gs)
+	var m := MetaService.new("user://_test_count.json", func() -> float: return 1000.0)
+	m.load_or_new()
+	for id in ["basic", "time", "mission", "combo", "thorn", "bomb", "ice", "rainbow", "score", "jump", "portal", "color_change"]:
+		m.mark_seen(id)
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	gs.start(LevelLoader.load_stage(20)["level"], audio, m)
+	return gs
+
+
+func test_the_stage_clock_waits_for_the_count_and_a_press_starts_at_once() -> void:
+	var gs := _timed()
+	check(gs.counting(), "3-2-1 is on")
+	var full := gs.session.time_left
+	for i in 10:
+		gs._process(0.1)
+	eq(gs.session.time_left, full, "no second is lost while counting")
+	gs._paused = true
+	gs._overlay = Control.new()
+	gs.add_child(gs._overlay)
+	for i in 60:
+		gs._process(0.1)
+	check(gs.counting(), "a pause freezes the count")
+	gs._resume()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = gs.view.cell_center(Vector2i(0, 0)) + gs.position
+	gs._input(press)
+	check(not gs.counting(), "a press skips it")
+	check(gs._dragging, "and the same press already draws")
+	gs._process(0.1)
+	check(gs.session.time_left < full, "the clock runs after it")
+	gs._on_pause()
+	gs._resume()
+	check(gs.counting(), "coming back to a timed stage counts again")
+	gs.free()

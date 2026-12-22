@@ -549,3 +549,31 @@ func test_walking_faces_only_the_eight_main_directions_without_flicker() -> void
 	eq(Turntable.walk_heading(-50.0, 0.0), 315.0, "negative angles wrap")
 	for i in 8:
 		check(Turntable.walk_count(int(Turntable.pick(i * 45.0)["index"])) >= 4, "direction %d has walking frames" % i)
+
+
+func test_each_boot_lands_once_per_cycle_and_kicks_up_a_little_soil() -> void:
+	for count in [4, 8]:
+		var boots: Array = []
+		for f in count:
+			var b := Turntable.landing_boot(count, f)
+			if b >= 0:
+				boots.append(b)
+		eq(boots, [0, 1], "%d frames" % count)
+	var was := EffectsPref.reduced
+	EffectsPref.reduced = false
+	var m := Mascot.new()
+	m._footfall(8, 0, Vector2.ZERO, 1.0)
+	eq(m._dust.size(), Mascot.DUST_PER_STEP)
+	m._footfall(8, 0, Vector2.ZERO, 1.0)
+	m._footfall(8, 1, Vector2.ZERO, 1.0)
+	eq(m._dust.size(), Mascot.DUST_PER_STEP, "the same frame held, or a boot in the air, adds nothing")
+	for i in 40:
+		m._footfall(8, (i % 2) * 4, Vector2.ZERO, 1.0)
+	check(m._dust.size() <= Mascot.DUST_MAX)
+	EffectsPref.reduced = true
+	m._dust.clear()
+	m._footfall(8, 1, Vector2.ZERO, 1.0)
+	m._footfall(8, 4, Vector2.ZERO, 1.0)
+	eq(m._dust.size(), 0, "calm mode has no puffs")
+	EffectsPref.reduced = was
+	m.free()

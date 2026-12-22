@@ -41,6 +41,12 @@ const PIC_DISSOLVE := false   # the painted views are 22.5 degrees apart now: a 
 const PIC_FADE := 0.14      # seconds the replaced picture takes to fade out (a swap of the painted view is a dissolve, not a flip)
 var _leaving := false       # the pour is over and she is turning toward the way home
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
+var _dust: Array = []       # [Vector2 pos, Vector2 vel, float t, float radius]: soil puffs where a boot comes down
+var _step_shown := -1       # the walking frame drawn last: a boot lands when it changes to a contact frame
+var _tread := 0.0           # 1 at the moment a boot lands, then fading: her shadow spreads a little under her weight
+const DUST_LIFE := 0.5
+const DUST_MAX := 24
+const DUST_PER_STEP := 5
 const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER: 5.5, Idle.SKIP: 1.1}
 ## Watering trip: turn, walk to the flowers, pour, walk back. Seconds of each leg (sum = IDLE_LEN[WATER]).
 ## Screen pixels she travels per radian of stride. The feet follow the ground: the stance foot moves back at the body's speed
@@ -483,12 +489,37 @@ func _step_idle(delta: float) -> void:
 		d[1] += Vector2(0, 220) * delta
 		d[2] -= delta * 1.3
 	_drops = _drops.filter(func(d): return d[2] > 0.0 and d[0].y < 80.0)
+	_tread = maxf(0.0, _tread - delta * 6.0)
+	for p in _dust:
+		p[0] += p[1] * delta
+		p[1] *= maxf(0.0, 1.0 - 4.0 * delta)
+		p[2] += delta
+	_dust = _dust.filter(func(p): return p[2] < DUST_LIFE)
+
+
+## Called while drawing a walking frame: when it is a new contact frame, the boot that lands kicks up a little soil behind it.
+func _footfall(count: int, frame: int, ground: Vector2, ws: float) -> void:
+	if frame == _step_shown:
+		return
+	_step_shown = frame
+	var boot := Turntable.landing_boot(count, frame)
+	if boot < 0 or EffectsPref.reduced:
+		return
+	_tread = 1.0
+	var fwd := Vector2(sin(deg_to_rad(_yaw)), 0.35 * cos(deg_to_rad(_yaw)))
+	var side := Vector2(cos(deg_to_rad(_yaw)), -0.35 * sin(deg_to_rad(_yaw))) * (10.0 if boot == 0 else -10.0)
+	var at := ground + (fwd * 20.0 + side) * ws
+	for i in DUST_PER_STEP:
+		if _dust.size() >= DUST_MAX:
+			_dust.pop_front()
+		var v := (-fwd * randf_range(12.0, 46.0) + Vector2(randf_range(-26.0, 26.0), randf_range(-30.0, -6.0))) * ws
+		_dust.append([at + Vector2(randf_range(-7.0, 7.0), randf_range(-2.0, 2.0)) * ws, v, 0.0, randf_range(5.5, 9.5) * ws])
 
 
 func _sync_follow() -> void:
 	if follow != null:
 		follow.position = Vector2(_follow_x + walk.x, _follow_y + walk.y)   # Control or Node2D: both have position
-		follow.scale = Vector2(walk_scale, walk_scale)   # smaller up the garden, like her
+		follow.scale = Vector2(walk_scale * (1.0 + 0.07 * _tread), walk_scale)   # smaller up the garden, like her
 
 
 ## Walks back to the standing place (a trip that was cut short, or its last frames).
@@ -506,6 +537,10 @@ func _draw() -> void:
 	# Ground shadow
 	draw_set_transform(Vector2(wp.x, 66 + wp.y), 0.0, Vector2(ws, 0.28 * ws))
 	draw_circle(Vector2.ZERO, 58.0 * maxf(0.55, 1.0 + hop * 0.006), Color(0, 0, 0, 0.18 * maxf(0.4, 1.0 + hop * 0.01)))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	for p in _dust:
+		var dk: float = p[2] / DUST_LIFE
+		draw_circle(p[0], p[3] * (0.6 + 1.1 * dk), Color(0.93, 0.85, 0.68, 0.6 * (1.0 - dk) * (1.0 - dk)))
 	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 	var pose_name: String = ["idle", "happy", "cheer", "oops", "worried", "sad"][clampi(mood, 0, 5)]
 	var im := idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
@@ -562,8 +597,13 @@ func _draw() -> void:
 				_ph_off = fposmod(Turntable.frame_start(int(Turntable.pick(_yaw)["index"]), 1) + 0.001 - ph, 1.0)
 				_planted = false
 			phase_v = fposmod(ph + _ph_off, 1.0)
+			if framed:
+				var view_now := int(Turntable.pick(_yaw)["index"])
+				var frames := Turntable.walk_count(view_now)
+				_footfall(frames, Turntable.frame_for(view_now, frames, phase_v), Vector2(wp.x, 72.0 + wp.y), ws)
 		else:
 			_planted = true
+			_step_shown = -1
 			var sv := int(Turntable.pick(_yaw)["index"])
 			if sv != 0 and Turntable.walk_count(sv) >= 4:   # turned but not walking: small steps on the spot, never the wide contact pose
 				phase_v = Turntable.pivot_phase(sv, _t)

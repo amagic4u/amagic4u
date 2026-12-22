@@ -97,6 +97,13 @@ static func frame_start(view: int, n: int) -> float:
 	return t
 
 
+## Which boot comes down on this frame: 0 or 1 (the two contact frames of a cycle), -1 when none does.
+static func landing_boot(count: int, frame: int) -> int:
+	if count < 4 or frame % (count / 2) != 0:
+		return -1
+	return 0 if frame == 0 else 1
+
+
 const PIVOT_HZ := 5.0   # little steps per second while she turns on the spot
 
 

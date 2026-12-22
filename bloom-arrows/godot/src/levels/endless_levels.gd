@@ -7,7 +7,7 @@ extends RefCounted
 const LAST_FIXED := 100
 const FIRST_TEMPLATE := 41           # templates: fixed stages 41-99 (no intro cards)
 const LAST_TEMPLATE := 99
-const MAX_BONUS := 0.25              # legacy cap, still used by the daily board / weekly challenge (stage >= PROGRESS_LIMIT)
+const MAX_BONUS := 0.12              # target raise of the daily board / weekly challenge (stage >= PROGRESS_LIMIT)
 const BONUS_PER_STAGE := 0.0025
 const SHUFFLE_TRIES := 60
 const PROGRESS_LIMIT := 5000         # below: the endless progression; above: daily / weekly boards keep the gentle legacy curve

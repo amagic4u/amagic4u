@@ -120,3 +120,10 @@ func test_remix_keeps_spawns_and_star_goal() -> void:
 		var src: LevelDef = LevelLoader.load_stage(EndlessLevels.template_for(st))["level"]
 		check(lv.spawn.jump_permille == src.spawn.jump_permille and lv.spawn.rotate_permille == src.spawn.rotate_permille, "stage %d spawns like its template" % st)
 		check(lv.star_moves > 0 and lv.star_moves < lv.moves, "stage %d has its own 3-star goal, got %d of %d" % [st, lv.star_moves, lv.moves])
+
+
+## With their obstacles back, the daily and weekly boards need a smaller target raise to stay as hard as they were:
+## the bot won 0.52 / 0.46 of them before, 0.58 / 0.49 at +12 percent, 0.42 / 0.31 at the old +25 percent.
+func test_daily_and_weekly_targets_are_raised_only_a_little() -> void:
+	for st in [12972, 40810]:
+		check(EndlessLevels.growth(st) > 1.0 and EndlessLevels.growth(st) <= 1.12, "stage %d grows by %.2f" % [st, EndlessLevels.growth(st)])

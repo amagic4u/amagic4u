@@ -20,6 +20,8 @@ var _ad: Object = null
 var _showing_ad: Object = null
 var _loading := false
 var _showing := false
+var _settling := false                 # the ad has closed, its reward is not decided yet
+var _shield: Control                   # swallows taps meanwhile, so the screen that gets the reward stays open
 var _failures := 0
 var _ready_to_load := false            # true once consent + SDK init are done
 
@@ -67,6 +69,23 @@ func is_ready(_placement: int) -> bool:
 	return _ad != null and not _showing
 
 
+func is_settling() -> bool:
+	return _settling
+
+
+## Between the closed ad and its reward the player could leave the screen and lose what the ad paid.
+func _settle(on: bool) -> void:
+	_settling = on
+	if _shield != null and is_instance_valid(_shield):
+		_shield.queue_free()
+	_shield = null
+	if on and host != null:
+		_shield = Control.new()
+		_shield.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_shield.z_index = 100
+		host.add_child(_shield)
+
+
 func show_ad(_placement: int, on_done: Callable) -> void:
 	if _ad == null or _showing:
 		on_done.call(false)
@@ -82,13 +101,17 @@ func show_ad(_placement: int, on_done: Callable) -> void:
 		state["done"] = true
 		_showing = false
 		_showing_ad = null
+		_settle(false)
 		Trace.mark("ad done rewarded=%s" % state["rewarded"])
 		_load()
 		on_done.call(state["rewarded"])
 	# The native dismiss signal can arrive just before the earned-reward signal: wait briefly before deciding.
 	var finish := func() -> void:
 		Trace.mark("ad dismissed rewarded=%s" % state["rewarded"])
+		if state["done"]:
+			return
 		state["dismissed"] = true
+		_settle(true)
 		if state["rewarded"] or not _delay(DISMISS_GRACE, complete):
 			complete.call()
 	ad.full_screen_content_callback.on_ad_dismissed_full_screen_content = finish

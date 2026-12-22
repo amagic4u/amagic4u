@@ -9,8 +9,7 @@ const PLAY := Color("2E8B57")
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(64, 64)
-	size = Vector2(64, 64)
+	size = Vector2(64, 64)   # no minimum size: it would keep a smaller badge at 64 and push the caption onto the frame
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 

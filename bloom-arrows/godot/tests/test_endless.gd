@@ -90,3 +90,33 @@ func test_watering_once_per_flower() -> void:
 
 func test_moonlit_background_never_turns_to_day() -> void:
 	check(YardSky.phase_for_plot("bg_night", YardSky.Phase.DAY) == YardSky.Phase.NIGHT, "night background stays night")
+
+
+## Ice, thorns, portals and jump tiles of the template must survive the remix: type and obstacle used to be handed back to
+## the loader as numbers, which it does not know, so every generated board came out as plain arrows.
+func test_remix_keeps_the_template_tiles() -> void:
+	var mix := func(lv: LevelDef) -> Dictionary:
+		var m := {}
+		for t in lv.tiles:
+			var k := "%d/%d/%d/%d" % [t["type"], t["obstacle"], t["durability"], t["dir"]]
+			m[k] = int(m.get(k, 0)) + 1
+		return m
+	var special := 0
+	for st in [101, 102, 103, 104, 105, 118, 133, 160, 250, 6000, 20000]:
+		var r := EndlessLevels.make(st)
+		check(r["warnings"].is_empty(), "stage %d has no loader warnings, got %d (%s)" % [st, r["warnings"].size(), r["warnings"].slice(0, 1)])
+		var src: LevelDef = LevelLoader.load_stage(EndlessLevels.template_for(st))["level"]
+		var a: Dictionary = mix.call(r["level"])
+		check(a.hash() == mix.call(src).hash() or a == mix.call(src), "stage %d keeps the tile mix of its template" % st)
+		for k in a:
+			if not String(k).begins_with("%d/%d" % [Tile.Type.ARROW, Tile.Obstacle.NONE]):
+				special += a[k]
+	check(special > 50, "the generated boards have special tiles and obstacles, got %d" % special)
+
+
+func test_remix_keeps_spawns_and_star_goal() -> void:
+	for st in [101, 118, 250]:
+		var lv: LevelDef = EndlessLevels.make(st)["level"]
+		var src: LevelDef = LevelLoader.load_stage(EndlessLevels.template_for(st))["level"]
+		check(lv.spawn.jump_permille == src.spawn.jump_permille and lv.spawn.rotate_permille == src.spawn.rotate_permille, "stage %d spawns like its template" % st)
+		check(lv.star_moves > 0 and lv.star_moves < lv.moves, "stage %d has its own 3-star goal, got %d of %d" % [st, lv.star_moves, lv.moves])

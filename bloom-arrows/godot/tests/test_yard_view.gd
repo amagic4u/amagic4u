@@ -156,7 +156,9 @@ func test_back_key_closes_and_view_is_not_saved() -> void:
 	ys.enter_view()
 	check(ys.handle_back(), "back is handled")
 	check(not ys.in_view(), "back closes the view")
-	check(not ys.handle_back(), "second back is left to the caller")
+	var left := []
+	ys.closed.connect(func(): left.append(1))
+	check(ys.handle_back() and left.size() == 1, "second back leaves the yard, not the app")
 	ys.enter_view()
 	check(ys.in_view(), "it opens again after the back key")
 	ys.exit_view()

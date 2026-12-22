@@ -55,7 +55,7 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	holder.add_child(privacy)
 	var note := UIKit.label("", 22, Color(Palette.INK, 0.75))
 	note.position = Vector2(0, 268)
-	note.size = Vector2(rect.size.x, 150)
+	note.size = Vector2(rect.size.x, 110)
 	note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	holder.add_child(note)
 	var eco := {"taps": 0}   # tapping the address line five times shows the coin totals (diagnostic)
@@ -86,14 +86,14 @@ static func build(parent: Control, rect: Rect2, start_page: int = 0, on_story: C
 	var btn_x := (rect.size.x - (2.0 * btn_w + 16.0 if two else btn_w)) / 2.0
 	var story_btn := UIKit.button(Loc.t("이야기 보기"), Vector2(btn_w, 72), Palette.PAPER, Palette.INK, 28)
 	story_btn.name = "StoryButton"
-	story_btn.position = Vector2(btn_x, row_y - 98.0)
+	story_btn.position = Vector2(btn_x, row_y - 116.0)   # the wooden frame makes it 96 tall: clear of the arrows
 	story_btn.visible = false
 	if on_story.is_valid():
 		story_btn.pressed.connect(on_story)
 	holder.add_child(story_btn)
 	var ending_btn := UIKit.button(Loc.t("엔딩 보기"), Vector2(btn_w, 72), Palette.PAPER, Palette.INK, 28)
 	ending_btn.name = "EndingButton"
-	ending_btn.position = Vector2(btn_x + btn_w + 16.0, row_y - 98.0)
+	ending_btn.position = Vector2(btn_x + btn_w + 16.0, row_y - 116.0)
 	ending_btn.visible = false
 	if two:
 		ending_btn.pressed.connect(on_ending)

@@ -48,22 +48,27 @@ static func _migrate(data: Dictionary, _from_version: int) -> Dictionary:
 	return data
 
 
-## Atomic-ish write: write .tmp, keep the previous good file as .bak, then rename.
+## Atomic-ish write: write .tmp, keep the previous good file as .bak, then rename. False (and the old save untouched) when
+## the text did not reach the disk whole, e.g. because the phone is full. A damaged main file never replaces the backup.
 static func save(path: String, data: Dictionary) -> bool:
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(encode(data))
+	var text := encode(data)
+	f.store_string(text)
 	f.close()
-	if FileAccess.file_exists(path):
-		DirAccess.copy_absolute(path, path + ".bak")
+	if FileAccess.get_file_as_string(tmp) != text:
+		DirAccess.remove_absolute(tmp)
+		return false
+	if FileAccess.file_exists(path) and decode(FileAccess.get_file_as_string(path))["ok"]:
+		DirAccess.rename_absolute(path, path + ".bak")
 	return DirAccess.rename_absolute(tmp, path) == OK
 
 
-## Tries the main file, then the backup. Returns {ok, data, error, from_backup}.
+## Tries the main file, then a finished temporary file (the app died before the rename), then the backup. Returns {ok, data, error, from_backup}.
 static func load_file(path: String) -> Dictionary:
-	for candidate in [path, path + ".bak"]:
+	for candidate in [path, path + ".tmp", path + ".bak"]:
 		if not FileAccess.file_exists(candidate):
 			continue
 		var r := decode(FileAccess.get_file_as_string(candidate))

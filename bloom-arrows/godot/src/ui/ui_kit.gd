@@ -84,13 +84,19 @@ static func icon(name: String, px: float) -> TextureRect:
 	return r
 
 
+## Height of the thick lower rim of the painted wooden button (nothing may be written on it).
+const BUTTON_LIP := 28.0
+const BUTTON_MIN_H := 96.0   # the painted frame never gets lower than this
+
+
 ## Rewarded-ad button: TV badge (with "광고" caption) on the left, short reward text centred.
 static func ad_button(text: String, sz: Vector2, color: Color, font_px: int = 30) -> Button:
 	var b := button(text, sz, color, Palette.INK, font_px)
 	var badge := AdBadge.new()
-	var px := minf(sz.y - 34.0, 56.0)
+	var px := 52.0
+	var face := maxf(BUTTON_MIN_H, sz.y) - BUTTON_LIP   # the frame can make the button taller than asked
 	badge.size = Vector2(px, px)
-	badge.position = Vector2(26.0, (sz.y - px) * 0.5 - 1.0)
+	badge.position = Vector2(26.0, (face - px) * 0.5 + 4.0)   # the caption hangs low: keep it on the face
 	b.add_child(badge)
 	# keep the label clear of the badge: left content margin = badge end + gap
 	var left := 26.0 + px + 8.0
@@ -115,8 +121,8 @@ static func coin_button(text: String, price: int, sz: Vector2, color: Color, fon
 ## (Re)builds the coin + price tag on a button made by `button`; `clear_coin_price` removes it again.
 static func apply_coin_price(b: Button, text: String, price: int, affordable: bool, font_px: int = 28) -> void:
 	clear_coin_price(b)
-	var px := 34.0
 	var pf := maxi(font_px, 24)
+	var px := maxf(34.0, 1.15 * float(pf))   # the coin grows with a big font
 	var tw := bold_font().get_string_size(str(price), HORIZONTAL_ALIGNMENT_LEFT, -1, pf).x + 4.0
 	var bw := px + 6.0 + tw
 	var edge := 18.0

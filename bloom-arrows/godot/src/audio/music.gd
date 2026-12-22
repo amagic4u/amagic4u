@@ -32,7 +32,7 @@ const TRACKS := {
 
 # Imported/licensed-by-user music files. Loop points come from tools/prepare_music.py.
 const FILE_TRACKS := {
-	# Pre-decoded WAV (imported as QOA) with sample-exact loop points: no Ogg seek/decode at the loop restart.
+	# Plain PCM WAV (packed formats stuttered on the test phone) with sample-exact loop points: no Ogg seek/decode at the loop restart.
 	"marbles": {"path": "res://assets/audio/bgm_marbles.wav", "loop_offset": 10.385, "length_frames": 1126453},
 	"trellis": {"path": "res://assets/audio/bgm_trellis.wav", "loop_offset": 17.376, "length_frames": 2074953},   # 97 BPM, 7-bar intro + 12-bar loop
 }

@@ -24,7 +24,7 @@ config/quit_on_go_back=false
 config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.9647, 0.9216, 0.8157, 1)
 boot_splash/show_image=false
-config/icon="res://assets/icon/icon_1024.png"
+config/icon="res://assets/icon/main_192.png"
 
 [audio]
 

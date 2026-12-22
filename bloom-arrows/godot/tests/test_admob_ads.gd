@@ -147,3 +147,26 @@ func test_dismiss_before_reward_still_pays() -> void:
 	check(not a.is_ready(0), "still locked during the grace period")
 	ad._listener.on_user_earned_reward.call(null)                                  # ... reward arrives after
 	eq(got, [true], "late reward still pays, once")
+
+
+func test_the_screen_stays_open_until_the_reward_is_settled() -> void:
+	var host := Control.new()
+	TestCase.tree.root.add_child(host)
+	var l := FakeLoader.new()
+	l.ad = FakeAd.new()
+	l.ad.hold = true
+	l.ad.earn = false
+	var a := _make(l)
+	a.host = host
+	var waits := []
+	a.delay_runner = func(_s: float, cb: Callable): waits.append(cb)
+	a.begin_loading()
+	var got := []
+	a.show_ad(0, func(ok): got.append(ok))
+	check(not a.is_settling(), "while the ad is up Android itself takes the back key")
+	l.ad.dismiss()
+	check(a.is_settling(), "settling")
+	check(host.get_child_count() == 1, "closed, reward still open: back and taps wait")
+	waits[-1].call()
+	check(not a.is_settling() and got == [false], "settled")
+	host.free()

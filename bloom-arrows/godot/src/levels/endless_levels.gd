@@ -85,8 +85,12 @@ static func make(stage: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = stage * 7919 + 31
 	var tiles: Array = []
-	for t in src.tiles:
-		tiles.append(t.duplicate())
+	for t in src.tiles:   # a loaded tile holds enum numbers, the loader reads names
+		var d: Dictionary = t.duplicate()
+		d["type"] = LevelLoader.TYPE_NAMES.find_key(t["type"])
+		d["dir"] = LevelLoader.DIR_NAMES.find_key(t["dir"])
+		d["obstacle"] = LevelLoader.OBSTACLE_NAMES.find_key(t["obstacle"])
+		tiles.append(d)
 	var out: Dictionary = {}
 	for attempt in SHUFFLE_TRIES:
 		for i in range(tiles.size() - 1, 0, -1):
@@ -110,9 +114,10 @@ static func make(stage: int) -> Dictionary:
 static func _dict(stage: int, src: LevelDef, tiles: Array, rng: RandomNumberGenerator) -> Dictionary:
 	var grow := growth(stage)
 	var count := int(round(float(src.objective.target_count) * grow))
-	var d := {"stage_id": stage, "width": src.width, "height": src.height, "moves": moves_for(stage, src.moves), "colors": src.colors,
+	var d := {"stage_id": stage, "width": src.width, "height": src.height, "moves": moves_for(stage, src.moves), "colors": src.colors, "star_moves": src.star_moves,
 		"intro": "", "tiles": tiles,
-		"spawn": {"bomb": src.spawn.bomb_permille, "rainbow": src.spawn.rainbow_permille, "color_change": src.spawn.color_change_permille},
+		"spawn": {"bomb": src.spawn.bomb_permille, "rainbow": src.spawn.rainbow_permille, "jump": src.spawn.jump_permille,
+			"rotate": src.spawn.rotate_permille, "color_change": src.spawn.color_change_permille},
 		"objective": {"type": "collect_color" if src.objective.type == PuzzleSession.ObjectiveType.COLLECT_COLOR else "score",
 			"color": rng.randi_range(0, src.colors - 1), "count": count},
 		"mission": {"shape": ["line", "l", "square"][stage % 3], "count": 2},

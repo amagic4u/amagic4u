@@ -6,6 +6,7 @@ extends RewardedAds
 var host: Control            # node that receives the overlay (Main)
 var seconds := 3             # fake ad length; tests use 0 for an instant result
 var available := true
+var _open := false
 
 
 func _init(p_host: Control = null, p_seconds: int = 3) -> void:
@@ -15,6 +16,10 @@ func _init(p_host: Control = null, p_seconds: int = 3) -> void:
 
 func is_ready(_placement: int) -> bool:
 	return available
+
+
+func is_settling() -> bool:
+	return _open
 
 
 func show_ad(_placement: int, on_done: Callable) -> void:
@@ -49,11 +54,14 @@ func show_ad(_placement: int, on_done: Callable) -> void:
 	close.custom_minimum_size = Vector2(360, 84)
 	card.add_child(close)
 	host.add_child(layer)
+	_open = true
+	layer.tree_exited.connect(func(): _open = false)
 	var state := {"left": seconds, "done": false}
 	var finish := func(ok: bool) -> void:
 		if state["done"]:
 			return
 		state["done"] = true
+		_open = false
 		layer.queue_free()
 		on_done.call(ok)
 	close.pressed.connect(func(): finish.call(state["left"] <= 0))

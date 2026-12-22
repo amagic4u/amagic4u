@@ -1499,8 +1499,10 @@ func _resume() -> void:
 
 ## Android back button: pause, or resume when already paused. Returns true when handled.
 func handle_back() -> bool:
-	if _ended:
-		return false
+	if _ended:   # the result card: like its menu button (the moment before it appears just waits)
+		if _overlay != null:
+			quit_requested.emit()
+		return true
 	if _paused:
 		_resume()
 	else:

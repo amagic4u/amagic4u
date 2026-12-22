@@ -215,9 +215,9 @@ static func _screen_box(parent: Control, meta: MetaService, x: float, y: float, 
 	UIKit.fit(el, 24)
 	row.add_child(el)
 	var dl := UIKit.label(Loc.t("켜면 움직임이 줄어요. 느린 폰에 좋아요"), 20, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # before the size: an unwrapped label is never narrower than its text
 	dl.position = Vector2(BOX_PAD + 4.0, 46)
 	dl.size = Vector2(text_w, 60)
-	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(dl)
 	# A phone tap arrives as an emulated mouse press (the touch event itself is ignored): handling both would flip the switch twice.
 	row.gui_input.connect(func(ev: InputEvent):

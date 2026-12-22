@@ -30,6 +30,7 @@ var _challenge_btn: Button
 var _challenge_dot: Control
 var _coins: Label
 var _seeds: Label
+var _seed_icon_x := 250.0
 var _play: Button
 var _boost_btn: Button
 var _card: HomeCard
@@ -95,15 +96,15 @@ func _build() -> void:
 	if ci != null:
 		ci.position = Vector2(34, row_y + 15)
 		add_child(ci)
-	_coins.size = Vector2(130, 76)
+	_coins.size = Vector2(_seed_icon_x - 90.0 - 6.0, 76)
 	add_child(_coins)
 	_seeds = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_seeds.position = Vector2(292, row_y)
+	_seeds.position = Vector2(_seed_icon_x + 50.0, row_y)
 	var si := UIKit.icon("seed", 46.0)
 	if si != null:
-		si.position = Vector2(236, row_y + 15)
+		si.position = Vector2(_seed_icon_x, row_y + 15)
 		add_child(si)
-	_seeds.size = Vector2(140, 76)
+	_seeds.size = Vector2(Metrics.EDGE + 424.0 - 16.0 - _seeds.position.x, 76)
 	add_child(_seeds)
 	var how := UIKit.button("?", Vector2(76, 76), Palette.PAPER, Palette.INK, 36)
 	how.position = Vector2(720.0 - Metrics.EDGE - 84.0 - Metrics.GAP_S - 76.0, 24 + _top)
@@ -129,7 +130,7 @@ func _build() -> void:
 	var gift_y := card_top - 26.0 - ROW_H
 	var feet_y := gift_y - FEET_GAP
 	var head_min := 304.0 + _top + _mid * 0.6   # below the title logo, with room for the speech bubble
-	var sc := clampf((feet_y - head_min) / BODY_H, 1.5, BASE_SCALE)
+	var sc := clampf((feet_y - head_min) / BODY_H, 1.25, BASE_SCALE)   # small enough on a short screen that the speech bubble leaves her face free
 	var feet_x := clampf(PathGuide.stand_x(feet_y, float(_lay["w"]), float(_lay["h"]), float(_lay["w"]) * 0.5) - float(_lay["ox"]), 190.0, 530.0)
 	var shadow := GroundShadow.new()
 	shadow.radius = SHADOW_R * sc / BASE_SCALE
@@ -203,7 +204,7 @@ func _build() -> void:
 	_play.add_child(_time_clock)
 	_play_label = UIKit.label("", 44, Palette.INK, HORIZONTAL_ALIGNMENT_CENTER)   # own label: the button's text cannot be lifted without growing the button
 	_play_label.size = Vector2(_play.size.x, 60.0)
-	_play_label.position = Vector2(0.0, 22.0)
+	_play_label.position = Vector2(0.0, 13.0)   # the middle of the green face (the wooden rim below it is thick)
 	_play.add_child(_play_label)
 
 	var tab_w := (720.0 - 2.0 * Metrics.EDGE - 2.0 * Metrics.GAP_M) / 3.0
@@ -235,6 +236,8 @@ func _greeting() -> String:
 func _refresh() -> void:
 	_coins.text = Loc.t("코인 %d") % meta.profile.coins
 	_seeds.text = Loc.t("씨앗 %d") % meta.profile.seeds
+	UIKit.fit(_coins)
+	UIKit.fit(_seeds)
 	_play_label.text = Loc.t("게임 시작")
 	_card.stage_label.text = Loc.t("스테이지 %d") % meta.next_stage()
 	UIKit.fit(_card.stage_label, 18)
@@ -698,7 +701,7 @@ func _show_challenge() -> void:
 		row.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.85), 28))
 		ov.add_child(row)
 		var cfg: Array = WeeklyChallenge.TIERS[tier]
-		var name_l := UIKit.label(Loc.t("별 %d개") % tier, 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		var name_l := UIKit.label(Loc.t("별 1개") if tier == 1 else Loc.t("별 %d개") % tier, 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		name_l.position = Vector2(124, y + 14)
 		name_l.size = Vector2(350, 50)
 		ov.add_child(name_l)
@@ -907,6 +910,7 @@ func _show_attendance() -> void:
 		var col := d % 4
 		var row := d / 4
 		var r := Panel.new()
+		r.name = "Day%d" % (d + 1)
 		r.position = Vector2(PopupStyle.INNER_X + col * 134, _card_y + 180.0 + row * 190)
 		r.size = Vector2(118, 170)
 		var got := d < done
@@ -918,15 +922,22 @@ func _show_attendance() -> void:
 		if (d + 1) in MetaService.BUFF_ATTENDANCE_DAYS:
 			hint_line = Loc.t("\n성장 2배")
 		var l := UIKit.label(Loc.t("%d일\n코인 %d\n씨앗 %d%s") % [d + 1, rw[0], rw[1], hint_line], 24, Palette.INK)
-		l.position = r.position
-		l.size = r.size
+		l.position = r.position + Vector2(5, 0)
+		l.size = r.size - Vector2(10, 0)
+		UIKit.fit(l, 18)
 		l.set_meta("axis", "grid")   # one cell of the 4-column grid: centred in its cell, not on the popup axis
 		ov.add_child(l)
 		if got:
-			var ck := UIKit.label("✓", 44, Palette.GOOD)
-			ck.position = r.position + Vector2(76, 2)
-			ck.size = Vector2(40, 40)
-			ov.add_child(ck)
+			var disc := Panel.new()   # a green seal on the corner, clear of the text
+			disc.name = "Tick%d" % (d + 1)
+			disc.size = Vector2(40, 40)
+			disc.position = r.position + Vector2(r.size.x - 28.0, -14.0)
+			disc.add_theme_stylebox_override("panel", UIKit.box(Palette.GOOD, 20, Color("FFF8E6"), 3))
+			disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ov.add_child(disc)
+			var ck := UIKit.label("✓", 26, Color("FFF8E6"))
+			ck.size = disc.size
+			disc.add_child(ck)
 	var claim := UIKit.button(Loc.t("오늘 출석 받기") if can else Loc.t("내일 또 만나요"), Vector2(420, 100), Palette.ACCENT, Palette.INK, 34)
 	claim.position = Vector2(150, _card_y + 590.0)
 	claim.disabled = not can

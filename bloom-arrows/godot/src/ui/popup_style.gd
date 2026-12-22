@@ -10,6 +10,11 @@ const INNER_X := 100.0   # safe content column (screen x, card at CARD_X)
 const INNER_W := 520.0
 const TITLE_CENTER := 45.0   # plaque centre below the card top
 const TITLE_SIZE := 40
+const BOARD_W := 270.0     # the wooden title board painted on the card
+const BOARD_COVER := 296.0   # the narrowest laid-over board that hides the painted one completely
+const BOARD_MAX := 370.0   # a wider one would run into the corner flowers
+const BOARD_PAD := 40.0    # board end to text: the folded ribbon ends
+const BOARD_ART := Rect2(198, 8, 278, 78)   # the board inside panel_popup.png
 const BODY_MIN := 26
 const SMALL_MIN := 24
 const BOTTOM_PAD := 96.0   # empty paper kept below the last control (the bottom vines need it, more looks hollow)
@@ -20,9 +25,32 @@ static func height_for(content_bottom: float) -> float:
 	return content_bottom + BOTTOM_PAD
 
 
-## Cream outlined title centred on the wooden plaque of the card at (card_x, card_y).
+## Width of the wooden board a title needs.
+static func board_width(text: String) -> float:
+	var w := UIKit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_SIZE).x
+	var need := w + 2.0 * BOARD_PAD
+	return BOARD_W if need <= BOARD_W else clampf(need, BOARD_COVER, BOARD_MAX)
+
+
+## Cream outlined title centred on the wooden plaque of the card at (card_x, card_y). A long title gets a wider board
+## (the same art, stretched only in its plain middle) laid over the painted one; a very long one also shrinks.
 static func add_title(parent: Control, text: String, card_x: float, card_y: float, card_w: float) -> Label:
-	var t := UIKit.label(text, TITLE_SIZE, Color("FFF8E6"))
+	var board := board_width(text)
+	var art := ArtLib.tex("panel_popup")
+	if art != null and board > BOARD_W:
+		var sb := StyleBoxTexture.new()
+		sb.texture = art
+		sb.region_rect = BOARD_ART
+		sb.texture_margin_left = 52.0
+		sb.texture_margin_right = 52.0
+		var plank := Panel.new()
+		plank.name = "TitleBoard"
+		plank.add_theme_stylebox_override("panel", sb)
+		plank.position = Vector2(card_x + (card_w - board) * 0.5, card_y + BOARD_ART.position.y)
+		plank.size = Vector2(board, BOARD_ART.size.y)
+		plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(plank)
+	var t := UIKit.label(text, UIKit.fit_font(text, TITLE_SIZE, board - 2.0 * BOARD_PAD), Color("FFF8E6"))
 	t.add_theme_color_override("font_outline_color", Color("5A3A1E"))
 	t.add_theme_constant_override("outline_size", 7)
 	t.size = Vector2(card_w, 80)

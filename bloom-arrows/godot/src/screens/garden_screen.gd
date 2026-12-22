@@ -24,6 +24,7 @@ var _book_dot: Control   # a flower-book milestone is waiting
 var _t := 0.0
 var _coins_label: Label
 var _seeds_label: Label
+var _seed_icon_x := 252.0
 var _merge_btn: Button
 var _boost_btn: Button
 var _boost_face: _BoostFace
@@ -93,18 +94,18 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 	var row_y := 112.0 + _top
 	_coins_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins_label.position = Vector2(90, row_y)
-	_coins_label.size = Vector2(170, 76)
+	_coins_label.size = Vector2(_seed_icon_x - 90.0 - 6.0, 76)
 	var gci := UIKit.icon("coin", 46.0)
 	if gci != null:
 		gci.position = Vector2(34, row_y + 15)
 		add_child(gci)
 	add_child(_coins_label)
 	_seeds_label = UIKit.label("", 32, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
-	_seeds_label.position = Vector2(324, row_y)
-	_seeds_label.size = Vector2(104, 76)
+	_seeds_label.position = Vector2(_seed_icon_x + 50.0, row_y)
+	_seeds_label.size = Vector2(436.0 - 14.0 - _seeds_label.position.x, 76)
 	var gsi := UIKit.icon("seed", 46.0)
 	if gsi != null:
-		gsi.position = Vector2(270, row_y + 15)
+		gsi.position = Vector2(_seed_icon_x, row_y + 15)
 		add_child(gsi)
 	add_child(_seeds_label)
 	var shop_btn := UIKit.button("", Vector2(76, 76), Palette.PAPER, Palette.INK, 28)
@@ -512,6 +513,8 @@ func _hint_for_state() -> void:
 func _refresh() -> void:
 	_coins_label.text = Loc.t("코인 %d") % meta.profile.coins
 	_seeds_label.text = Loc.t("씨앗 %d") % meta.profile.seeds
+	UIKit.fit(_coins_label)
+	UIKit.fit(_seeds_label)
 	_merge_btn.tooltip_text = Loc.t("합치기 (같은 꽃 %d개)") % _selected_need()
 	var can_merge := (not _selected.is_empty() and _selected.size() == _selected_need()) or not meta.profile.garden.find_merge(meta.now()).is_empty()
 	_merge_btn.disabled = not can_merge
@@ -691,9 +694,8 @@ class _BoostFace extends Control:
 
 	func _init() -> void:
 		_tv = AdBadge.new()
-		_tv.size = Vector2(38, 38)
-		_tv.custom_minimum_size = Vector2(38, 38)
-		_tv.position = Vector2(12, 0)
+		_tv.size = Vector2(46, 46)
+		_tv.position = Vector2(13, 6)
 		add_child(_tv)
 
 	func set_state(text: String, is_ready: bool, buff: bool, cooling: bool) -> void:

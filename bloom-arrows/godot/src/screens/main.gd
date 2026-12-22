@@ -165,7 +165,7 @@ func _show_ending(then: Callable) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if _loading != null or meta == null:
+		if _loading != null or meta == null or (ads != null and ads.settling()):
 			return
 		if _intro != null:
 			_intro.handle_back()
@@ -235,7 +235,8 @@ func _show_garden_now() -> void:
 				return
 			ads.request(AdPolicy.Placement.GARDEN_BOOST, "", func():
 				meta.boost_after_ad()
-				g.on_boost_done()),
+				if is_instance_valid(g):
+					g.on_boost_done()),
 		func() -> Dictionary: return ads.status(AdPolicy.Placement.GARDEN_BOOST))
 	g.closed.connect(func(): _show_home())
 	g.yard_requested.connect(_show_yard)

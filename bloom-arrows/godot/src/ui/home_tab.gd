@@ -16,14 +16,14 @@ static func make(k: Kind, text: String, sz: Vector2) -> Button:
 	var b := UIKit.button("", sz, Palette.PAPER, Palette.INK, 30)
 	var icon := HomeTab.new()
 	icon.kind = k
-	var px := minf(sz.y * 0.5, 64.0)
+	var px := minf(sz.y * 0.4, 64.0)
 	icon.size = Vector2(px, px)
-	icon.position = Vector2((sz.x - px) * 0.5, 10.0)
+	icon.position = Vector2((sz.x - px) * 0.5, 9.0)
 	b.add_child(icon)
-	var l := UIKit.label(text, 30, Palette.INK)
+	var l := UIKit.label(text, 28, Palette.INK)
 	l.add_theme_font_override("font", UIKit.bold_font())
-	l.size = Vector2(sz.x - 16.0, 38.0)
-	l.position = Vector2(8.0, sz.y - 54.0)
+	l.size = Vector2(sz.x - 44.0, 38.0)   # inside the wooden frame, above its thick lower rim
+	l.position = Vector2(22.0, sz.y - 60.0)
 	UIKit.fit(l, 20)
 	b.add_child(l)
 	return b

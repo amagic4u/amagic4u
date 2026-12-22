@@ -17,6 +17,8 @@ const CLOSE_SHOW := 3.0        # full view: how long the close button stays afte
 const WIND_VIEW := 2.5
 const CARD_W := 150.0   # four cards and a peek of the fifth: the tray scrolls sideways
 const CARD_GAP := 10.0
+const CARD_BTN := 0.5   # scale of the button on a card: its wooden frame is too thick at full size
+const CARD_BTN_H := 67.0   # and its height on the screen
 const TAB_ITEMS := 0
 const TAB_FLOWERS := 1
 
@@ -424,23 +426,25 @@ func _card(id: String, pos: Vector2) -> Control:
 	card.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.9), 24, Color("A86F3E"), 4))
 	var icon := _Icon.new()
 	icon.id = id
-	icon.position = Vector2(0, 6)
-	icon.size = Vector2(CARD_W, 74)
+	icon.position = Vector2(0, 12)
+	icon.size = Vector2(CARD_W, 66)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(icon)
 	var flower := Yard.is_flower(id)
 	var name_text := Loc.t("Lv%d 꽃") % Yard.level_of(id) if flower else Loc.t(str(Yard.item(id)["name"]))
 	var nm := UIKit.label(name_text, 26, Palette.INK)
-	nm.position = Vector2(4, 78)
+	nm.position = Vector2(4, 75)
 	nm.size = Vector2(CARD_W - 8, 30)
 	UIKit.fit(nm, 18)
 	card.add_child(nm)
 	var best := meta.profile.garden.best_level
 	var owned := Yard.owns_item(meta.yard(), id, best)
 	var btn: Button
+	var asked := Vector2(CARD_W - 16.0, CARD_BTN_H) / CARD_BTN
+	var px := roundi(26.0 / CARD_BTN)
 	if owned and not Yard.allowed_on(id, plot_id()):
 		# a seasonal piece kept in storage until its season's garden is equipped
-		btn = UIKit.button(Loc.t(str(Yard.ONLY_ON_SHORT.get(id, ""))), Vector2(CARD_W - 16, 56), Palette.PAPER, Palette.INK, 26)
+		btn = UIKit.button(Loc.t(str(Yard.ONLY_ON_SHORT.get(id, ""))), asked, Palette.PAPER, Palette.INK, px)
 		var hid := id
 		btn.pressed.connect(func():
 			if not _tray_swiped:
@@ -449,12 +453,12 @@ func _card(id: String, pos: Vector2) -> Control:
 	elif owned:
 		var used := Yard.count_placed(meta.yard(), plot_id(), id)
 		var mx := Yard.max_copies(id)
-		btn = UIKit.button(Loc.t("놓기 %d/%d") % [used, mx], Vector2(CARD_W - 16, 56), Palette.ACCENT, Palette.INK, 26)
+		btn = UIKit.button(Loc.t("놓기 %d/%d") % [used, mx], asked, Palette.ACCENT, Palette.INK, px)
 		var pid := id
 		btn.pressed.connect(func(): _place(pid))
 		btn.name = "Place_" + id
 	elif Yard.is_secret(id):   # not for sale: the card says where it comes from
-		btn = UIKit.button(Loc.t("비밀 퍼즐"), Vector2(CARD_W - 16, 56), Palette.PAPER, Palette.INK, 26)
+		btn = UIKit.button(Loc.t("비밀 퍼즐"), asked, Palette.PAPER, Palette.INK, px)
 		var from := SecretGarden.source_of(id)
 		btn.pressed.connect(func():
 			if not _tray_swiped:
@@ -462,15 +466,20 @@ func _card(id: String, pos: Vector2) -> Control:
 		btn.name = "Secret_" + id
 	else:
 		var price := int(Yard.item(id)["price"])
-		btn = UIKit.coin_button("", price, Vector2(CARD_W - 16, 56), Palette.PAPER, 26, meta.can_afford(price))
+		btn = UIKit.coin_button("", price, asked, Palette.PAPER, px, meta.can_afford(price))
 		btn.disabled = not meta.can_afford(price)
 		var pid2 := id
 		btn.pressed.connect(func(): _buy(pid2))
 		btn.name = "Buy_" + id
-	btn.position = Vector2(8, TRAY_H - 66.0)
-	card.add_child(btn)
+	var holder := Control.new()   # carries the scale: the button's own is used by its press animation
+	holder.name = "BtnHolder"
+	holder.scale = Vector2(CARD_BTN, CARD_BTN)
+	holder.position = Vector2(8, TRAY_H - 5.0 - CARD_BTN_H)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(btn)
+	card.add_child(holder)
 	var cz := UIKit.label(Loc.t("아늑함 +%d") % Yard.cozy_of(id), 20, Color("7A5230"))
-	cz.position = Vector2(4, 106)
+	cz.position = Vector2(4, 102)
 	cz.size = Vector2(CARD_W - 8, 22)
 	UIKit.fit(cz, 16)
 	card.add_child(cz)
@@ -977,7 +986,8 @@ func handle_back() -> bool:
 	if _overlay != null:
 		close_popup()
 		return true
-	return false
+	closed.emit()   # one step up, like the round button: never out of the app
+	return true
 
 
 func _row_panel(ov: Control, y: float, h: float) -> void:

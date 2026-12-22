@@ -42,7 +42,7 @@ const IDLE_LEN := {Idle.LOOK: 2.6, Idle.WAVE: 2.0, Idle.STRETCH: 1.8, Idle.WATER
 const DEFAULT_STRIDE_PX := 70.0
 const STRIDE_SLIP := 0.6
 const TRIP_TURN := 0.3
-const LEAVE_LOOKAHEAD := 1.0   # seconds before she walks home that she starts turning toward the way home
+const LEAVE_LOOKAHEAD := 0.45  # seconds before she walks home that she starts turning toward the way home
 const YAW_ACCEL := 520.0   # degrees per second squared: the turn eases in and eases out (no jerk at either end)
 const YAW_SPEED := 150.0   # she turns at ONE steady speed, degrees per second (no whip at the start, no slowing at the end)
 const TRIP_POUR := 2.8
@@ -455,13 +455,13 @@ func _step_idle(delta: float) -> void:
 		dyaw = signf(dyaw) * minf(absf(dyaw), absf(_yaw_w) * delta) if signf(_yaw_w) == signf(dyaw) else 0.0
 	_yaw = fposmod(_yaw + dyaw, 360.0)
 	var turn_left := absf(wrapf(want_yaw - _yaw, -180.0, 180.0))
-	var pace_goal := 1.0 if (EffectsPref.reduced or _idle != Idle.WATER) else clampf(1.0 - (turn_left - 12.0) / 70.0, 0.08, 1.0)
+	var pace_goal := 1.0
 	if EffectsPref.reduced or _idle != Idle.WATER:
 		_turn_hold = false
-	else:   # hysteresis: a big turn is made standing (feet planted), then she walks off
-		_turn_hold = (pace_goal < 0.7) if _turn_hold else (pace_goal < 0.45)
-		if _turn_hold:
-			pace_goal = 0.06
+	else:
+		# she steps off while she is still coming round (a person turns as they walk); only a really big turn is made standing
+		_turn_hold = (turn_left > 60.0) if _turn_hold else (turn_left > 105.0)
+		pace_goal = 0.06 if _turn_hold else clampf(1.0 - (turn_left - 15.0) / 110.0, 0.4, 1.0)
 	_pace = pace_goal if (EffectsPref.reduced or _idle != Idle.WATER) else move_toward(_pace, pace_goal, delta * 4.0)
 	_sync_follow()
 	for d in _drops:

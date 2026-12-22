@@ -60,14 +60,14 @@ static func frame_at(count: int, phase: float) -> int:
 	return int(floorf(fposmod(phase, 1.0) * float(count))) % count
 
 
-## Every painted walking sheet except the back view lifts the SAME boot in both passing frames (the other leg never steps), so the full
-## 4-frame cycle looked like a limp / backward step. Those views walk on the two contact frames only (0 and 2, one per step) with a
-## body bob and sway synchronised to them; the back view alternates its legs and keeps all frames.
-const FULL_CYCLE_VIEWS := [8]
+## Every painted walking sheet except the back view lifts the SAME boot in both passing frames (the other leg never steps). Playing only the two
+## contact frames instead (tried 2026-12-22) left the feet completely still, so the sliding was worse: all views play the full cycle again.
+## Views listed here would walk on the two contact frames only (none now).
+const TWO_POSE_VIEWS := []
 
 
 static func two_pose(view: int) -> bool:
-	return not FULL_CYCLE_VIEWS.has(view)
+	return TWO_POSE_VIEWS.has(view)
 
 
 ## The walking frame to show for a picture at `phase` (0..1 around one cycle): the two contact frames, or the whole cycle.

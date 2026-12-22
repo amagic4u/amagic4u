@@ -497,10 +497,10 @@ func test_standing_picture_is_the_contact_frame_so_a_walk_starts_without_a_jump(
 		check(a.get_size() == b.get_size() and a.get_data() == b.get_data(), "view %d stands on its contact frame (frame 2), the one a walk starts on" % v)
 
 
-func test_walk_uses_the_two_contact_frames_where_the_sheet_lifts_one_boot_twice() -> void:
-	eq(Turntable.frame_for(4, 4, 0.1), 0, "first half step: contact frame 0")
-	eq(Turntable.frame_for(4, 4, 0.5), 2, "second half step: contact frame 2 (the standing picture)")
-	eq(Turntable.frame_for(4, 4, 0.99), 2, "and it stays on frame 2 until the cycle wraps")
-	eq(Turntable.frame_for(4, 4, 1.1), 0, "wraps")
-	eq(Turntable.frame_for(8, 4, 0.3), 1, "the back view alternates its legs: all four frames")
-	eq(Turntable.frame_for(8, 4, 0.8), 3, "back view, last quarter")
+func test_every_view_plays_the_full_four_frame_cycle_because_the_two_pose_walk_left_the_feet_still() -> void:
+	for v in 16:
+		check(not Turntable.two_pose(v), "view %d plays all its walking frames" % v)
+	eq(Turntable.frame_for(4, 4, 0.1), 0, "first quarter: frame 0")
+	eq(Turntable.frame_for(4, 4, 0.3), 1, "second quarter: frame 1")
+	eq(Turntable.frame_for(4, 4, 0.5), 2, "third quarter: frame 2 (the standing picture)")
+	eq(Turntable.frame_for(4, 4, 0.99), 3, "last quarter: frame 3")

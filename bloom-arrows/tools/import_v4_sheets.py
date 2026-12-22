@@ -8,7 +8,7 @@ import sys
 from collections import deque
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "godot" / "assets" / "art"
@@ -52,7 +52,10 @@ def keep_mask(alpha: np.ndarray) -> np.ndarray:
 def clean(img: Image.Image) -> Image.Image:
     a = np.asarray(img.convert("RGBA")).astype(np.uint8).copy()
     al = a[..., 3].astype(int)
-    al[al < 40] = 0
+    hazy = float(((al > 0) & (al < 128)).mean()) > 0.2   # a translucent backdrop was left behind: cut harder
+    al[al < (170 if hazy else 40)] = 0
+    if hazy:   # and shave the one-pixel light rim the backdrop leaves on the outline
+        al = np.minimum(al, np.asarray(Image.fromarray(al.astype(np.uint8)).filter(ImageFilter.MinFilter(3))).astype(int))
     al[~keep_mask(al.astype(np.uint8))] = 0
     solid = al >= 200
     rgb = a[..., :3].copy()

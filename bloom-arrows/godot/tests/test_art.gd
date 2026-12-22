@@ -428,13 +428,13 @@ func test_the_painted_left_view_has_the_same_canvas_height_and_eight_walking_fra
 		check(absf(ArtLib.tex("gw_%d_%d" % [Turntable.LEFT_VIEW, n]).get_height() / float(h) - 1.0) < 0.12, "left walking frame %d is on about the standing canvas height" % n)
 
 
-func test_the_five_painted_left_diagonals_have_the_standing_canvas_height_and_four_walking_frames() -> void:
+func test_the_five_painted_left_diagonals_have_the_standing_canvas_height_and_walking_frames() -> void:
 	var h := ArtLib.tex("gs_0").get_height()
 	for v in range(10, 15):
-		eq(Turntable.walk_count(v), 4, "view %d has 4 walking frames" % v)
+		eq(Turntable.walk_count(v), _frames(v), "view %d has its walking frames" % v)
 		check(Turntable.stand_tex(v) == ArtLib.tex("gs_%d" % v), "view %d stands on its own picture" % v)
 		check(absf(Turntable.stand_tex(v).get_height() / float(h) - 1.0) < 0.12, "view %d standing picture is on about the standing canvas height" % v)
-		for n in 4:
+		for n in _frames(v):
 			check(absf(ArtLib.tex("gw_%d_%d" % [v, n]).get_height() / float(h) - 1.0) < 0.12, "view %d walking frame %d is on about the standing canvas height" % [v, n])
 
 
@@ -490,9 +490,9 @@ func test_every_painted_view_including_both_22_degree_ones_walks_in_four_frames(
 		check(c >= 0.4 and c <= 0.85, "view %d stride per cycle is plausible" % v)
 
 
-## The two side views walk in eight frames (two steps of four), every other view in four.
+## The side and diagonal views walk in eight frames (two steps of four), every other view in four.
 func _frames(view: int) -> int:
-	return 8 if view in [4, 9] else 4
+	return 8 if view in [2, 4, 6, 9, 10, 13] else 4
 
 
 func test_standing_picture_is_the_contact_frame_so_a_walk_starts_without_a_jump() -> void:

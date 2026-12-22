@@ -35,7 +35,7 @@ static func pick(angle_deg: float) -> Dictionary:
 ## How far she moves per walking cycle (two steps), as a fraction of her height, per picture: how far the painted boots really travel along her walking direction on the
 ## screen between the contact frames, measured from the pictures (side views 0.65, diagonals 0.4 - 0.5). Toward and away from the viewer the boots move only a little on
 ## the picture (foreshortening); those views are floored at 0.40 so the feet do not flap, which leaves a little slide there [추정]. The stride phase is scaled with it.
-const CYCLE_H := {0: 0.40, 1: 0.40, 2: 0.42, 3: 0.52, 4: 0.56, 5: 0.40, 6: 0.40, 7: 0.40, 8: 0.40, 9: 0.58, 10: 0.40, 11: 0.45, 12: 0.40, 13: 0.40, 14: 0.40, 15: 0.40}
+const CYCLE_H := {0: 0.40, 1: 0.40, 2: 0.50, 3: 0.52, 4: 0.56, 5: 0.40, 6: 0.50, 7: 0.40, 8: 0.40, 9: 0.58, 10: 0.50, 11: 0.45, 12: 0.40, 13: 0.50, 14: 0.40, 15: 0.40}
 
 
 static func cycle_h(view: int) -> float:

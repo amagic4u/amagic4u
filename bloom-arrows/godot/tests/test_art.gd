@@ -488,3 +488,10 @@ func test_every_painted_view_including_both_22_degree_ones_walks_in_four_frames(
 		check(ArtLib.has("gs_%d" % v), "painted view %d has a standing picture" % v)
 		var c := Turntable.cycle_h(v)
 		check(c >= 0.4 and c <= 0.85, "view %d stride per cycle is plausible" % v)
+
+
+func test_standing_picture_is_the_contact_frame_so_a_walk_starts_without_a_jump() -> void:
+	for v in range(1, 16):
+		var a := ArtLib.tex("gs_%d" % v).get_image()
+		var b := ArtLib.tex("gw_%d_2" % v).get_image()
+		check(a.get_size() == b.get_size() and a.get_data() == b.get_data(), "view %d stands on its contact frame (frame 2), the one a walk starts on" % v)

@@ -548,11 +548,11 @@ func _draw() -> void:
 		var fstep := float(im.get("step", 0.0))
 		var moving: bool = Vector2(im.get("dir", Vector2.ZERO)).length() > 0.01 and float(im.get("pour", 0.0)) <= 0.0 and not _turn_hold
 		var framed := moving and Turntable.walk_count(int(Turntable.pick(_yaw)["index"])) > 0   # painted walking frames carry the limbs: little code motion
-		var stride := (absf(sin(fstep)) * (0.3 if framed else 1.0)) if moving else 0.0
-		var sway := (0.035 * sin(fstep) * (0.3 if framed else 1.0)) if moving else 0.0
+		var stride := (absf(sin(fstep)) * (0.0 if framed else 1.0)) if moving else 0.0   # painted frames already carry the bounce of the body: code motion on top ran at another rate and made her jitter
+		var sway := (0.035 * sin(fstep) * (0.0 if framed else 1.0)) if moving else 0.0
 		var lean := float(im["rot"])
 		var fsc: Vector2 = im["scale"] * ws * Vector2(1.0 + 0.012 * stride, 1.0 - 0.018 * stride)
-		var org := Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"]) - 5.0 * stride) * ws)
+		var org := Vector2(wp.x, 74.0 + wp.y + ((0.0 if framed else bob) + hop + float(im["lift"]) - 5.0 * stride) * ws)
 		# the painted boots plant and lift once per cycle: advance the cycle by distance walked / the picture's own stride length (no gliding)
 		var cyc := Turntable.cycle_h(int(Turntable.pick(_yaw)["index"])) * GardenerRig.BODY_H * absf(scale.x)
 		var fph := fstep * (TAU * _stride_px() / maxf(cyc, 1.0))

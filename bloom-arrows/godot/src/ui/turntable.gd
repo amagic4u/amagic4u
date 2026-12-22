@@ -35,7 +35,7 @@ static func pick(angle_deg: float) -> Dictionary:
 ## How far she moves per walking cycle (two steps), as a fraction of her height, per picture: how far the painted boots really travel along her walking direction on the
 ## screen between the contact frames, measured from the pictures (side views 0.65, diagonals 0.4 - 0.5). Toward and away from the viewer the boots move only a little on
 ## the picture (foreshortening); those views are floored at 0.40 so the feet do not flap, which leaves a little slide there [추정]. The stride phase is scaled with it.
-const CYCLE_H := {0: 0.40, 1: 0.40, 2: 0.42, 3: 0.52, 4: 0.56, 5: 0.40, 6: 0.40, 7: 0.40, 8: 0.40, 9: 0.64, 10: 0.40, 11: 0.45, 12: 0.40, 13: 0.40, 14: 0.40, 15: 0.40}
+const CYCLE_H := {0: 0.40, 1: 0.40, 2: 0.42, 3: 0.52, 4: 0.56, 5: 0.40, 6: 0.40, 7: 0.40, 8: 0.40, 9: 0.58, 10: 0.40, 11: 0.45, 12: 0.40, 13: 0.40, 14: 0.40, 15: 0.40}
 
 
 static func cycle_h(view: int) -> float:
@@ -72,7 +72,8 @@ static func two_pose(view: int) -> bool:
 
 ## How long each walking frame is held, as a share of the cycle: half equal shares, half proportional to how far the planted boot travels to the
 ## next frame as measured on the 8-frame sheet (image px 60 70 19 29 75 50 33 18). Views not listed use equal shares.
-const FRAME_SPAN := {4: [0.147, 0.161, 0.089, 0.103, 0.169, 0.133, 0.110, 0.088]}
+const FRAME_SPAN := {4: [0.147, 0.161, 0.089, 0.103, 0.169, 0.133, 0.110, 0.088],
+	9: [0.142, 0.143, 0.120, 0.094, 0.132, 0.187, 0.111, 0.071]}   # left side: image px 58 59 42 23 51 91 35 6
 
 
 ## The phase at which frame `n` of a picture begins (a walk starts on frame 2, the standing picture).

@@ -60,6 +60,23 @@ static func frame_at(count: int, phase: float) -> int:
 	return int(floorf(fposmod(phase, 1.0) * float(count))) % count
 
 
+## Every painted walking sheet except the back view lifts the SAME boot in both passing frames (the other leg never steps), so the full
+## 4-frame cycle looked like a limp / backward step. Those views walk on the two contact frames only (0 and 2, one per step) with a
+## body bob and sway synchronised to them; the back view alternates its legs and keeps all frames.
+const FULL_CYCLE_VIEWS := [8]
+
+
+static func two_pose(view: int) -> bool:
+	return not FULL_CYCLE_VIEWS.has(view)
+
+
+## The walking frame to show for a picture at `phase` (0..1 around one cycle): the two contact frames, or the whole cycle.
+static func frame_for(view: int, count: int, phase: float) -> int:
+	if two_pose(view) and count >= 3:
+		return 0 if fposmod(phase, 1.0) < 0.5 else 2
+	return frame_at(count, phase)
+
+
 static func available() -> bool:
 	for i in VIEWS:
 		if not ArtLib.has("turn_%d" % i):
@@ -88,7 +105,7 @@ static func draw_pk(ci: CanvasItem, base: Transform2D, pk: Dictionary, alpha := 
 	if phase >= 0.0:
 		var cnt := walk_count(int(pk["index"]))
 		if cnt > 0:
-			var ft := ArtLib.tex("gw_%d_%d" % [int(pk["index"]), frame_at(cnt, phase)])
+			var ft := ArtLib.tex("gw_%d_%d" % [int(pk["index"]), frame_for(int(pk["index"]), cnt, phase)])
 			if ft != null:
 				tex = ft
 	if tex == null:

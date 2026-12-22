@@ -548,11 +548,7 @@ func _draw() -> void:
 		var fstep := float(im.get("step", 0.0))
 		var moving: bool = Vector2(im.get("dir", Vector2.ZERO)).length() > 0.01 and float(im.get("pour", 0.0)) <= 0.0 and not _turn_hold
 		var framed := moving and Turntable.walk_count(int(Turntable.pick(_yaw)["index"])) > 0   # painted walking frames carry the limbs: little code motion
-		var stride := (absf(sin(fstep)) * (0.0 if framed else 1.0)) if moving else 0.0   # painted frames already carry the bounce of the body: code motion on top ran at another rate and made her jitter
-		var sway := (0.035 * sin(fstep) * (0.0 if framed else 1.0)) if moving else 0.0
 		var lean := float(im["rot"])
-		var fsc: Vector2 = im["scale"] * ws * Vector2(1.0 + 0.012 * stride, 1.0 - 0.018 * stride)
-		var org := Vector2(wp.x, 74.0 + wp.y + ((0.0 if framed else bob) + hop + float(im["lift"]) - 5.0 * stride) * ws)
 		# the painted boots plant and lift once per cycle: advance the cycle by distance walked / the picture's own stride length (no gliding)
 		var cyc := Turntable.cycle_h(int(Turntable.pick(_yaw)["index"])) * GardenerRig.BODY_H * absf(scale.x)
 		var fph := fstep * (TAU * _stride_px() / maxf(cyc, 1.0))
@@ -565,6 +561,12 @@ func _draw() -> void:
 			phase_v = fposmod(ph + _ph_off, 1.0)
 		else:
 			_planted = true
+		# two-contact-pose walk (Turntable.two_pose): the body dips at every contact and rises between, leaning to the stepping side
+		var two := moving and Turntable.two_pose(int(Turntable.pick(_yaw)["index"])) and Turntable.walk_count(int(Turntable.pick(_yaw)["index"])) >= 3
+		var stride := absf(sin(TAU * phase_v)) if two else ((absf(sin(fstep)) * (0.0 if framed else 1.0)) if moving else 0.0)   # painted frames of the back view carry their own bounce
+		var sway := (0.03 * sin(TAU * phase_v)) if two else ((0.035 * sin(fstep) * (0.0 if framed else 1.0)) if moving else 0.0)
+		var fsc: Vector2 = im["scale"] * ws * Vector2(1.0 + 0.012 * stride, 1.0 - 0.018 * stride)
+		var org := Vector2(wp.x, 74.0 + wp.y + ((0.0 if framed else bob) + hop + float(im["lift"]) - (4.0 if two else 5.0) * stride) * ws)
 		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw, 1.0, phase_v, _pic_prev, _pic_fade)
 		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 		return

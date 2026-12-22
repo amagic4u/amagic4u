@@ -33,7 +33,7 @@ var icon_tile: Tile = null:   # the item to collect; null draws a gold star coin
 	set(v):
 		icon_tile = v
 		queue_redraw()
-var secret_kind := -1:   # SecretGarden.Kind: the goal is counted in butterflies, moonflowers or grown seeds
+var secret_kind := -1:   # SecretGarden.Kind: the goal is counted in butterflies, moonflowers, grown seeds or all of them
 	set(v):
 		secret_kind = v
 		queue_redraw()
@@ -234,6 +234,8 @@ func _draw() -> void:
 		MoonArt.flower(self, mc, MEDAL_R - 6.0)
 	elif secret_kind == SecretGarden.Kind.SEED:
 		SeedArt.flower(self, mc, MEDAL_R - 7.0)
+	elif secret_kind == SecretGarden.Kind.DREAM:
+		DreamArt.flower(self, mc, MEDAL_R - 6.0)
 	elif icon_tile != null:
 		TileArt.draw_tile(self, mc, (MEDAL_R - 3.0) * 2.0, icon_tile, {})
 	else:

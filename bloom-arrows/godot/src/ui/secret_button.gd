@@ -50,6 +50,8 @@ static func icon(ci: CanvasItem, at: Vector2, r: float, kind: int, alpha: float 
 			SeedArt.flower(ci, at, r * 0.98, alpha)
 		else:
 			SeedArt.plant(ci, at - Vector2(0, r * 0.2), r * 1.2, 1.0, alpha)
+	elif kind == SecretGarden.Kind.DREAM:
+		DreamArt.flower(ci, at, r * 0.92, alpha, done)
 	else:
 		ButterflyArt.draw(ci, at, r, 1.0, alpha, 2 if done else 0)
 

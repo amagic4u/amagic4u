@@ -57,6 +57,9 @@ const ITEMS := [
 	{"id": "sprout_cart", "name": "새싹 수레", "price": 0, "max": 2, "cozy": 8},
 	{"id": "sunflower_pot", "name": "해바라기 화분", "price": 0, "max": 2, "cozy": 10},
 	{"id": "glass_house", "name": "유리 온실", "price": 0, "max": 1, "cozy": 14},
+	{"id": "pinwheels", "name": "꿈 바람개비", "price": 0, "max": 2, "cozy": 8},
+	{"id": "rainbow_bridge", "name": "무지개 다리", "price": 0, "max": 2, "cozy": 10},
+	{"id": "carousel", "name": "꽃 회전목마", "price": 0, "max": 1, "cozy": 14},
 ]
 
 ## Seasonal pieces may only be bought and placed on the matching backgrounds (owned ones stay in storage elsewhere).
@@ -87,7 +90,7 @@ static func sellable(id: String, bg_id: String) -> bool:
 
 
 ## Pieces that give off light at night (full view): id -> height of the glow above the base, in picture pixels.
-const LIGHT_AT := {"lantern": 86.0, "campfire": 26.0, "string_lights": 52.0, "xmas_tree": 110.0, "butterfly_lamp": 104.0, "primrose_bed": 34.0, "moon_swing": 80.0, "glass_house": 60.0}
+const LIGHT_AT := {"lantern": 86.0, "campfire": 26.0, "string_lights": 52.0, "xmas_tree": 110.0, "butterfly_lamp": 104.0, "primrose_bed": 34.0, "moon_swing": 80.0, "glass_house": 60.0, "carousel": 80.0}
 
 ## Coziness milestones: id = needed score; one-time rewards.
 const MILESTONES := [
@@ -329,6 +332,7 @@ const FOOT := {
 	"butterfly_house": 0.06, "butterfly_lamp": 0.06, "flower_arch": 0.12,
 	"moon_rabbit": 0.07, "primrose_bed": 0.1, "moon_swing": 0.12,
 	"sprout_cart": 0.1, "sunflower_pot": 0.08, "glass_house": 0.13,
+	"pinwheels": 0.08, "rainbow_bridge": 0.13, "carousel": 0.13,
 }
 
 

@@ -2,7 +2,7 @@ class_name PuzzleSession
 extends RefCounted
 ## Pure game-rule session: board + objective + moves + combo. The scene layer only renders it.
 
-enum ObjectiveType { COLLECT_COLOR, SCORE, VISIT, LIGHT, GROW }   # VISIT: a path must pass every marked cell; LIGHT: every marked cell must be lit (Board.dark); GROW: every seed must bloom (Board.seeds)
+enum ObjectiveType { COLLECT_COLOR, SCORE, VISIT, LIGHT, GROW, MIX }   # VISIT: a path must pass every marked cell; LIGHT: every marked cell must be lit (Board.dark); GROW: every seed must bloom (Board.seeds); MIX: all three
 enum State { IN_PROGRESS, CLEARED, FAILED }
 
 const SCORE_PER_TILE := 10
@@ -122,12 +122,11 @@ func try_apply_path(path: Array) -> MoveResult:
 			result.mission_reward_type = Shapes.reward_tile_type(mission_shape)
 			board.set_tile(last, Tile.of(result.mission_reward_type))
 
-	if objective.type == ObjectiveType.VISIT:
+	if _has(ObjectiveType.VISIT):
 		for p: Vector2i in path:
 			if marks.erase(p):
 				result.visited.append(p)
-		collected_now = result.visited.size()
-	elif objective.type == ObjectiveType.LIGHT:
+	if _has(ObjectiveType.LIGHT):
 		result.lit = Moonlight.lit_by(board, path)
 		for p in result.lit:
 			board.dark.erase(p)
@@ -135,9 +134,7 @@ func try_apply_path(path: Array) -> MoveResult:
 				result.visited.append(p)
 		for p in result.lit:
 			_settle_color(p)
-		collected_now = result.visited.size()
-
-	elif objective.type == ObjectiveType.GROW:
+	if _has(ObjectiveType.GROW):
 		result.trampled = SeedCare.trampled(board, path)
 		for p in result.trampled:
 			board.seeds[p] = 0
@@ -149,7 +146,7 @@ func try_apply_path(path: Array) -> MoveResult:
 			if g >= SeedCare.GROWN:
 				board.seeds.erase(p)
 				result.visited.append(p)
-		collected_now = result.visited.size()
+	collected_now += result.visited.size()
 
 	var mult := combo.register_success(path.size())
 	var gained := int(round(fx.removed.size() * SCORE_PER_TILE * mult))
@@ -179,22 +176,27 @@ func try_apply_path(path: Array) -> MoveResult:
 	return _emit(result)
 
 
+## True when the rule of this goal type is in play here.
+func _has(type: int) -> bool:
+	return objective.type == type or objective.type == ObjectiveType.MIX
+
+
 const MARK_HELP := 0.5   # share of the new tiles beside a cell to visit that take its colour [추정]
 
 
 ## A new tile for cell `p`. Beside a cell that still has to be visited it often takes that cell's colour, so clearing the
 ## tiles around the last butterfly is a plan and not a matter of luck.
 func _refill(p: Vector2i) -> Tile:
-	if objective.type == ObjectiveType.VISIT and not marks.is_empty():
+	if _has(ObjectiveType.VISIT) and not marks.is_empty():
 		for d in PathRules.DIRS4:
-			if marks.has(p + d) and board.get_tile(p + d).type == Tile.Type.ARROW and _rng.randf() < MARK_HELP:
+			if marks.has(p + d) and not board.is_dark(p + d) and board.get_tile(p + d).type == Tile.Type.ARROW and _rng.randf() < MARK_HELP:
 				return Tile.arrow(board.get_tile(p + d).color_id)
 	var t := _spawn.spawn(_rng)
 	if board.seeds.has(p) and t.type != Tile.Type.ARROW:   # nothing worth stepping on lies under a seed
 		t = Tile.arrow(_rng.randi_range(0, _spawn.color_count - 1))
-	elif objective.type == ObjectiveType.GROW and t.type == Tile.Type.ARROW and not board.seeds.has(p) and _rng.randf() < SEED_HELP:
+	elif _has(ObjectiveType.GROW) and t.type == Tile.Type.ARROW and not board.seeds.has(p) and _rng.randf() < SEED_HELP:
 		t.color_id = _seedside_color(p, t.color_id)
-	if objective.type == ObjectiveType.LIGHT and t.type == Tile.Type.ARROW and _rng.randf() < LIGHT_HELP:
+	if _has(ObjectiveType.LIGHT) and t.type == Tile.Type.ARROW and _rng.randf() < LIGHT_HELP:
 		t.color_id = _lit_neighbour_color(p, t.color_id)
 	return t
 

@@ -8,8 +8,9 @@ const TYPE_NAMES := {"arrow": Tile.Type.ARROW, "bomb": Tile.Type.BOMB, "rainbow"
 const DIR_NAMES := {"up": Tile.Dir.UP, "right": Tile.Dir.RIGHT, "down": Tile.Dir.DOWN, "left": Tile.Dir.LEFT}
 const OBSTACLE_NAMES := {"none": Tile.Obstacle.NONE, "ice": Tile.Obstacle.ICE, "thorn": Tile.Obstacle.THORN}
 const OBJECTIVE_NAMES := {"collect_color": PuzzleSession.ObjectiveType.COLLECT_COLOR, "score": PuzzleSession.ObjectiveType.SCORE,
-	"visit": PuzzleSession.ObjectiveType.VISIT, "light": PuzzleSession.ObjectiveType.LIGHT, "grow": PuzzleSession.ObjectiveType.GROW}
-const MARKED := [PuzzleSession.ObjectiveType.VISIT, PuzzleSession.ObjectiveType.LIGHT, PuzzleSession.ObjectiveType.GROW]   # goals counted in marked cells
+	"visit": PuzzleSession.ObjectiveType.VISIT, "light": PuzzleSession.ObjectiveType.LIGHT, "grow": PuzzleSession.ObjectiveType.GROW,
+	"mix": PuzzleSession.ObjectiveType.MIX}
+const MARKED := [PuzzleSession.ObjectiveType.VISIT, PuzzleSession.ObjectiveType.LIGHT, PuzzleSession.ObjectiveType.GROW, PuzzleSession.ObjectiveType.MIX]   # goals counted in marked cells
 const MAX_SIZE := 12
 const MAX_COLORS := 6
 
@@ -21,6 +22,8 @@ static func load_stage(stage_id: int) -> Dictionary:
 		return MoonlightLevels.make(MoonlightLevels.number(stage_id))
 	if SeedLevels.is_stage(stage_id):
 		return SeedLevels.make(SeedLevels.number(stage_id))
+	if DreamLevels.is_stage(stage_id):
+		return DreamLevels.make(DreamLevels.number(stage_id))
 	if EndlessLevels.is_endless(stage_id):
 		return EndlessLevels.make(stage_id)
 	return load_file("res://data/levels/level_%03d.json" % stage_id)
@@ -121,15 +124,22 @@ static func parse(data: Variant) -> Dictionary:
 			"obstacle": obstacle, "durability": durability, "portal_pair": _int(e.get("portal_pair"), 0)})
 
 	_fix_portals(lv, warnings)
-	if lv.objective.type == PuzzleSession.ObjectiveType.LIGHT:
+	var mix := lv.objective.type == PuzzleSession.ObjectiveType.MIX
+	if mix or lv.objective.type == PuzzleSession.ObjectiveType.LIGHT:
 		lv.lit = _read_cells(lv, d.get("lit"), [], warnings)
 		if lv.lit.is_empty():
 			return _fail("a light level needs a lit cell to start from")
 	if lv.objective.type in MARKED:
-		lv.marks = _read_cells(lv, d.get("marks"), lv.lit, warnings)
+		lv.marks = _read_cells(lv, d.get("marks"), [] as Array[Vector2i] if mix else lv.lit, warnings)
 		if lv.marks.is_empty():
 			return _fail("this level needs at least one reachable mark")
-		lv.objective.target_count = lv.marks.size()
+		if mix:
+			lv.seeds = _read_cells(lv, d.get("seeds"), lv.marks, warnings)
+			lv.seeds.assign(lv.seeds.filter(func(c: Vector2i) -> bool: return lv.lit.has(c)))
+			var bright := lv.marks.filter(func(c: Vector2i) -> bool: return lv.lit.has(c)).size()
+			if lv.seeds.is_empty() or bright == 0 or bright == lv.marks.size():
+				return _fail("a mix level needs a butterfly and a seed in the light and a moonflower in the dark")
+		lv.objective.target_count = lv.marks.size() + lv.seeds.size()
 	return {"ok": true, "level": lv, "warnings": warnings, "error": ""}
 
 

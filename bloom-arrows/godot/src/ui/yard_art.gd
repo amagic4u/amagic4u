@@ -11,6 +11,7 @@ const SIZES := {
 	"butterfly_house": Vector2(80, 150), "butterfly_lamp": Vector2(80, 145), "flower_arch": Vector2(165, 165),
 	"moon_rabbit": Vector2(92, 104), "primrose_bed": Vector2(125, 80), "moon_swing": Vector2(165, 160),
 	"sprout_cart": Vector2(140, 90), "sunflower_pot": Vector2(105, 155), "glass_house": Vector2(155, 145),
+	"pinwheels": Vector2(115, 140), "rainbow_bridge": Vector2(180, 110), "carousel": Vector2(170, 185),
 }
 const FLOWER_SIZE := Vector2(100, 120)
 ## Painted turntable of a flower: views at 0, 45, 90, 135, 180 degrees (art name "yflower_<level>_<view>"); the other
@@ -525,6 +526,15 @@ static func _overlay(ci: CanvasItem, id: String, t: float, lit: bool, rot_deg: f
 			if lit:
 				_glow(ci, Yard3D.local_point(rot_deg, Vector3(0, 0.6, 0)), 74.0 + sin(t * 1.4) * 3.0, Color(1.0, 0.88, 0.55, 0.2))
 				_ellipse(ci, Vector2(0, -2), 76.0, 18.0, Color(1.0, 0.9, 0.55, 0.18))
+		"carousel":
+			if lit:
+				_glow(ci, Yard3D.local_point(rot_deg, Vector3(0, 0.62, 0)), 84.0 + sin(t * 1.5) * 4.0, Color(1.0, 0.88, 0.6, 0.18))
+				_ellipse(ci, Vector2(0, -2), 84.0, 20.0, Color(1.0, 0.9, 0.55, 0.18))
+				for i in 12:   # bulbs under the roof, every other one brighter
+					var a := TAU * float(i) / 12.0
+					_glow(ci, Yard3D.local_point(rot_deg, Vector3(cos(a) * 0.76, 1.12, sin(a) * 0.76)), 9.0, Color(1.0, 0.95, 0.7, 0.25 + 0.2 * sin(t * 2.4 + PI * float(i))))
+		"rainbow_bridge":
+			_visitors(ci, Vector2(0, -74), Vector2(70, 18), t, 1)
 		"sunflower_pot":
 			_visitors(ci, Vector2(0, -112), Vector2(48, 24), t, 1)
 		"moon_swing":

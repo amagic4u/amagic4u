@@ -8,8 +8,8 @@ signal play_requested
 
 const CARD_H := 1008.0
 const ROW_H := 50.0
-const TAB := Vector2(166, 84)
-const TAB_GAP := 8.0
+const TAB := Vector2(126, 84)
+const TAB_GAP := 5.0
 
 var kind := 0
 var _meta: MetaService
@@ -83,13 +83,13 @@ func show_kind(p_kind: int) -> void:
 	y += 150.0
 	var note := Loc.t("정원 완성도 %d%%에 열려요") % int(st["need"])
 	if st["open"]:
-		note = [Loc.t("나비가 앉은 칸을 모두 지나가요"), Loc.t("빛을 넓혀 달맞이꽃을 모두 깨워요"), Loc.t("씨앗을 밟지 말고 옆 칸을 이어요")][kind]
+		note = [Loc.t("나비가 앉은 칸을 모두 지나가요"), Loc.t("빛을 넓혀 달맞이꽃을 모두 깨워요"), Loc.t("씨앗을 밟지 말고 옆 칸을 이어요"), Loc.t("나비, 씨앗, 달맞이꽃을 모두 챙겨요")][kind]
 	elif st["tomorrow"]:
-		note = [Loc.t("내일 새 나비 길이 열려요"), Loc.t("내일 새 달빛 정원이 열려요"), Loc.t("내일 새 씨앗 지키기가 열려요")][kind]
+		note = [Loc.t("내일 새 나비 길이 열려요"), Loc.t("내일 새 달빛 정원이 열려요"), Loc.t("내일 새 씨앗 지키기가 열려요"), Loc.t("내일 새 꿈의 정원이 열려요")][kind]
 	var nl := PopupStyle.line(_body, note, y, 28, Palette.INK)
 	nl.size.y = 40
 	y += 48.0
-	var go_text: String = [Loc.t("나비 길 %d 시작"), Loc.t("달빛 정원 %d 시작"), Loc.t("씨앗 지키기 %d 시작")][kind]
+	var go_text: String = [Loc.t("나비 길 %d 시작"), Loc.t("달빛 정원 %d 시작"), Loc.t("씨앗 지키기 %d 시작"), Loc.t("꿈의 정원 %d 시작")][kind]
 	var go := UIKit.button(go_text % int(st["number"]), Vector2(440, 92), Palette.ACCENT, Palette.INK, 34)
 	go.name = "SecretGo"
 	go.position = Vector2(PopupStyle.center_x(440.0), y)
@@ -154,13 +154,17 @@ class _Track extends Control:
 	func _draw() -> void:
 		var needs: Array = SecretGarden.NEEDS[kind]
 		SecretButton.bar(self, Rect2(12, 52, size.x - 24.0, 20), int(st["percent"]), needs)
-		var tight := size.x * float(needs[1] - needs[0]) / 100.0 < 45.0   # opening points close together: smaller signs, plain numbers
+		var same: bool = needs[0] == needs[-1]   # all wait at one point: the signs stand side by side over it
+		var tight := not same and size.x * float(needs[1] - needs[0]) / 100.0 < 45.0   # opening points close together: smaller signs, plain numbers
 		var n := int(st["number"])
 		for i in needs.size():
 			var x := 12.0 + (size.x - 24.0) * float(needs[i]) / 100.0
+			var sx := x + (float(i) - (needs.size() - 1) * 0.5) * 46.0 if same else x
 			var done := i + 1 < n
 			var now := i + 1 == n and bool(st["open"])
-			SecretButton.icon(self, Vector2(x, 26), (18.0 if tight else 24.0) if now else (14.0 if tight else 19.0), kind, 1.0 if done or now else 0.35, done)
+			SecretButton.icon(self, Vector2(sx, 26), (18.0 if tight else (22.0 if same else 24.0)) if now else (14.0 if tight else 19.0), kind, 1.0 if done or now else 0.35, done)
+			if same and i > 0:
+				continue
 			draw_string(UIKit.font(), Vector2(x - 34.0, 96), ("%d" if tight else "%d%%") % needs[i], HORIZONTAL_ALIGNMENT_CENTER, 68, 20, Palette.INK)
 
 
@@ -201,5 +205,5 @@ class _Tab extends Button:
 	func _draw() -> void:
 		SecretButton.icon(self, Vector2(size.x * 0.5, 28), 21.0, _kind, 1.0 if _open else 0.5)
 		var text := SecretGarden.name_of(_kind)
-		var px := UIKit.fit_font(text, 24, int(size.x - 16.0), 16)
+		var px := UIKit.fit_font(text, 24, int(size.x - 16.0), 14)
 		draw_string(UIKit.font(), Vector2(8, 73), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16.0, px, Palette.INK)

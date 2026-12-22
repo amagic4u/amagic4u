@@ -41,13 +41,8 @@ func _extend(path: Array[Vector2i]) -> void:
 			_shape_hit = path.duplicate()
 			return
 		var value := float(path.size())
-		if not _board.dark.is_empty():
-			value += Moonlight.value(_board, _marks, path) * 10.0
-		elif not _board.seeds.is_empty():
-			value += SeedCare.value(_board, path) * 10.0
-		elif not _marks.is_empty():
-			for p in path:
-				value += 100 if _marks.has(p) else 0
+		if not _marks.is_empty() or not _board.seeds.is_empty():
+			value += GoalValue.value(_board, _marks, path) * 10.0
 		if value > _best_value:
 			_best_value = value
 			_best = path.duplicate()

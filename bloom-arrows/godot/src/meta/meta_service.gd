@@ -347,7 +347,7 @@ func claim_daily_board() -> Dictionary:
 	return r
 
 
-# --- Garden completion and secret puzzles ("나비 길", "달빛 정원") ------------------------------------------------------------------
+# --- Garden completion and secret puzzles (SecretGarden) ------------------------------------------------------------------
 ## The highest garden completion reached (0-100). It never drops, so an opened puzzle stays open.
 func garden_percent() -> int:
 	profile.secret["best"] = maxi(int(profile.secret["best"]), GardenProgress.percent(profile.garden, profile.yard))

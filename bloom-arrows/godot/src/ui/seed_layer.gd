@@ -27,6 +27,7 @@ var _crushed: Dictionary = {}# cell -> seconds
 func setup(p_view: BoardView, seeds: Dictionary) -> void:
 	view = p_view
 	growth = seeds.duplicate()
+	_shown.clear()
 	for c in growth:
 		_shown[c] = float(growth[c])
 

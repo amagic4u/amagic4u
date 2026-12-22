@@ -23,6 +23,7 @@ const DIMS := {
 	"butterfly_house": Vector2(0.8, 1.55), "butterfly_lamp": Vector2(0.8, 1.5), "flower_arch": Vector2(1.7, 1.75),
 	"moon_rabbit": Vector2(0.95, 1.15), "primrose_bed": Vector2(1.3, 0.8), "moon_swing": Vector2(1.7, 1.7),
 	"sprout_cart": Vector2(1.45, 0.95), "sunflower_pot": Vector2(1.1, 1.6), "glass_house": Vector2(1.7, 1.85),
+	"pinwheels": Vector2(1.15, 1.5), "rainbow_bridge": Vector2(2.0, 1.5), "carousel": Vector2(1.9, 2.35),
 }
 
 ## Flowers share one frame; level 1 is small, level 10 big (see flower_h / flower_r).
@@ -421,6 +422,12 @@ static func build(id: String, phase: int = 0) -> Node3D:
 			_sunflower_pot(root)
 		"glass_house":
 			_glass_house(root)
+		"pinwheels":
+			_pinwheels(root)
+		"rainbow_bridge":
+			_rainbow_bridge(root)
+		"carousel":
+			_carousel(root)
 		_:
 			if Yard.is_flower(id):
 				_flower(root, Yard.level_of(id))
@@ -908,6 +915,122 @@ static func _glass_house(r: Node3D) -> void:
 		var q := Vector3(-0.55 + 0.22 * float(k), 0.06, 0.5)
 		_ball(r, 0.075, q, Color("5E9B45"), Vector3(1.2, 0.8, 0.9))
 		_ball(r, 0.042, q + Vector3(0, 0.06, 0.02), heads[k % 5], Vector3(1, 0.7, 1))
+
+
+## Three pinwheels on a flower mound, in the colours of the three secret puzzles.
+static func _pinwheels(r: Node3D) -> void:
+	_ball(r, 0.36, Vector3(0, 0.02, 0), Color("6DB553"), Vector3(1.2, 0.42, 0.95))
+	var cols := [Color("8E6BE8"), Color("FFD35A"), Color("F0525A")]
+	for i in 11:
+		var a := TAU * float(i) / 11.0
+		var p := Vector3(cos(a) * 0.36, 0.09, sin(a) * 0.28)
+		_ball(r, 0.05, p, Color("5E9B45"), Vector3(1.2, 0.9, 1.0))
+		_ball(r, 0.038, p + Vector3(0, 0.045, 0.01), cols[i % 3], Vector3(1, 0.75, 1))
+	var i := 0
+	for f in [[Vector3(-0.28, 0.82, 0.06), 0.2, 10.0], [Vector3(0.02, 1.12, -0.06), 0.25, 0.0], [Vector3(0.31, 0.7, 0.08), 0.18, -10.0]]:
+		var top: Vector3 = f[0]
+		var foot := Vector3(top.x * 0.5, 0.1, 0)
+		var d := top - foot
+		_cyl(r, 0.02, 0.024, d.length(), (top + foot) * 0.5, Color("FBF3DF"), 8, Vector3(0, 0, -rad_to_deg(atan2(d.x, d.y))))
+		var h := Node3D.new()
+		h.position = top + Vector3(0, 0, 0.05)
+		h.rotation_degrees = Vector3(-12, f[2], 14.0 * float(i))
+		r.add_child(h)
+		var rad: float = f[1]
+		for k in 6:
+			var blade := Node3D.new()
+			blade.rotation_degrees = Vector3(0, 0, 60.0 * k)
+			h.add_child(blade)
+			var c: Color = cols[i] if k % 2 == 0 else Color(cols[i]).lightened(0.5)
+			_ball(blade, rad * 0.5, Vector3(rad * 0.14, rad * 0.58, 0.0), c, Vector3(0.62, 1.0, 0.2)).rotation_degrees = Vector3(0, 24, -20)
+		for sz in [-1.0, 1.0]:
+			_ball(h, rad * 0.2, Vector3(0, 0, rad * 0.1 * sz), Color("FFF6DF"), Vector3(1, 1, 0.6))
+		i += 1
+
+
+## A small arched bridge whose planks run in the colours of the rainbow; a cloud lies at both ends.
+static func _rainbow_bridge(r: Node3D) -> void:
+	var cols := [Color("F0525A"), Color("FF9A3C"), Color("FFD94A"), Color("6CC65A"), Color("4FA8E8"), Color("8E6BE8")]
+	var n := 16
+	var pts: Array = []
+	for i in n + 1:
+		var x := -0.82 + 1.64 * float(i) / float(n)
+		pts.append(Vector3(x, 0.1 + 0.36 * cos(x / 0.82 * PI * 0.5), 0))
+	for i in n:
+		var mid: Vector3 = (pts[i] + pts[i + 1]) * 0.5
+		var seg: Vector3 = pts[i + 1] - pts[i]
+		var tilt := Vector3(0, 0, rad_to_deg(atan2(seg.y, seg.x)))
+		for k in 6:
+			_box(r, Vector3(seg.length() + 0.012, 0.05, 0.102), mid + Vector3(0, 0, -0.25 + 0.1 * float(k)), cols[k], tilt)
+		for sz in [-1.0, 1.0]:
+			_box(r, Vector3(seg.length() + 0.015, 0.11, 0.05), mid + Vector3(0, -0.01, 0.325 * sz), Color("FBF7EA"), tilt)
+			_cyl(r, 0.024, 0.024, seg.length() + 0.02, mid + Vector3(0, 0.3, 0.325 * sz), Color("FBF7EA"), 8, tilt + Vector3(0, 0, 90))
+	for i in range(0, n + 1, 4):
+		for sz in [-1.0, 1.0]:
+			_cyl(r, 0.024, 0.024, 0.3, pts[i] + Vector3(0, 0.15, 0.325 * sz), Color("FBF7EA"), 8)
+			_ball(r, 0.045, pts[i] + Vector3(0, 0.32, 0.325 * sz), Color("FFD35A"))
+	for sx in [-1.0, 1.0]:   # clouds
+		for q in [[0.0, 0.1, 0.3, 0.15], [0.1, 0.09, 0.12, 0.14], [0.1, 0.09, -0.12, 0.14], [0.0, 0.1, -0.3, 0.15], [-0.08, 0.07, 0.42, 0.1], [-0.08, 0.07, -0.42, 0.1]]:
+			_ball(r, q[3], Vector3((0.84 + q[0]) * sx, q[1], q[2]), Color("FDFBFF"), Vector3(1.05, 0.8, 1.0))
+
+
+## A little merry-go-round: moons, butterflies and tulips hang under a striped roof. It is lit at night (Yard.LIGHT_AT).
+static func _carousel(r: Node3D) -> void:
+	var cream := Color("FBF3DF")
+	var gold := Color("FFD35A")
+	_cyl(r, 0.8, 0.84, 0.1, Vector3(0, 0.05, 0), Color("E58BA8"), 32)
+	_cyl(r, 0.76, 0.76, 0.05, Vector3(0, 0.12, 0), cream, 32)
+	_cyl(r, 0.13, 0.17, 1.1, Vector3(0, 0.66, 0), cream, 18)
+	for k in 6:
+		var pa := TAU * float(k) / 6.0
+		_ball(r, 0.045, Vector3(cos(pa) * 0.145, 0.42 + 0.1 * float(k % 3), sin(pa) * 0.145), [Color("8E6BE8"), gold, Color("F0525A")][k % 3])
+	for k in 6:
+		var a := TAU * float(k) / 6.0 + 0.26
+		var at := Vector3(cos(a) * 0.55, 0.5 + (0.07 if k % 2 == 0 else -0.05), sin(a) * 0.55)
+		_cyl(r, 0.016, 0.016, 1.05, Vector3(at.x, 0.66, at.z), gold, 8)
+		var seat := Node3D.new()
+		seat.position = at
+		seat.rotation_degrees = Vector3(0, 90.0 - rad_to_deg(a), 0)   # they look outwards
+		r.add_child(seat)
+		match k % 3:
+			0:
+				for i in 25:
+					var m := lerpf(PI * 0.62, PI * 1.78, float(i) / 24.0)
+					_ball(seat, 0.014 + 0.042 * sin(PI * float(i) / 24.0), Vector3(cos(m) * 0.13 + 0.03, sin(m) * 0.13, 0.03), Color("FFDF85"))
+			1:
+				for sx in [-1.0, 1.0]:
+					_ball(seat, 0.1, Vector3(0.095 * sx, 0.055, 0.03), Color("8E6BE8"), Vector3(1.0, 1.0, 0.3))
+					_ball(seat, 0.075, Vector3(0.075 * sx, -0.075, 0.03), Color("B79CF5"), Vector3(1.0, 1.0, 0.3))
+				_ball(seat, 0.12, Vector3(0, 0, 0.05), Color("4B3390"), Vector3(0.2, 1.0, 0.25))
+			2:
+				_ball(seat, 0.1, Vector3(0, 0.02, 0.02), Color("C93440"), Vector3(0.7, 1.3, 0.7))
+				for sx in [-1.0, 1.0]:
+					_ball(seat, 0.1, Vector3(0.055 * sx, 0.0, 0.05), Color("F0525A"), Vector3(0.62, 1.2, 0.6))
+				_ball(seat, 0.07, Vector3(0, -0.13, 0.03), Color("5E9B45"), Vector3(1.6, 0.4, 0.8))
+	var stripes := [Color("8E6BE8"), cream, gold, cream, Color("F0525A"), cream]
+	for k in 12:
+		var a0 := TAU * float(k) / 12.0
+		var a1 := TAU * float(k + 1) / 12.0
+		_wedge(r, Vector3(0, 1.54, 0), 0.84, 1.19, a0, a1, stripes[k % 6])
+		var am := (a0 + a1) * 0.5
+		_ball(r, 0.115, Vector3(cos(am) * 0.8, 1.17, sin(am) * 0.8), stripes[k % 6], Vector3(1.0, 0.75, 1.0))   # scallops
+	_cyl(r, 0.8, 0.8, 0.02, Vector3(0, 1.18, 0), Color("D9C79C"), 32)
+	_ball(r, 0.07, Vector3(0, 1.56, 0), gold)
+	_ball(r, 0.045, Vector3(0, 1.65, 0), Color("F0525A"))
+
+
+## One coloured piece of a pointed roof: from `top` down to the circle (`rad`, `y`) between two angles.
+static func _wedge(r: Node3D, top: Vector3, rad: float, y: float, a0: float, a1: float, c: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 3:
+		var p := lerpf(a0, a1, float(i) / 3.0)
+		var q := lerpf(a0, a1, float(i + 1) / 3.0)
+		for corner in [top, Vector3(cos(p) * rad, y, sin(p) * rad), Vector3(cos(q) * rad, y, sin(q) * rad)]:
+			st.set_normal(Vector3(cos((p + q) * 0.5), 1.6, sin((p + q) * 0.5)).normalized())
+			st.add_vertex(corner)
+	var mi := _add(r, st.commit(), Vector3.ZERO, c)
+	(mi.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 
 
 static func _glass(r: Node3D, size: Vector3, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> void:

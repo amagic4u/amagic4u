@@ -261,7 +261,7 @@ func _init() -> void:
 				node._show_attendance()
 			elif what == "gift":
 				node._show_gift(MetaService.DAILY_BOX)
-		"secret":   # SHOT_PC = garden completion, SHOT_NUM = boards already cleared, SHOT_KIND = 1 moon, 2 seeds
+		"secret":   # SHOT_PC = garden completion, SHOT_NUM = boards already cleared, SHOT_KIND = 1 moon, 2 seeds, 3 dream
 			meta.profile.garden.best_level = 6
 			meta.yard()["items"].append_array(["bench", "bush", "pond", "tree"])
 			meta.profile.secret["best"] = int(OS.get_environment("SHOT_PC")) if OS.get_environment("SHOT_PC") != "" else 22
@@ -281,6 +281,7 @@ func _init() -> void:
 				meta.profile.seen_tips["butterfly"] = true
 				meta.profile.seen_tips["moonlight"] = true
 				meta.profile.seen_tips["seeds"] = true
+				meta.profile.seen_tips["dream"] = true
 			var sg := GameScreen.new()
 			sg.ads = ads
 			sg.challenge = true
@@ -339,7 +340,7 @@ func _init() -> void:
 		"yard", "yard_plots", "yard_mile", "yard_orders", "yard_flowers", "yard_view":
 			meta.profile.garden.best_level = 6
 			meta.profile.coins = 1500
-			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill", "mailbox", "scarecrow", "string_lights", "snowman", "campfire", "maple", "xmas_tree", "fountain", "stones", "butterfly_house", "butterfly_lamp", "flower_arch", "moon_rabbit", "primrose_bed", "moon_swing", "sprout_cart", "sunflower_pot", "glass_house"]:
+			for id in ["fence", "bench", "lantern", "bush", "pond", "tree", "windmill", "mailbox", "scarecrow", "string_lights", "snowman", "campfire", "maple", "xmas_tree", "fountain", "stones", "butterfly_house", "butterfly_lamp", "flower_arch", "moon_rabbit", "primrose_bed", "moon_swing", "sprout_cart", "sunflower_pot", "glass_house", "pinwheels", "rainbow_bridge", "carousel"]:
 				meta.yard()["items"].append(id)
 			if OS.get_environment("SHOT_BG") != "":
 				meta.profile.coins += 3000
@@ -361,6 +362,8 @@ func _init() -> void:
 				spots = [["butterfly_house", 0.2, 0.6], ["flower_arch", 0.5, 0.55], ["butterfly_lamp", 0.8, 0.6], ["moon_rabbit", 0.2, 0.86], ["moon_swing", 0.5, 0.84], ["primrose_bed", 0.8, 0.86]]
 			elif OS.get_environment("SHOT_SECRET") == "2":
 				spots = [["sprout_cart", 0.2, 0.7], ["glass_house", 0.55, 0.62], ["sunflower_pot", 0.85, 0.75]]
+			elif OS.get_environment("SHOT_SECRET") == "3":
+				spots = [["pinwheels", 0.16, 0.72], ["rainbow_bridge", 0.5, 0.86], ["carousel", 0.6, 0.55]]
 			for sp in spots:
 				var idx: int = Yard.place(meta.yard(), meta.yard_plot(), sp[0], 10)
 				if idx >= 0:

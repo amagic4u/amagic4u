@@ -1,6 +1,7 @@
 extends TestCase
 ## Garden completion opens "나비 길" boards; each board pays once, some give a decoration that is sold nowhere.
 
+const DREAM := SecretGarden.Kind.DREAM
 const SAVE := "user://_test_secret.json"
 var _now := 1_800_000_000.0
 
@@ -67,7 +68,7 @@ func test_needs_rise_and_stay_reachable() -> void:
 	for kind in SecretGarden.KINDS:
 		before = 0
 		for n in range(1, SecretGarden.LADDER + 1):
-			check(SecretGarden.need(n, kind) > before)
+			check(SecretGarden.need(n, kind) > before or (kind == DREAM and n > 1), "the dream boards follow each other without waiting")
 			before = SecretGarden.need(n, kind)
 	check(before <= 100 - GardenProgress.SECRET_WEIGHT, "the last one opens without its own reward")
 
@@ -148,7 +149,7 @@ func test_exclusive_pieces_are_not_sold_or_thrown_away() -> void:
 		m.yard()["items"].append(id)
 		check(m.yard_place(id) >= 0, "%s can be placed" % id)
 		check(not m.yard_discard(id), "%s cannot be lost for good" % id)
-	eq(gifts, 9)
+	eq(gifts, 12)
 	var n_secret := 0
 	for it in Yard.ITEMS:
 		n_secret += 1 if Yard.is_secret(str(it["id"])) else 0
@@ -498,4 +499,96 @@ func test_panel_shows_three_puzzles() -> void:
 				check(tab.position.x > last and tab.position.x + tab.size.x <= PopupStyle.INNER_X + PopupStyle.INNER_W + 1.0, "tab %d has its own place inside the card" % k)
 				last = tab.position.x + tab.size.x
 			eq((g._secret.find_child("SecretGo", true, false) as Button).disabled, percent < 60)
+			g.free()
+
+
+func test_dream_boards_open_at_80_one_after_another() -> void:
+	var m := _meta(79)
+	check(not m.secret_status(DREAM)["open"])
+	eq(int(m.secret_status(DREAM)["need"]), 80)
+	m = _meta(80)
+	for n in range(1, SecretGarden.LADDER + 1):
+		check(m.secret_status(DREAM)["open"], "board %d follows at once" % n)
+		eq(m.secret_stage(DREAM), DreamLevels.stage_id(n))
+		var r := m.on_secret_result(m.secret_stage(DREAM), true)
+		eq(str((r.get("yard_gift", {}) as Dictionary).get("id", "")), SecretGarden.gift_item(n, DREAM))
+	check(m.secret_status(DREAM)["open"], "the first daily board")
+	check(not m.on_secret_result(m.secret_stage(DREAM), true).is_empty())
+	check(not m.secret_status(DREAM)["open"] and m.secret_status(DREAM)["tomorrow"], "then one a day")
+	eq([m.secret_status()["number"], m.secret_status(MOON)["number"], m.secret_status(SEED)["number"]], [1, 1, 1])
+	var m2 := MetaService.new(SAVE, func() -> float: return _now)
+	m2.load_or_new()
+	eq(int(m2.secret_status(DREAM)["number"]), SecretGarden.LADDER + 2, "saved")
+
+
+func test_a_save_from_before_the_dream_keeps_the_other_boards() -> void:
+	var s := SecretGarden.sanitize({"best": 85, "cleared": 5, "seen": 5, "moon": {"cleared": 4, "day": "", "seen": 4}, "seed": {"cleared": 2, "day": "", "seen": 3}})
+	eq(SecretGarden.KINDS.map(func(k: int) -> int: return SecretGarden.number(s, k)), [6, 5, 3, 1])
+	eq(SecretGarden.sanitize({"best": 85, "dream": "x"}), SecretGarden.sanitize({"best": 85}))
+
+
+func test_game_screen_plays_a_dream_board() -> void:
+	var m := _meta(80)
+	var audio := GameAudio.new()
+	TestCase.tree.root.add_child(audio)
+	var gs := GameScreen.new()
+	gs.challenge = true
+	gs.secret = true
+	TestCase.tree.root.add_child(gs)
+	gs.start(LevelLoader.load_stage(m.secret_stage(DREAM))["level"], audio, m)
+	eq(gs._stage_label.text, Loc.t("꿈의 정원 %d") % 1)
+	check(gs._overlay != null and gs._paused, "the first board explains the rules together")
+	gs._resume()
+	var b := gs.session.board
+	var each := DreamLevels.each_for(1)
+	eq(gs.view.night.buds.size(), each, "only the moonflowers sleep in the dark")
+	eq(gs.view.mark_layer.resting().size(), each, "only the butterflies rest on tiles")
+	eq(gs.view.seed_layer.growth, b.seeds)
+	for layer in [gs.view.night, gs.view.mark_layer, gs.view.seed_layer]:
+		check(layer.goal.y < 260.0 and layer.goal == gs.view.night.goal, "all fly to the goal bar")
+	# one path that meets a butterfly, lets a seed bloom and wakes a flower
+	b.dark.clear()
+	b.seeds.clear()
+	gs.session.marks.clear()
+	for x in 3:
+		b.set_tile(v(x, 1), Tile.arrow(0))
+		b.dark[v(x, 2)] = true
+		gs.view.night.dark[v(x, 2)] = true
+	b.seeds[v(0, 0)] = 2
+	b.seeds[v(5, 6)] = 0
+	gs.view.seed_layer.setup(gs.view, b.seeds)
+	gs.session.marks[v(1, 1)] = true
+	gs.session.marks[v(2, 2)] = true
+	gs.view.night.buds = {v(2, 2): true}
+	gs._path = [v(0, 1), v(1, 1), v(2, 1)] as Array[Vector2i]
+	gs._commit()
+	eq(gs.session.collected, 3)
+	check(gs.view.mark_layer.resting().is_empty() and gs.view.night.buds.is_empty(), "each layer took its own goal")
+	eq(gs.view.seed_layer.growth, {v(5, 6): 0})
+	eq([gs.view.mark_layer._away.size(), gs.view.night._awake.size(), gs.view.seed_layer._blooms.size()], [1, 1, 1], "one of each is on its way")
+	gs._end(true)
+	eq(int(m.secret_status(DREAM)["number"]), 2)
+	gs._show_result(true)
+	gs._finish_result_text()
+	for l in PopupAudit.run(gs, gs._overlay):
+		check(false, l)
+	gs.free()
+
+
+func test_panel_shows_the_dream_tab() -> void:
+	for lang in ["ko", "en"]:
+		for percent in [79, 80]:
+			var m := _meta(percent)
+			Loc.set_pref(lang)
+			var audio := GameAudio.new()
+			TestCase.tree.root.add_child(audio)
+			var g := GardenScreen.new()
+			TestCase.tree.root.add_child(g)
+			g.start(m, audio)
+			g._show_secret()
+			(g._secret.find_child("Tab3", true, false) as Button).pressed.emit()
+			eq(g._secret.kind, DREAM)
+			for l in PopupAudit.run(g, g._secret):
+				check(false, "%s %d: %s" % [lang, percent, l])
+			eq((g._secret.find_child("SecretGo", true, false) as Button).disabled, percent < 80)
 			g.free()

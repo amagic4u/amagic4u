@@ -57,17 +57,8 @@ static func _score(session: PuzzleSession, path: Array) -> float:
 			hits += 1
 	if session.objective.type == PuzzleSession.ObjectiveType.COLLECT_COLOR:
 		s += hits * 2.0
-	elif session.objective.type == PuzzleSession.ObjectiveType.VISIT:
-		for p: Vector2i in path:
-			if session.marks.has(p):
-				s += 12.0
-			else:   # like a person: when a butterfly cannot be reached yet, change the tiles around it
-				for d in PathRules.DIRS4:
-					s += 1.5 if session.marks.has(p + d) else 0.0
-	elif session.objective.type == PuzzleSession.ObjectiveType.LIGHT:
-		s += Moonlight.value(session.board, session.marks, path)
-	elif session.objective.type == PuzzleSession.ObjectiveType.GROW:
-		s += SeedCare.value(session.board, path)
+	elif session.objective.type in LevelLoader.MARKED:
+		s += GoalValue.value(session.board, session.marks, path)
 	return s
 
 

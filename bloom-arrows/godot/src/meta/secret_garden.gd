@@ -4,17 +4,18 @@ extends RefCounted
 ## after the ladder one new board of that kind opens per day. Each board pays once. Normal stages never depend on this.
 ## All numbers are [추정].
 ## State: {best: highest completion reached, cleared: boards cleared, day: day of the last daily board, seen: last board
-## looked at, moon: {cleared, day, seen}, seed: the same}. The butterfly fields stay at the top level, as in the first saves.
+## looked at, moon: {cleared, day, seen}, seed and dream: the same}. The butterfly fields stay at the top level, as in the first saves.
 
-enum Kind { BUTTERFLY, MOON, SEED }
-const KINDS := [Kind.BUTTERFLY, Kind.MOON, Kind.SEED]
-const OWN_TRACK := {Kind.MOON: "moon", Kind.SEED: "seed"}   # kinds with a part of their own in the state
+enum Kind { BUTTERFLY, MOON, SEED, DREAM }
+const KINDS := [Kind.BUTTERFLY, Kind.MOON, Kind.SEED, Kind.DREAM]
+const OWN_TRACK := {Kind.MOON: "moon", Kind.SEED: "seed", Kind.DREAM: "dream"}   # kinds with a part of their own in the state
 const LADDER := 5
-const NEEDS := [[20, 35, 50, 65, 80], [40, 50, 60, 70, 80], [60, 66, 72, 78, 84]]
+const NEEDS := [[20, 35, 50, 65, 80], [40, 50, 60, 70, 80], [60, 66, 72, 78, 84], [80, 80, 80, 80, 80]]   # the dream boards wait only for each other
 const GIFTS := [   # board -> decoration that is sold nowhere
 	{1: "butterfly_house", 3: "butterfly_lamp", 5: "flower_arch"},
 	{1: "moon_rabbit", 3: "primrose_bed", 5: "moon_swing"},
 	{1: "sprout_cart", 3: "sunflower_pot", 5: "glass_house"},
+	{1: "pinwheels", 3: "rainbow_bridge", 5: "carousel"},
 ]
 const COINS := 120
 const SEEDS := 3
@@ -35,7 +36,7 @@ static func track(st: Dictionary, kind: int) -> Dictionary:
 
 
 static func name_of(kind: int) -> String:
-	return [Loc.t("나비 길"), Loc.t("달빛 정원"), Loc.t("씨앗 지키기")][kind]
+	return [Loc.t("나비 길"), Loc.t("달빛 정원"), Loc.t("씨앗 지키기"), Loc.t("꿈의 정원")][kind]
 
 
 static func stage_id(n: int, kind: int) -> int:
@@ -44,12 +45,16 @@ static func stage_id(n: int, kind: int) -> int:
 			return MoonlightLevels.stage_id(n)
 		Kind.SEED:
 			return SeedLevels.stage_id(n)
+		Kind.DREAM:
+			return DreamLevels.stage_id(n)
 	return ButterflyLevels.stage_id(n)
 
 
 static func kind_of_stage(id: int) -> int:
 	if SeedLevels.is_stage(id):
 		return Kind.SEED
+	if DreamLevels.is_stage(id):
+		return Kind.DREAM
 	return Kind.MOON if MoonlightLevels.is_stage(id) else Kind.BUTTERFLY
 
 
@@ -57,6 +62,8 @@ static func kind_of_stage(id: int) -> int:
 static func title_of(id: int) -> String:
 	if SeedLevels.is_stage(id):
 		return Loc.t("씨앗 지키기 %d") % SeedLevels.number(id)
+	if DreamLevels.is_stage(id):
+		return Loc.t("꿈의 정원 %d") % DreamLevels.number(id)
 	if MoonlightLevels.is_stage(id):
 		return Loc.t("달빛 정원 %d") % MoonlightLevels.number(id)
 	return Loc.t("나비 길 %d") % ButterflyLevels.number(id)

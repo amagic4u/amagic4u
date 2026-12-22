@@ -32,6 +32,11 @@ func rest_pos(c: Vector2i) -> Vector2:
 	return view.cell_center(c) + Vector2(view.cell * 0.2, -view.cell_h * 0.22)
 
 
+## Cells with a butterfly. On a board with darkness the other marks are moonflowers (NightLayer draws them).
+func resting() -> Array:
+	return view.marks.keys().filter(func(c: Vector2i) -> bool: return view.night == null or not view.night.buds.has(c))
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	for a in _away:
@@ -47,7 +52,7 @@ func _draw() -> void:
 	if view == null or view.board == null:
 		return
 	var half := Vector2(view.cell, view.cell_h) * 0.5 - Vector2(3, 3)
-	for c: Vector2i in view.marks:
+	for c: Vector2i in resting():
 		var on: bool = view.path.has(c)
 		var glow := 0.95 if view.reduced else 0.8 + 0.2 * sin(_t * 3.0 + float(c.x))
 		var frame := UIKit.box(Color(0, 0, 0, 0), int(view.cell * 0.24), Color("FFF3B8", glow) if not on else Color("FFFFFF"), 5)

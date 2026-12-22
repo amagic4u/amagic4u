@@ -79,7 +79,7 @@ var _hints_used := 0
 var _hint_token := 0   # invalidates the auto-hide timer of an older hint
 var challenge := false   # weekly challenge board: own record and rewards, no stage progress (set before start())
 var daily := false   # with challenge: today's board instead of the weekly one
-var secret := false   # with challenge: a secret board ("나비 길", "달빛 정원", "씨앗 지키기") opened by the garden
+var secret := false   # with challenge: a secret board ("나비 길", "달빛 정원", "씨앗 지키기", "꿈의 정원") opened by the garden
 var _backdrop: Backdrop
 var challenge_best := false   # the finished challenge attempt beat the week's best score
 
@@ -105,17 +105,21 @@ func start(p_level: LevelDef, p_audio: GameAudio, p_meta: MetaService = null) ->
 	fx = Fx.new()
 	fx.reduced = meta != null and meta.profile.reduced_effects
 	view.reduced = fx.reduced
-	if session.objective.type == PuzzleSession.ObjectiveType.LIGHT:
-		view.show_night(session.board.dark, session.marks)
-		view.night.goal = _vine.position + Vector2(VineBar.MEDAL_R, _vine.size.y * 0.5)
-		_backdrop.modulate = Color(0.5, 0.56, 0.86)   # evening
-	elif session.objective.type == PuzzleSession.ObjectiveType.GROW:
+	var mix := session.objective.type == PuzzleSession.ObjectiveType.MIX
+	if not session.board.dark.is_empty():
+		var asleep := {}
+		for c in session.marks:
+			if session.board.is_dark(c):
+				asleep[c] = true
+		view.show_night(session.board.dark, asleep)
+		_backdrop.modulate = Color(0.5, 0.56, 0.86) if not mix else Color(0.74, 0.78, 0.95)   # evening; dusk when half the board has light
+	if not session.board.seeds.is_empty():
 		view.show_seeds(session.board.seeds)
-		view.seed_layer.goal = _vine.position + Vector2(VineBar.MEDAL_R, _vine.size.y * 0.5)
-	else:
+	if view.night == null or mix:
 		view.show_marks(session.marks)
-	if view.mark_layer != null:
-		view.mark_layer.goal = _vine.position + Vector2(VineBar.MEDAL_R, _vine.size.y * 0.5)
+	for layer in [view.night, view.seed_layer, view.mark_layer]:
+		if layer != null:
+			layer.goal = _vine.position + Vector2(VineBar.MEDAL_R, _vine.size.y * 0.5)
 	add_child(fx)
 	_flash = ColorRect.new()
 	_flash.color = Color(1, 1, 1, 0)
@@ -170,7 +174,7 @@ func counting() -> bool:
 
 ## First puzzle: a looping finger demo. Later puzzles: a one-time card when a new mechanic appears.
 func _start_tutorial() -> void:
-	var secret_tip: String = ["butterfly", "moonlight", "seeds"][SecretGarden.kind_of_stage(level.stage_id)]
+	var secret_tip: String = ["butterfly", "moonlight", "seeds", "dream"][SecretGarden.kind_of_stage(level.stage_id)]
 	if meta != null and secret and not meta.has_seen(secret_tip):
 		_show_tip(secret_tip)
 	if meta == null or challenge:
@@ -544,7 +548,7 @@ func _refresh_hud() -> void:
 	var ratio := clampf(float(cur) / maxf(1.0, o.target_count), 0.0, 1.0)
 	if collect:
 		_vine.caption = "%d / %d" % [shown, o.target_count]
-		_vine.flower_color = [ButterflyArt.WINGS[0], MoonArt.PETAL, SeedArt.PETAL][_vine.secret_kind] if _vine.secret_kind >= 0 else Palette.tile_color(o.target_color)
+		_vine.flower_color = [ButterflyArt.WINGS[0], MoonArt.PETAL, SeedArt.PETAL, DreamArt.PETALS[0]][_vine.secret_kind] if _vine.secret_kind >= 0 else Palette.tile_color(o.target_color)
 	else:
 		_vine.caption = "%d / %d" % [shown, o.target_count]
 	if collect and session.score != _shown_score:
@@ -748,23 +752,7 @@ func _commit() -> void:
 		mascot.react(Mascot.Mood.OOPS, Loc.t("앗, 안 이어져요"), 1.4)
 		return
 	Trace.mark("commit applied")
-	if not r.lit.is_empty():
-		view.night.light(r.lit, r.visited, path)
-		if not r.visited.is_empty():
-			audio.play("star")
-	elif view.seed_layer != null:
-		view.seed_layer.apply(r.watered, r.visited, r.trampled, path)
-		if not r.trampled.is_empty():
-			audio.play("warn")
-			audio.haptic(25)
-			_show_toast(Loc.t("씨앗을 밟았어요. 처음부터 다시 자라요"), Palette.PAPER, 34)
-		elif not r.visited.is_empty():
-			audio.play("star")
-	elif not r.visited.is_empty():
-		view.mark_layer.fly_away(r.visited)
-		for c in r.visited:
-			fx.ring(view.cell_center(c), ButterflyArt.WINGS[ButterflyMarks.kind_of(c)], 18, 90, 0.45)
-		audio.play("star")
+	_show_secret_goals(r, path)
 	_longest_path = maxi(_longest_path, path.size())
 	_max_combo = maxi(_max_combo, r.combo)
 	var show := Fx.score_tier(r.score_gained)   # the points decide how big the show is (path length and combo are already in them)
@@ -921,6 +909,25 @@ func _refresh_hint_button() -> void:
 		return
 	var n: int = meta.profile.hints
 	_hint_btn.text = Loc.t("힌트 %d") % n if n > 0 else Loc.t("힌트 +")
+
+
+## Secret boards: every layer shows its own part of what the path did (butterflies on it, seeds beside it, flowers it lit).
+func _show_secret_goals(r: PuzzleSession.MoveResult, path: Array) -> void:
+	if not r.lit.is_empty():
+		view.night.light(r.lit, r.visited.filter(func(c: Vector2i) -> bool: return r.lit.has(c)), path)
+	if view.seed_layer != null:
+		view.seed_layer.apply(r.watered, r.visited.filter(func(c: Vector2i) -> bool: return r.watered.has(c)), r.trampled, path)
+	var met := r.visited.filter(func(c: Vector2i) -> bool: return path.has(c))
+	if not met.is_empty():
+		view.mark_layer.fly_away(met)
+		for c in met:
+			fx.ring(view.cell_center(c), ButterflyArt.WINGS[ButterflyMarks.kind_of(c)], 18, 90, 0.45)
+	if not r.visited.is_empty():
+		audio.play("star")
+	if not r.trampled.is_empty():
+		audio.play("warn")
+		audio.haptic(25)
+		_show_toast(Loc.t("씨앗을 밟았어요. 처음부터 다시 자라요"), Palette.PAPER, 34)
 
 
 ## Shows one valid path for a few seconds. Costs one hint; an empty stock opens the "get hints" sheet instead.

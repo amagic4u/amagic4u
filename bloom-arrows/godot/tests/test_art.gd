@@ -500,7 +500,18 @@ func test_standing_picture_is_the_contact_frame_so_a_walk_starts_without_a_jump(
 func test_every_view_plays_the_full_four_frame_cycle_because_the_two_pose_walk_left_the_feet_still() -> void:
 	for v in 16:
 		check(not Turntable.two_pose(v), "view %d plays all its walking frames" % v)
-	eq(Turntable.frame_for(4, 4, 0.1), 0, "first quarter: frame 0")
-	eq(Turntable.frame_for(4, 4, 0.3), 1, "second quarter: frame 1")
-	eq(Turntable.frame_for(4, 4, 0.5), 2, "third quarter: frame 2 (the standing picture)")
-	eq(Turntable.frame_for(4, 4, 0.99), 3, "last quarter: frame 3")
+	eq(Turntable.frame_for(2, 4, 0.1), 0, "first quarter: frame 0")
+	eq(Turntable.frame_for(2, 4, 0.3), 1, "second quarter: frame 1")
+	eq(Turntable.frame_for(2, 4, 0.5), 2, "third quarter: frame 2 (the standing picture)")
+	eq(Turntable.frame_for(2, 4, 0.99), 3, "last quarter: frame 3")
+
+
+func test_measured_frame_timing_of_the_right_side_view_covers_one_cycle_and_starts_on_the_standing_frame() -> void:
+	var total := 0.0
+	for x in Turntable.FRAME_SPAN[4]:
+		total += float(x)
+	check(absf(total - 1.0) < 0.001, "the four shares make one cycle")
+	eq(Turntable.frame_for(4, 4, Turntable.frame_start(4, 2) + 0.001), 2, "a walk starts on the standing frame")
+	eq(Turntable.frame_for(4, 4, 0.0), 0, "starts with frame 0")
+	eq(Turntable.frame_for(4, 4, 0.9), 3, "the short last frame")
+	eq(Turntable.frame_for(4, 4, 0.86), 2, "frame 2 is still held here")

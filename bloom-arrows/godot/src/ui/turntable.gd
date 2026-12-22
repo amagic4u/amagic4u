@@ -70,10 +70,31 @@ static func two_pose(view: int) -> bool:
 	return TWO_POSE_VIEWS.has(view)
 
 
+## How long each walking frame is held, as a share of the cycle: proportional to how far the planted boot travels to the next frame,
+## measured on the painted sheet (image px 99, 127, 139, 53). Equal quarters made the last frame skate. Views not listed use equal shares.
+const FRAME_SPAN := {4: [0.237, 0.304, 0.333, 0.126]}
+
+
+## The phase at which frame `n` of a picture begins (a walk starts on frame 2, the standing picture).
+static func frame_start(view: int, n: int) -> float:
+	if not FRAME_SPAN.has(view):
+		return float(n) / 4.0
+	var t := 0.0
+	for i in n:
+		t += float(FRAME_SPAN[view][i])
+	return t
+
+
 ## The walking frame to show for a picture at `phase` (0..1 around one cycle): the two contact frames, or the whole cycle.
 static func frame_for(view: int, count: int, phase: float) -> int:
 	if two_pose(view) and count >= 3:
 		return 0 if fposmod(phase, 1.0) < 0.5 else 2
+	if FRAME_SPAN.has(view) and count == (FRAME_SPAN[view] as Array).size():
+		var ph := fposmod(phase, 1.0)
+		for i in range(count - 1, 0, -1):
+			if ph >= frame_start(view, i):
+				return i
+		return 0
 	return frame_at(count, phase)
 
 

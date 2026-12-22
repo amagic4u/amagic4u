@@ -556,7 +556,7 @@ func _draw() -> void:
 		if moving:
 			var ph := fposmod(fph, TAU) / TAU
 			if _planted:   # a walk always starts on the contact frame the standing picture shows (no jump of the feet)
-				_ph_off = fposmod(0.5 - ph, 1.0)
+				_ph_off = fposmod(Turntable.frame_start(int(Turntable.pick(_yaw)["index"]), 2) + 0.001 - ph, 1.0)
 				_planted = false
 			phase_v = fposmod(ph + _ph_off, 1.0)
 		else:

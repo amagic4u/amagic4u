@@ -13,7 +13,7 @@ const CYCLE_DEPTH := 0.30
 const HEIGHT := 640.0        # her height in picture pixels
 const SMALL_STEP := 0.3      # length of the steps when she hardly moves, as a share of a full one
 const TURN_BEAT := 1.5       # cycles per second of the small steps while she turns on the spot
-const REACH := 52.0          # a boot is never pulled farther than this from where it is painted (picture px); past it the ground point gives way
+const REACH := 60.0          # a boot is never pulled farther than this from where it is painted (picture px); past it the ground point gives way
 const REACH_TURN := 110.0     # the same while she turns: there the body stays and only the pictures change
 const BOB := 5.0             # her body is lowest just after a boot lands and highest above the standing leg (picture px)
 

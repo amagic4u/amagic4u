@@ -16,7 +16,8 @@ SRC = ROOT / "art" / "source" / "gardener_v2" / "fixed"
 PAD = 8
 # Sheets whose cells are not in walking order: which drawn cell goes to each walking frame (a cell may be used twice).
 # front 62675: right forward, left passing, left reaching, left forward, left forward, right reaching (only one drawn), same, right forward
-CELL_ORDER = {"v4_00_front_62675.png": [4, 1, 6, 0, 7, 2, 2, 3]}
+# back 62824: the fourth and the eighth cell are swapped (the boot that reaches ahead is the other one)
+CELL_ORDER = {"v4_00_front_62675.png": [4, 1, 6, 0, 7, 2, 2, 3], "v4_08_back_62824.png": [0, 1, 2, 7, 4, 5, 6, 3]}
 
 
 def keep_mask(alpha: np.ndarray) -> np.ndarray:

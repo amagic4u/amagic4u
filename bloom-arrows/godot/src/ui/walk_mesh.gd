@@ -11,6 +11,11 @@ const ANKLE := 42.0          # a boot is this tall: it moves as one piece, the l
 const NECK := 300.0          # rows above follow the hat ...
 const SHOULDER := 385.0      # ... rows below do not
 const COLS := 16
+## Seen straight from behind the wide trouser cuffs stand side by side and next to the can: a finer grid there, and each leg moves nearly alone
+## (the other views have legs and can in front of one another: there a soft change from one to the other looks better).
+const APART := [8]
+const COLS_APART := 22
+const FRONT_LEG := 8.0       # the leg that is nearer to us hides a part of the other one: its cuff belongs to it, this much further out
 const ROWS := [0.0, 100.0, 200.0, 300.0, 345.0, 385.0, 410.0, 435.0, 460.0, 485.0, 510.0, 535.0, 560.0, 585.0, 610.0, 635.0, 672.0]
 
 static var _keys := {}
@@ -58,6 +63,23 @@ static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
 	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
 
 
+## Triangles are drawn in this order: the ones that follow the leg nearer to us come last, so that it covers the other leg where they cross.
+static func _near_leg_last(idx: PackedInt32Array, near: PackedFloat32Array, far: PackedFloat32Array) -> PackedInt32Array:
+	var under := PackedInt32Array()
+	var over := PackedInt32Array()
+	for t in range(0, idx.size(), 3):
+		var tri := idx.slice(t, t + 3)
+		var lead := 0.0
+		for i in tri:
+			lead += near[i] - far[i]
+		if lead > 0.0:
+			over.append_array(tri)
+		else:
+			under.append_array(tri)
+	under.append_array(over)
+	return under
+
+
 ## Grid of a picture: points, texture coordinates, triangles and how much each point follows boot a, boot b and the hat.
 static func _grid(id: Variant, n: int) -> Dictionary:
 	var name := "%s_%d" % [id, n]
@@ -72,6 +94,9 @@ static func _grid(id: Variant, n: int) -> Dictionary:
 	var hip := Vector2.ZERO
 	var ends := []
 	var can := []
+	var apart: bool = legs and int(id) in APART
+	var cols := COLS_APART if apart else COLS
+	var sharp := 5.0 if apart else 3.0
 	if legs:
 		hip = Vector2(float(k["hip"][0]) - w * 0.5, float(k["hip"][1]) - GROUND)
 		ends = [boot(int(id), 0, n), boot(int(id), 1, n)]
@@ -79,24 +104,26 @@ static func _grid(id: Variant, n: int) -> Dictionary:
 			can.append(Vector2(float(c[0]) - w * 0.5, float(c[1]) - GROUND))
 	for r in ROWS.size():
 		var y: float = minf(ROWS[r], h)
-		for c in COLS + 1:
-			var p := Vector2(w * float(c) / COLS - w * 0.5, y - ground)
+		for c in cols + 1:
+			var p := Vector2(w * float(c) / cols - w * 0.5, y - ground)
 			g["pts"].append(p)
-			g["uv"].append(Vector2(float(c) / COLS, y / h))
+			g["uv"].append(Vector2(float(c) / cols, y / h))
 			g["head"].append(1.0 - smoothstep(NECK, SHOULDER, y))
 			var wa := 0.0
 			var wb := 0.0
 			if legs:
 				var share := []
 				var sum := 0.0
-				for e in ends:   # a leg = the line from the hip to the ankle, then the boot
-					var ankle: Vector2 = e - Vector2(0.0, ANKLE)
+				for j in 2:   # a leg = the line from the hip to the ankle, then the boot
+					var e: Vector2 = ends[j]
+					var ankle := e - Vector2(0.0, ANKLE)
+					var wider := FRONT_LEG * clampf((e.y - (ends[1 - j] as Vector2).y) / 40.0, 0.0, 1.0) if apart else 0.0
 					var along := ankle - hip
 					var t := clampf((p - hip).dot(along) / along.length_squared(), 0.0, 1.0)
-					var near := 1.0 / pow(minf(_seg_dist(p, hip, ankle), _seg_dist(p, ankle, e)) + 6.0, 3.0)
+					var near := 1.0 / pow(maxf(minf(_seg_dist(p, hip, ankle), _seg_dist(p, ankle, e)) - wider, 0.0) + 6.0, sharp)
 					share.append([near, t])
 					sum += near
-				sum += 3.0 / pow(_seg_dist(p, can[0], can[1]) + 6.0, 3.0)   # the can hangs still
+				sum += (0.3 if apart else 3.0) / pow(_seg_dist(p, can[0], can[1]) + 6.0, sharp)   # the can hangs still
 				wa = float(share[0][0]) / sum * float(share[0][1])
 				wb = float(share[1][0]) / sum * float(share[1][1])
 			else:   # both boots stand: from the hips down the body moves less and less
@@ -105,8 +132,11 @@ static func _grid(id: Variant, n: int) -> Dictionary:
 			g["a"].append(wa)
 			g["b"].append(wb)
 			if r > 0 and c > 0:
-				var i := r * (COLS + 1) + c
-				g["idx"].append_array([i - COLS - 2, i - COLS - 1, i, i - COLS - 2, i, i - 1])
+				var i := r * (cols + 1) + c
+				g["idx"].append_array([i - cols - 2, i - cols - 1, i, i - cols - 2, i, i - 1])
+	if apart:
+		var a_near: bool = (ends[0] as Vector2).y > (ends[1] as Vector2).y
+		g["idx"] = _near_leg_last(g["idx"], g["a" if a_near else "b"], g["b" if a_near else "a"])
 	_mesh[name] = g
 	return g
 

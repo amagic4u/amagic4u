@@ -98,6 +98,22 @@ func test_every_walking_picture_has_its_boots_measured() -> void:
 			eq(int(k[s]["w"]), ArtLib.tex(s).get_width(), "%s width" % s)
 
 
+## Seen from behind, a boot that is farther ahead is painted higher up: the boot that lands comes down behind her step by step, while the other one
+## is lifted and put down ahead of her. (The sheet was drawn with two of its cells swapped: tools/import_v4_sheets.py, CELL_ORDER.)
+func test_walking_away_the_boots_take_turns() -> void:
+	var n: int = (WalkMesh.keys(8)["a"] as Array).size()
+	eq(n, 8, "the back view walks in eight pictures")
+	if n != 8:
+		return
+	for w in 2:
+		var start := 4 * w
+		for i in range(1, 4):
+			var now := WalkMesh.boot(8, w, start + i).y
+			check(now >= WalkMesh.boot(8, w, start).y + 15.0, "boot %d, picture %d: it stands nearer to us than where it landed" % [w, start + i])
+			check(WalkMesh.boot(8, 1 - w, start + i).y < now - 15.0, "boot %d, picture %d: the other one is in the air" % [w, start + i])
+		check(WalkMesh.boot(8, 1 - w, start).y > WalkMesh.boot(8, w, start).y + 15.0, "picture %d: boot %d lands ahead of the other one" % [start, w])
+
+
 func test_the_measured_boots_ship_with_the_game() -> void:
 	check(ResourceLoader.exists(WalkMesh.KEYS), "it is a resource, so the export takes it along")
 	var cfg := ConfigFile.new()
@@ -111,6 +127,35 @@ func test_the_standing_boot_does_not_slide_on_a_straight_walk() -> void:
 		var r := _straight(c[0], Vector2(c[1], c[2]), 6.0)
 		check(float(r["slip"]) < float(r["dist"]) * 0.05, "view %d: the standing boot moved %.0f px on a walk of %.0f px" % [c[0], r["slip"], r["dist"]])
 		check(absi(int(r["lands"]) - int(6.0 * Gait.BEAT * 2.0)) <= 2, "view %d: an even beat (%d steps)" % [c[0], r["lands"]])
+
+
+## Seen from behind her legs can cross while she walks aslant: the leg nearer to us must lie over the other one, never the other way round.
+func test_the_nearer_leg_is_drawn_over_the_other_one() -> void:
+	for n in WalkMesh.keys(8)["a"].size():
+		var g := WalkMesh._grid(8, n)
+		var near: String = "a" if WalkMesh.boot(8, 0, n).y > WalkMesh.boot(8, 1, n).y else "b"
+		var far := "b" if near == "a" else "a"
+		var ix: PackedInt32Array = g["idx"]
+		var last_far := -1
+		var first_near := ix.size()
+		for t in range(0, ix.size(), 3):
+			var wn := 0.0
+			var wf := 0.0
+			for j in 3:
+				wn += float(g[near][ix[t + j]])
+				wf += float(g[far][ix[t + j]])
+			if wn > 1.5 and wn > wf:
+				first_near = mini(first_near, t)
+			elif wf > 1.5 and wf > wn:
+				last_far = t
+		check(last_far >= 0 and last_far < first_near, "picture %d: far leg up to %d, near leg from %d" % [n, last_far, first_near])
+
+
+## She may head up to 30 degrees off the painted direction: then the painted stride and the way she goes differ most.
+func test_the_standing_boot_does_not_slide_when_she_walks_aslant() -> void:
+	for spec in [[0, 22.5], [2, 22.5], [2, 67.5], [6, 112.5], [8, 157.5], [8, 202.5], [10, 292.5], [13, 247.5]]:
+		var r := _straight(spec[0], Turntable.screen_dir(spec[1]), 6.0)
+		check(r["slip"] < 0.04 * r["dist"], "view %d heading %.1f: slid %.0f of %.0f px" % [spec[0], spec[1], r["slip"], r["dist"]])
 
 
 func test_the_standing_boot_stays_put_on_a_whole_trip_with_turns() -> void:

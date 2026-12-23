@@ -482,9 +482,9 @@ func test_every_painted_view_including_both_22_degree_ones_walks_in_four_frames(
 		check(ArtLib.has("gs_%d" % v), "painted view %d has a standing picture" % v)
 
 
-## The front, side and diagonal views walk in eight frames (two steps of four), every other view in four.
+## The eight main directions walk in eight frames (two steps of four), the 22.5 degree views between them (only shown while she turns) in four.
 func _frames(view: int) -> int:
-	return 8 if view in [0, 2, 4, 6, 9, 10, 13] else 4
+	return 8 if view in [0, 2, 4, 6, 8, 9, 10, 13] else 4
 
 
 ## First row (from the top) of a picture that holds a solid pixel: where the hat starts.

@@ -19,14 +19,14 @@ static func pick(angle_deg: float) -> Dictionary:
 	var step := int(roundf(fposmod(angle_deg, 360.0) / STEP_DEG)) % STEPS
 	# leftward directions show painted left pictures: a mirrored right-hand picture would put the watering can in the other hand
 	# and flip the hat decoration whenever she turns while walking
-	if LEFT_DIAGONALS.has(step) and ArtLib.has("gs_%d" % int(LEFT_DIAGONALS[step])):
+	if LEFT_DIAGONALS.has(step) and ArtLib.ships("gw_%d_0" % int(LEFT_DIAGONALS[step])):
 		return {"index": int(LEFT_DIAGONALS[step]), "mirror": false}
-	if step >= STEPS * 5 / 8 and step <= STEPS * 7 / 8 and ArtLib.has("gs_%d" % LEFT_VIEW):
+	if step >= STEPS * 5 / 8 and step <= STEPS * 7 / 8 and ArtLib.ships("gw_%d_0" % LEFT_VIEW):
 		return {"index": LEFT_VIEW, "mirror": false}
 	if step == STEPS * 9 / 16:   # 202.5 degrees: the plain back view (a mirrored 157.5 picture would carry the can in the other hand)
 		return {"index": 8, "mirror": false}
 	if step == STEPS - 1:   # 337.5 degrees: its own painted 22.5-degrees-to-the-left picture (gs_15); the plain front view without it
-		return {"index": LEFT_22 if ArtLib.has("gs_%d" % LEFT_22) else 0, "mirror": false}
+		return {"index": LEFT_22 if ArtLib.ships("gw_%d_0" % LEFT_22) else 0, "mirror": false}
 	if step > VIEWS - 1:
 		return {"index": STEPS - step, "mirror": true}
 	return {"index": step, "mirror": false}
@@ -74,7 +74,7 @@ static func frame_at(count: int, phase: float) -> int:
 
 static func available() -> bool:
 	for i in VIEWS:
-		if not ArtLib.has("turn_%d" % i):
+		if not ArtLib.ships("gw_%d_0" % i):
 			return false
 	return true
 

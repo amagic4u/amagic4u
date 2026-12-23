@@ -121,7 +121,7 @@ func test_shipped_turntable_atlases() -> void:
 				seen[(f as AtlasTexture).region.position] = true
 		check(seen.size() == Yard3D.FRAMES_PER_PHASE, "%s has 24 different frames" % id)
 	# frames are not empty and turning shows a different picture
-	var img := ArtLib.tex("y3d_mailbox").get_image()
+	var img := pixels(ArtLib.tex("y3d_mailbox"))
 	var fp := Yard3D.frame_px("mailbox")
 	var solid := 0
 	for y in range(0, fp, 4):

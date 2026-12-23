@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bymofixrgsxxa"
-path="res://.godot/imported/gm_cheer.png-05605054f21819e60479b89a86233c69.ctex"
+path.bptc="res://.godot/imported/gm_cheer.png-05605054f21819e60479b89a86233c69.bptc.ctex"
+path.astc="res://.godot/imported/gm_cheer.png-05605054f21819e60479b89a86233c69.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/gm_cheer.png"
-dest_files=["res://.godot/imported/gm_cheer.png-05605054f21819e60479b89a86233c69.ctex"]
+dest_files=["res://.godot/imported/gm_cheer.png-05605054f21819e60479b89a86233c69.bptc.ctex", "res://.godot/imported/gm_cheer.png-05605054f21819e60479b89a86233c69.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

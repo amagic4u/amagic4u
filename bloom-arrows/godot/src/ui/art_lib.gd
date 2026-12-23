@@ -27,6 +27,11 @@ static func prime(name: String, t: Texture2D) -> void:
 		_cache[name] = t
 
 
+## Whether the picture is in the game, without loading it.
+static func ships(name: String) -> bool:
+	return not disabled and (_cache.get(name) != null or ResourceLoader.exists(DIR + name + ".png"))
+
+
 static func has(name: String) -> bool:
 	return tex(name) != null
 

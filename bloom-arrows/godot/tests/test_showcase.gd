@@ -111,8 +111,8 @@ func test_changing_level_switches_backdrop_with_a_fade() -> void:
 
 
 func test_backdrops_read_as_day_and_gold() -> void:
-	var day := ArtLib.tex("showcase_bg_day").get_image()
-	var gold := ArtLib.tex("showcase_bg_gold").get_image()
+	var day := pixels(ArtLib.tex("showcase_bg_day"))
+	var gold := pixels(ArtLib.tex("showcase_bg_gold"))
 	var d := day.get_region(Rect2i(0, 0, day.get_width(), int(day.get_height() * 0.15)))
 	var g := gold.get_region(Rect2i(0, 0, gold.get_width(), int(gold.get_height() * 0.15)))
 	var dc := d.get_region(Rect2i(0, 0, d.get_width(), d.get_height()))

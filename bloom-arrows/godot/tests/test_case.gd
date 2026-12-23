@@ -14,6 +14,15 @@ func after_each() -> void:
 	pass
 
 
+## The pixels of a picture (the big ones are stored compressed on the graphics chip's terms).
+static func pixels(t: Texture2D) -> Image:
+	var img := t.get_image()
+	if img.is_compressed():
+		img = img.duplicate()   # without a graphics chip get_image() hands out the texture's own copy
+		img.decompress()
+	return img
+
+
 func check(cond: bool, msg: String = "") -> void:
 	if not cond:
 		failures.append("%s: check failed %s" % [current, msg])

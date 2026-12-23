@@ -12,6 +12,15 @@ var _paths: Array[String] = []
 var _done := {}
 
 
+## Pictures that are not loaded at the start: big backdrops and the yard atlases come on demand, the older gardener pictures only stand in when a
+## newer one is missing.
+static func _later(n: String) -> bool:
+	for p in ["showcase_bg", "y3d_", "turn_", "rig_front_", "rig_back_"]:
+		if n.begins_with(p):
+			return true
+	return n.begins_with("gs_") and n != "gs_0.png"
+
+
 ## Art PNGs (editor lists .png, exported builds list .png.import) plus the BGM files that exist.
 static func asset_paths() -> Array[String]:
 	var out: Array[String] = []
@@ -22,7 +31,7 @@ static func asset_paths() -> Array[String]:
 		files.sort()
 		for f in files:
 			var n := f.trim_suffix(".import").trim_suffix(".remap")
-			if n.ends_with(".png") and not n.begins_with("showcase_bg") and not n.begins_with("y3d_") and not seen.has(n):   # big backdrops and 3D yard atlases load on demand
+			if n.ends_with(".png") and not _later(n) and not seen.has(n):
 				seen[n] = true
 				out.append(ArtLib.DIR + n)
 	for p in AUDIO:

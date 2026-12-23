@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dminfd5k4v4id"
-path="res://.godot/imported/gm_wave.png-8691528d2659f14bae06f28ef93c153a.ctex"
+path.bptc="res://.godot/imported/gm_wave.png-8691528d2659f14bae06f28ef93c153a.bptc.ctex"
+path.astc="res://.godot/imported/gm_wave.png-8691528d2659f14bae06f28ef93c153a.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/gm_wave.png"
-dest_files=["res://.godot/imported/gm_wave.png-8691528d2659f14bae06f28ef93c153a.ctex"]
+dest_files=["res://.godot/imported/gm_wave.png-8691528d2659f14bae06f28ef93c153a.bptc.ctex", "res://.godot/imported/gm_wave.png-8691528d2659f14bae06f28ef93c153a.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

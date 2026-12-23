@@ -68,6 +68,7 @@ static func _key(id: String, yaw: int, phase: int) -> String:
 # --- shipped atlases (assets/art/y3d_<id>.png, made by tools/bake_yard_3d.gd) ------------------------------------------
 const ATLAS_COLS := 6            # 8 for the windmill (its sheet would otherwise be taller than 4096 px, too much for old GPUs)
 const FRAMES_PER_PHASE := 24     # 360 / YAW_STEP
+static var _warming: Array[String] = []   # asked for in the background, not picked up yet
 static var _atlas_frames: Dictionary = {}   # "id|yaw|phase" -> AtlasTexture
 
 
@@ -96,7 +97,20 @@ static func warm(ids: Array) -> void:
 	for id in ids:
 		var path := ArtLib.DIR + "y3d_" + str(id) + ".png"
 		if has_model(str(id)) and not ArtLib.disabled and ResourceLoader.exists(path):
-			ResourceLoader.load_threaded_request(path)
+			if not _warming.has(path):
+				_warming.append(path)
+				ResourceLoader.load_threaded_request(path)
+
+
+## The yard is closed: its big pictures (up to 40 MB) leave the memory; they come back from the disk when a piece is shown again.
+static func release() -> void:
+	_atlas_frames.clear()
+	for path in _warming:   # a background load holds its picture until somebody takes it
+		ResourceLoader.load_threaded_get(path)
+	_warming.clear()
+	for n in ArtLib._cache.keys():
+		if str(n).begins_with("y3d_"):
+			ArtLib._cache.erase(n)
 
 
 static func has_atlas(id: String) -> bool:

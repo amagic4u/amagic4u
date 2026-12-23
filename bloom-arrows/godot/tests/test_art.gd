@@ -385,7 +385,7 @@ func test_the_gardener_is_drawn_from_one_full_body_picture_per_direction() -> vo
 	check(Mascot.USE_FULL_BODY, "walking, standing and pouring use the full-body pictures")
 	check(Turntable.available(), "all nine full-body pictures ship")
 	for i in Turntable.VIEWS:
-		var im := ArtLib.tex("turn_%d" % i).get_image()
+		var im := pixels(ArtLib.tex("turn_%d" % i))
 		var bottom := im.get_height() - 1
 		var opaque_feet := 0
 		for x in im.get_width():
@@ -398,7 +398,7 @@ func test_the_gardener_is_drawn_from_one_full_body_picture_per_direction() -> vo
 func test_mood_pictures_share_the_standing_scale_and_the_hat_rose() -> void:
 	for m in Turntable.MOODS:
 		check(Turntable.has_mood(m), "mood picture %s ships" % m)
-		var im := ArtLib.tex("gm_" + m).get_image()
+		var im := pixels(ArtLib.tex("gm_" + m))
 		check(im.get_pixel(0, 0).a < 0.05 and im.get_pixel(im.get_width() - 1, 0).a < 0.05, "%s has a transparent background" % m)
 		var feet := 0
 		for x in im.get_width():
@@ -487,19 +487,9 @@ func _frames(view: int) -> int:
 	return 8 if view in [0, 2, 4, 6, 9, 10, 13] else 4
 
 
-func test_standing_picture_is_the_contact_frame_so_a_walk_starts_without_a_jump() -> void:
-	for v in range(1, 16):
-		var contact := 0 if _frames(v) == 8 else 2
-		var a := ArtLib.tex("gs_%d" % v).get_image()
-		var b := ArtLib.tex("gw_%d_%d" % [v, contact]).get_image()
-		check(a.get_size() == b.get_size() and a.get_data() == b.get_data(), "view %d stands on its contact frame %d" % [v, contact])
-
-
 ## First row (from the top) of a picture that holds a solid pixel: where the hat starts.
 func _hat_top(name: String) -> int:
-	var img := ArtLib.tex(name).get_image()
-	if img.is_compressed():
-		img.decompress()
+	var img := pixels(ArtLib.tex(name))
 	for y in img.get_height():
 		for x in img.get_width():
 			if img.get_pixel(x, y).a > 0.5:

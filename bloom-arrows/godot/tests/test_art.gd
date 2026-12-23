@@ -470,12 +470,6 @@ func test_standing_pictures_match_the_walking_style_and_canvas_height() -> void:
 		check(Turntable.stand_tex(v) == ArtLib.tex("gs_%d" % v), "view %d draws the new standing picture" % v)
 
 
-func test_every_picture_has_a_stride_length_for_its_walking_cycle() -> void:
-	for v in 15:
-		var c := Turntable.cycle_h(v)
-		check(c >= 0.4 and c <= 0.85, "view %d: a cycle covers %.2f of her height" % [v, c])
-
-
 func test_left_pouring_pictures_are_optional_and_the_spout_is_on_the_left() -> void:
 	check(Turntable.SPOUT_WATER_L.x < 0.5 and Turntable.SPOUT_PREPARE_L.x < 0.5, "the left-facing spout is on the viewer's left")
 	if Turntable.has_pour_left():
@@ -486,8 +480,6 @@ func test_every_painted_view_including_both_22_degree_ones_walks_in_four_frames(
 	for v in range(16):
 		eq(Turntable.walk_count(v), _frames(v), "painted view %d walking frames" % v)
 		check(ArtLib.has("gs_%d" % v), "painted view %d has a standing picture" % v)
-		var c := Turntable.cycle_h(v)
-		check(c >= 0.4 and c <= 0.85, "view %d stride per cycle is plausible" % v)
 
 
 ## The front, side and diagonal views walk in eight frames (two steps of four), every other view in four.
@@ -501,25 +493,6 @@ func test_standing_picture_is_the_contact_frame_so_a_walk_starts_without_a_jump(
 		var a := ArtLib.tex("gs_%d" % v).get_image()
 		var b := ArtLib.tex("gw_%d_%d" % [v, contact]).get_image()
 		check(a.get_size() == b.get_size() and a.get_data() == b.get_data(), "view %d stands on its contact frame %d" % [v, contact])
-
-
-func test_measured_frame_timing_of_the_side_views_covers_one_cycle() -> void:
-	for v in [4, 9]:
-		var total := 0.0
-		for x in Turntable.FRAME_SPAN[v]:
-			total += float(x)
-		eq((Turntable.FRAME_SPAN[v] as Array).size(), _frames(v), "view %d: one share per frame" % v)
-		check(absf(total - 1.0) < 0.001, "view %d: the shares make one cycle" % v)
-		for n in 8:
-			eq(Turntable.frame_for(v, 8, Turntable.frame_start(v, n) + 0.001), n, "view %d: frame %d starts where its share starts" % [v, n])
-
-
-func test_turning_on_the_spot_uses_only_the_passing_frames_never_the_wide_contact_pose() -> void:
-	for v in range(1, 16):
-		for k in 8:
-			var f := Turntable.frame_for(v, _frames(v), Turntable.pivot_phase(v, float(k) / Turntable.PIVOT_HZ + 0.01))
-			var ok: bool = (f == 1 or f == 2) if _frames(v) == 8 else (f == 1 or f == 3)
-			check(ok, "view %d step %d shows a passing frame" % [v, k])
 
 
 ## First row (from the top) of a picture that holds a solid pixel: where the hat starts.
@@ -551,29 +524,18 @@ func test_walking_faces_only_the_eight_main_directions_without_flicker() -> void
 		check(Turntable.walk_count(int(Turntable.pick(i * 45.0)["index"])) >= 4, "direction %d has walking frames" % i)
 
 
-func test_each_boot_lands_once_per_cycle_and_kicks_up_a_little_soil() -> void:
-	for count in [4, 8]:
-		var boots: Array = []
-		for f in count:
-			var b := Turntable.landing_boot(count, f)
-			if b >= 0:
-				boots.append(b)
-		eq(boots, [0, 1], "%d frames" % count)
+func test_a_landing_boot_kicks_up_a_little_soil() -> void:
 	var was := EffectsPref.reduced
 	EffectsPref.reduced = false
 	var m := Mascot.new()
-	m._footfall(8, 0, Vector2.ZERO, 1.0)
+	m._footfall(0)
 	eq(m._dust.size(), Mascot.DUST_PER_STEP)
-	m._footfall(8, 0, Vector2.ZERO, 1.0)
-	m._footfall(8, 1, Vector2.ZERO, 1.0)
-	eq(m._dust.size(), Mascot.DUST_PER_STEP, "the same frame held, or a boot in the air, adds nothing")
 	for i in 40:
-		m._footfall(8, (i % 2) * 4, Vector2.ZERO, 1.0)
+		m._footfall(i % 2)
 	check(m._dust.size() <= Mascot.DUST_MAX)
 	EffectsPref.reduced = true
 	m._dust.clear()
-	m._footfall(8, 1, Vector2.ZERO, 1.0)
-	m._footfall(8, 4, Vector2.ZERO, 1.0)
+	m._footfall(1)
 	eq(m._dust.size(), 0, "calm mode has no puffs")
 	EffectsPref.reduced = was
 	m.free()

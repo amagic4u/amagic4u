@@ -28,21 +28,15 @@ var _idle_last := Idle.NONE
 var _squash := 0.0          # landing squash after a jump
 var _was_hop := 0.0
 var _dir_s := Vector2(0, 1)  # her walking direction, smoothed: a path of many small bends makes her sway, not whip
-var _pace := 1.0            # 0.08 ... 1: she slows down while her body is still turning toward the way she walks (no sliding round corners)
+var gait := Gait.new()      # which walking picture shows, where her boots are and how her body moves over them
+var _speed := 0.0           # how fast she walks now (screen px per second)
+var _hat := Vector3.ZERO    # her hat as shown (picture px): it eases to the hat of the next picture, so her head never changes size at once
 var _yaw_w := 0.0           # current turning speed, degrees per second (eased)
-var _turn_hold := false     # she is turning on the spot: feet planted (the standing picture), no slow-motion walking
-var _planted := true        # the last drawn frame was the standing picture: the next step starts from it
+var _turn_hold := false     # she comes round on the spot with small steps before she sets off
 var _walk_dir := 0.0        # the 8-direction heading she walks in (Turntable.walk_heading)
-var _ph_off := 0.0          # shifts the walking phase so every walk starts on the first passing frame (feet under the body)
-var _pic := {}              # the painted picture set drawn last frame (view index): when it changes the old one fades out
-var _pic_prev := {}
-var _pic_fade := 0.0
-const PIC_DISSOLVE := false   # the painted views are 22.5 degrees apart now: a straight cut looks natural, the dissolve showed two poses at once (ghosting)
-const PIC_FADE := 0.14      # seconds the replaced picture takes to fade out (a swap of the painted view is a dissolve, not a flip)
 var _leaving := false       # the pour is over and she is turning toward the way home
 var _drops: Array = []      # [Vector2 pos, Vector2 vel, float life] water drops of the WATER behaviour
 var _dust: Array = []       # [Vector2 pos, Vector2 vel, float t, float radius]: soil puffs where a boot comes down
-var _step_shown := -1       # the walking frame drawn last: a boot lands when it changes to a contact frame
 var _tread := 0.0           # 1 at the moment a boot lands, then fading: her shadow spreads a little under her weight
 const DUST_LIFE := 0.5
 const DUST_MAX := 24
@@ -59,8 +53,11 @@ const YAW_ACCEL := 900.0   # degrees per second squared: the turn eases in and e
 const YAW_SPEED := 240.0   # she turns at ONE steady speed, degrees per second (no whip at the start, no slowing at the end)
 const TRIP_POUR := 2.8
 const TRIP_END := 0.15
-const WALK_SPEED := 260.0        # px/s while walking to the flowers
-const WALK_BACK_SPEED := 600.0   # px/s a cancelled trip returns home at
+const WALK_SPEED := 260.0        # px per second of the trip clock (Gait decides how fast that clock runs while she walks)
+const START_TIME := 0.45         # seconds from standing to full speed, and from full speed to standing
+const POUR_YAW_LEFT := 315.0     # the way the pouring pictures face
+const POUR_YAW_RIGHT := 0.0
+const LEAN_PX := 420.0           # a tilt of one radian moves her head this many picture px while her boots stay
 const USE_FULL_BODY := true       # one painted full-body picture per direction (Turntable) instead of recombined parts
 const FAR_SCALE := 0.6          # how small she gets when the flowers are far up the screen (perspective)
 const FAR_PX := 500.0            # distance at which she reaches FAR_SCALE
@@ -131,7 +128,7 @@ func _place_bubble() -> void:
 	_bubble_panel.size = Vector2(w, 64)
 	_bubble.size = _bubble_panel.size
 	_bubble_panel.scale = Vector2(1.0 / scale.x, 1.0 / scale.y)
-	var screen := global_position + (Vector2(0, -172.0 * scale.y) if bubble_above else Vector2(bubble_side_offset.x * scale.x, bubble_side_offset.y * scale.y))
+	var screen := global_position + walk + (Vector2(0, (74.0 - 246.0 * walk_scale) * scale.y) if bubble_above else Vector2(bubble_side_offset.x * scale.x, bubble_side_offset.y * scale.y))
 	if bubble_above:
 		screen.x -= w * 0.5
 		screen.y -= 40.0
@@ -368,20 +365,79 @@ func _process(delta: float) -> void:
 			mood = Mood.IDLE
 	if _bubble_left > 0.0:
 		_bubble_left -= delta
+		if walk != Vector2.ZERO:
+			_place_bubble()   # what she says stays above her head while she is away
 		if _bubble_left <= 0.0:
 			_bubble_panel.modulate.a = 0.0
 	_blink = fmod(_blink + delta, 3.4)
 	queue_redraw()
 
 
+## Which part of the watering trip the clock is in: 0 setting off, 1 walking out, 2 at the flowers, 3 walking home, 4 home; when that part ends,
+## and how many px it covers.
+func _trip_part() -> Dictionary:
+	var at := TRIP_TURN
+	if _idle_t < at:
+		return {"n": 0, "end": at, "px": 0.0, "len": at}
+	var out := trip_leg(_trip_to, _trip_route)
+	if _idle_t < at + out:
+		return {"n": 1, "end": at + out, "px": route_length(_trip_to, _trip_route), "len": out}
+	at += out + TRIP_POUR
+	if _idle_t < at:
+		return {"n": 2, "end": at, "px": 0.0, "len": TRIP_POUR}
+	var bk := _trip_back if _trip_back.size() > 1 else _trip_route
+	var home := trip_leg(_trip_to, bk)
+	if _idle_t < at + home:
+		return {"n": 3, "end": at + home, "px": route_length(_trip_to, bk), "len": home}
+	return {"n": 4, "end": at + home + TRIP_END, "px": 0.0, "len": TRIP_END}
+
+
+func _trip_at(t: float) -> Dictionary:
+	return water_trip(t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)
+
+
+## Screen px per picture pixel at her size now.
+func _px() -> float:
+	return WalkMesh.unit() * maxf(absf(scale.x), 0.01) * walk_scale
+
+
+## Runs the clock of the trip: while she walks it follows her speed (up from standing, slower in a turn, down to standing at the end).
+func _run_trip(delta: float) -> void:
+	var part := _trip_part()
+	var talking := mood != Mood.IDLE and int(part["n"]) != 2   # she stops where she is, says it to the player, and goes on
+	if float(part["px"]) <= 0.0:
+		_speed = 0.0
+		var arriving: bool = int(part["n"]) == 2 and float(part["end"]) - _idle_t > TRIP_POUR - 0.05 and _turn_left() > 12.0   # first she faces the flowers
+		if not talking and not arriving:
+			_idle_t += delta
+		return
+	var per_s := float(part["px"]) / float(part["len"])
+	var full := Gait.full_speed(Vector2(_trip_at(_idle_t).get("dir", Vector2.DOWN)), _px())
+	var speed_up := full / START_TIME
+	var goal := 0.0
+	if not talking and not _turn_hold:
+		goal = full * clampf(1.0 - (_turn_left() - 15.0) / 90.0, 0.45, 1.0)
+		goal = minf(goal, sqrt(2.0 * speed_up * (float(part["end"]) - _idle_t) * per_s) + 12.0)
+	_speed = move_toward(_speed, goal, speed_up * delta * (1.0 if goal >= _speed else 1.6))
+	_idle_t = minf(_idle_t + delta * _speed / per_s, float(part["end"]) + 0.0001)
+
+
+var _want := 0.0   # the way she wants to face
+
+
+func _turn_left() -> float:
+	return absf(wrapf(_want - _yaw, -180.0, 180.0))
+
+
 func _step_idle(delta: float) -> void:
-	if EffectsPref.reduced or mood != Mood.IDLE or (auto_hide and modulate.a < 0.5):
+	if EffectsPref.reduced or (auto_hide and modulate.a < 0.5):
 		_idle = Idle.NONE
 		_drops.clear()
-		_walk_home(delta)
-		_sync_follow()
+		_stand_home()
 		return
-	if _idle == Idle.NONE:
+	if mood != Mood.IDLE and _idle != Idle.WATER:
+		_idle = Idle.NONE
+	elif _idle == Idle.NONE:
 		_idle_wait -= delta
 		if _idle_wait <= 0.0:
 			var rng := RandomNumberGenerator.new()
@@ -401,20 +457,25 @@ func _step_idle(delta: float) -> void:
 			_idle_last = _idle
 			_idle_t = 0.0
 			_idle_wait = rng.randf_range(6.0, 12.0)
+	elif _idle == Idle.WATER:
+		_run_trip(delta)
+		if _idle_t >= trip_len(_trip_to, _trip_route, _trip_back):
+			_idle = Idle.NONE
 	else:
-		_idle_t += delta * (_pace if _idle == Idle.WATER else 1.0)
-		var length: float = trip_len(_trip_to, _trip_route, _trip_back) if _idle == Idle.WATER else float(IDLE_LEN[_idle])
-		if _idle_t >= length:
+		_idle_t += delta
+		if _idle_t >= float(IDLE_LEN[_idle]):
 			_idle = Idle.NONE
 	if _idle == Idle.WATER:
-		var w := water_trip(_idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)
+		var w := _trip_at(_idle_t)
 		walk = Vector2(w["pos"])
 		# size follows where she really is (a redirected trip starts mid-way: the route's own far value would make her jump in size)
 		var far_now: float = clampf(-walk.y / _trip_far_dy, 0.0, 2.2) if _trip_far_dy > 0.0 else float(w["far"])
 		walk_scale = lerpf(1.0, FAR_SCALE, far_now)
 		_flip = bool(w["flip"])
 	else:
-		_walk_home(delta)
+		walk = Vector2.ZERO
+		walk_scale = 1.0
+		_flip = false
 	if (side_frames() or GardenerRig.available()) and ArtLib.has("gardener_turn_34"):
 		# the turn picture also bridges front <-> profile: shown whenever the walking picture set starts or ends
 		var side_now := false
@@ -434,55 +495,22 @@ func _step_idle(delta: float) -> void:
 	else:
 		_turn_x = move_toward(_turn_x, -1.0 if _flip else 1.0, TURN_SPEED * delta)
 	_turn_vis = move_toward(_turn_vis, _turn_x, delta * (100.0 if EffectsPref.reduced else 7.0))
-	# the way she faces: standing = toward us; walking = along her path a moment ahead (smoothed); pouring = toward the bed.
-	# The facing angle turns at a limited speed through the 22.5 degree pictures, so a turn is never a flip.
-	var want_yaw := 0.0
-	if _idle == Idle.WATER and GardenerRig.available():
-		var imv := idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)
-		var here: Vector2 = water_trip(_idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
-		var ahead: Vector2 = water_trip(_idle_t + 0.45, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
-		var dv := ahead - here
-		var far_ahead: Vector2 = water_trip(_idle_t + LEAVE_LOOKAHEAD, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
-		_leaving = float(imv.get("pour", 0.0)) > 0.0 and (far_ahead - here).length() > 0.5
-		if _leaving:   # the pour is ending: she puts the can down and turns toward the way home BEFORE she starts walking
-			_walk_dir = Turntable.walk_heading(rad_to_deg(atan2(far_ahead.x - here.x, far_ahead.y - here.y)), _walk_dir)
-			want_yaw = _walk_dir
-			_dir_s = Vector2(sin(deg_to_rad(_yaw)), cos(deg_to_rad(_yaw)))   # the walk that follows starts from how she really faces, not from an old heading
-		elif float(imv.get("pour", 0.0)) > 0.0:
-			_dir_s = Vector2(sin(deg_to_rad(_yaw)), cos(deg_to_rad(_yaw)))
-			want_yaw = 270.0 if _flip else 0.0   # pouring to the right: stay frontal (the right side picture carries the can in the other hand)
-		elif dv.length() > 0.5:
-			var ahead2: Vector2 = water_trip(_idle_t + 0.9, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross)["pos"]
-			var raw := (ahead2 - here).normalized()
-			_dir_s = _dir_s.lerp(raw, 1.0 - exp(-delta / 0.35)).normalized() if _dir_s.dot(raw) > -0.98 else raw
-			_walk_dir = Turntable.walk_heading(rad_to_deg(atan2(_dir_s.x, _dir_s.y)), _walk_dir)
-			want_yaw = _walk_dir
-		else:
-			want_yaw = _yaw
-	var dyaw := wrapf(want_yaw - _yaw, -180.0, 180.0)
-	if EffectsPref.reduced:
-		_yaw_w = 0.0
-	else:   # eased angular speed (see YAW_ACCEL)
-		# eased: speed ramps up with YAW_ACCEL, and is capped so she can stop exactly on the target angle
-		var w_goal := signf(dyaw) * minf(YAW_SPEED, sqrt(2.0 * YAW_ACCEL * absf(dyaw)) + 6.0)
-		_yaw_w = move_toward(_yaw_w, w_goal, YAW_ACCEL * delta)
-		dyaw = signf(dyaw) * minf(absf(dyaw), absf(_yaw_w) * delta) if signf(_yaw_w) == signf(dyaw) else 0.0
+	_want = _want_yaw(delta)
+	var dyaw := wrapf(_want - _yaw, -180.0, 180.0)
+	# eased angular speed: it ramps up with YAW_ACCEL, and is capped so she can stop exactly on the target angle
+	var w_goal := signf(dyaw) * minf(YAW_SPEED, sqrt(2.0 * YAW_ACCEL * absf(dyaw)) + 6.0)
+	_yaw_w = move_toward(_yaw_w, w_goal, YAW_ACCEL * delta)
+	dyaw = signf(dyaw) * minf(absf(dyaw), absf(_yaw_w) * delta) if signf(_yaw_w) == signf(dyaw) else 0.0
 	_yaw = fposmod(_yaw + dyaw, 360.0)
-	var turn_left := absf(wrapf(want_yaw - _yaw, -180.0, 180.0))
-	var pace_goal := 1.0
-	if EffectsPref.reduced or _idle != Idle.WATER:
-		_turn_hold = false
+	# a big turn is made on the spot, with small steps; the rest she does while walking
+	_turn_hold = _idle == Idle.WATER and _turn_left() > (35.0 if _turn_hold else 80.0)
+	if _pouring():
+		gait.start(walk)
 	else:
-		# she steps off while she is still coming round (a person turns as they walk); only a really big turn is made standing
-		_turn_hold = (turn_left > 60.0) if _turn_hold else (turn_left > 105.0)
-		pace_goal = 0.06 if _turn_hold else clampf(1.0 - (turn_left - 15.0) / 110.0, 0.4, 1.0)
-	_pace = pace_goal if (EffectsPref.reduced or _idle != Idle.WATER) else move_toward(_pace, pace_goal, delta * 4.0)
-	var pk_now := Turntable.pick(_yaw)
-	if PIC_DISSOLVE and not _pic.is_empty() and int(pk_now["index"]) != int(_pic["index"]) and not EffectsPref.reduced:
-		_pic_prev = _pic
-		_pic_fade = 1.0
-	_pic = pk_now
-	_pic_fade = maxf(0.0, _pic_fade - delta / PIC_FADE)
+		var turning := clampf(absf(_yaw_w) / YAW_SPEED, 0.0, 1.0) if _turn_left() > 1.0 else 0.0
+		gait.step(delta, walk, int(Turntable.pick(_yaw)["index"]), _px(), turning, _dir_s)
+		if gait.landed >= 0 and gait.amp > 0.5:
+			_footfall(gait.landed)
 	_sync_follow()
 	for d in _drops:
 		d[0] += d[1] * delta
@@ -497,18 +525,44 @@ func _step_idle(delta: float) -> void:
 	_dust = _dust.filter(func(p): return p[2] < DUST_LIFE)
 
 
-## Called while drawing a walking frame: when it is a new contact frame, the boot that lands kicks up a little soil behind it.
-func _footfall(count: int, frame: int, ground: Vector2, ws: float) -> void:
-	if frame == _step_shown:
-		return
-	_step_shown = frame
-	var boot := Turntable.landing_boot(count, frame)
-	if boot < 0 or EffectsPref.reduced:
-		return
+## The way she wants to face, in degrees: standing or talking = toward us, walking = along her path a moment ahead, pouring = toward the bed.
+func _want_yaw(delta: float) -> float:
+	if _idle != Idle.WATER or not GardenerRig.available():
+		return 0.0
+	var part := int(_trip_part()["n"])
+	if mood != Mood.IDLE and part != 2:
+		return 0.0
+	var here: Vector2 = _trip_at(_idle_t)["pos"]
+	_leaving = part == 2 and (Vector2(_trip_at(_idle_t + LEAVE_LOOKAHEAD)["pos"]) - here).length() > 0.5
+	if part == 2 and not _leaving:
+		_dir_s = Turntable.screen_dir(_yaw)   # the walk that follows starts from how she really faces, not from an old heading
+		return POUR_YAW_LEFT if _flip else POUR_YAW_RIGHT
+	if _leaving:   # the pour is ending: she turns toward the way home before she starts walking
+		_walk_dir = Turntable.walk_heading(Turntable.ground_angle(Vector2(_trip_at(_idle_t + LEAVE_LOOKAHEAD + 0.3)["pos"]) - here), _walk_dir)
+		_dir_s = Turntable.screen_dir(_yaw)
+		return _walk_dir
+	var raw := Vector2(_trip_at(_idle_t + 0.6)["pos"]) - here
+	if raw.length() <= 0.5:
+		return 0.0 if part == 4 else _walk_dir
+	raw = raw.normalized()
+	_dir_s = _dir_s.lerp(raw, 1.0 - exp(-delta / 0.25)).normalized() if _dir_s.dot(raw) > -0.98 else raw
+	_walk_dir = Turntable.walk_heading(Turntable.ground_angle(_dir_s), _walk_dir)
+	return _walk_dir
+
+
+## True while the pouring pictures show: she stands at the flowers and has turned to them.
+func _pouring() -> bool:
+	return _idle == Idle.WATER and not _leaving and int(_trip_part()["n"]) == 2 and float(_trip_at(_idle_t).get("pour", 0.0)) > 0.02 and Turntable.has_pour()
+
+
+## A boot comes down: a little soil flies up behind it and her shadow spreads under her weight.
+func _footfall(which: int) -> void:
 	_tread = 1.0
-	var fwd := Vector2(sin(deg_to_rad(_yaw)), 0.35 * cos(deg_to_rad(_yaw)))
-	var side := Vector2(cos(deg_to_rad(_yaw)), -0.35 * sin(deg_to_rad(_yaw))) * (10.0 if boot == 0 else -10.0)
-	var at := ground + (fwd * 20.0 + side) * ws
+	if EffectsPref.reduced:
+		return
+	var ws := walk_scale
+	var fwd := Turntable.screen_dir(_yaw)
+	var at: Vector2 = gait.ground[which] / maxf(absf(scale.x), 0.01) + Vector2(0.0, 72.0)
 	for i in DUST_PER_STEP:
 		if _dust.size() >= DUST_MAX:
 			_dust.pop_front()
@@ -522,11 +576,25 @@ func _sync_follow() -> void:
 		follow.scale = Vector2(walk_scale * (1.0 + 0.07 * _tread), walk_scale)   # smaller up the garden, like her
 
 
-## Walks back to the standing place (a trip that was cut short, or its last frames).
-func _walk_home(delta: float) -> void:
-	walk = walk.move_toward(Vector2.ZERO, WALK_BACK_SPEED * delta)
-	walk_scale = move_toward(walk_scale, 1.0, delta * 1.5)
+## Straight back to the standing place, facing us (reduced effects, or while nobody sees her).
+func _stand_home() -> void:
+	walk = Vector2.ZERO
+	walk_scale = 1.0
 	_flip = false
+	_speed = 0.0
+	_yaw = 0.0
+	_yaw_w = 0.0
+	_turn_hold = false
+	gait.start(walk)
+	_sync_follow()
+
+
+## One painted picture, bent so that her boots stay where they are: `id`, `n` name it for WalkMesh.
+func _paint(base: Transform2D, tex: Texture2D, id: Variant, n := 0, a := Vector2.ZERO, b := Vector2.ZERO, body := Vector2.ZERO, lean := 0.0) -> void:
+	var hat := WalkMesh.hat(id, n)
+	_hat = hat if _hat == Vector3.ZERO or EffectsPref.reduced else _hat.lerp(hat, 1.0 - exp(-get_process_delta_time() / 0.07))
+	WalkMesh.draw(self, base, tex, id, n, a, b, body, lean, _hat)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func _draw() -> void:
@@ -544,78 +612,15 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
 	var pose_name: String = ["idle", "happy", "cheer", "oops", "worried", "sad"][clampi(mood, 0, 5)]
 	var im := idle_motion(_idle, _idle_t, _trip_to, pour_left, _stride_px(), _trip_route, _trip_far_dy, _trip_cross, _trip_back, _trip_back_cross) if _idle != Idle.NONE else {"rot": 0.0, "scale": Vector2.ONE, "lift": 0.0, "pose": ""}
-	if im["pose"] != "":
+	if im["pose"] != "" and mood == Mood.IDLE:   # called while she is away: she shows her face, not the walk
 		pose_name = im["pose"]
-	# standing, greeting, waving, cheering, sulking: the jointed body too (the painted front pictures are a different, stubbier girl)
+	if USE_FULL_BODY and GardenerRig.available() and Turntable.available() and WalkMesh.has_view(0):
+		_draw_painted(wp, ws, hop, im, pose_name)
+		return
 	var stand_mods := {}
 	if _idle != Idle.WATER and GardenerRig.available() and pose_name in ["idle", "happy", "cheer", "oops", "worried", "sad", "wave"]:
 		stand_mods = {"wave": 1.0 if pose_name in ["wave", "cheer"] else 0.0, "droop": 0.2 if pose_name == "sad" else (0.1 if pose_name in ["worried", "oops"] else 0.0)}
 	var rig_now := (pose_name == "rig_walk" or not stand_mods.is_empty()) and GardenerRig.available()
-	# neutral standing, walking and pouring use ONE painted full-body picture per direction (never recombined parts);
-	# the jointed body stays only for the arm-raising moods (wave, cheer, sad)
-	var arms_down := stand_mods.is_empty() or (float(stand_mods.get("wave", 0.0)) == 0.0 and float(stand_mods.get("droop", 0.0)) == 0.0)
-	# painted mood pictures (front view only): wave, cheer, oops, worried, sad, and a blink while standing still
-	var yaw_front := absf(wrapf(_yaw, -180.0, 180.0)) < 25.0
-	var mood_pic := ""
-	if USE_FULL_BODY and yaw_front and _idle != Idle.WATER and float(im.get("pour", 0.0)) <= 0.0 and Vector2(im.get("dir", Vector2.ZERO)).length() <= 0.01:
-		if pose_name in ["wave", "cheer", "oops", "worried", "sad"]:
-			mood_pic = pose_name
-		elif not EffectsPref.reduced and fposmod(_t, 4.3) < 0.12:
-			mood_pic = "blink"
-	if mood_pic != "" and Turntable.has_mood(mood_pic):
-		var msc: Vector2 = im["scale"] * ws
-		Turntable.draw_mood(self, Transform2D(float(im["rot"]), msc, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws)), mood_pic)
-		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
-		return
-	# arrived at the flowers: she stands still and pours from the painted pouring pictures, water running from the spout
-	if USE_FULL_BODY and _idle == Idle.WATER and float(im.get("pour", 0.0)) > 0.05 and not _leaving and Turntable.has_pour():
-		var pr := float(im["pour"])
-		var pbase := Transform2D(float(im["rot"]), im["scale"] * ws, 0.0, Vector2(wp.x, 74.0 + wp.y + (bob + hop + float(im["lift"])) * ws))
-		var spout := Turntable.draw_pour(self, pbase, pr, pour_left)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
-		if not EffectsPref.reduced and pr > 0.55:   # a few round drops falling away from the spout (pure function of time)
-			var fwd := -1.0 if pour_left else 1.0
-			var dsc: float = (im["scale"] * ws).x
-			for dk in 8:
-				var dt := fposmod(_t * 1.5 + float(dk) / 8.0, 1.0)
-				var dp := spout + Vector2(fwd * (4.0 + 18.0 * dt), -2.0 + 80.0 * dt * dt) * dsc
-				draw_circle(dp, 2.4 * (1.0 - 0.4 * dt), Color(0.56, 0.85, 0.95, clampf((pr - 0.55) * 3.0, 0.0, 1.0) * (1.0 - dt * dt)))
-		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
-		return
-	if USE_FULL_BODY and rig_now and arms_down and Turntable.available():
-		var fstep := float(im.get("step", 0.0))
-		var moving: bool = Vector2(im.get("dir", Vector2.ZERO)).length() > 0.01 and float(im.get("pour", 0.0)) <= 0.0 and not _turn_hold
-		var framed := moving and Turntable.walk_count(int(Turntable.pick(_yaw)["index"])) > 0   # painted walking frames carry the limbs: little code motion
-		var lean := float(im["rot"])
-		# the painted boots plant and lift once per cycle: advance the cycle by distance walked / the picture's own stride length (no gliding)
-		var cyc := Turntable.cycle_h(int(Turntable.pick(_yaw)["index"])) * GardenerRig.BODY_H * absf(scale.x)
-		var fph := fstep * (TAU * _stride_px() / maxf(cyc, 1.0))
-		var phase_v := -1.0
-		if moving:
-			var ph := fposmod(fph, TAU) / TAU
-			if _planted:   # a walk always starts on a passing frame, feet under the body, like the little steps before it
-				_ph_off = fposmod(Turntable.frame_start(int(Turntable.pick(_yaw)["index"]), 1) + 0.001 - ph, 1.0)
-				_planted = false
-			phase_v = fposmod(ph + _ph_off, 1.0)
-			if framed:
-				var view_now := int(Turntable.pick(_yaw)["index"])
-				var frames := Turntable.walk_count(view_now)
-				_footfall(frames, Turntable.frame_for(view_now, frames, phase_v), Vector2(wp.x, 72.0 + wp.y), ws)
-		else:
-			_planted = true
-			_step_shown = -1
-			var sv := int(Turntable.pick(_yaw)["index"])
-			if sv != 0 and Turntable.walk_count(sv) >= 4:   # turned but not walking: small steps on the spot, never the wide contact pose
-				phase_v = Turntable.pivot_phase(sv, _t)
-		# two-contact-pose walk (Turntable.two_pose): the body dips at every contact and rises between, leaning to the stepping side
-		var two := moving and Turntable.two_pose(int(Turntable.pick(_yaw)["index"])) and Turntable.walk_count(int(Turntable.pick(_yaw)["index"])) >= 3
-		var stride := absf(sin(TAU * phase_v)) if two else ((absf(sin(fstep)) * (0.0 if framed else 1.0)) if moving else 0.0)   # painted frames of the back view carry their own bounce
-		var sway := (0.03 * sin(TAU * phase_v)) if two else ((0.035 * sin(fstep) * (0.0 if framed else 1.0)) if moving else 0.0)
-		var fsc: Vector2 = im["scale"] * ws * Vector2(1.0 + 0.012 * stride, 1.0 - 0.018 * stride)
-		var org := Vector2(wp.x, 74.0 + wp.y + ((0.0 if framed else bob) + hop + float(im["lift"]) - (4.0 if two else 5.0) * stride) * ws)
-		Turntable.draw(self, Transform2D(lean + sway, fsc, 0.0, org), _yaw, 1.0, phase_v, _pic_prev, _pic_fade)
-		draw_set_transform(Vector2(0, bob + hop), 0.0, Vector2.ONE)
-		return
 	if rig_now:
 		var rsc: Vector2 = im["scale"] * ws
 		var pick := GardenerRig.set_for(_yaw)
@@ -715,6 +720,38 @@ func _draw() -> void:
 		draw_line(hc + Vector2(-60 + i * 30, -38), hc + Vector2(-56 + i * 30, -32), Color("C9A24E", 0.7), 2.0)
 	_flower(hc + Vector2(30, -58), maxf(bloom, 0.25))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## She is always ONE painted full-body picture (per direction, step, mood or pour), bent a little by WalkMesh: her boots stay on the ground and
+## everything above them breathes, leans and dips.
+func _draw_painted(wp: Vector2, ws: float, hop: float, im: Dictionary, pose_name: String) -> void:
+	var calm := EffectsPref.reduced
+	var base := Transform2D(0.0, Vector2(ws, ws), 0.0, Vector2(wp.x, 74.0 + wp.y + ((hop if gait.resting else 0.0) + float(im["lift"])) * ws))
+	var lean := float(im["rot"]) * LEAN_PX
+	var rest := Vector2.ZERO if calm else Vector2(1.6 * sin(_t * 0.9), 2.0 * sin(_t * 2.4))   # standing: she breathes and shifts her weight a little
+	rest.y += 12.0 * sin(clampf(_squash, 0.0, 1.0) * PI) - (float(Vector2(im["scale"]).y) - 1.0) * LEAN_PX
+	if _pouring():
+		var pr := float(im.get("pour", 0.0))
+		var tilt := Turntable.pour_picture(pr, pour_left)
+		_paint(base, ArtLib.tex(tilt["tex"]), tilt["tex"], 0, Vector2.ZERO, Vector2.ZERO, rest, lean)
+		if not calm and pr > 0.55:   # a few round drops falling away from the spout (pure function of time)
+			var spout: Vector2 = base * ((Vector2(tilt["spout"]) + rest + Vector2(lean * 0.4, 0.0)) * WalkMesh.unit())
+			var fwd := -1.0 if pour_left else 1.0
+			for i in 8:
+				var dt := fposmod(_t * 1.5 + float(i) / 8.0, 1.0)
+				draw_circle(spout + Vector2(fwd * (4.0 + 18.0 * dt), -2.0 + 80.0 * dt * dt) * ws, 2.4 * (1.0 - 0.4 * dt), Color(0.56, 0.85, 0.95, clampf((pr - 0.55) * 3.0, 0.0, 1.0) * (1.0 - dt * dt)))
+		return
+	if not gait.resting or gait.view != 0:
+		_paint(base, ArtLib.tex("gw_%d_%d" % [gait.view, gait.frame]), gait.view, gait.frame, gait.pull[0], gait.pull[1], gait.body)
+		return
+	var face := "gs_0"
+	if pose_name in ["wave", "cheer", "oops", "worried", "sad"]:
+		face = "gm_" + pose_name
+	elif not calm and fposmod(_t, 4.3) < 0.12:
+		face = "gm_blink"
+	if not ArtLib.has(face):
+		face = "gs_0"
+	_paint(base, ArtLib.tex(face), face, 0, Vector2.ZERO, Vector2.ZERO, rest, lean)
 
 
 func _rr(r: Rect2, radius: float, col: Color) -> void:

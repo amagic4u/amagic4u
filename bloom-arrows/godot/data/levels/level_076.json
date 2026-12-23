@@ -3,15 +3,15 @@
 	"height": 7,
 	"intro": "",
 	"meta": {
-		"bot_seeds": 10,
-		"bot_win_rate": 0.7,
+		"bot_seeds": 48,
+		"bot_win_rate": 0.73,
 		"target_win": 0.6
 	},
 	"mission": {
 		"shape": "line",
 		"count": 2
 	},
-	"moves": 28,
+	"moves": 26,
 	"objective": {
 		"color": 0,
 		"count": 20,

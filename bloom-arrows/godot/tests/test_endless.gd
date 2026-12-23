@@ -31,7 +31,7 @@ func test_fixed_stages_untouched_and_target_grows_capped() -> void:
 	var t := EndlessLevels.template_for(1000)
 	var base: int = LevelLoader.load_stage(t)["level"].objective.target_count
 	var got: int = LevelLoader.load_stage(1000)["level"].objective.target_count
-	check(got <= int(ceil(base * 1.5)) + 1 and got >= base, "target grows at most 50 percent")
+	check(got <= int(ceil(base * 1.15)) + 1 and got >= base, "target grows at most 15 percent")
 
 
 func test_chapters_waves_and_moves() -> void:
@@ -127,3 +127,16 @@ func test_remix_keeps_spawns_and_star_goal() -> void:
 func test_daily_and_weekly_targets_are_raised_only_a_little() -> void:
 	for st in [12972, 40810]:
 		check(EndlessLevels.growth(st) > 1.0 and EndlessLevels.growth(st) <= 1.12, "stage %d grows by %.2f" % [st, EndlessLevels.growth(st)])
+
+
+## Boards that came out of the shuffle far too hard or too easy have measured demands of their own.
+func test_tuned_stages_use_their_measured_demands() -> void:
+	check(EndlessLevels.TUNED.size() > 40, "the outliers are listed")
+	for st in EndlessLevels.TUNED:
+		var ask: Array = EndlessLevels.TUNED[st]
+		check(EndlessLevels.is_endless(st) and st < EndlessLevels.PROGRESS_LIMIT, "stage %d is in the progression" % st)
+		check(ask[0] >= EndlessLevels.MIN_MOVES and ask[0] <= 36 and ask[1] > 0 and ask[2] >= 1 and ask[2] < ask[0], "stage %d: %s" % [st, ask])
+	var lv: LevelDef = LevelLoader.load_stage(208)["level"]
+	eq([lv.moves, lv.objective.target_count, lv.star_moves], EndlessLevels.TUNED[208], "stage 208")
+	var timed: LevelDef = LevelLoader.load_stage(215)["level"]
+	eq(timed.time_limit, TimeLimit.seconds_for(215, timed.moves), "the clock follows the moves")

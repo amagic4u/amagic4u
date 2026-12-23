@@ -3,11 +3,11 @@
 	"height": 7,
 	"intro": "",
 	"meta": {
-		"bot_seeds": 12,
-		"bot_win_rate": 0.83,
+		"bot_seeds": 48,
+		"bot_win_rate": 0.85,
 		"target_win": 0.75
 	},
-	"moves": 10,
+	"moves": 12,
 	"objective": {
 		"color": 3,
 		"count": 17,
@@ -445,5 +445,5 @@
 		"shape": "square",
 		"count": 1
 	},
-	"star_moves": 4
+	"star_moves": 6
 }

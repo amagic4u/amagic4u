@@ -3,18 +3,18 @@
 	"height": 7,
 	"intro": "",
 	"meta": {
-		"bot_seeds": 10,
-		"bot_win_rate": 0.9,
+		"bot_seeds": 48,
+		"bot_win_rate": 0.73,
 		"target_win": 0.6
 	},
 	"mission": {
 		"shape": "square",
 		"count": 2
 	},
-	"moves": 30,
+	"moves": 26,
 	"objective": {
 		"color": 2,
-		"count": 16,
+		"count": 18,
 		"type": "collect_color"
 	},
 	"spawn": {
@@ -446,5 +446,5 @@
 		}
 	],
 	"width": 6,
-	"star_moves": 13
+	"star_moves": 11
 }

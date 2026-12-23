@@ -152,7 +152,7 @@ static func _box_cols(i: int) -> Array:
 	return [WOOD, WOOD.darkened(0.12)]
 
 
-static func _draw_box(ci: CanvasItem, rot_deg: float, b: Array) -> void:
+static func _draw_box(ci, rot_deg: float, b: Array) -> void:
 	var base := [Vector2(b[0], b[2]), Vector2(b[1], b[2]), Vector2(b[1], b[3]), Vector2(b[0], b[3])]
 	var normals := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
 	var a := deg_to_rad(rot_deg)
@@ -177,7 +177,7 @@ static func _draw_box(ci: CanvasItem, rot_deg: float, b: Array) -> void:
 	ci.draw_polyline(t, WOOD_DARK, 2.0)
 
 
-static func _draw_bench(ci: CanvasItem, rot_deg: float) -> void:
+static func _draw_bench(ci, rot_deg: float) -> void:
 	var a := deg_to_rad(rot_deg)
 	var boxes := BENCH_BOXES.duplicate()
 	# far boxes first
@@ -206,7 +206,7 @@ const SCARECROW_BOXES := [
 
 
 ## Draws boxes far to near for a piece turned `rot_deg` (ties keep list order).
-static func _draw_boxes(ci: CanvasItem, rot_deg: float, boxes: Array) -> void:
+static func _draw_boxes(ci, rot_deg: float, boxes: Array) -> void:
 	var a := deg_to_rad(rot_deg)
 	var order := range(boxes.size())
 	order.sort_custom(func(i: int, j: int) -> bool:
@@ -219,7 +219,7 @@ static func _draw_boxes(ci: CanvasItem, rot_deg: float, boxes: Array) -> void:
 		_draw_box(ci, rot_deg, boxes[i])
 
 
-static func _quad(ci: CanvasItem, rot_deg: float, pts: Array, fill: Color, edge: Color = WOOD_DARK) -> void:
+static func _quad(ci, rot_deg: float, pts: Array, fill: Color, edge: Color = WOOD_DARK) -> void:
 	var poly := PackedVector2Array()
 	for p in pts:
 		poly.append(project(rot_deg, p.x, p.y, p.z))
@@ -228,14 +228,14 @@ static func _quad(ci: CanvasItem, rot_deg: float, pts: Array, fill: Color, edge:
 	ci.draw_polyline(poly, edge, 2.0)
 
 
-static func _draw_mailbox(ci: CanvasItem, rot_deg: float) -> void:
+static func _draw_mailbox(ci, rot_deg: float) -> void:
 	_draw_boxes(ci, rot_deg, MAILBOX_BOXES)
 	if cos(deg_to_rad(rot_deg)) > 0.05:   # the door is on the front face
 		_quad(ci, rot_deg, [Vector3(-18, 22, 62), Vector3(18, 22, 62), Vector3(18, 22, 94), Vector3(-18, 22, 94)], Color("B8403D"))
 		ci.draw_circle(project(rot_deg, 12.0, 22.0, 78.0), 2.5, WOOD_DARK)
 
 
-static func _draw_scarecrow(ci: CanvasItem, rot_deg: float, _t: float) -> void:
+static func _draw_scarecrow(ci, rot_deg: float, _t: float) -> void:
 	var c := project(rot_deg, 0.0, 0.0, 136.0)
 	var a := deg_to_rad(rot_deg)
 	var boxes := SCARECROW_BOXES.duplicate()
@@ -250,7 +250,7 @@ static func _draw_scarecrow(ci: CanvasItem, rot_deg: float, _t: float) -> void:
 
 
 ## Square frustum (half width hw0 at h0 -> hw1 at h1); only the faces turned towards the viewer are drawn.
-static func _draw_frustum(ci: CanvasItem, rot_deg: float, hw0: float, hw1: float, h0: float, h1: float, fill: Color) -> void:
+static func _draw_frustum(ci, rot_deg: float, hw0: float, hw1: float, h0: float, h1: float, fill: Color) -> void:
 	var a := deg_to_rad(rot_deg)
 	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
 	var normals := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
@@ -266,7 +266,7 @@ static func _draw_frustum(ci: CanvasItem, rot_deg: float, hw0: float, hw1: float
 		ci.draw_polyline(PackedVector2Array([face[0], face[1], face[2], face[3], face[0]]), WOOD_DARK, 2.0)
 
 
-static func _draw_roof(ci: CanvasItem, rot_deg: float, hw: float, h0: float, apex: float, fill: Color) -> void:
+static func _draw_roof(ci, rot_deg: float, hw: float, h0: float, apex: float, fill: Color) -> void:
 	var a := deg_to_rad(rot_deg)
 	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
 	var normals := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
@@ -282,7 +282,7 @@ static func _draw_roof(ci: CanvasItem, rot_deg: float, hw: float, h0: float, ape
 		ci.draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), WOOD_DARK, 2.0)
 
 
-static func _draw_sails(ci: CanvasItem, rot_deg: float, t: float) -> void:
+static func _draw_sails(ci, rot_deg: float, t: float) -> void:
 	var hub := Vector2(0.0, 132.0)   # (u, h) of the hub; the sails turn in the plane v = 34
 	var spin := t * 1.2
 	for i in 4:
@@ -298,7 +298,7 @@ static func _draw_sails(ci: CanvasItem, rot_deg: float, t: float) -> void:
 	ci.draw_circle(project(rot_deg, hub.x, 34.0, hub.y), 7.0, WOOD_DARK)
 
 
-static func _draw_windmill(ci: CanvasItem, rot_deg: float, t: float) -> void:
+static func _draw_windmill(ci, rot_deg: float, t: float) -> void:
 	var front := cos(deg_to_rad(rot_deg)) >= 0.0
 	if not front:
 		_draw_sails(ci, rot_deg, t)
@@ -310,7 +310,7 @@ static func _draw_windmill(ci: CanvasItem, rot_deg: float, t: float) -> void:
 		_draw_sails(ci, rot_deg, t)
 
 
-static func _draw_fence(ci: CanvasItem, rot_deg: float) -> void:
+static func _draw_fence(ci, rot_deg: float) -> void:
 	var ps := fence_posts(rot_deg)
 	var order := range(ps.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return ps[a].y < ps[b].y)
@@ -326,7 +326,7 @@ static func _draw_fence(ci: CanvasItem, rot_deg: float) -> void:
 		_fence_rails(ci, ps)
 
 
-static func _fence_rails(ci: CanvasItem, ps: PackedVector2Array) -> void:
+static func _fence_rails(ci, ps: PackedVector2Array) -> void:
 	var a := ps[0]
 	var b := ps[ps.size() - 1]
 	for h in [50.0, 20.0]:
@@ -337,13 +337,13 @@ static func _fence_rails(ci: CanvasItem, ps: PackedVector2Array) -> void:
 
 
 ## Soft light: stacked translucent discs, brightest in the middle.
-static func _glow(ci: CanvasItem, c: Vector2, r: float, col: Color, rows: int = 6) -> void:
+static func _glow(ci, c: Vector2, r: float, col: Color, rows: int = 6) -> void:
 	for i in rows:
 		var k := float(i) / float(rows)
 		ci.draw_circle(c, r * (1.0 - k * 0.8), Color(col, col.a * 0.32))
 
 
-static func _ring(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
+static func _ring(ci, c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
 	var pts := PackedVector2Array()
 	for i in 29:
 		var an := TAU * float(i) / 28.0
@@ -352,13 +352,13 @@ static func _ring(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, 
 
 
 ## A rounded lump lit from the upper left: dark rim, body, soft highlight.
-static func _lump(ci: CanvasItem, c: Vector2, r: float, base: Color, dark: Color) -> void:
+static func _lump(ci, c: Vector2, r: float, base: Color, dark: Color) -> void:
 	_ellipse(ci, c + Vector2(r * 0.05, r * 0.1), r * 1.04, r * 0.88, dark)
 	_ellipse(ci, c, r, r * 0.84, base)
 	_ellipse(ci, c + Vector2(-r * 0.32, -r * 0.34), r * 0.5, r * 0.3, base.lightened(0.22))
 
 
-static func _draw_tree(ci: CanvasItem, t: float, dark: Color, light: Color) -> void:
+static func _draw_tree(ci, t: float, dark: Color, light: Color) -> void:
 	var bark := Color("7A5230")
 	var bark_dark := Color("553819")
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(-24, 0), Vector2(24, 0), Vector2(13, -32), Vector2(11, -118), Vector2(-11, -118), Vector2(-13, -32)]), bark)
@@ -380,7 +380,7 @@ static func _draw_tree(ci: CanvasItem, t: float, dark: Color, light: Color) -> v
 			ci.draw_circle(Vector2(l.x + sw * k2 + cos(an) * l.z * 0.5, l.y + sin(an) * l.z * 0.38), 3.2, light.lightened(0.3))
 
 
-static func _draw_xmas_tree(ci: CanvasItem, t: float, lit: bool) -> void:
+static func _draw_xmas_tree(ci, t: float, lit: bool) -> void:
 	var green := Color("2F7A3E")
 	var edge := Color("1F4E2A")
 	ci.draw_rect(Rect2(-10, -26, 20, 26), WOOD_DARK)
@@ -405,7 +405,7 @@ static func _draw_xmas_tree(ci: CanvasItem, t: float, lit: bool) -> void:
 	ci.draw_polyline(star + PackedVector2Array([star[0]]), Color("B8860B"), 2.0)
 
 
-static func _draw_snowman(ci: CanvasItem, t: float) -> void:
+static func _draw_snowman(ci, t: float) -> void:
 	var white := Color("F6FAFF")
 	var shade := Color("C9D9EA")
 	var edge := Color("8FA9C4")
@@ -439,7 +439,7 @@ static func _draw_snowman(ci: CanvasItem, t: float) -> void:
 		ci.draw_circle(Vector2(-44.0 + float(i) * 22.0, -20.0 - float(i % 3) * 44.0), 2.0, Color(1, 1, 1, 0.25 + 0.6 * a))
 
 
-static func _draw_campfire(ci: CanvasItem, t: float, lit: bool) -> void:
+static func _draw_campfire(ci, t: float, lit: bool) -> void:
 	for k in 10:   # ring of stones
 		var an := float(k) / 10.0 * TAU
 		var c := Vector2(cos(an) * 40.0, -10.0 + sin(an) * 12.0)
@@ -455,7 +455,7 @@ static func _draw_campfire(ci: CanvasItem, t: float, lit: bool) -> void:
 
 
 ## Flames, glow and sparks of the campfire (also drawn over its 3D stones and logs).
-static func _campfire_flames(ci: CanvasItem, t: float, lit: bool) -> void:
+static func _campfire_flames(ci, t: float, lit: bool) -> void:
 	if lit:
 		_glow(ci, Vector2(0, -20), 84.0 + sin(t * 7.0) * 4.0, Color(1.0, 0.6, 0.2, 0.28))
 		_ellipse(ci, Vector2(0, -6), 70.0, 16.0, Color(1.0, 0.65, 0.25, 0.14))
@@ -470,7 +470,7 @@ static func _campfire_flames(ci: CanvasItem, t: float, lit: bool) -> void:
 			ci.draw_circle(Vector2(sin(float(i) * 2.3 + ph * 4.0) * 18.0, -40.0 - ph * 70.0), 2.2 * (1.0 - ph), Color(1.0, 0.8, 0.35, 1.0 - ph))
 
 
-static func _draw_string_lights(ci: CanvasItem, t: float, lit: bool) -> void:
+static func _draw_string_lights(ci, t: float, lit: bool) -> void:
 	for sx in [-72.0, 72.0]:
 		ci.draw_rect(Rect2(sx - 3.0, -70, 6, 70), WOOD_DARK)
 	var prev := Vector2(-72, -68)
@@ -502,7 +502,7 @@ static func _wind_shear(id: String, t: float, phase_x: float = 0.0) -> float:
 
 ## Moving light and water drawn over a baked 3D piece: flames, glows, twinkling bulbs, fountain spray, ripples. They are
 ## placed with Yard3D.local_point so they stay on the piece whichever side it shows.
-static func _overlay(ci: CanvasItem, id: String, t: float, lit: bool, rot_deg: float) -> void:
+static func _overlay(ci, id: String, t: float, lit: bool, rot_deg: float) -> void:
 	match id:
 		"campfire":
 			_campfire_flames(ci, t, lit)
@@ -582,7 +582,7 @@ static func _overlay(ci: CanvasItem, id: String, t: float, lit: bool, rot_deg: f
 
 
 ## Live butterflies that circle a secret garden piece on slow, uneven loops.
-static func _visitors(ci: CanvasItem, c: Vector2, reach: Vector2, t: float, n: int) -> void:
+static func _visitors(ci, c: Vector2, reach: Vector2, t: float, n: int) -> void:
 	for i in n:
 		var a := t * (0.55 + 0.13 * float(i)) + float(i) * 2.6
 		var p := c + Vector2(cos(a) * reach.x, sin(a * 1.7 + float(i)) * reach.y)
@@ -590,7 +590,10 @@ static func _visitors(ci: CanvasItem, c: Vector2, reach: Vector2, t: float, n: i
 		ButterflyArt.draw(ci, p, 11.0, ButterflyArt.flap_at(t, float(i) * 2.0, true), 1.0, i, clampf(way / reach.x, -1.0, 1.0) * 0.7)
 
 
-static func _ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color) -> void:
+static func _ellipse(ci, c: Vector2, rx: float, ry: float, col: Color) -> void:
+	if ci is Ink:
+		ci.oval(c, Vector2(rx, ry), 0.0, col, 24)
+		return
 	var pts := PackedVector2Array()
 	for i in 24:
 		var a := TAU * float(i) / 24.0
@@ -598,7 +601,7 @@ static func _ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Colo
 	ci.draw_colored_polygon(pts, col)
 
 
-static func _rect(ci: CanvasItem, r: Rect2, fill: Color, edge: Color = WOOD_DARK) -> void:
+static func _rect(ci, r: Rect2, fill: Color, edge: Color = WOOD_DARK) -> void:
 	ci.draw_rect(r, fill)
 	ci.draw_rect(r, edge, false, 2.0)
 
@@ -611,15 +614,15 @@ static func xform(id: String, at: Vector2, sc: float = 1.0, rot_deg: float = 0.0
 	return Transform2D(lin.x, lin.y, at + Vector2(0, c.y * sc) - lin.basis_xform(c))
 
 
-## Draws piece `id` standing at `at` (bottom centre). `t` drives the sway; `lit` makes lanterns glow.
-static func draw(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0, rot_deg: float = 0.0) -> void:
+## Draws piece `id` standing at `at` (bottom centre) on `ci`: the item that draws, or an Ink when there are many pieces. `t` drives the sway; `lit` makes lanterns glow.
+static func draw(ci, id: String, at: Vector2, t: float, lit: bool = true, sc: float = 1.0, rot_deg: float = 0.0) -> void:
 	_draw_body(ci, id, at, t, lit, sc, rot_deg)
 	# Every path (including early returns) must leave the canvas transform clean, or whatever the caller draws next
 	# (selection ellipse, lift shadow, frame) inherits this piece's matrix and lands far from it.
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-static func _draw_body(ci: CanvasItem, id: String, at: Vector2, t: float, lit: bool, sc: float, rot_deg: float) -> void:
+static func _draw_body(ci, id: String, at: Vector2, t: float, lit: bool, sc: float, rot_deg: float) -> void:
 	var sz := size_of(id)
 	# The ground shadow stays flat on the ground; only the piece itself tilts and turns.
 	ci.draw_set_transform_matrix(xform(id, at, sc, 0.0))

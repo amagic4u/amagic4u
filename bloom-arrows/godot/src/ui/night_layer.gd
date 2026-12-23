@@ -64,31 +64,33 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if view == null or view.board == null:
 		return
+	var ink := Ink.new(self)
 	var sz := Vector2(view.cell, view.cell_h)
 	for c: Vector2i in dark:
-		MoonArt.night_cell(self, Rect2(view.cell_center(c) - sz * 0.5, sz), c.x * 7 + c.y * 31, _twinkle(c))
+		MoonArt.night_cell(ink, Rect2(view.cell_center(c) - sz * 0.5, sz), c.x * 7 + c.y * 31, _twinkle(c))
 	for c: Vector2i in _fading:
 		var k := clampf(float(_fading[c]) / FADE, 0.0, 1.0)
-		MoonArt.night_cell(self, Rect2(view.cell_center(c) - sz * 0.5, sz), c.x * 7 + c.y * 31, _twinkle(c), 1.0 - k)
+		MoonArt.night_cell(ink, Rect2(view.cell_center(c) - sz * 0.5, sz), c.x * 7 + c.y * 31, _twinkle(c), 1.0 - k)
 		if k > 0.0:   # a breath of moonlight as the cell wakes
-			draw_circle(view.cell_center(c), view.cell * (0.2 + 0.4 * k), Color(1.0, 0.95, 0.7, 0.35 * sin(k * PI)))
+			ink.draw_circle(view.cell_center(c), view.cell * (0.2 + 0.4 * k), Color(1.0, 0.95, 0.7, 0.35 * sin(k * PI)))
 	for c: Vector2i in buds:
 		var at := view.cell_center(c)
 		var glow := 0.5 if view.reduced else 0.5 + 0.5 * sin(_t * 1.8 + float(c.x + c.y))
 		for i in 3:
-			draw_circle(at, view.cell * (0.46 - 0.09 * i), Color(1.0, 0.92, 0.55, 0.07 + 0.06 * glow))
-		MoonArt.flower(self, at, view.cell * 0.32, 0.0)
+			ink.draw_circle(at, view.cell * (0.46 - 0.09 * i), Color(1.0, 0.92, 0.55, 0.07 + 0.06 * glow))
+		MoonArt.flower(ink, at, view.cell * 0.32, 0.0)
 	for a in _awake:
 		var t := float(a["t"])
 		var from := view.cell_center(a["cell"])
 		if t < OPEN:
 			var o := clampf(t / OPEN, 0.0, 1.0)
-			MoonArt.flower(self, from, view.cell * (0.3 + 0.12 * sin(o * PI * 0.5)), o * o * (3.0 - 2.0 * o))
+			MoonArt.flower(ink, from, view.cell * (0.3 + 0.12 * sin(o * PI * 0.5)), o * o * (3.0 - 2.0 * o))
 			continue
 		var k2 := clampf((t - OPEN) / FLY, 0.0, 1.0)
 		var e := k2 * k2 * (3.0 - 2.0 * k2)
 		var mid := from.lerp(goal, 0.4) + Vector2(90.0 if from.x < 360.0 else -90.0, 20.0)
-		MoonArt.flower(self, from.lerp(mid, e).lerp(mid.lerp(goal, e), e), view.cell * lerpf(0.42, 0.2, k2), 1.0, 1.0 - maxf(0.0, k2 - 0.85) / 0.15)
+		MoonArt.flower(ink, from.lerp(mid, e).lerp(mid.lerp(goal, e), e), view.cell * lerpf(0.42, 0.2, k2), 1.0, 1.0 - maxf(0.0, k2 - 0.85) / 0.15)
+	ink.flush()
 
 
 func _twinkle(c: Vector2i) -> float:

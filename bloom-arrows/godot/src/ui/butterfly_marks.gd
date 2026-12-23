@@ -51,19 +51,21 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if view == null or view.board == null:
 		return
+	var ink := Ink.new(self)
 	var half := Vector2(view.cell, view.cell_h) * 0.5 - Vector2(3, 3)
 	for c: Vector2i in resting():
 		var on: bool = view.path.has(c)
 		var glow := 0.95 if view.reduced else 0.8 + 0.2 * sin(_t * 3.0 + float(c.x))
 		var frame := UIKit.box(Color(0, 0, 0, 0), int(view.cell * 0.24), Color("FFF3B8", glow) if not on else Color("FFFFFF"), 5)
-		draw_style_box(frame, Rect2(view.cell_center(c) - half, half * 2.0))
+		ink.draw_style_box(frame, Rect2(view.cell_center(c) - half, half * 2.0))
 		var up := Vector2(0, -8.0) if on else Vector2.ZERO   # it lifts as soon as the finger arrives
 		var ph := float(c.x) * 1.7 + float(c.y) * 2.3
-		ButterflyArt.draw(self, rest_pos(c) + up, view.cell * 0.27, 1.0 if view.reduced else ButterflyArt.flap_at(_t, ph, on), 1.0, kind_of(c), 0.22 * sin(ph))
+		ButterflyArt.draw(ink, rest_pos(c) + up, view.cell * 0.27, 1.0 if view.reduced else ButterflyArt.flap_at(_t, ph, on), 1.0, kind_of(c), 0.22 * sin(ph))
 	for a in _away:
 		var k := clampf(float(a["t"]) / FLY, 0.0, 1.0)
 		var e := k * k * (3.0 - 2.0 * k)
 		var from: Vector2 = a["from"]
 		var mid := from.lerp(goal, 0.4) + Vector2(110.0 if from.x < 360.0 else -110.0, 30.0)
 		var p := from.lerp(mid, e).lerp(mid.lerp(goal, e), e) + Vector2(sin(k * 14.0) * 10.0 * (1.0 - k), 0)
-		ButterflyArt.draw(self, p, view.cell * lerpf(0.34, 0.2, k), ButterflyArt.flap_at(_t, 0.0, true), 1.0 - maxf(0.0, k - 0.85) / 0.15, int(a["kind"]), (goal - from).angle() + PI * 0.5)
+		ButterflyArt.draw(ink, p, view.cell * lerpf(0.34, 0.2, k), ButterflyArt.flap_at(_t, 0.0, true), 1.0 - maxf(0.0, k - 0.85) / 0.15, int(a["kind"]), (goal - from).angle() + PI * 0.5)
+	ink.flush()

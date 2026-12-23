@@ -37,8 +37,10 @@ func _draw() -> void:
 		draw_string(UIKit.font(), Vector2(0, size.y * 0.46), t, HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, Palette.INK)
 		return
 	var n := _pieces.size()
+	var ink := Ink.new(self)
 	for i in n:
 		var e: Dictionary = _pieces[i]
 		var at := Vector2(size.x * (float(i) + 0.5) / float(n), size.y * 0.86)
-		YardArt.draw(self, str(e["id"]), at, 0.0, false, PIECE_SCALE * Yard.size_of_piece(e), float(Yard.rot_of(e)))
+		YardArt.draw(ink, str(e["id"]), at, 0.0, false, PIECE_SCALE * Yard.size_of_piece(e), float(Yard.rot_of(e)))
+	ink.flush()
 	draw_string(UIKit.font(), Vector2(18, 26), Loc.t("내 뜰  아늑함 %d") % _cozy, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 36, 22, Palette.INK)

@@ -7,6 +7,7 @@ enum Kind { CHEV_L, CHEV_R, PAUSE, CLOSE, EYE, SUN, MOON, ROT_L, ROT_R, TREE, FL
 
 var kind := Kind.CHEV_L
 var _btn: Button
+var _ink: Ink
 ## When above 0 the symbol is centred in a square of this width at the button's left edge (a button that also carries a price).
 var region_w := 0.0
 
@@ -67,6 +68,7 @@ func _area() -> Vector2:
 
 
 func _draw() -> void:
+	_ink = Ink.new(self)
 	var c := _area() * 0.5
 	var u := minf(_area().x, _area().y)
 	var col := Color("6B4423")   # wood brown, matches the button rim
@@ -85,28 +87,29 @@ func _draw() -> void:
 				var o := Vector2(0, 1.5) if pass_i == 0 else Vector2.ZERO
 				var cl := hi if pass_i == 0 else col
 				var pts := PackedVector2Array([cc + o + Vector2(-d * h * 0.55, -h), cc + o + Vector2(d * h * 0.55, 0), cc + o + Vector2(-d * h * 0.55, h)])
-				draw_polyline(pts, cl, w, true)
+				_ink.draw_polyline(pts, cl, w, true)
 				for p in [pts[0], pts[2]]:
-					draw_circle(p, w * 0.5, cl)
+					_ink.draw_circle(p, w * 0.5, cl)
 		Kind.PAUSE:
 			var bw := u * 0.12
 			var bh := u * 0.38
 			for sx in [-1.0, 1.0]:
-				draw_style_box(UIKit.box(col, int(bw * 0.5)), Rect2(c + Vector2(sx * u * 0.12 - bw * 0.5, -bh * 0.5), Vector2(bw, bh)))
+				_ink.draw_style_box(UIKit.box(col, int(bw * 0.5)), Rect2(c + Vector2(sx * u * 0.12 - bw * 0.5, -bh * 0.5), Vector2(bw, bh)))
 		Kind.CLOSE:
 			var r := u * 0.2
 			var hl := Color(1.0, 0.96, 0.84, 0.75 * col.a)
 			for pass_i in 2:   # same engraved look as the chevrons
 				var o2 := Vector2(0, 1.5) if pass_i == 0 else Vector2.ZERO
 				var c2 := hl if pass_i == 0 else col
-				draw_line(c + o2 + Vector2(-r, -r), c + o2 + Vector2(r, r), c2, w, true)
-				draw_line(c + o2 + Vector2(r, -r), c + o2 + Vector2(-r, r), c2, w, true)
+				_ink.draw_line(c + o2 + Vector2(-r, -r), c + o2 + Vector2(r, r), c2, w, true)
+				_ink.draw_line(c + o2 + Vector2(r, -r), c + o2 + Vector2(-r, r), c2, w, true)
 				for q in [Vector2(-r, -r), Vector2(r, r), Vector2(r, -r), Vector2(-r, r)]:
-					draw_circle(c + o2 + q, w * 0.5, c2)
+					_ink.draw_circle(c + o2 + q, w * 0.5, c2)
 		_:
 			var hl2 := Color(1.0, 0.96, 0.84, 0.75 * col.a)
 			for pass_i in 2:   # same engraved look: cream highlight 1.5 px lower, then the brown stroke
 				_draw_icon(c + (Vector2(0, 1.5) if pass_i == 0 else Vector2.ZERO), u, w, hl2 if pass_i == 0 else col, pass_i == 1)
+	_ink.flush()
 
 
 ## Icons of the yard buttons (eye, sun / moon, season leaves, turn arrows). `top` is true on the brown pass.
@@ -121,104 +124,104 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 				var y := 0.17 * u * (1.0 - pow(2.0 * t - 1.0, 2.0))
 				pts_u.append(c + Vector2(x, -y))
 				pts_l.append(c + Vector2(x, y))
-			draw_polyline(pts_u, cl, w, true)
-			draw_polyline(pts_l, cl, w, true)
-			draw_circle(c, u * 0.095, cl)
+			_ink.draw_polyline(pts_u, cl, w, true)
+			_ink.draw_polyline(pts_l, cl, w, true)
+			_ink.draw_circle(c, u * 0.095, cl)
 			if top:
-				draw_circle(c + Vector2(-u * 0.03, -u * 0.03), u * 0.03, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
+				_ink.draw_circle(c + Vector2(-u * 0.03, -u * 0.03), u * 0.03, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
 		Kind.SUN:
-			draw_arc(c, u * 0.12, 0.0, TAU, 32, cl, w, true)
+			_ink.draw_arc(c, u * 0.12, 0.0, TAU, 32, cl, w, true)
 			for i in 8:
 				var a := TAU * float(i) / 8.0
 				var d := Vector2(cos(a), sin(a))
-				draw_line(c + d * u * 0.2, c + d * u * 0.29, cl, w, true)
+				_ink.draw_line(c + d * u * 0.2, c + d * u * 0.29, cl, w, true)
 		Kind.MOON:
-			draw_colored_polygon(_crescent(c, u * 0.25, c + Vector2(u * 0.12, -u * 0.08), u * 0.21), cl)
+			_ink.draw_colored_polygon(_crescent(c, u * 0.25, c + Vector2(u * 0.12, -u * 0.08), u * 0.21), cl)
 		Kind.TREE:   # items: a round tree
-			draw_circle(c + Vector2(0, -u * 0.07), u * 0.2, cl)
-			draw_line(c + Vector2(0, u * 0.1), c + Vector2(0, u * 0.28), cl, w * 1.3, true)
+			_ink.draw_circle(c + Vector2(0, -u * 0.07), u * 0.2, cl)
+			_ink.draw_line(c + Vector2(0, u * 0.1), c + Vector2(0, u * 0.28), cl, w * 1.3, true)
 			if top:
-				draw_circle(c + Vector2(-u * 0.07, -u * 0.13), u * 0.045, Color(1.0, 0.96, 0.84, 0.55 * cl.a))
+				_ink.draw_circle(c + Vector2(-u * 0.07, -u * 0.13), u * 0.045, Color(1.0, 0.96, 0.84, 0.55 * cl.a))
 		Kind.FLOWER:   # flowers: five petals round a centre
 			for i in 5:
 				var a := TAU * float(i) / 5.0 - PI * 0.5
-				draw_circle(c + Vector2(cos(a), sin(a)) * u * 0.14, u * 0.09, cl)
-			draw_circle(c, u * 0.06, Color(1.0, 0.96, 0.84, 0.95 * cl.a) if top else cl)
+				_ink.draw_circle(c + Vector2(cos(a), sin(a)) * u * 0.14, u * 0.09, cl)
+			_ink.draw_circle(c, u * 0.06, Color(1.0, 0.96, 0.84, 0.95 * cl.a) if top else cl)
 		Kind.FENCE:   # change the yard: a picket fence
 			for i in 3:
 				var x := (float(i) - 1.0) * u * 0.17
 				var pk := PackedVector2Array([c + Vector2(x - u * 0.06, u * 0.22), c + Vector2(x - u * 0.06, -u * 0.08), c + Vector2(x, -u * 0.2), c + Vector2(x + u * 0.06, -u * 0.08), c + Vector2(x + u * 0.06, u * 0.22)])
-				draw_colored_polygon(pk, cl)
+				_ink.draw_colored_polygon(pk, cl)
 			if top:
-				draw_line(c + Vector2(-u * 0.3, u * 0.0), c + Vector2(u * 0.3, u * 0.0), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.7, true)
+				_ink.draw_line(c + Vector2(-u * 0.3, u * 0.0), c + Vector2(u * 0.3, u * 0.0), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.7, true)
 			else:
-				draw_line(c + Vector2(-u * 0.3, u * 0.0), c + Vector2(u * 0.3, u * 0.0), cl, w * 0.7, true)
+				_ink.draw_line(c + Vector2(-u * 0.3, u * 0.0), c + Vector2(u * 0.3, u * 0.0), cl, w * 0.7, true)
 		Kind.GIFT:   # rewards: a gift box with a ribbon
-			draw_rect(Rect2(c + Vector2(-u * 0.2, -u * 0.02), Vector2(u * 0.4, u * 0.24)), cl)
-			draw_rect(Rect2(c + Vector2(-u * 0.24, -u * 0.12), Vector2(u * 0.48, u * 0.11)), cl)
+			_ink.draw_rect(Rect2(c + Vector2(-u * 0.2, -u * 0.02), Vector2(u * 0.4, u * 0.24)), cl)
+			_ink.draw_rect(Rect2(c + Vector2(-u * 0.24, -u * 0.12), Vector2(u * 0.48, u * 0.11)), cl)
 			var rb := Color(1.0, 0.96, 0.84, 0.95 * cl.a) if top else cl
-			draw_rect(Rect2(c + Vector2(-u * 0.025, -u * 0.12), Vector2(u * 0.05, u * 0.34)), rb)
-			draw_arc(c + Vector2(-u * 0.07, -u * 0.17), u * 0.06, 0.0, TAU, 16, cl, w * 0.8, true)
-			draw_arc(c + Vector2(u * 0.07, -u * 0.17), u * 0.06, 0.0, TAU, 16, cl, w * 0.8, true)
+			_ink.draw_rect(Rect2(c + Vector2(-u * 0.025, -u * 0.12), Vector2(u * 0.05, u * 0.34)), rb)
+			_ink.draw_arc(c + Vector2(-u * 0.07, -u * 0.17), u * 0.06, 0.0, TAU, 16, cl, w * 0.8, true)
+			_ink.draw_arc(c + Vector2(u * 0.07, -u * 0.17), u * 0.06, 0.0, TAU, 16, cl, w * 0.8, true)
 		Kind.STORE:   # put away: an open box with an arrow going in
-			draw_polyline(PackedVector2Array([c + Vector2(-u * 0.24, u * 0.02), c + Vector2(-u * 0.24, u * 0.24), c + Vector2(u * 0.24, u * 0.24), c + Vector2(u * 0.24, u * 0.02)]), cl, w, true)
-			draw_line(c + Vector2(0, -u * 0.26), c + Vector2(0, u * 0.1), cl, w, true)
-			draw_polyline(PackedVector2Array([c + Vector2(-u * 0.11, -u * 0.03), c + Vector2(0, u * 0.1), c + Vector2(u * 0.11, -u * 0.03)]), cl, w, true)
+			_ink.draw_polyline(PackedVector2Array([c + Vector2(-u * 0.24, u * 0.02), c + Vector2(-u * 0.24, u * 0.24), c + Vector2(u * 0.24, u * 0.24), c + Vector2(u * 0.24, u * 0.02)]), cl, w, true)
+			_ink.draw_line(c + Vector2(0, -u * 0.26), c + Vector2(0, u * 0.1), cl, w, true)
+			_ink.draw_polyline(PackedVector2Array([c + Vector2(-u * 0.11, -u * 0.03), c + Vector2(0, u * 0.1), c + Vector2(u * 0.11, -u * 0.03)]), cl, w, true)
 		Kind.TRASH:   # throw away: a bin
-			draw_line(c + Vector2(-u * 0.24, -u * 0.15), c + Vector2(u * 0.24, -u * 0.15), cl, w, true)
-			draw_polyline(PackedVector2Array([c + Vector2(-u * 0.07, -u * 0.15), c + Vector2(-u * 0.07, -u * 0.25), c + Vector2(u * 0.07, -u * 0.25), c + Vector2(u * 0.07, -u * 0.15)]), cl, w * 0.8, true)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-u * 0.19, -u * 0.09), c + Vector2(u * 0.19, -u * 0.09), c + Vector2(u * 0.15, u * 0.26), c + Vector2(-u * 0.15, u * 0.26)]), cl)
+			_ink.draw_line(c + Vector2(-u * 0.24, -u * 0.15), c + Vector2(u * 0.24, -u * 0.15), cl, w, true)
+			_ink.draw_polyline(PackedVector2Array([c + Vector2(-u * 0.07, -u * 0.15), c + Vector2(-u * 0.07, -u * 0.25), c + Vector2(u * 0.07, -u * 0.25), c + Vector2(u * 0.07, -u * 0.15)]), cl, w * 0.8, true)
+			_ink.draw_colored_polygon(PackedVector2Array([c + Vector2(-u * 0.19, -u * 0.09), c + Vector2(u * 0.19, -u * 0.09), c + Vector2(u * 0.15, u * 0.26), c + Vector2(-u * 0.15, u * 0.26)]), cl)
 			if top:
 				for sx in [-1.0, 0.0, 1.0]:
-					draw_line(c + Vector2(sx * u * 0.06, -u * 0.03), c + Vector2(sx * u * 0.05, u * 0.19), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.5, true)
+					_ink.draw_line(c + Vector2(sx * u * 0.06, -u * 0.03), c + Vector2(sx * u * 0.05, u * 0.19), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.5, true)
 		Kind.GRID_PLUS:   # more room: a 2x2 grid of plots with a plus
 			for gx in 2:
 				for gy in 2:
 					if gx == 1 and gy == 1:
 						continue
 					var o := Vector2((float(gx) - 0.5) * u * 0.28, (float(gy) - 0.5) * u * 0.28)
-					draw_rect(Rect2(c + o - Vector2(u * 0.09, u * 0.09), Vector2(u * 0.18, u * 0.18)), cl)
+					_ink.draw_rect(Rect2(c + o - Vector2(u * 0.09, u * 0.09), Vector2(u * 0.18, u * 0.18)), cl)
 			var pc := c + Vector2(u * 0.14, u * 0.14)
-			draw_line(pc + Vector2(-u * 0.09, 0), pc + Vector2(u * 0.09, 0), cl, w, true)
-			draw_line(pc + Vector2(0, -u * 0.09), pc + Vector2(0, u * 0.09), cl, w, true)
+			_ink.draw_line(pc + Vector2(-u * 0.09, 0), pc + Vector2(u * 0.09, 0), cl, w, true)
+			_ink.draw_line(pc + Vector2(0, -u * 0.09), pc + Vector2(0, u * 0.09), cl, w, true)
 		Kind.SIZE_UP, Kind.SIZE_DOWN:   # resize: a frame with a plus (bigger) or a minus (smaller)
-			draw_rect(Rect2(c - Vector2(u * 0.22, u * 0.22), Vector2(u * 0.44, u * 0.44)), cl, false, w)
-			draw_line(c + Vector2(-u * 0.12, 0), c + Vector2(u * 0.12, 0), cl, w, true)
+			_ink.draw_rect(Rect2(c - Vector2(u * 0.22, u * 0.22), Vector2(u * 0.44, u * 0.44)), cl, false, w)
+			_ink.draw_line(c + Vector2(-u * 0.12, 0), c + Vector2(u * 0.12, 0), cl, w, true)
 			if kind == Kind.SIZE_UP:
-				draw_line(c + Vector2(0, -u * 0.12), c + Vector2(0, u * 0.12), cl, w, true)
+				_ink.draw_line(c + Vector2(0, -u * 0.12), c + Vector2(0, u * 0.12), cl, w, true)
 		Kind.ORDER:   # orders: a clipboard with three lines and a clip
-			draw_rect(Rect2(c + Vector2(-u * 0.2, -u * 0.22), Vector2(u * 0.4, u * 0.5)), cl)
-			draw_rect(Rect2(c + Vector2(-u * 0.09, -u * 0.28), Vector2(u * 0.18, u * 0.1)), cl)
+			_ink.draw_rect(Rect2(c + Vector2(-u * 0.2, -u * 0.22), Vector2(u * 0.4, u * 0.5)), cl)
+			_ink.draw_rect(Rect2(c + Vector2(-u * 0.09, -u * 0.28), Vector2(u * 0.18, u * 0.1)), cl)
 			if top:
 				for ly in [-0.1, 0.02, 0.14]:
-					draw_line(c + Vector2(-u * 0.11, u * ly), c + Vector2(u * 0.11, u * ly), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.5, true)
+					_ink.draw_line(c + Vector2(-u * 0.11, u * ly), c + Vector2(u * 0.11, u * ly), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.5, true)
 		Kind.MERGE:   # two small flowers flowing into one bigger one
 			for sx in [-1.0, 1.0]:
-				draw_circle(c + Vector2(sx * u * 0.17, -u * 0.19), u * 0.085, cl)
-				draw_line(c + Vector2(sx * u * 0.15, -u * 0.09), c + Vector2(sx * u * 0.05, u * 0.01), cl, w, true)
-			draw_circle(c + Vector2(0, u * 0.17), u * 0.14, cl)
+				_ink.draw_circle(c + Vector2(sx * u * 0.17, -u * 0.19), u * 0.085, cl)
+				_ink.draw_line(c + Vector2(sx * u * 0.15, -u * 0.09), c + Vector2(sx * u * 0.05, u * 0.01), cl, w, true)
+			_ink.draw_circle(c + Vector2(0, u * 0.17), u * 0.14, cl)
 			if top:
-				draw_circle(c + Vector2(-u * 0.04, u * 0.13), u * 0.04, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
+				_ink.draw_circle(c + Vector2(-u * 0.04, u * 0.13), u * 0.04, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
 		Kind.BOOK:   # flower book: an open book
 			var bl := PackedVector2Array([c + Vector2(-u * 0.27, -u * 0.17), c + Vector2(0, -u * 0.11), c + Vector2(0, u * 0.25), c + Vector2(-u * 0.27, u * 0.19)])
 			var br2 := PackedVector2Array([c + Vector2(u * 0.27, -u * 0.17), c + Vector2(0, -u * 0.11), c + Vector2(0, u * 0.25), c + Vector2(u * 0.27, u * 0.19)])
-			draw_colored_polygon(bl, cl)
-			draw_colored_polygon(br2, cl)
+			_ink.draw_colored_polygon(bl, cl)
+			_ink.draw_colored_polygon(br2, cl)
 			if top:
 				for sx in [-1.0, 1.0]:
 					for ly in [-0.03, 0.07, 0.17]:
-						draw_line(c + Vector2(sx * u * 0.05, u * ly), c + Vector2(sx * u * 0.21, u * (ly - 0.03)), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.4, true)
+						_ink.draw_line(c + Vector2(sx * u * 0.05, u * ly), c + Vector2(sx * u * 0.21, u * (ly - 0.03)), Color(1.0, 0.96, 0.84, 0.9 * cl.a), w * 0.4, true)
 		Kind.HOUSE:   # my yard: a little cottage
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-u * 0.3, -u * 0.02), c + Vector2(0, -u * 0.3), c + Vector2(u * 0.3, -u * 0.02)]), cl)
-			draw_rect(Rect2(c + Vector2(-u * 0.2, -u * 0.02), Vector2(u * 0.4, u * 0.28)), cl)
+			_ink.draw_colored_polygon(PackedVector2Array([c + Vector2(-u * 0.3, -u * 0.02), c + Vector2(0, -u * 0.3), c + Vector2(u * 0.3, -u * 0.02)]), cl)
+			_ink.draw_rect(Rect2(c + Vector2(-u * 0.2, -u * 0.02), Vector2(u * 0.4, u * 0.28)), cl)
 			if top:
-				draw_rect(Rect2(c + Vector2(-u * 0.05, u * 0.09), Vector2(u * 0.1, u * 0.17)), Color(1.0, 0.96, 0.84, 0.9 * cl.a))
+				_ink.draw_rect(Rect2(c + Vector2(-u * 0.05, u * 0.09), Vector2(u * 0.1, u * 0.17)), Color(1.0, 0.96, 0.84, 0.9 * cl.a))
 		Kind.PALETTE:   # style: a paint palette
-			draw_circle(c, u * 0.27, cl)
+			_ink.draw_circle(c, u * 0.27, cl)
 			if top:
 				for pp in [Vector2(-0.12, -0.08), Vector2(0.0, -0.15), Vector2(0.12, -0.08), Vector2(-0.14, 0.07)]:
-					draw_circle(c + pp * u, u * 0.04, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
-				draw_circle(c + Vector2(u * 0.12, u * 0.1), u * 0.06, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
+					_ink.draw_circle(c + pp * u, u * 0.04, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
+				_ink.draw_circle(c + Vector2(u * 0.12, u * 0.1), u * 0.06, Color(1.0, 0.96, 0.84, 0.9 * cl.a))
 		Kind.ROT_L, Kind.ROT_R:   # turn arrow: three quarters of a circle with an arrow head
 			var sgn := -1.0 if kind == Kind.ROT_L else 1.0
 			var r := u * 0.22
@@ -228,11 +231,11 @@ func _draw_icon(c: Vector2, u: float, w: float, cl: Color, top: bool) -> void:
 			for i in 25:
 				var a := lerpf(a_start, a_end, float(i) / 24.0)
 				pts.append(c + Vector2(sgn * cos(a), sin(a)) * r)
-			draw_polyline(pts, cl, w, true)
+			_ink.draw_polyline(pts, cl, w, true)
 			var tip_p := c + Vector2(sgn * cos(a_end), sin(a_end)) * r
 			var tang := Vector2(sgn * -sin(a_end), cos(a_end))
 			var rad := Vector2(sgn * cos(a_end), sin(a_end))
-			draw_colored_polygon(PackedVector2Array([tip_p + tang * u * 0.12, tip_p + rad * u * 0.09, tip_p - rad * u * 0.09]), cl)
+			_ink.draw_colored_polygon(PackedVector2Array([tip_p + tang * u * 0.12, tip_p + rad * u * 0.09, tip_p - rad * u * 0.09]), cl)
 
 
 ## A crescent: the disc (c, r) minus the disc (c2, r2), as one polygon.

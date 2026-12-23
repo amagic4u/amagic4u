@@ -114,34 +114,36 @@ func step_critters(delta: float, rng: RandomNumberGenerator) -> void:
 
 
 func _draw() -> void:
+	var ink := Ink.new(self)
 	for b in _bugs:   # butterflies: two wings that flap by squeezing sideways
 		var flap := 0.25 + 0.75 * absf(sin(b["ph"]))
-		draw_set_transform(b["p"], 0.0, Vector2(flap, 1.0))
-		draw_circle(Vector2(-8, -3), 7.0, Color(b["col"], 0.92))
-		draw_circle(Vector2(8, -3), 7.0, Color(b["col"], 0.92))
-		draw_circle(Vector2(-6, 5), 5.0, Color(b["col"].darkened(0.12), 0.92))
-		draw_circle(Vector2(6, 5), 5.0, Color(b["col"].darkened(0.12), 0.92))
-		draw_set_transform(b["p"], 0.0, Vector2.ONE)
-		draw_line(Vector2(0, -7), Vector2(0, 8), Color("5A3A1E"), 2.2, true)
+		ink.draw_set_transform(b["p"], 0.0, Vector2(flap, 1.0))
+		ink.draw_circle(Vector2(-8, -3), 7.0, Color(b["col"], 0.92))
+		ink.draw_circle(Vector2(8, -3), 7.0, Color(b["col"], 0.92))
+		ink.draw_circle(Vector2(-6, 5), 5.0, Color(b["col"].darkened(0.12), 0.92))
+		ink.draw_circle(Vector2(6, 5), 5.0, Color(b["col"].darkened(0.12), 0.92))
+		ink.draw_set_transform(b["p"], 0.0, Vector2.ONE)
+		ink.draw_line(Vector2(0, -7), Vector2(0, 8), Color("5A3A1E"), 2.2, true)
 	if not _bird.is_empty():   # a small bird: two arcs that beat up and down
 		var wy := sin(_bird["ph"]) * 7.0
 		var bp: Vector2 = _bird["p"]
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_polyline(PackedVector2Array([bp + Vector2(-14, wy), bp + Vector2(-6, -wy * 0.4 - 3), bp, bp + Vector2(6, -wy * 0.4 - 3), bp + Vector2(14, wy)]), Color("4A3A2C", 0.75), 2.6, true)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		ink.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		ink.draw_polyline(PackedVector2Array([bp + Vector2(-14, wy), bp + Vector2(-6, -wy * 0.4 - 3), bp, bp + Vector2(6, -wy * 0.4 - 3), bp + Vector2(14, wy)]), Color("4A3A2C", 0.75), 2.6, true)
+	ink.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not ArtLib.has("bg_full"):
 		for c in _clouds:
-			_cloud(Vector2(c["x"], c["y"]), c["s"])
+			_cloud(ink, Vector2(c["x"], c["y"]), c["s"])
 	for pt in _petals:
-		draw_set_transform(pt["p"], pt["rot"], Vector2(pt["s"], pt["s"] * 0.6))
-		draw_circle(Vector2.ZERO, 9.0, Color(pt["c"], 0.85))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		ink.draw_set_transform(pt["p"], pt["rot"], Vector2(pt["s"], pt["s"] * 0.6))
+		ink.draw_circle(Vector2.ZERO, 9.0, Color(pt["c"], 0.85))
+	ink.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	ink.flush()
 
 
-func _cloud(p: Vector2, s: float) -> void:
+func _cloud(ink: Ink, p: Vector2, s: float) -> void:
 	var col := Color(1, 1, 1, 0.92)
 	for o in [Vector3(-34, 6, 26), Vector3(0, -6, 34), Vector3(36, 6, 26), Vector3(12, 14, 28), Vector3(-14, 14, 26)]:
-		draw_circle(p + Vector2(o.x, o.y) * s, o.z * s, col)
+		ink.draw_circle(p + Vector2(o.x, o.y) * s, o.z * s, col)
 
 
 class _StaticLayer:

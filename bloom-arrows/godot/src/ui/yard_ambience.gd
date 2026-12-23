@@ -45,6 +45,7 @@ var n_glow := 0
 var n_bird := 0
 var _met_t := -1.0              # shooting star progress (-1 = none)
 var _met_wait := 4.0
+var _ink: Ink
 var _met_from := Vector2.ZERO
 var _met_to := Vector2.ZERO
 
@@ -282,9 +283,10 @@ static func meteor_path(sky_px: Rect2, avoid: Vector3, u1: float, u2: float, tai
 
 
 func _draw() -> void:
+	_ink = Ink.new(self)   # rain, petals, stars: hundreds of small shapes in one go
 	var tint := YardSky.tint(season, phase)
 	if tint.a > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), tint)
+		_ink.draw_rect(Rect2(Vector2.ZERO, size), tint)
 	var night := phase == YardSky.Phase.NIGHT
 	if night:
 		_draw_sky()
@@ -314,8 +316,8 @@ func _draw() -> void:
 		var a := 0.35 + 0.65 * maxf(0.0, sin(_t * 2.2 + p.ph))
 		var near := clampf((p.y - _glow_top()) / maxf(1.0, size.y * 0.95 - _glow_top()), 0.0, 1.0)   # closer to the viewer = lower and bigger
 		var k := 0.6 + 0.9 * near
-		draw_circle(Vector2(p.x, p.y), 16.0 * k, Color(1.0, 0.95, 0.5, 0.12 * a))
-		draw_circle(Vector2(p.x, p.y), 5.5 * k, Color(1.0, 0.97, 0.6, 0.95 * a))
+		_ink.draw_circle(Vector2(p.x, p.y), 16.0 * k, Color(1.0, 0.95, 0.5, 0.12 * a))
+		_ink.draw_circle(Vector2(p.x, p.y), 5.5 * k, Color(1.0, 0.97, 0.6, 0.95 * a))
 	var raining := float(wx["rain"]) > 0.02   # butterflies and birds shelter from the rain
 	for i in n_fly:
 		if _fly[i].st == 2:
@@ -328,6 +330,7 @@ func _draw() -> void:
 		if raining or _bird[i].vy > 0.0:
 			continue
 		_draw_bird(_bird[i])
+	_ink.flush()
 
 
 func _draw_sky() -> void:
@@ -337,7 +340,7 @@ func _draw_sky() -> void:
 		var a := (0.35 + 0.65 * (0.5 + 0.5 * sin(_t * 1.8 + s.z))) * gain
 		# map the pooled spot (0..w, 0..0.32h) into the open patch of sky
 		var sp := Vector2(size.x * (sky.position.x + sky.size.x * s.x / size.x), size.y * (sky.position.y + sky.size.y * s.y / (size.y * 0.32)))
-		draw_circle(sp, (1.6 + 0.8 * a) * (1.0 + 0.25 * (gain - 0.6)), Color(1, 1, 0.92, a))
+		_ink.draw_circle(sp, (1.6 + 0.8 * a) * (1.0 + 0.25 * (gain - 0.6)), Color(1, 1, 0.92, a))
 	if not moon_on:
 		return
 	var mc := Vector2(size.x * PAINTED_MOON.x, size.y * PAINTED_MOON.y) if painted_moon else Vector2(size.x * moon_at.x, size.y * moon_at.y)
@@ -346,17 +349,17 @@ func _draw_sky() -> void:
 		var pm := Vector2(size.x * PAINTED_MOON.x, size.y * PAINTED_MOON.y)
 		var pr := size.x * PAINTED_MOON.z
 		var pulse := 1.0 if reduced else 1.0 + 0.04 * sin(_t * 0.9)
-		draw_circle(pm, pr * 2.1 * pulse, Color(0.9, 0.94, 1.0, 0.05))
-		draw_circle(pm, pr * 1.55 * pulse, Color(0.92, 0.95, 1.0, 0.08))
-		draw_circle(pm, pr * 1.2 * pulse, Color(0.95, 0.97, 1.0, 0.1))
+		_ink.draw_circle(pm, pr * 2.1 * pulse, Color(0.9, 0.94, 1.0, 0.05))
+		_ink.draw_circle(pm, pr * 1.55 * pulse, Color(0.92, 0.95, 1.0, 0.08))
+		_ink.draw_circle(pm, pr * 1.2 * pulse, Color(0.95, 0.97, 1.0, 0.1))
 		return
 	var m := Vector2(size.x * moon_at.x, size.y * moon_at.y)
 	var mr := size.x * MOON_R
-	draw_circle(m, mr * 2.2, Color(0.95, 0.96, 1.0, 0.07))
-	draw_circle(m, mr * 1.6, Color(0.95, 0.96, 1.0, 0.12))
-	draw_circle(m, mr, Color("F4F1DC"))
-	draw_circle(m + Vector2(-0.3, 0.12) * mr, mr * 0.18, Color(0.85, 0.83, 0.7, 0.55))
-	draw_circle(m + Vector2(0.26, -0.26) * mr, mr * 0.13, Color(0.85, 0.83, 0.7, 0.45))
+	_ink.draw_circle(m, mr * 2.2, Color(0.95, 0.96, 1.0, 0.07))
+	_ink.draw_circle(m, mr * 1.6, Color(0.95, 0.96, 1.0, 0.12))
+	_ink.draw_circle(m, mr, Color("F4F1DC"))
+	_ink.draw_circle(m + Vector2(-0.3, 0.12) * mr, mr * 0.18, Color(0.85, 0.83, 0.7, 0.55))
+	_ink.draw_circle(m + Vector2(0.26, -0.26) * mr, mr * 0.13, Color(0.85, 0.83, 0.7, 0.45))
 
 
 ## Moonlight: a wide cool wash around the moon and a few faint shafts of light falling over the scene. It shimmers
@@ -365,29 +368,29 @@ func _draw_moonlight(m: Vector2) -> void:
 	var breathe := 1.0 if reduced else 1.0 + 0.08 * sin(_t * 0.7)
 	for k in 8:   # soft wash, many faint layers so it has no visible rings
 		var f := float(k) / 7.0
-		draw_circle(m, size.x * (0.9 - 0.7 * f) * breathe, Color(0.75, 0.85, 1.0, 0.018))
+		_ink.draw_circle(m, size.x * (0.9 - 0.7 * f) * breathe, Color(0.75, 0.85, 1.0, 0.018))
 	var a := 0.045 * breathe
 	var spread := size.x * 0.16
 	for k in 3:   # shafts: from the moon down and across to the lower left
 		var drift := (float(k) - 1.0) * size.x * 0.22
 		var tip := m + Vector2(-size.x * 0.28 + drift, size.y * 0.62)
 		var side := Vector2(spread, 0.0) * (0.6 + 0.2 * float(k))
-		draw_colored_polygon(PackedVector2Array([m + Vector2(-8.0, 0.0), m + Vector2(8.0, 0.0), tip + side, tip - side]), Color(0.82, 0.9, 1.0, a))
+		_ink.draw_colored_polygon(PackedVector2Array([m + Vector2(-8.0, 0.0), m + Vector2(8.0, 0.0), tip + side, tip - side]), Color(0.82, 0.9, 1.0, a))
 
 
 func _draw_rays() -> void:
 	var a := 0.07 + (0.0 if reduced else 0.03 * sin(_t * 0.8))
 	for k in 3:
 		var x0 := -40.0 + float(k) * 150.0
-		draw_colored_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x0 + 70.0, 0), Vector2(x0 + 420.0, size.y * 0.7), Vector2(x0 + 300.0, size.y * 0.7)]), Color(1.0, 0.97, 0.8, a))
+		_ink.draw_colored_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x0 + 70.0, 0), Vector2(x0 + 420.0, size.y * 0.7), Vector2(x0 + 300.0, size.y * 0.7)]), Color(1.0, 0.97, 0.8, a))
 
 
 func _draw_lights(strength: float) -> void:
 	var f := 1.0 if reduced else 0.92 + 0.08 * sin(_t * 3.0)
 	for p in lights:
-		draw_circle(p, 74.0 * f, Color(1.0, 0.85, 0.4, 0.07 * strength))
-		draw_circle(p, 48.0 * f, Color(1.0, 0.85, 0.4, 0.12 * strength))
-		draw_circle(p, 24.0 * f, Color(1.0, 0.92, 0.55, 0.22 * strength))
+		_ink.draw_circle(p, 74.0 * f, Color(1.0, 0.85, 0.4, 0.07 * strength))
+		_ink.draw_circle(p, 48.0 * f, Color(1.0, 0.85, 0.4, 0.12 * strength))
+		_ink.draw_circle(p, 24.0 * f, Color(1.0, 0.92, 0.55, 0.22 * strength))
 
 
 func _draw_fall(p: _P) -> void:
@@ -395,20 +398,20 @@ func _draw_fall(p: _P) -> void:
 	match season:
 		YardSky.Season.WINTER:   # big soft flakes
 			var r := 4.5 + 4.0 * p.sz
-			draw_circle(c, r * 1.5, Color(1, 1, 1, 0.22))
-			draw_circle(c, r, Color(1, 1, 1, 0.92))
+			_ink.draw_circle(c, r * 1.5, Color(1, 1, 1, 0.22))
+			_ink.draw_circle(c, r, Color(1, 1, 1, 0.92))
 		YardSky.Season.AUTUMN:
 			var a := _t * 2.0 + p.ph
 			if p.k == 3:   # ginkgo: a yellow fan
-				draw_colored_polygon(_ginkgo(c, a, 11.0 * p.sz), Color("F2C230"))
+				_ink.draw_colored_polygon(_ginkgo(c, a, 11.0 * p.sz), Color("F2C230"))
 			else:
-				draw_colored_polygon(_leaf(c, a, 11.0 * p.sz), Color("D9822B") if p.k % 2 == 0 else Color("A5562B"))
+				_ink.draw_colored_polygon(_leaf(c, a, 11.0 * p.sz), Color("D9822B") if p.k % 2 == 0 else Color("A5562B"))
 		_:
 			var a2 := _t * 1.6 + p.ph
 			if p.k == 0:   # forsythia yellow pollen
-				draw_circle(c, 3.0 + 2.0 * p.sz, Color(0.98, 0.84, 0.2, 0.85))
+				_ink.draw_circle(c, 3.0 + 2.0 * p.sz, Color(0.98, 0.84, 0.2, 0.85))
 			else:   # cherry blossom petals, a few white
-				draw_colored_polygon(_leaf(c, a2, 10.0 * p.sz), Color("F7B6C8") if p.k != 2 else Color("FFEFF3"))
+				_ink.draw_colored_polygon(_leaf(c, a2, 10.0 * p.sz), Color("F7B6C8") if p.k != 2 else Color("FFEFF3"))
 
 
 func _ginkgo(c: Vector2, ang: float, r: float) -> PackedVector2Array:
@@ -420,7 +423,7 @@ func _ginkgo(c: Vector2, ang: float, r: float) -> PackedVector2Array:
 
 func _draw_rain(p: _P, amount: float) -> void:
 	var c := Vector2(p.x, p.y)
-	draw_line(c, c + Vector2(-5.0, 20.0 + 6.0 * p.sz), Color(0.72, 0.84, 1.0, 0.85 * amount), 2.5)
+	_ink.draw_line(c, c + Vector2(-5.0, 20.0 + 6.0 * p.sz), Color(0.72, 0.84, 1.0, 0.85 * amount), 2.5)
 
 
 ## A far rainbow: a big faint arc across the sky behind the hills. It need not fit the picture, it runs off the
@@ -436,7 +439,7 @@ func _draw_rainbow(amount: float) -> void:
 		col.a = 0.12 * amount
 		var rr := r - band * float(i)
 		var ext := asin(clampf((center.y - hy) / rr, 0.0, 1.0))   # stop where the arc meets the horizon
-		draw_arc(center, rr, PI + ext, TAU - ext, 72, col, band)
+		_ink.draw_arc(center, rr, PI + ext, TAU - ext, 72, col, band)
 
 
 ## Korean autumn meadow: silver grass (eoksae) and cosmos swaying along the bottom edge.
@@ -453,16 +456,16 @@ func _draw_meadow() -> void:
 			var tip := b + Vector2(sway + (10.0 if cosmos else 14.0 * float(s - 1) + 6.0), -h)
 			var mid := b.lerp(tip, 0.55) + Vector2(sway * 0.3, 0)
 			if cosmos:
-				draw_polyline(PackedVector2Array([b, mid, tip]), Color(0.36, 0.55, 0.3, 0.95), 3.0, true)
+				_ink.draw_polyline(PackedVector2Array([b, mid, tip]), Color(0.36, 0.55, 0.3, 0.95), 3.0, true)
 				var pc := Color("F48FB1") if i % 2 == 0 else Color("FFE3EC")
 				for k in 8:
-					draw_circle(tip + Vector2.from_angle(float(k) * TAU / 8.0) * 9.0, 6.5, pc)
-				draw_circle(tip, 4.5, Color("F2B820"))
+					_ink.draw_circle(tip + Vector2.from_angle(float(k) * TAU / 8.0) * 9.0, 6.5, pc)
+				_ink.draw_circle(tip, 4.5, Color("F2B820"))
 			else:
-				draw_polyline(PackedVector2Array([b, mid, tip]), Color(0.78, 0.7, 0.45, 0.95), 3.0, true)
+				_ink.draw_polyline(PackedVector2Array([b, mid, tip]), Color(0.78, 0.7, 0.45, 0.95), 3.0, true)
 				var dir := (tip - mid).normalized()
 				var side := dir.orthogonal()
-				draw_colored_polygon(PackedVector2Array([tip, tip - dir * 14.0 + side * 8.0, tip - dir * 52.0 + side * 3.0, tip - dir * 52.0 - side * 3.0, tip - dir * 14.0 - side * 8.0]), Color(0.93, 0.89, 0.76, 0.9))
+				_ink.draw_colored_polygon(PackedVector2Array([tip, tip - dir * 14.0 + side * 8.0, tip - dir * 52.0 + side * 3.0, tip - dir * 52.0 - side * 3.0, tip - dir * 14.0 - side * 8.0]), Color(0.93, 0.89, 0.76, 0.9))
 
 
 func _draw_snow_cover() -> void:
@@ -473,7 +476,7 @@ func _draw_snow_cover() -> void:
 		pts.append(Vector2(x, size.y - h * (0.7 + 0.3 * sin(x * 0.045 + 1.0))))
 		x += 24.0
 	pts.append(Vector2(size.x + 24.0, size.y + 2.0))
-	draw_colored_polygon(pts, Color(0.97, 0.98, 1.0, 0.88))
+	_ink.draw_colored_polygon(pts, Color(0.97, 0.98, 1.0, 0.88))
 
 
 func _draw_meteor() -> void:
@@ -485,8 +488,8 @@ func _draw_meteor() -> void:
 	var tail := size.x * METEOR_TAIL   # at the start the tail tip sits at the streak's upper end, still in the sky
 	for k2 in 4:
 		var f := float(k2) / 4.0
-		draw_line(head - dir * tail * f, head - dir * tail * (f + 0.25), Color(1, 1, 0.92, 0.6 * fade * (1.0 - f)), 2.4 - 1.4 * f)
-	draw_circle(head, 2.2, Color(1, 1, 0.95, 0.8 * fade))
+		_ink.draw_line(head - dir * tail * f, head - dir * tail * (f + 0.25), Color(1, 1, 0.92, 0.6 * fade * (1.0 - f)), 2.4 - 1.4 * f)
+	_ink.draw_circle(head, 2.2, Color(1, 1, 0.95, 0.8 * fade))
 
 
 func _leaf(c: Vector2, ang: float, r: float) -> PackedVector2Array:
@@ -504,8 +507,8 @@ func _draw_butterfly(p: _P) -> void:
 	var w := 15.0 * p.sz
 	for sx in [-1.0, 1.0]:
 		var side := Vector2(sx * w * flap, 0)
-		draw_colored_polygon(PackedVector2Array([c, c + side + up * w * 0.9, c + side * 1.2 + up * w * 0.1, c + side * 0.6 + Vector2(0, w * 0.7)]), col)
-	draw_line(c + Vector2(0, -7), c + Vector2(0, 7), Color("5A3A1E"), 3.0)
+		_ink.draw_colored_polygon(PackedVector2Array([c, c + side + up * w * 0.9, c + side * 1.2 + up * w * 0.1, c + side * 0.6 + Vector2(0, w * 0.7)]), col)
+	_ink.draw_line(c + Vector2(0, -7), c + Vector2(0, 7), Color("5A3A1E"), 3.0)
 
 
 func _draw_dragonfly(p: _P) -> void:
@@ -513,12 +516,12 @@ func _draw_dragonfly(p: _P) -> void:
 	var d := Vector2.from_angle(p.vx)
 	var n := d.orthogonal()
 	var flap := 0.5 + 0.5 * absf(sin(_t * 30.0 + p.ph))
-	draw_line(c - d * 16.0, c + d * 12.0, Color("D8352A"), 3.5)
-	draw_circle(c + d * 14.0, 3.5, Color("B8261C"))
+	_ink.draw_line(c - d * 16.0, c + d * 12.0, Color("D8352A"), 3.5)
+	_ink.draw_circle(c + d * 14.0, 3.5, Color("B8261C"))
 	for k in 2:
 		var o := d * (4.0 - 8.0 * float(k))
-		draw_line(c + o, c + o + n * 16.0 * flap, Color(1, 1, 1, 0.65), 3.0)
-		draw_line(c + o, c + o - n * 16.0 * flap, Color(1, 1, 1, 0.65), 3.0)
+		_ink.draw_line(c + o, c + o + n * 16.0 * flap, Color(1, 1, 1, 0.65), 3.0)
+		_ink.draw_line(c + o, c + o - n * 16.0 * flap, Color(1, 1, 1, 0.65), 3.0)
 
 
 ## A magpie (kkachi): black wings and long tail with a white belly patch.
@@ -527,9 +530,9 @@ func _draw_magpie(p: _P) -> void:
 	var dir := 1.0 if p.vx >= 0.0 else -1.0
 	var flap := sin(_t * 7.0 + p.ph) * 5.0
 	var a := _bird_alpha(p) * 1.4
-	draw_polyline(PackedVector2Array([c + Vector2(-17.0 * dir, -flap * 1.6), c + Vector2(-6.0 * dir, -3.0), c, c + Vector2(6.0 * dir, -3.0), c + Vector2(17.0 * dir, -flap * 1.6)]), Color(0.1, 0.12, 0.2, a), 3.0, true)
-	draw_line(c, c - Vector2(19.0 * dir, -2.0), Color(0.1, 0.12, 0.2, a), 2.0)
-	draw_circle(c + Vector2(0, 3.0), 3.5, Color(1, 1, 1, a))
+	_ink.draw_polyline(PackedVector2Array([c + Vector2(-17.0 * dir, -flap * 1.6), c + Vector2(-6.0 * dir, -3.0), c, c + Vector2(6.0 * dir, -3.0), c + Vector2(17.0 * dir, -flap * 1.6)]), Color(0.1, 0.12, 0.2, a), 3.0, true)
+	_ink.draw_line(c, c - Vector2(19.0 * dir, -2.0), Color(0.1, 0.12, 0.2, a), 2.0)
+	_ink.draw_circle(c + Vector2(0, 3.0), 3.5, Color(1, 1, 1, a))
 
 
 ## Birds are far away: small, faint and only visible in the middle of their pass.
@@ -545,4 +548,4 @@ func _draw_bird(p: _P) -> void:
 	var dir := 1.0 if p.vx >= 0.0 else -1.0
 	var flap := sin(_t * 7.0 + p.ph) * 4.0
 	var col := Color(0.2, 0.17, 0.17, _bird_alpha(p))
-	draw_polyline(PackedVector2Array([c + Vector2(-16.0 * dir, -flap * 1.6), c + Vector2(-6.0 * dir, -3.0), c, c + Vector2(6.0 * dir, -3.0), c + Vector2(16.0 * dir, -flap * 1.6)]), col, 2.5, true)
+	_ink.draw_polyline(PackedVector2Array([c + Vector2(-16.0 * dir, -flap * 1.6), c + Vector2(-6.0 * dir, -3.0), c, c + Vector2(6.0 * dir, -3.0), c + Vector2(16.0 * dir, -flap * 1.6)]), col, 2.5, true)

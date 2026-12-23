@@ -99,12 +99,13 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if view == null or view.board == null:
 		return
+	var ink := Ink.new(self)
 	var will := SeedCare.drops(view.board, view.path)
 	var r := view.cell * 0.27
 	for c: Vector2i in growth:
 		var have := int(growth[c])
 		var danger := have > 0 and view.path.has(c)
-		_frame(c, SeedArt.DANGER if danger else (Color.WHITE if view.path.has(c) else FRAME))
+		_frame(ink, c, SeedArt.DANGER if danger else (Color.WHITE if view.path.has(c) else FRAME))
 		var at := rest_pos(c)
 		if danger and not view.reduced:
 			at.x += sin(_t * 40.0) * 2.5
@@ -114,40 +115,41 @@ func _draw() -> void:
 			pop = 1.0 - 0.3 * sin(q * PI)
 			for i in 7:   # crumbs of soil
 				var a := TAU * float(i) / 7.0 + 0.4
-				draw_circle(at + Vector2(cos(a) * r * 2.2 * q, sin(a) * r * 1.6 * q + r * 1.6 * q * q), r * 0.17 * (1.0 - q), SeedArt.SOIL)
+				ink.draw_circle(at + Vector2(cos(a) * r * 2.2 * q, sin(a) * r * 1.6 * q + r * 1.6 * q * q), r * 0.17 * (1.0 - q), SeedArt.SOIL)
 		elif _shown[c] < float(have) and not _wait.has(c):
 			pop = 1.0 + 0.16 * sin(fposmod(float(_shown[c]), 1.0) * PI)
-		SeedArt.badge(self, at, r * pop, int(floorf(float(_shown[c]) + 0.01)), have + int(will.get(c, 0)), danger)
+		SeedArt.badge(ink, at, r * pop, int(floorf(float(_shown[c]) + 0.01)), have + int(will.get(c, 0)), danger)
 		var sway := 0.0 if view.reduced else 0.1 * sin(_t * 1.9 + float(c.x) * 1.7 + float(c.y))
-		SeedArt.plant(self, at, r * 0.86 * pop, float(_shown[c]), 1.0, sway)
+		SeedArt.plant(ink, at, r * 0.86 * pop, float(_shown[c]), 1.0, sway)
 	for b in _blooms:
-		_draw_bloom(b, r)
+		_draw_bloom(ink, b, r)
 	for d in _drops:
 		if d["t"] >= 0.0:
 			var k: float = d["t"] / DROP_FLY
 			var from: Vector2 = d["from"]
-			SeedArt.drop(self, from.lerp(rest_pos(d["to"]), k) - Vector2(0, sin(k * PI) * view.cell * 0.35), view.cell * 0.1)
+			SeedArt.drop(ink, from.lerp(rest_pos(d["to"]), k) - Vector2(0, sin(k * PI) * view.cell * 0.35), view.cell * 0.1)
+	ink.flush()
 
 
-func _draw_bloom(b: Dictionary, r: float) -> void:
+func _draw_bloom(ink: Ink, b: Dictionary, r: float) -> void:
 	var from := rest_pos(b["cell"])
 	if b["g"] < float(SeedCare.GROWN):
-		_frame(b["cell"], FRAME)
-		SeedArt.badge(self, from, r, int(floorf(b["g"] + 0.01)), SeedCare.GROWN, false)
-		SeedArt.plant(self, from, r * 0.86, b["g"])
+		_frame(ink, b["cell"], FRAME)
+		SeedArt.badge(ink, from, r, int(floorf(b["g"] + 0.01)), SeedCare.GROWN, false)
+		SeedArt.plant(ink, from, r * 0.86, b["g"])
 		return
 	var t := float(b["t"])
 	if t < HOLD:   # the flower leaves its pot and opens wide
-		SeedArt.flower(self, from, r * (0.55 + 0.75 * sin(t / HOLD * PI * 0.5)))
+		SeedArt.flower(ink, from, r * (0.55 + 0.75 * sin(t / HOLD * PI * 0.5)))
 		return
 	var k := clampf((t - HOLD) / FLY, 0.0, 1.0)
 	var e := k * k * (3.0 - 2.0 * k)
 	var mid := from.lerp(goal, 0.4) + Vector2(90.0 if from.x < 360.0 else -90.0, 20.0)
-	SeedArt.flower(self, from.lerp(mid, e).lerp(mid.lerp(goal, e), e), r * lerpf(1.3, 0.75, k), 1.0 - maxf(0.0, k - 0.85) / 0.15)
+	SeedArt.flower(ink, from.lerp(mid, e).lerp(mid.lerp(goal, e), e), r * lerpf(1.3, 0.75, k), 1.0 - maxf(0.0, k - 0.85) / 0.15)
 
 
-func _frame(c: Vector2i, col: Color) -> void:
+func _frame(ink: Ink, c: Vector2i, col: Color) -> void:
 	var half := Vector2(view.cell, view.cell_h) * 0.5 - Vector2(3, 3)
 	var box := Rect2(view.cell_center(c) - half, half * 2.0)
-	draw_style_box(UIKit.box(Color(0, 0, 0, 0), int(view.cell * 0.24), SeedArt.SOIL_DK, 8), box.grow(1.0))
-	draw_style_box(UIKit.box(Color(0, 0, 0, 0), int(view.cell * 0.22), col, 5), box.grow(-0.5))
+	ink.draw_style_box(UIKit.box(Color(0, 0, 0, 0), int(view.cell * 0.24), SeedArt.SOIL_DK, 8), box.grow(1.0))
+	ink.draw_style_box(UIKit.box(Color(0, 0, 0, 0), int(view.cell * 0.22), col, 5), box.grow(-0.5))

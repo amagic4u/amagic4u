@@ -43,6 +43,7 @@ var reduced := false:
 		set_process(not reduced)
 var stars := [true, false, false]
 var _pulse := 0.0
+var _ink: Ink
 var _clock := 0.0
 var _acc := 0.0
 var _star_pop := [0.0, 0.0, 0.0]   # >0 = just lit (pop), <0 = just lost (shake)
@@ -129,14 +130,7 @@ func _tip() -> Vector2:
 
 
 func _box(r: Rect2, col: Color, rad: float, border := 0, border_col := Color.TRANSPARENT) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.set_corner_radius_all(int(rad))
-	if border > 0:
-		sb.set_border_width_all(border)
-		sb.border_color = border_col
-	sb.anti_aliasing = true
-	draw_style_box(sb, r)
+	_ink.box(r, rad, col, border, border_col)
 
 
 static func star_poly(c: Vector2, r: float) -> PackedVector2Array:
@@ -153,17 +147,18 @@ func _draw_star(c: Vector2, r: float, on: bool, pop: float) -> void:
 	if pop < 0.0:
 		c.x += sin(_clock * 60.0) * 3.0 * absf(pop)
 	var poly := star_poly(c + Vector2(0, 1.5), r * k)
-	draw_colored_polygon(poly, Color(0, 0, 0, 0.25))
+	_ink.draw_colored_polygon(poly, Color(0, 0, 0, 0.25))
 	poly = star_poly(c, r * k)
-	draw_colored_polygon(poly, STAR_ON if on else Color(STAR_OFF, 0.55))
+	_ink.draw_colored_polygon(poly, STAR_ON if on else Color(STAR_OFF, 0.55))
 	var line := poly.duplicate()
 	line.append(poly[0])
-	draw_polyline(line, STAR_ON_EDGE if on else Color(WOOD_DK, 0.7), 2.2, true)
+	_ink.draw_polyline(line, STAR_ON_EDGE if on else Color(WOOD_DK, 0.7), 2.2, true)
 	if on:
-		draw_circle(c + Vector2(-r * 0.22, -r * 0.22) * k, r * 0.16 * k, Color(1, 1, 1, 0.65))
+		_ink.draw_circle(c + Vector2(-r * 0.22, -r * 0.22) * k, r * 0.16 * k, Color(1, 1, 1, 0.65))
 
 
 func _draw() -> void:
+	_ink = Ink.new(self)
 	var tr := _track()
 	var h := size.y
 	var rad := h * 0.5
@@ -189,7 +184,7 @@ func _draw() -> void:
 				var a2 := clampf(sx + 10.0, x0, x1)
 				var b2 := clampf(sx + 26.0, x0, x1)
 				if b > a and b2 > a2:
-					draw_colored_polygon(PackedVector2Array([Vector2(a, y1), Vector2(b, y1), Vector2(b2, y0), Vector2(a2, y0)]), Color(1, 1, 1, 0.16))
+					_ink.draw_colored_polygon(PackedVector2Array([Vector2(a, y1), Vector2(b, y1), Vector2(b2, y0), Vector2(a2, y0)]), Color(1, 1, 1, 0.16))
 				sx += 56.0
 	# buds at 1/3 and 2/3 that bloom once the vine passes them
 	for i in 2:
@@ -198,20 +193,20 @@ func _draw() -> void:
 		if ratio >= (i + 1) / 3.0 - 0.001:
 			for k in 5:
 				var an := TAU * k / 5.0 + 0.4
-				draw_circle(Vector2(bx, by) + Vector2(cos(an), sin(an)) * 6.0, 4.6, Color(flower_color, 0.95))
-			draw_circle(Vector2(bx, by), 3.4, Color("FFD35A"))
+				_ink.draw_circle(Vector2(bx, by) + Vector2(cos(an), sin(an)) * 6.0, 4.6, Color(flower_color, 0.95))
+			_ink.draw_circle(Vector2(bx, by), 3.4, Color("FFD35A"))
 	# the growing flower at the tip
 	if ratio > 0.02:
 		var c := _tip()
 		var r := (groove.size.y * 0.42) * (1.0 + 0.3 * sin(_pulse * PI))
-		draw_circle(c + Vector2(0, 2), r * 1.15, Color(0, 0, 0, 0.18))
+		_ink.draw_circle(c + Vector2(0, 2), r * 1.15, Color(0, 0, 0, 0.18))
 		for i in 6:
 			var a := TAU * i / 6.0 + 0.3 + (sin(_clock * 1.6) * 0.12 if not reduced else 0.0)
-			draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.62, r * 0.46, flower_color)
-		draw_circle(c, r * 0.42, Color("FFD35A"))
+			_ink.draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.62, r * 0.46, flower_color)
+		_ink.draw_circle(c, r * 0.42, Color("FFD35A"))
 	for p in _petals:
 		var a2: float = clampf(p[2], 0.0, 1.0)
-		draw_circle(p[0], 4.5 * a2 + 1.0, Color(flower_color, a2 * 0.9))
+		_ink.draw_circle(p[0], 4.5 * a2 + 1.0, Color(flower_color, a2 * 0.9))
 	# caption inside the groove
 	if caption != "":
 		var f := UIKit.font()
@@ -220,31 +215,34 @@ func _draw() -> void:
 			fs -= 1
 		var tw := f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		var tp := Vector2(caption_x(tr, tw.x, ratio, reduced), tr.get_center().y + fs * 0.35)
+		_ink.flush()   # what the words lie on
 		draw_string_outline(f, tp, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(WOOD_DK, 0.95))
 		draw_string(f, tp, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("FFF8E6"))
 	# medallion with the goal item
 	var mc := Vector2(MEDAL_R, h * 0.5)
-	draw_circle(mc + Vector2(0, 2.5), MEDAL_R + 3.0, Color(0, 0, 0, 0.22))
-	draw_circle(mc, MEDAL_R + 3.0, WOOD_DK)
-	draw_circle(mc, MEDAL_R, GOLD)
-	draw_circle(mc, MEDAL_R - 3.5, CREAM)
+	_ink.draw_circle(mc + Vector2(0, 2.5), MEDAL_R + 3.0, Color(0, 0, 0, 0.22))
+	_ink.draw_circle(mc, MEDAL_R + 3.0, WOOD_DK)
+	_ink.draw_circle(mc, MEDAL_R, GOLD)
+	_ink.draw_circle(mc, MEDAL_R - 3.5, CREAM)
 	if secret_kind == SecretGarden.Kind.BUTTERFLY:
-		ButterflyArt.draw(self, mc, MEDAL_R - 5.0)
+		ButterflyArt.draw(_ink, mc, MEDAL_R - 5.0)
 	elif secret_kind == SecretGarden.Kind.MOON:
-		MoonArt.flower(self, mc, MEDAL_R - 6.0)
+		MoonArt.flower(_ink, mc, MEDAL_R - 6.0)
 	elif secret_kind == SecretGarden.Kind.SEED:
-		SeedArt.flower(self, mc, MEDAL_R - 7.0)
+		SeedArt.flower(_ink, mc, MEDAL_R - 7.0)
 	elif secret_kind == SecretGarden.Kind.DREAM:
-		DreamArt.flower(self, mc, MEDAL_R - 6.0)
+		DreamArt.flower(_ink, mc, MEDAL_R - 6.0)
 	elif icon_tile != null:
+		_ink.flush()
 		TileArt.draw_tile(self, mc, (MEDAL_R - 3.0) * 2.0, icon_tile, {})
 	else:
 		var poly := star_poly(mc, MEDAL_R - 8.0)
-		draw_colored_polygon(poly, STAR_ON)
+		_ink.draw_colored_polygon(poly, STAR_ON)
 		var line := poly.duplicate()
 		line.append(poly[0])
-		draw_polyline(line, STAR_ON_EDGE, 2.0, true)
+		_ink.draw_polyline(line, STAR_ON_EDGE, 2.0, true)
 	# the three stars
 	var scx := size.x - STAR_CX_FROM_RIGHT
 	for i in 3:
 		_draw_star(Vector2(scx + (i - 1) * STAR_GAP, h * 0.5 + 1.0), STAR_R, stars[i], _star_pop[i])
+	_ink.flush()

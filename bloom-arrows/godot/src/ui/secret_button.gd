@@ -29,17 +29,19 @@ func show_status(st: Dictionary) -> void:
 
 func _draw() -> void:
 	var open: bool = _st["open"]
-	icon(self, Vector2(44, size.y * 0.5), 24.0, int(_st["kind"]), 1.0 if open else 0.55)
+	var ink := Ink.new(self)
+	icon(ink, Vector2(44, size.y * 0.5), 24.0, int(_st["kind"]), 1.0 if open else 0.55)
 	var x0 := 80.0
 	var w := size.x - x0 - 34.0
 	var text := Loc.t("비밀 퍼즐 열림!") if open else Loc.t("정원 완성도 %d%%") % int(_st["percent"])
 	var px := UIKit.fit_font(text, 28, int(w), 20)
 	draw_string(UIKit.font(), Vector2(x0, 39), text, HORIZONTAL_ALIGNMENT_LEFT, w, px, Palette.INK)
-	bar(self, Rect2(x0, 48, w, 13), int(_st["percent"]), [int(_st["need"])])
+	bar(ink, Rect2(x0, 48, w, 13), int(_st["percent"]), [int(_st["need"])])
+	ink.flush()
 
 
 ## The sign of a secret puzzle kind.
-static func icon(ci: CanvasItem, at: Vector2, r: float, kind: int, alpha: float = 1.0, done: bool = false) -> void:
+static func icon(ci, at: Vector2, r: float, kind: int, alpha: float = 1.0, done: bool = false) -> void:
 	if kind == SecretGarden.Kind.MOON:
 		if done:
 			MoonArt.flower(ci, at, r * 0.92, 1.0, alpha)
@@ -57,7 +59,7 @@ static func icon(ci: CanvasItem, at: Vector2, r: float, kind: int, alpha: float 
 
 
 ## Completion bar with ticks at the percentages in `at`.
-static func bar(ci: CanvasItem, r: Rect2, percent: int, at: Array) -> void:
+static func bar(ci, r: Rect2, percent: int, at: Array) -> void:
 	ci.draw_style_box(UIKit.box(Color("D9C79C"), int(r.size.y * 0.5)), r)
 	var k := clampf(float(percent) / 100.0, 0.0, 1.0)
 	if k > 0.0:

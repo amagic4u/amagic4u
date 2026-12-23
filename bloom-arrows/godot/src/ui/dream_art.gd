@@ -9,7 +9,7 @@ const HEART_EDGE := Color("7A5230")
 
 
 ## `done`: with a star at its heart.
-static func flower(ci: CanvasItem, at: Vector2, r: float, alpha: float = 1.0, done: bool = false) -> void:
+static func flower(ci, at: Vector2, r: float, alpha: float = 1.0, done: bool = false) -> void:
 	var w := maxf(1.5, r * 0.09)
 	for i in 3:
 		var a := TAU * float(i) / 3.0 + PI / 6.0

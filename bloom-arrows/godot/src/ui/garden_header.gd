@@ -70,5 +70,7 @@ func set_title(text: String) -> void:
 
 class _Deco extends Control:
 	func _draw() -> void:
-		FlowerArt.draw(self, Vector2(40, 52), 44.0, 2, 1.0, 0.0)
-		FlowerArt.draw(self, Vector2(size.x - 40, 52), 44.0, 3, 1.0, 0.0)
+		var ink := Ink.new(self)
+		FlowerArt.draw(ink, Vector2(40, 52), 44.0, 2, 1.0, 0.0)
+		FlowerArt.draw(ink, Vector2(size.x - 40, 52), 44.0, 3, 1.0, 0.0)
+		ink.flush()

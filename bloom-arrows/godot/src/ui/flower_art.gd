@@ -23,13 +23,13 @@ const LEVEL_ART := [
 
 ## The glow behind a mature flower of level 6 and up. The garden and the yard both call this, so a level looks the same
 ## in both. `size` is the garden's flower size (a flower's picture is about 1.1 x size tall).
-static func aura_back(ci: CanvasItem, bloom: Vector2, size: float, lv: int) -> void:
+static func aura_back(ci, bloom: Vector2, size: float, lv: int) -> void:
 	if lv >= 6:
 		ci.draw_circle(bloom, size * (0.46 + 0.02 * (lv - 6)), Color(1.0, 0.88, 0.4, 0.14 + 0.03 * (lv - 6)))
 
 
 ## White sparkles circling the level 5 flower (levels 6 and up have their own painting, so they only get the glow).
-static func aura_front(ci: CanvasItem, bloom: Vector2, size: float, lv: int, t: float, custom: bool) -> void:
+static func aura_front(ci, bloom: Vector2, size: float, lv: int, t: float, custom: bool) -> void:
 	if lv >= 5 and not custom:
 		var n := 6 + maxi(0, lv - 5) * 2
 		for i in n:
@@ -46,7 +46,7 @@ static func variant_tint(colour: String) -> Color:
 
 
 ## Illustrated version. Returns false (nothing drawn) when the images are missing, so the caller falls back to code.
-static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float, variant: int = 0, tilt: float = 0.0) -> bool:
+static func draw_art(ci, center: Vector2, size: float, level: int, growth: float, t: float, variant: int = 0, tilt: float = 0.0) -> bool:
 	var lv := clampi(level, 1, LEVEL_ART.size())
 	var spec: Array = LEVEL_ART[lv - 1]
 	var stage: String = spec[1]
@@ -108,7 +108,7 @@ static func draw_art(ci: CanvasItem, center: Vector2, size: float, level: int, g
 
 ## growth 0..1 (sprout -> flower). `t` is time in seconds for a gentle sway. `tilt` (radians, painted flowers only) leans
 ## the flower about its base.
-static func draw(ci: CanvasItem, center: Vector2, size: float, level: int, growth: float, t: float, variant: int = 0, tilt: float = 0.0) -> void:
+static func draw(ci, center: Vector2, size: float, level: int, growth: float, t: float, variant: int = 0, tilt: float = 0.0) -> void:
 	if draw_art(ci, center, size, level, growth, t, variant, tilt):
 		return
 	var lv := clampi(level, 1, 5)
@@ -139,7 +139,7 @@ static func draw(ci: CanvasItem, center: Vector2, size: float, level: int, growt
 			ci.draw_circle(top + Vector2(cos(sa), sin(sa)) * r * 1.5, 3.5, Color(1, 1, 1, 0.8))
 
 
-static func _leaf(ci: CanvasItem, pos: Vector2, angle: float, len: float, col: Color) -> void:
+static func _leaf(ci, pos: Vector2, angle: float, len: float, col: Color) -> void:
 	var pts := PackedVector2Array()
 	for i in 9:
 		var a := float(i) / 8.0

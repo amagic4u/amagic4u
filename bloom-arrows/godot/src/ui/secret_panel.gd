@@ -184,7 +184,9 @@ class _Pic extends Control:
 			SecretButton.icon(self, size * 0.5, 44.0, kind)
 			return
 		var sz := YardArt.size_of(id)
-		YardArt.draw(self, id, Vector2(size.x * 0.5, size.y - 4.0), 0.0, true, minf(size.y / sz.y, size.x / sz.x) * 0.94)
+		var ink := Ink.new(self)
+		YardArt.draw(ink, id, Vector2(size.x * 0.5, size.y - 4.0), 0.0, true, minf(size.y / sz.y, size.x / sz.x) * 0.94)
+		ink.flush()
 
 
 ## Tab of one puzzle: its sign over its name; the chosen one is lit, a closed one is faint.

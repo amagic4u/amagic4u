@@ -1,6 +1,7 @@
 class_name ButterflyArt
 extends RefCounted
 ## One code-drawn butterfly for everything the secret garden shows: board marks, goal bar, panel, button, yard.
+## `ci` is the item that draws or an Ink that collects for it.
 
 const WINGS := [Color("8E6BE8"), Color("F07FB0"), Color("F5A93B")]
 const EDGE := Color("3B2466")
@@ -8,7 +9,7 @@ const BODY := Color("4A3020")
 
 
 ## `r` = wing span / 2, `flap` 0 (closed) .. 1 (open), `angle` = direction of the head (0 = up).
-static func draw(ci: CanvasItem, at: Vector2, r: float, flap: float = 1.0, alpha: float = 1.0, kind: int = 0, angle: float = 0.0) -> void:
+static func draw(ci, at: Vector2, r: float, flap: float = 1.0, alpha: float = 1.0, kind: int = 0, angle: float = 0.0) -> void:
 	var col: Color = WINGS[posmod(kind, WINGS.size())]
 	var light := col.lerp(Color.WHITE, 0.45)
 	var w := lerpf(0.28, 1.0, clampf(flap, 0.0, 1.0))
@@ -27,7 +28,10 @@ static func draw(ci: CanvasItem, at: Vector2, r: float, flap: float = 1.0, alpha
 	_wing(ci, at, Vector2(0, 0.02) * r, Vector2(0.09, 0.46) * r, 0.0, Color(BODY, alpha), angle)
 
 
-static func _wing(ci: CanvasItem, at: Vector2, off: Vector2, rad: Vector2, tilt: float, col: Color, angle: float) -> void:
+static func _wing(ci, at: Vector2, off: Vector2, rad: Vector2, tilt: float, col: Color, angle: float) -> void:
+	if ci is Ink:
+		ci.oval(at + off.rotated(angle), rad, tilt + angle, col)
+		return
 	var pts := PackedVector2Array()
 	for i in 18:
 		var a := TAU * float(i) / 18.0

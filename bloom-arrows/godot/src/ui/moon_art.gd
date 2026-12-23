@@ -1,6 +1,7 @@
 class_name MoonArt
 extends RefCounted
 ## Code-drawn pieces of "달빛 정원": the moonflower (evening primrose, four yellow petals), the crescent and a dark cell.
+## `ci` is the item that draws or an Ink that collects for it.
 
 const PETAL := Color("FFD84A")
 const PETAL_LIGHT := Color("FFF2A8")
@@ -13,8 +14,11 @@ const MOON := Color("FFE9A0")
 
 
 ## `open` 0 = asleep (a closed bud), 1 = fully open.
-static func flower(ci: CanvasItem, at: Vector2, r: float, open: float = 1.0, alpha: float = 1.0) -> void:
+static func flower(ci, at: Vector2, r: float, open: float = 1.0, alpha: float = 1.0) -> void:
 	open = clampf(open, 0.0, 1.0)
+	if ci is Ink and open == 0.0 and at != Vector2.ZERO:   # sleeping flowers all look alike
+		ci.stamp(["moon bud", r, alpha], at, func(i: Ink) -> void: flower(i, Vector2.ZERO, r, 0.0, alpha))
+		return
 	if r * (1.0 - open) > 2.0:   # smaller than that, the outline has no area to fill
 		var full := r
 		r *= 1.0 - open   # the bud gives way as the open flower grows over it: both stay solid, nothing shines through
@@ -47,7 +51,7 @@ static func flower(ci: CanvasItem, at: Vector2, r: float, open: float = 1.0, alp
 		ci.draw_circle(at + Vector2.UP.rotated(TAU * float(i) / 5.0) * r * 0.15 * k, r * 0.06 * k, Color(EDGE, a))
 
 
-static func crescent(ci: CanvasItem, at: Vector2, r: float, alpha: float = 1.0) -> void:
+static func crescent(ci, at: Vector2, r: float, alpha: float = 1.0) -> void:
 	for pass_i in 2:
 		var pts := crescent_outline(r, r * 0.11 if pass_i == 0 else 0.0)
 		for i in pts.size():
@@ -73,7 +77,7 @@ static func crescent_outline(r: float, grow: float) -> PackedVector2Array:
 
 
 ## One cell without light: deep blue with two small stars. `seed_id` places the stars, `tw` 0..1 is their twinkle.
-static func night_cell(ci: CanvasItem, r: Rect2, seed_id: int, tw: float, alpha: float = 1.0) -> void:
+static func night_cell(ci, r: Rect2, seed_id: int, tw: float, alpha: float = 1.0) -> void:
 	ci.draw_style_box(UIKit.box(Color(NIGHT, alpha), int(r.size.x * 0.22)), r)
 	ci.draw_style_box(UIKit.box(Color(NIGHT_TOP, 0.55 * alpha), int(r.size.x * 0.18)), Rect2(r.position + r.size * 0.07, Vector2(r.size.x * 0.86, r.size.y * 0.42)))
 	for i in 2:
@@ -84,11 +88,14 @@ static func night_cell(ci: CanvasItem, r: Rect2, seed_id: int, tw: float, alpha:
 
 
 ## Filled oval with an optional rim, turned by `rot`.
-static func oval(ci: CanvasItem, c: Vector2, rad: Vector2, rot: float, col: Color, edge: Color, edge_w: float, alpha: float) -> void:
+static func oval(ci, c: Vector2, rad: Vector2, rot: float, col: Color, edge: Color, edge_w: float, alpha: float) -> void:
 	if rad.x < 0.6 or rad.y < 0.6:
 		return
 	for pass_i in (2 if edge_w > 0.0 else 1):
 		var rim := edge_w > 0.0 and pass_i == 0
+		if ci is Ink:
+			ci.oval(c, rad + Vector2.ONE * (edge_w if rim else 0.0), rot, Color(edge if rim else col, alpha))
+			continue
 		var pts := PackedVector2Array()
 		for i in 18:
 			var a := TAU * float(i) / 18.0
@@ -97,7 +104,7 @@ static func oval(ci: CanvasItem, c: Vector2, rad: Vector2, rot: float, col: Colo
 
 
 ## A drop: pointed at the top, round below.
-static func _bud(ci: CanvasItem, at: Vector2, r: float, grow: float, col: Color, alpha: float) -> void:
+static func _bud(ci, at: Vector2, r: float, grow: float, col: Color, alpha: float) -> void:
 	var pts := PackedVector2Array()
 	for i in 28:
 		var a := TAU * float(i) / 28.0 - PI * 0.5

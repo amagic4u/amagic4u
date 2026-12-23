@@ -18,6 +18,7 @@ const WORD_PX := 104
 const MIN_WORD_PX := 56
 
 var subtitle := ""
+var _ink: Ink
 
 
 func _init() -> void:
@@ -52,6 +53,7 @@ func _draw() -> void:
 		var s := Vector2(logo.get_width(), logo.get_height()) * k
 		draw_texture_rect(logo, Rect2((size - s) * 0.5, s), false)
 		return
+	_ink = Ink.new(self)
 	_draw_plaque()
 	_draw_ribbon()
 	_draw_words()
@@ -62,6 +64,7 @@ func _draw() -> void:
 	_draw_leaf(Vector2(size.x - 92, 34), 24.0, -2.6)
 	_draw_flower(Vector2(34, 132), 12.0, Color("FFFFFF"), Color("F6C23E"))
 	_draw_flower(Vector2(size.x - 40, 126), 15.0, PINK, Color("FFE08A"))
+	_ink.flush()
 
 
 func _draw_plaque() -> void:
@@ -70,27 +73,27 @@ func _draw_plaque() -> void:
 	sh.bg_color = Color(0.2, 0.1, 0.0, 0.22)
 	sh.set_corner_radius_all(40)
 	sh.anti_aliasing = true
-	draw_style_box(sh, Rect2(r.position + Vector2(0, 7), r.size))
+	_ink.draw_style_box(sh, Rect2(r.position + Vector2(0, 7), r.size))
 	# scalloped edge: a row of bumps along the top and bottom
 	var n := int(r.size.x / 46.0)
 	for i in n + 1:
 		var x := r.position.x + 20.0 + (r.size.x - 40.0) * float(i) / float(n)
-		draw_circle(Vector2(x, r.position.y + 4.0), 19.0, CREAM_EDGE)
-		draw_circle(Vector2(x, r.end.y - 4.0), 19.0, CREAM_EDGE)
+		_ink.draw_circle(Vector2(x, r.position.y + 4.0), 19.0, CREAM_EDGE)
+		_ink.draw_circle(Vector2(x, r.end.y - 4.0), 19.0, CREAM_EDGE)
 	var body := StyleBoxFlat.new()
 	body.bg_color = CREAM_EDGE
 	body.set_corner_radius_all(40)
 	body.anti_aliasing = true
-	draw_style_box(body, r)
+	_ink.draw_style_box(body, r)
 	for i in n + 1:
 		var x := r.position.x + 20.0 + (r.size.x - 40.0) * float(i) / float(n)
-		draw_circle(Vector2(x, r.position.y + 4.0), 17.0, CREAM)
-		draw_circle(Vector2(x, r.end.y - 4.0), 17.0, CREAM)
+		_ink.draw_circle(Vector2(x, r.position.y + 4.0), 17.0, CREAM)
+		_ink.draw_circle(Vector2(x, r.end.y - 4.0), 17.0, CREAM)
 	var face := StyleBoxFlat.new()
 	face.bg_color = CREAM
 	face.set_corner_radius_all(38)
 	face.anti_aliasing = true
-	draw_style_box(face, r.grow(-3.0))
+	_ink.draw_style_box(face, r.grow(-3.0))
 
 
 func _draw_ribbon() -> void:
@@ -103,8 +106,8 @@ func _draw_ribbon() -> void:
 		var sx: float = x0 if side == 0 else x1
 		var d: float = -1.0 if side == 0 else 1.0
 		var tail := PackedVector2Array([Vector2(sx, y + 8), Vector2(sx + d * 34, y + 8), Vector2(sx + d * 20, y + h * 0.5 + 8), Vector2(sx + d * 34, y + h + 8), Vector2(sx, y + h + 8)])
-		draw_colored_polygon(tail, Color(RIBBON, 1.0).darkened(0.08))
-		draw_polyline(tail, RIBBON_EDGE, 2.0, true)
+		_ink.draw_colored_polygon(tail, Color(RIBBON, 1.0).darkened(0.08))
+		_ink.draw_polyline(tail, RIBBON_EDGE, 2.0, true)
 	var band := Rect2(x0, y, x1 - x0, h)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = RIBBON
@@ -115,6 +118,7 @@ func _draw_ribbon() -> void:
 	sb.shadow_size = 4
 	sb.shadow_offset = Vector2(0, 3)
 	sb.anti_aliasing = true
+	_ink.flush()
 	draw_style_box(sb, band)
 	if subtitle != "":
 		var f := UIKit.bold_font()
@@ -124,6 +128,7 @@ func _draw_ribbon() -> void:
 
 
 func _draw_words() -> void:
+	_ink.flush()
 	var f := UIKit.bold_font()
 	var ws := words(Loc.t(Tips.APP_NAME))
 	if ws.is_empty():
@@ -154,11 +159,11 @@ func _draw_words() -> void:
 func _draw_flower(c: Vector2, r: float, petal: Color, center: Color) -> void:
 	for i in 5:
 		var a := TAU * float(i) / 5.0 - PI * 0.5
-		draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.62, r * 0.5, petal.darkened(0.12))
+		_ink.draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.62, r * 0.5, petal.darkened(0.12))
 	for i in 5:
 		var a := TAU * float(i) / 5.0 - PI * 0.5
-		draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.6, r * 0.44, petal)
-	draw_circle(c, r * 0.36, center)
+		_ink.draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.6, r * 0.44, petal)
+	_ink.draw_circle(c, r * 0.36, center)
 
 
 func _draw_leaf(c: Vector2, len: float, ang: float) -> void:
@@ -175,5 +180,5 @@ func _draw_leaf(c: Vector2, len: float, ang: float) -> void:
 	var out := PackedVector2Array()
 	for p in pts:
 		out.append(xf * p)
-	draw_colored_polygon(out, Color("6BB542"))
-	draw_polyline(out, Color("3F7F2A"), 1.5, true)
+	_ink.draw_colored_polygon(out, Color("6BB542"))
+	_ink.draw_polyline(out, Color("3F7F2A"), 1.5, true)

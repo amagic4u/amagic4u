@@ -235,6 +235,7 @@ func start(p_meta: MetaService, p_audio: GameAudio) -> void:
 
 
 func _exit_tree() -> void:
+	Yard3D.release()
 	_flush_save()
 	FlowerArt.wind = 1.0
 
@@ -1136,7 +1137,9 @@ class _Icon:
 	func _draw() -> void:
 		var sz := YardArt.size_of(id)
 		var k := minf(size.y / sz.y, (size.x - 20.0) / sz.x)
-		YardArt.draw(self, id, Vector2(size.x * 0.5, size.y - 4.0), 0.0, true, k)
+		var ink := Ink.new(self)
+		YardArt.draw(ink, id, Vector2(size.x * 0.5, size.y - 4.0), 0.0, true, k)
+		ink.flush()
 
 
 ## Backdrop photo (cover fit) for the bought plots.
@@ -1172,6 +1175,7 @@ class _Field:
 			order.append(i)
 		order.sort_custom(func(a: int, b: int) -> bool: return float(l[a]["y"]) < float(l[b]["y"]))
 		var frame := []
+		var ink := Ink.new(self)
 		for i in order:
 			var e: Dictionary = l[i]
 			var id := str(e["id"])
@@ -1180,13 +1184,14 @@ class _Field:
 			var sc := screen.piece_scale(i, e)
 			var picked := i == screen._selected
 			if picked:
-				YardArt._ellipse(self, at + Vector2(0, -2), YardArt.size_of(id).x * 0.5 * sc, 16.0 * sc, Color(1, 0.95, 0.6, 0.8))
+				YardArt._ellipse(ink, at + Vector2(0, -2), YardArt.size_of(id).x * 0.5 * sc, 16.0 * sc, Color(1, 0.95, 0.6, 0.8))
 			var lift := 6.0 if picked and _drag == i else 0.0
 			if lift > 0.0:
-				YardArt._ellipse(self, at, YardArt.size_of(id).x * 0.42 * sc, 9.0 * sc, Color(0, 0, 0, 0.28))
-			YardArt.draw(self, id, at + Vector2(0, -lift), screen._t, true, sc, rot)
+				YardArt._ellipse(ink, at, YardArt.size_of(id).x * 0.42 * sc, 9.0 * sc, Color(0, 0, 0, 0.28))
+			YardArt.draw(ink, id, at + Vector2(0, -lift), screen._t, true, sc, rot)
 			if picked:
 				frame = [id, at + Vector2(0, -lift), rot, sc]
+		ink.flush()
 		if screen._store_hover:
 			var band := Rect2(0, size.y - 76.0, size.x, 76.0)
 			draw_rect(band, Color(0.35, 0.22, 0.1, 0.72))
